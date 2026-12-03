@@ -2,7 +2,7 @@
 import { createClient } from "https://mqryfxwjdagifgblrdgl.supabase.co/rest/v1/";
 import { mapObraReal } from "./mapper.js";
 
-const SUPABASE_URL = "https://mqryfxwydagitgfbbrdgi.supabase.co";
+const SUPABASE_URL = "https://mqryfxwjdagifgblrdgl.supabase.co/rest/v1/";
 const SUPABASE_ANON_KEY = "sb_publishable_uW7lAiMWS2q78QYNrjJmFw_COcHMJES";
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
