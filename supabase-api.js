@@ -1,8 +1,8 @@
 // supabase-api.js
-import { createClient } from "https://mqryfxwjdagifgblrdgl.supabase.co/rest/v1/";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { mapObraReal } from "./mapper.js";
 
-const SUPABASE_URL = "https://mqryfxwjdagifgblrdgl.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://mqryfxwjdagifgblrdgl.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_uW7lAiMWS2q78QYNrjJmFw_COcHMJES";
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
