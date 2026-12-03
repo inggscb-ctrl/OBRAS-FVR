@@ -1,9 +1,27 @@
 {
   "name": "Sistema FVR — Control de Obras",
   "short_name": "Obras FVR",
+  "id": "./",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0f2c59",
   "theme_color": "#0f2c59",
-  "description": "PWA de seguimiento y control de obras de Fundación Venezuela Renace"
+  "lang": "es",
+  "description": "PWA de seguimiento y control de obras de Fundación Venezuela Renace",
+  "icons": [
+    {
+      "src": "./Logo%20Vzla%20Renace.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./Logo%20Vzla%20Renace.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }
