@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistema FVR — Control de Obras</title>
-  <link rel="icon" type="image/png" href="./logo-fvr.png" />
-  <link rel="apple-touch-icon" href="./logo-fvr.png" />
+  <link rel="icon" type="image/png" href="./Logo%20Vzla%20Renace.png" />
+  <link rel="apple-touch-icon" href="./Logo%20Vzla%20Renace.png" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -15,8 +15,8 @@
     <div style="display:flex; align-items:center; gap:10px;">
       <img
         id="topLogo"
-        src="./logo-fvr.png"
-        alt="Logo Fundación Venezuela Renace"
+        src="./Logo%20Vzla%20Renace.png"
+        alt="Logo Plan Venezuela Renace"
         style="height:40px; width:auto; border-radius:6px; background:#fff; padding:2px;"
         onerror="this.style.display='none'"
       />
@@ -26,18 +26,18 @@
       </div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button id="btnVistaEjecutiva" class="activo">Ficha Ejecutiva</button>
-      <button id="btnVistaTecnica" class="secundario">Ficha Técnica Integral</button>
-      <button id="btnToggleNuevaObra" style="background:#0284c7;">+ Nueva Obra</button>
-      <button id="btnToggleReporte" style="background:#16a34a;">+ Avance Diario</button>
-      <button id="btnTogglePersonalizar" style="background:var(--acento); color:#0f172a;">Personalizar</button>
-      <button onclick="window.print()" class="secundario">Imprimir / PDF</button>
+      <button type="button" id="btnVistaEjecutiva" class="activo">Ficha Ejecutiva</button>
+      <button type="button" id="btnVistaTecnica" class="secundario">Ficha Técnica Integral</button>
+      <button type="button" id="btnToggleNuevaObra" style="background:#0284c7;">+ Nueva Obra</button>
+      <button type="button" id="btnToggleReporte" style="background:#16a34a;">+ Avance Diario</button>
+      <button type="button" id="btnTogglePersonalizar" style="background:var(--acento); color:#0f172a;">Personalizar</button>
+      <button type="button" onclick="window.print()" class="secundario">Imprimir / PDF</button>
     </div>
   </header>
 
   <!-- Barra de filtros y selección -->
   <div class="controles-barra">
-    <select id="filtroEstado">
+    <select id="filtroEstado" aria-label="Filtrar por estado">
       <option value="">Todos los Estados</option>
       <option value="CARACAS">Caracas</option>
       <option value="DISTRITO CAPITAL">Distrito Capital</option>
@@ -47,7 +47,7 @@
       <option value="FALCON">Falcón</option>
     </select>
 
-    <select id="filtroEtiqueta">
+    <select id="filtroEtiqueta" aria-label="Filtrar por semáforo o etiqueta">
       <option value="">Todos los Semáforos / Etiquetas</option>
       <option value="BLANCA">Blanca</option>
       <option value="VERDE">Verde</option>
@@ -57,7 +57,7 @@
     </select>
 
     <input id="filtroTexto" type="search" placeholder="Buscar obra, código o contratista..." style="min-width:240px;" />
-    <select id="selectorObra" style="min-width:320px; max-width:100%;"></select>
+    <select id="selectorObra" aria-label="Seleccionar obra" style="min-width:320px; max-width:100%;"></select>
   </div>
 
   <!-- Panel 1A: Registrar Avance Diario (Offline-First) -->
@@ -66,17 +66,17 @@
       <h3 style="margin-top:0;">Registrar Avance Diario en Campo (Funciona Offline)</h3>
       <form id="formReporteCampo" class="grid-2">
         <div>
-          <label>Componente de la Obra (opcional)</label>
+          <label for="repComponente">Componente de la Obra (opcional)</label>
           <select id="repComponente" style="width:100%;">
             <option value="">General / Sin componente específico</option>
           </select>
         </div>
         <div>
-          <label>% Avance Acumulado Reportado</label>
+          <label for="repAvance">% Avance Acumulado Reportado</label>
           <input id="repAvance" type="number" step="0.01" min="0" max="100" required style="width:100%;" />
         </div>
         <div style="grid-column: 1 / -1;">
-          <label>Descripción del Avance / Frentes de Trabajo</label>
+          <label for="repDescripcion">Descripción del Avance / Frentes de Trabajo</label>
           <textarea id="repDescripcion" rows="2" required placeholder="Describe los trabajos ejecutados y hallazgos..." style="width:100%;"></textarea>
         </div>
         <div>
@@ -101,11 +101,11 @@
           <legend><strong>1. Identificación y Ubicación</strong></legend>
           <div class="grid-2">
             <div>
-              <label>N° Seguimiento (opcional)</label>
+              <label for="newObraNro">N° Seguimiento (opcional)</label>
               <input id="newObraNro" type="number" min="1" placeholder="Ej. 139" style="width:100%;" />
             </div>
             <div>
-              <label>Entidad Federal *</label>
+              <label for="newObraEstado">Entidad Federal *</label>
               <select id="newObraEstado" required style="width:100%;">
                 <option value="CARACAS">CARACAS</option>
                 <option value="DISTRITO CAPITAL">DISTRITO CAPITAL</option>
@@ -116,19 +116,19 @@
               </select>
             </div>
             <div style="grid-column: 1 / -1;">
-              <label>Nombre de la Obra / Proyecto *</label>
+              <label for="newObraNombre">Nombre de la Obra / Proyecto *</label>
               <input id="newObraNombre" type="text" required placeholder="Ej. REHABILITACIÓN INTEGRAL DEL EDIFICIO..." style="width:100%;" />
             </div>
             <div>
-              <label>Municipio / Parroquia *</label>
+              <label for="newObraMuni">Municipio / Parroquia *</label>
               <input id="newObraMuni" type="text" required placeholder="Ej. LIBERTADOR / SAN AGUSTÍN" style="width:100%;" />
             </div>
             <div>
-              <label>Ubicación de Referencia</label>
+              <label for="newObraRef">Ubicación de Referencia</label>
               <input id="newObraRef" type="text" placeholder="Ej. Av. Bolívar, frente a..." style="width:100%;" />
             </div>
             <div style="grid-column: 1 / -1;">
-              <label>Objeto / Alcance General de la Obra</label>
+              <label for="newObraObjeto">Objeto / Alcance General de la Obra</label>
               <textarea id="newObraObjeto" rows="2" placeholder="Describe el objeto contractual o alcance..." style="width:100%;"></textarea>
             </div>
           </div>
@@ -138,7 +138,7 @@
           <legend><strong>2. Estado, Habitabilidad y Cronograma</strong></legend>
           <div class="grid-2">
             <div>
-              <label>Estado de la Obra</label>
+              <label for="newObraEstadoObra">Estado de la Obra</label>
               <select id="newObraEstadoObra" style="width:100%;">
                 <option value="">Sin definir</option>
                 <option value="planificada">Planificada</option>
@@ -149,7 +149,7 @@
               </select>
             </div>
             <div>
-              <label>Semáforo / Etiqueta</label>
+              <label for="newObraSemaforo">Semáforo / Etiqueta</label>
               <select id="newObraSemaforo" style="width:100%;">
                 <option value="">Sin definir</option>
                 <option value="BLANCA">BLANCA</option>
@@ -160,23 +160,23 @@
               </select>
             </div>
             <div>
-              <label>Fecha de Inicio</label>
+              <label for="newObraInicio">Fecha de Inicio</label>
               <input id="newObraInicio" type="date" style="width:100%;" />
             </div>
             <div>
-              <label>Fecha Estimada de Culminación</label>
+              <label for="newObraCulminacion">Fecha Estimada de Culminación</label>
               <input id="newObraCulminacion" type="date" style="width:100%;" />
             </div>
             <div>
-              <label>Fecha de Entrega</label>
+              <label for="newObraEntrega">Fecha de Entrega</label>
               <input id="newObraEntrega" type="date" style="width:100%;" />
             </div>
             <div>
-              <label>Frentes de Trabajo Activos</label>
+              <label for="newObraFrentes">Frentes de Trabajo Activos</label>
               <input id="newObraFrentes" type="text" placeholder="Ej. Impermeabilización, friso, pintura" style="width:100%;" />
             </div>
             <div style="grid-column: 1 / -1;">
-              <label>Diagnóstico / Evaluación Técnica</label>
+              <label for="newObraEvaluacion">Diagnóstico / Evaluación Técnica</label>
               <input id="newObraEvaluacion" type="text" placeholder="Ej. CON INSPECCIÓN - 4 TORRES AMARILLAS" style="width:100%;" />
             </div>
           </div>
@@ -201,23 +201,23 @@
                 <div style="font-weight:700; font-size:0.9rem; margin-bottom:8px;">Registrar Nuevo Contratista</div>
                 <div class="grid-2" style="gap:8px;">
                   <div>
-                    <label>Razón Social / Nombre *</label>
+                    <label for="newConNombre">Razón Social / Nombre *</label>
                     <input id="newConNombre" type="text" placeholder="Ej. CONSTRUCTORA EJEMPLO, C.A." style="width:100%;" />
                   </div>
                   <div>
-                    <label>RIF</label>
+                    <label for="newConRif">RIF</label>
                     <input id="newConRif" type="text" placeholder="Ej. J-12345678-9" style="width:100%;" />
                   </div>
                   <div>
-                    <label>Representante</label>
+                    <label for="newConRep">Representante</label>
                     <input id="newConRep" type="text" style="width:100%;" />
                   </div>
                   <div>
-                    <label>Teléfonos</label>
+                    <label for="newConTlf">Teléfonos</label>
                     <input id="newConTlf" type="text" style="width:100%;" />
                   </div>
                   <div style="grid-column: 1 / -1;">
-                    <label>Correo Electrónico</label>
+                    <label for="newConCorreo">Correo Electrónico</label>
                     <input id="newConCorreo" type="email" style="width:100%;" />
                   </div>
                 </div>
@@ -247,7 +247,7 @@
               <div id="boxNuevaInspectora" class="oculto" style="margin-top:10px; padding:12px; border:1px dashed var(--primario); border-radius:8px; background:rgba(148,163,184,0.08);">
                 <div style="font-weight:700; font-size:0.9rem; margin-bottom:8px;">Registrar Nueva Gerencia Técnica de Inspección</div>
                 <div>
-                  <label>Nombre de la Gerencia / Empresa Inspectora *</label>
+                  <label for="newInspNombre">Nombre de la Gerencia / Empresa Inspectora *</label>
                   <input id="newInspNombre" type="text" placeholder="Ej. GERENCIA TÉCNICA DE INSPECCIÓN METROPOLITANA" style="width:100%;" />
                 </div>
                 <div style="margin-top:10px; display:flex; gap:8px;">
@@ -262,27 +262,27 @@
             </div>
 
             <div>
-              <label>Ingeniero Residente</label>
+              <label for="newObraResidente">Ingeniero Residente</label>
               <input id="newObraResidente" type="text" style="width:100%;" />
             </div>
             <div>
-              <label>Teléfono Residente</label>
+              <label for="newObraResidenteTlf">Teléfono Residente</label>
               <input id="newObraResidenteTlf" type="text" style="width:100%;" />
             </div>
             <div>
-              <label>Ingeniero Inspector (Contacto)</label>
+              <label for="newObraInspector">Ingeniero Inspector (Contacto)</label>
               <input id="newObraInspector" type="text" style="width:100%;" />
             </div>
             <div>
-              <label>Teléfono Inspector</label>
+              <label for="newObraInspectorTlf">Teléfono Inspector</label>
               <input id="newObraInspectorTlf" type="text" style="width:100%;" />
             </div>
             <div>
-              <label>Vocera Comunal</label>
+              <label for="newObraVocera">Vocera Comunal</label>
               <input id="newObraVocera" type="text" style="width:100%;" />
             </div>
             <div>
-              <label>Teléfono Vocera</label>
+              <label for="newObraVoceraTlf">Teléfono Vocera</label>
               <input id="newObraVoceraTlf" type="text" style="width:100%;" />
             </div>
           </div>
@@ -292,41 +292,41 @@
           <legend><strong>4. Metas Físicas, Impacto Social y Ubicación GPS</strong></legend>
           <div class="grid-2">
             <div>
-              <label>Casas</label>
+              <label for="newObraCasas">Casas</label>
               <input id="newObraCasas" type="number" min="0" value="0" style="width:100%;" />
             </div>
             <div>
-              <label>Apartamentos</label>
+              <label for="newObraAptos">Apartamentos</label>
               <input id="newObraAptos" type="number" min="0" value="0" style="width:100%;" />
             </div>
             <div>
-              <label>Edificios / Torres</label>
+              <label for="newObraEdif">Edificios / Torres</label>
               <input id="newObraEdif" type="number" min="0" value="0" style="width:100%;" />
             </div>
             <div>
-              <label>Instituciones / Aulas</label>
+              <label for="newObraInst">Instituciones / Aulas</label>
               <div style="display:flex; gap:8px;">
-                <input id="newObraInst" type="number" min="0" value="0" placeholder="Inst." style="width:50%;" />
-                <input id="newObraAulas" type="number" min="0" value="0" placeholder="Aulas" style="width:50%;" />
+                <input id="newObraInst" type="number" min="0" value="0" placeholder="Inst." aria-label="Instituciones" style="width:50%;" />
+                <input id="newObraAulas" type="number" min="0" value="0" placeholder="Aulas" aria-label="Aulas" style="width:50%;" />
               </div>
             </div>
             <div>
-              <label>Personal en Obra</label>
+              <label for="newObraPersonal">Personal en Obra</label>
               <input id="newObraPersonal" type="number" min="0" value="0" style="width:100%;" />
             </div>
             <div>
-              <label>Familias / Habitantes Beneficiados</label>
+              <label for="newObraFamilias">Familias / Habitantes Beneficiados</label>
               <div style="display:flex; gap:8px;">
-                <input id="newObraFamilias" type="number" min="0" value="0" placeholder="Familias" style="width:50%;" />
-                <input id="newObraHabitantes" type="number" min="0" value="0" placeholder="Habitantes" style="width:50%;" />
+                <input id="newObraFamilias" type="number" min="0" value="0" placeholder="Familias" aria-label="Familias beneficiadas" style="width:50%;" />
+                <input id="newObraHabitantes" type="number" min="0" value="0" placeholder="Habitantes" aria-label="Habitantes beneficiados" style="width:50%;" />
               </div>
             </div>
             <div>
-              <label>Latitud GPS</label>
+              <label for="newObraLat">Latitud GPS</label>
               <input id="newObraLat" type="number" step="any" placeholder="Ej. 10.4806" style="width:100%;" />
             </div>
             <div>
-              <label>Longitud GPS</label>
+              <label for="newObraLng">Longitud GPS</label>
               <input id="newObraLng" type="number" step="any" placeholder="Ej. -66.9036" style="width:100%;" />
             </div>
           </div>
@@ -350,21 +350,21 @@
       <h3 style="margin-top:0;">Personalizar Ficha Ejecutiva</h3>
       <div class="grid-2">
         <div>
-          <label>Título Institucional</label>
+          <label for="cfgTitulo">Título Institucional</label>
           <input id="cfgTitulo" type="text" style="width:100%" />
         </div>
         <div>
-          <label>Lema</label>
+          <label for="cfgLema">Lema</label>
           <input id="cfgLema" type="text" style="width:100%" />
         </div>
         <div>
-          <label>Color Principal</label>
+          <label for="cfgColorPrimario">Color Principal</label>
           <input id="cfgColorPrimario" type="color" />
-          <label style="margin-left:12px;">Color Acento</label>
+          <label for="cfgColorAcento" style="margin-left:12px;">Color Acento</label>
           <input id="cfgColorAcento" type="color" />
         </div>
         <div>
-          <label>Tema</label>
+          <label for="cfgTema">Tema</label>
           <select id="cfgTema">
             <option value="claro">Claro</option>
             <option value="oscuro">Oscuro</option>
@@ -378,8 +378,8 @@
         <label><input type="checkbox" id="cfgSecBloques" /> Tabla de Bloques</label>
       </div>
       <div style="margin-top:12px;">
-        <button id="btnGuardarEstilo">Guardar Estilo</button>
-        <button id="btnRestablecerEstilo" class="secundario">Restablecer</button>
+        <button type="button" id="btnGuardarEstilo">Guardar Estilo</button>
+        <button type="button" id="btnRestablecerEstilo" class="secundario">Restablecer</button>
       </div>
     </div>
   </section>
@@ -514,6 +514,8 @@
       ESTILOS_DEFECTO
     } from "./supabase-api.js";
 
+    const ETIQUETAS_VALIDAS = new Set(["BLANCA", "VERDE", "AMARILLO", "ROJO", "NEGRO", "NEUTRO"]);
+
     let todas = [];
     let filtradas = [];
     let obraActual = null;
@@ -522,6 +524,29 @@
     let marcador = null;
     let coordsGpsActuales = { lat: null, lng: null };
     let catalogos = { contratistas: [], inspectoras: [] };
+
+    function escaparHtml(valor) {
+      return String(valor ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function claseEtiquetaSegura(clase) {
+      const lim = String(clase || "").toUpperCase().trim();
+      return ETIQUETAS_VALIDAS.has(lim) ? lim : "NEUTRO";
+    }
+
+    function urlImagenSegura(url) {
+      if (!url || typeof url !== "string") return "";
+      const lim = url.trim();
+      if (/^(https?:\/\/|data:image\/(png|jpeg|jpg|webp|gif);base64,|\.{1,2}\/)/i.test(lim)) {
+        return lim;
+      }
+      return "";
+    }
 
     function refrescarTamanoMapa() {
       if (mapa) {
@@ -533,8 +558,11 @@
       const sel = document.getElementById("newObraContratista");
       sel.innerHTML =
         `<option value="">Por asignar</option>` +
-        lista
-          .map((c) => `<option value="${c.id}">${c.nombre}${c.rif ? ` (${c.rif})` : ""}</option>`)
+        (lista || [])
+          .map((c) => {
+            const rifTxt = c.rif ? ` (${escaparHtml(c.rif)})` : "";
+            return `<option value="${escaparHtml(c.id)}">${escaparHtml(c.nombre)}${rifTxt}</option>`;
+          })
           .join("");
       if (seleccionadoId !== "") sel.value = String(seleccionadoId);
     }
@@ -543,8 +571,8 @@
       const sel = document.getElementById("newObraInspectora");
       sel.innerHTML =
         `<option value="">Sin gerencia / inspectora asignada</option>` +
-        lista
-          .map((i) => `<option value="${i.id}">${i.nombre}</option>`)
+        (lista || [])
+          .map((i) => `<option value="${escaparHtml(i.id)}">${escaparHtml(i.nombre)}</option>`)
           .join("");
       if (seleccionadoId !== "") sel.value = String(seleccionadoId);
     }
@@ -576,30 +604,42 @@
     }
 
     function actualizarMapa(o) {
-      if (!window.L) return;
+      if (!window.L || !o?.ubicacion) return;
+      const lat = Number(o.ubicacion.lat);
+      const lng = Number(o.ubicacion.lng);
+      if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
       if (!mapa) {
-        mapa = L.map("mapa").setView([o.ubicacion.lat, o.ubicacion.lng], 12);
+        mapa = L.map("mapa").setView([lat, lng], 12);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           attribution: "&copy; OpenStreetMap"
         }).addTo(mapa);
       }
       if (marcador) mapa.removeLayer(marcador);
-      marcador = L.marker([o.ubicacion.lat, o.ubicacion.lng])
+      marcador = L.marker([lat, lng])
         .addTo(mapa)
-        .bindPopup(`<strong>${o.codigo}</strong><br/>${o.nombre}<br/>Avance: ${o.metricas.avanceTexto}`)
+        .bindPopup(
+          `<strong>${escaparHtml(o.codigo)}</strong><br/>${escaparHtml(o.nombre)}<br/>Avance: ${escaparHtml(o.metricas.avanceTexto)}`
+        )
         .openPopup();
-      mapa.setView([o.ubicacion.lat, o.ubicacion.lng], o.ubicacion.esCoordenadaExacta ? 15 : 11);
+      mapa.setView([lat, lng], o.ubicacion.esCoordenadaExacta ? 15 : 11);
       refrescarTamanoMapa();
 
       document.getElementById("infoCoordenada").textContent = o.ubicacion.esCoordenadaExacta
-        ? `GPS exacto: ${o.ubicacion.lat.toFixed(5)}, ${o.ubicacion.lng.toFixed(5)}`
+        ? `GPS exacto: ${lat.toFixed(5)}, ${lng.toFixed(5)}`
         : `Centro referencial (${o.ubicacion.estado})`;
     }
 
     function poblarComponentesFormulario(o) {
       const sel = document.getElementById("repComponente");
-      sel.innerHTML = `<option value="">General / Sin componente específico</option>` +
-        (o.componentes || []).map((c) => `<option value="${c.id}">${c.nombre} (${c.porcentaje}%)</option>`).join("");
+      sel.innerHTML =
+        `<option value="">General / Sin componente específico</option>` +
+        (o.componentes || [])
+          .map(
+            (c) =>
+              `<option value="${escaparHtml(c.id)}">${escaparHtml(c.nombre)} (${escaparHtml(c.porcentaje)}%)</option>`
+          )
+          .join("");
     }
 
     function renderizar(o) {
@@ -610,7 +650,7 @@
       document.getElementById("ejAvance").textContent = o.metricas.avanceTexto;
       const ejEtq = document.getElementById("ejEtiqueta");
       ejEtq.textContent = o.etiqueta;
-      ejEtq.className = `badge badge-${o.etiquetaClase}`;
+      ejEtq.className = `badge badge-${claseEtiquetaSegura(o.etiquetaClase)}`;
 
       document.getElementById("ejId").textContent = o.codigo;
       document.getElementById("ejContratista").textContent = o.actores.contratista;
@@ -618,32 +658,43 @@
       document.getElementById("ejNombreObra").textContent = o.nombre;
       document.getElementById("ejUbicacion").textContent = `${o.ubicacion.estado} — ${o.ubicacion.municipioParroquia}`;
 
-      document.getElementById("ejAptos").innerHTML = `<strong>${o.metricas.apartamentos}</strong>`;
-      document.getElementById("ejEdif").innerHTML = `<strong>${o.metricas.edificios}</strong>`;
-      document.getElementById("ejCasas").innerHTML = `<strong>${o.metricas.casas}</strong>`;
-      document.getElementById("ejPersonal").innerHTML = `<strong>${o.metricas.personal}</strong>`;
+      document.getElementById("ejAptos").innerHTML = `<strong>${escaparHtml(o.metricas.apartamentos)}</strong>`;
+      document.getElementById("ejEdif").innerHTML = `<strong>${escaparHtml(o.metricas.edificios)}</strong>`;
+      document.getElementById("ejCasas").innerHTML = `<strong>${escaparHtml(o.metricas.casas)}</strong>`;
+      document.getElementById("ejPersonal").innerHTML = `<strong>${escaparHtml(o.metricas.personal)}</strong>`;
 
       const imgPrin = document.getElementById("ejFotoPrincipal");
-      if (o.fotoPrincipal) {
-        imgPrin.src = o.fotoPrincipal;
+      const urlPrin = urlImagenSegura(o.fotoPrincipal);
+      if (urlPrin) {
+        imgPrin.src = urlPrin;
         imgPrin.classList.remove("oculto");
       } else {
+        imgPrin.removeAttribute("src");
         imgPrin.classList.add("oculto");
       }
 
       document.getElementById("ejSeccionComponentes").innerHTML = (o.componentes || []).length
-        ? o.componentes.slice(0, 4).map((c) => `
-            <div class="kpi-box">
-              <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
-                <strong>${c.nombre}</strong><span>${c.porcentaje}%</span>
-              </div>
-              <div class="barra-track"><div class="barra-fill" style="width:${Math.min(100, c.porcentaje)}%"></div></div>
-            </div>
-          `).join("")
+        ? o.componentes
+            .slice(0, 4)
+            .map((c) => {
+              const pct = Math.min(100, Math.max(0, Number(c.porcentaje) || 0));
+              return `
+                <div class="kpi-box">
+                  <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
+                    <strong>${escaparHtml(c.nombre)}</strong><span>${escaparHtml(pct)}%</span>
+                  </div>
+                  <div class="barra-track"><div class="barra-fill" style="width:${pct}%"></div></div>
+                </div>
+              `;
+            })
+            .join("")
         : `<small style="color:var(--texto-suave); grid-column:1/-1;">Sin componentes registrados aún para esta obra.</small>`;
 
-      document.getElementById("ejGaleria").innerHTML = o.galeriaFotos.length
-        ? o.galeriaFotos.map((f) => `<img src="${f.url}" alt="${f.leyenda}" />`).join("")
+      const fotosValidas = (o.galeriaFotos || []).filter((f) => urlImagenSegura(f.url));
+      document.getElementById("ejGaleria").innerHTML = fotosValidas.length
+        ? fotosValidas
+            .map((f) => `<img src="${escaparHtml(urlImagenSegura(f.url))}" alt="${escaparHtml(f.leyenda || o.nombre)}" />`)
+            .join("")
         : `<small style="color:var(--texto-suave); grid-column:1/-1;">Sin evidencias fotográficas adicionales.</small>`;
 
       document.getElementById("ejFamilias").textContent = o.metricas.familias;
@@ -655,7 +706,7 @@
       document.getElementById("tecUbicacion").textContent = `${o.ubicacion.estado} · ${o.ubicacion.municipioParroquia} · ${o.ubicacion.referencia}`;
       const tecEtq = document.getElementById("tecEtiqueta");
       tecEtq.textContent = o.etiqueta;
-      tecEtq.className = `badge badge-${o.etiquetaClase}`;
+      tecEtq.className = `badge badge-${claseEtiquetaSegura(o.etiquetaClase)}`;
       document.getElementById("tecAvance").textContent = `Avance: ${o.metricas.avanceTexto}`;
 
       document.getElementById("tecContratista").textContent = o.actores.contratista;
@@ -675,17 +726,21 @@
       document.getElementById("tecObservaciones").textContent =
         `${o.objeto} — ${o.evaluacionTexto}`;
 
-      document.getElementById("tecTablaBloques").innerHTML = o.bloques.length
-        ? o.bloques.map((b) => `
+      document.getElementById("tecTablaBloques").innerHTML = (o.bloques || []).length
+        ? o.bloques
+            .map(
+              (b) => `
             <tr>
-              <td><strong>${b.bloque}</strong></td>
-              <td><span class="badge badge-${b.etiquetaClase}">${b.etiqueta}</span></td>
-              <td>${b.clasificacion}</td>
-              <td>${b.sector}</td>
-              <td>${b.avanceTexto}</td>
-              <td>${b.hallazgos}</td>
+              <td><strong>${escaparHtml(b.bloque)}</strong></td>
+              <td><span class="badge badge-${claseEtiquetaSegura(b.etiquetaClase)}">${escaparHtml(b.etiqueta)}</span></td>
+              <td>${escaparHtml(b.clasificacion)}</td>
+              <td>${escaparHtml(b.sector)}</td>
+              <td>${escaparHtml(b.avanceTexto)}</td>
+              <td>${escaparHtml(b.hallazgos)}</td>
             </tr>
-          `).join("")
+          `
+            )
+            .join("")
         : `<tr><td colspan="6">Sin desglose individual por bloque/edificación registrado para esta obra.</td></tr>`;
 
       actualizarMapa(o);
@@ -698,15 +753,18 @@
 
       filtradas = todas.filter((o) => {
         if (fEstado && o.ubicacion.estado !== fEstado) return false;
-        if (fEtq && o.etiquetaClase !== fEtq) return false;
+        if (fEtq && claseEtiquetaSegura(o.etiquetaClase) !== fEtq) return false;
         if (q && !`${o.codigo} ${o.nombre} ${o.actores.contratista} ${o.ubicacion.municipioParroquia}`.toLowerCase().includes(q)) return false;
         return true;
       });
 
       const sel = document.getElementById("selectorObra");
-      sel.innerHTML = filtradas.map((o, i) =>
-        `<option value="${i}">${o.codigo} — ${o.ubicacion.estado} — ${o.nombre.slice(0, 75)}</option>`
-      ).join("");
+      sel.innerHTML = filtradas
+        .map(
+          (o, i) =>
+            `<option value="${i}">${escaparHtml(o.codigo)} — ${escaparHtml(o.ubicacion.estado)} — ${escaparHtml(String(o.nombre || "").slice(0, 75))}</option>`
+        )
+        .join("");
 
       if (filtradas.length > 0) {
         renderizar(filtradas[0]);
@@ -722,7 +780,10 @@
       document.getElementById(id).addEventListener("change", aplicarFiltros)
     );
     document.getElementById("filtroTexto").addEventListener("input", aplicarFiltros);
-    document.getElementById("selectorObra").addEventListener("change", (e) => renderizar(filtradas[Number(e.target.value)]));
+    document.getElementById("selectorObra").addEventListener("change", (e) => {
+      const idx = Number(e.target.value);
+      if (!Number.isNaN(idx) && filtradas[idx]) renderizar(filtradas[idx]);
+    });
 
     document.getElementById("btnVistaEjecutiva").addEventListener("click", () => {
       document.getElementById("fichaEjecutiva").classList.remove("oculto");
@@ -831,7 +892,10 @@
     });
 
     document.getElementById("btnGpsNuevaObra").addEventListener("click", () => {
-      if (!navigator.geolocation) return;
+      if (!navigator.geolocation) {
+        document.getElementById("estadoGpsNuevaObra").textContent = "Geolocalización no soportada en este navegador.";
+        return;
+      }
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           document.getElementById("newObraLat").value = pos.coords.latitude.toFixed(6);
@@ -885,21 +949,25 @@
         return;
       }
 
-      alert(res.offline
-        ? "Sin conexión: obra guardada en cola local."
-        : "Obra guardada exitosamente en Supabase.");
+      alert(
+        res.offline
+          ? "Sin conexión: obra guardada en cola local."
+          : "Obra guardada exitosamente en Supabase."
+      );
 
       e.target.reset();
       panelNuevaObra.classList.add("oculto");
+      refrescarTamanoMapa();
 
       if (!res.offline) {
         const recarga = await cargarSistemaFVR();
-        todas = recarga.obras;
+        todas = recarga.obras || [];
         aplicarFiltros();
         if (res.obra?.id) {
           const idx = filtradas.findIndex((x) => Number(x.id) === Number(res.obra.id));
           if (idx >= 0) {
-            document.getElementById("selectorObra").value = String(idx);
+            const sel = document.getElementById("selectorObra");
+            sel.value = String(idx);
             renderizar(filtradas[idx]);
           }
         }
@@ -908,7 +976,10 @@
 
     // GPS y envío de Avance Diario
     document.getElementById("btnUsarGps").addEventListener("click", () => {
-      if (!navigator.geolocation) return;
+      if (!navigator.geolocation) {
+        document.getElementById("estadoGps").textContent = "Geolocalización no soportada en este navegador.";
+        return;
+      }
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           coordsGpsActuales = { lat: pos.coords.latitude, lng: pos.coords.longitude };
@@ -923,7 +994,10 @@
 
     document.getElementById("formReporteCampo").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!obraActual) return;
+      if (!obraActual) {
+        alert("Selecciona primero una obra válida.");
+        return;
+      }
       const res = await registrarAvanceDiario({
         obra_id: obraActual.id,
         componente_id: document.getElementById("repComponente").value || null,
@@ -932,13 +1006,20 @@
         latitud: coordsGpsActuales.lat,
         longitud: coordsGpsActuales.lng
       });
-      alert(res.offline
-        ? "Sin conexión: avance guardado en cola local y se enviará al recuperar señal."
-        : "Avance diario registrado en Supabase.");
+      if (!res?.ok && !res?.offline) {
+        alert("Error al guardar el avance: " + (res?.error || "Revisa los datos"));
+        return;
+      }
+      alert(
+        res.offline
+          ? "Sin conexión: avance guardado en cola local y se enviará al recuperar señal."
+          : "Avance diario registrado en Supabase."
+      );
       e.target.reset();
       coordsGpsActuales = { lat: null, lng: null };
       document.getElementById("estadoGps").textContent = "";
       document.getElementById("panelReporteCampo").classList.add("oculto");
+      refrescarTamanoMapa();
     });
 
     // Personalización
@@ -967,20 +1048,34 @@
     });
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js");
+      navigator.serviceWorker.register("./sw.js").catch((err) => {
+        console.warn("No se pudo registrar el Service Worker:", err);
+      });
     }
 
     aplicarEstilos();
-    catalogos = await cargarCatalogosFVR();
-    renderizarSelectContratistas(catalogos.contratistas);
-    renderizarSelectInspectoras(catalogos.inspectoras);
 
-    const { obras, desdeCache } = await cargarSistemaFVR();
-    todas = obras;
-    const pendientes = contarPendientesOffline();
-    document.getElementById("estadoConexion").textContent = desdeCache
-      ? `Modo offline (${todas.length} obras en caché · ${pendientes} pendientes por sincronizar)`
-      : `Conectado a Supabase (${todas.length} obras cargadas)`;
+    try {
+      catalogos = await cargarCatalogosFVR();
+      renderizarSelectContratistas(catalogos.contratistas);
+      renderizarSelectInspectoras(catalogos.inspectoras);
+    } catch (err) {
+      console.warn("Error cargando catálogos:", err);
+    }
+
+    try {
+      const { obras, desdeCache } = await cargarSistemaFVR();
+      todas = obras || [];
+      const pendientes = contarPendientesOffline();
+      document.getElementById("estadoConexion").textContent = desdeCache
+        ? `Modo offline (${todas.length} obras en caché · ${pendientes} pendientes por sincronizar)`
+        : `Conectado a Supabase (${todas.length} obras cargadas)`;
+    } catch (err) {
+      console.warn("Error cargando obras:", err);
+      todas = [];
+      document.getElementById("estadoConexion").textContent = "Error al conectar con Supabase";
+    }
+
     aplicarFiltros();
   </script>
 </body>
