@@ -1,5 +1,5 @@
 // supabase-api.js
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { createClient } from "https://mqryfxwjdagifgblrdgl.supabase.co/rest/v1/";
 import { mapObraReal } from "./mapper.js";
 
 const SUPABASE_URL = "https://mqryfxwydagitgfbbrdgi.supabase.co";
