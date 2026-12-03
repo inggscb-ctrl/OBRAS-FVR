@@ -4,15 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistema FVR — Control de Obras</title>
+  <link rel="icon" type="image/png" href="./logo-fvr.png" />
+  <link rel="apple-touch-icon" href="./logo-fvr.png" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
   <header class="topbar">
-    <div>
-      <strong id="topTitulo">FUNDACIÓN VENEZUELA RENACE — AUTORIDAD ÚNICA</strong>
-      <div id="estadoConexion" style="font-size: 0.82rem; opacity: 0.92;">Conectando a Supabase...</div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <img
+        id="topLogo"
+        src="./logo-fvr.png"
+        alt="Logo Fundación Venezuela Renace"
+        style="height:40px; width:auto; border-radius:6px; background:#fff; padding:2px;"
+        onerror="this.style.display='none'"
+      />
+      <div>
+        <strong id="topTitulo">FUNDACIÓN VENEZUELA RENACE — AUTORIDAD ÚNICA</strong>
+        <div id="estadoConexion" style="font-size: 0.82rem; opacity: 0.92;">Conectando a Supabase...</div>
+      </div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button id="btnVistaEjecutiva" class="activo">Ficha Ejecutiva</button>
@@ -29,6 +40,7 @@
     <select id="filtroEstado">
       <option value="">Todos los Estados</option>
       <option value="CARACAS">Caracas</option>
+      <option value="DISTRITO CAPITAL">Distrito Capital</option>
       <option value="LA GUAIRA">La Guaira</option>
       <option value="MIRANDA">Miranda</option>
       <option value="CARABOBO">Carabobo</option>
@@ -96,6 +108,7 @@
               <label>Entidad Federal *</label>
               <select id="newObraEstado" required style="width:100%;">
                 <option value="CARACAS">CARACAS</option>
+                <option value="DISTRITO CAPITAL">DISTRITO CAPITAL</option>
                 <option value="LA GUAIRA">LA GUAIRA</option>
                 <option value="MIRANDA">MIRANDA</option>
                 <option value="CARABOBO">CARABOBO</option>
@@ -510,6 +523,12 @@
     let coordsGpsActuales = { lat: null, lng: null };
     let catalogos = { contratistas: [], inspectoras: [] };
 
+    function refrescarTamanoMapa() {
+      if (mapa) {
+        setTimeout(() => mapa.invalidateSize(), 150);
+      }
+    }
+
     function renderizarSelectContratistas(lista, seleccionadoId = "") {
       const sel = document.getElementById("newObraContratista");
       sel.innerHTML =
@@ -553,6 +572,7 @@
       document.getElementById("cfgSecFotos").checked = estilos.secciones.fotos;
       document.getElementById("cfgSecImpacto").checked = estilos.secciones.impacto;
       document.getElementById("cfgSecBloques").checked = estilos.secciones.bloques;
+      refrescarTamanoMapa();
     }
 
     function actualizarMapa(o) {
@@ -569,6 +589,7 @@
         .bindPopup(`<strong>${o.codigo}</strong><br/>${o.nombre}<br/>Avance: ${o.metricas.avanceTexto}`)
         .openPopup();
       mapa.setView([o.ubicacion.lat, o.ubicacion.lng], o.ubicacion.esCoordenadaExacta ? 15 : 11);
+      refrescarTamanoMapa();
 
       document.getElementById("infoCoordenada").textContent = o.ubicacion.esCoordenadaExacta
         ? `GPS exacto: ${o.ubicacion.lat.toFixed(5)}, ${o.ubicacion.lng.toFixed(5)}`
@@ -687,7 +708,13 @@
         `<option value="${i}">${o.codigo} — ${o.ubicacion.estado} — ${o.nombre.slice(0, 75)}</option>`
       ).join("");
 
-      if (filtradas.length > 0) renderizar(filtradas[0]);
+      if (filtradas.length > 0) {
+        renderizar(filtradas[0]);
+      } else {
+        obraActual = null;
+        document.getElementById("ejNombreObra").textContent = "Sin resultados para el filtro actual";
+        document.getElementById("tecNombre").textContent = "Sin resultados para el filtro actual";
+      }
     }
 
     // Filtros y vistas
@@ -702,6 +729,7 @@
       document.getElementById("fichaTecnica").classList.add("oculto");
       document.getElementById("btnVistaEjecutiva").classList.add("activo");
       document.getElementById("btnVistaTecnica").classList.remove("activo");
+      refrescarTamanoMapa();
     });
 
     document.getElementById("btnVistaTecnica").addEventListener("click", () => {
@@ -709,15 +737,18 @@
       document.getElementById("fichaEjecutiva").classList.add("oculto");
       document.getElementById("btnVistaTecnica").classList.add("activo");
       document.getElementById("btnVistaEjecutiva").classList.remove("activo");
+      refrescarTamanoMapa();
     });
 
-    document.getElementById("btnTogglePersonalizar").addEventListener("click", () =>
-      document.getElementById("panelPersonalizar").classList.toggle("oculto")
-    );
+    document.getElementById("btnTogglePersonalizar").addEventListener("click", () => {
+      document.getElementById("panelPersonalizar").classList.toggle("oculto");
+      refrescarTamanoMapa();
+    });
 
-    document.getElementById("btnToggleReporte").addEventListener("click", () =>
-      document.getElementById("panelReporteCampo").classList.toggle("oculto")
-    );
+    document.getElementById("btnToggleReporte").addEventListener("click", () => {
+      document.getElementById("panelReporteCampo").classList.toggle("oculto");
+      refrescarTamanoMapa();
+    });
 
     // Panel Nueva Obra + subformularios inline
     const panelNuevaObra = document.getElementById("panelNuevaObra");
@@ -730,9 +761,13 @@
         }, 0);
         document.getElementById("newObraNro").value = maxNro + 1;
       }
+      refrescarTamanoMapa();
     });
     ["btnCerrarNuevaObra", "btnCancelarNuevaObra"].forEach((id) =>
-      document.getElementById(id).addEventListener("click", () => panelNuevaObra.classList.add("oculto"))
+      document.getElementById(id).addEventListener("click", () => {
+        panelNuevaObra.classList.add("oculto");
+        refrescarTamanoMapa();
+      })
     );
 
     const boxNuevoCon = document.getElementById("boxNuevoContratista");
