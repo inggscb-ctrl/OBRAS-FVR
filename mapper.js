@@ -10,10 +10,11 @@ const COORDENADAS_ESTADOS = {
 
 export function normalizarPorcentaje(valor) {
   if (valor === null || valor === undefined || valor === "") return 0;
-  const num = Number(String(valor).replace("%", "").replace(",", ".").trim());
+  const texto = String(valor).trim();
+  const num = Number(texto.replace("%", "").replace(",", ".").trim());
   if (Number.isNaN(num)) return 0;
-  const pct = num > 0 && num <= 1 && !String(valor).includes("%") ? num * 100 : num;
-  return Number(pct.toFixed(2));
+  const pct = num > 0 && num < 1 && !texto.includes("%") ? num * 100 : num;
+  return Number(Math.min(100, Math.max(0, pct)).toFixed(2));
 }
 
 export function detectarEtiqueta(textoRaw) {
@@ -39,12 +40,36 @@ export function mapObraReal(
   const estadoRaw = String(raw.estado_geografico || "CARACAS").toUpperCase().trim();
   const estado = estadoRaw === "DISTRITO CAPITAL" ? "CARACAS" : estadoRaw;
 
+  const listaComponentes = componentes.map((c) => ({
+    id: c.id,
+    nombre: c.nombre || c.tipo || "Componente",
+    tipo: c.tipo || "General",
+    unidades: Number(c.unidades) || 0,
+    porcentaje: normalizarPorcentaje(c.avance_pct)
+  }));
+
   const ultimoAvance = avances[0] || null;
-  const pctRaw =
-    resumen?.avance_validado_pct ??
-    ultimoAvance?.avance_acumulado_pct ??
-    0;
-  const pct = normalizarPorcentaje(pctRaw);
+  const candidatosPct = [
+    resumen?.avance_validado_pct,
+    ultimoAvance?.avance_acumulado_pct,
+    raw.avance_fisico_general,
+    raw.pct_avance,
+    raw.avance_pct
+  ];
+
+  let pct = 0;
+  for (const cand of candidatosPct) {
+    const val = normalizarPorcentaje(cand);
+    if (val > 0) {
+      pct = val;
+      break;
+    }
+  }
+
+  if (pct === 0 && listaComponentes.length > 0) {
+    const sumaComp = listaComponentes.reduce((acc, c) => acc + c.porcentaje, 0);
+    pct = Number((sumaComp / listaComponentes.length).toFixed(2));
+  }
 
   const etq = detectarEtiqueta(raw.semaforo || raw.evaluacion_texto);
 
@@ -59,14 +84,6 @@ export function mapObraReal(
   const instituciones = Number(raw.n_instituciones) || 0;
   const aulas = Number(raw.n_aulas) || 0;
   const personal = Number(raw.cantidad_personal) || 0;
-
-  const listaComponentes = componentes.map((c) => ({
-    id: c.id,
-    nombre: c.nombre || c.tipo || "Componente",
-    tipo: c.tipo || "General",
-    unidades: Number(c.unidades) || 0,
-    porcentaje: normalizarPorcentaje(c.avance_pct)
-  }));
 
   const listaBloques = bloques.map((b, idx) => {
     const bEtq = detectarEtiqueta(b.etiqueta_habitabilidad);
