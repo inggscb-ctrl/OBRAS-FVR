@@ -16,7 +16,7 @@ const COLA_INSPECTORAS_KEY = "fvr_pwa_cola_inspectoras_v1";
 const ESTILOS_KEY = "fvr_pwa_estilos_v1";
 
 export const ESTILOS_DEFECTO = {
-  tituloInstitucional: "FUNDACIÓN VENEZUELA RENACE — AUTORIDAD ÚNICA",
+  tituloInstitucional: "FUNDACIÓN VENEZUELA RENACE",
   lema: "Seguimiento y control de obras con trazabilidad en tiempo real",
   colorPrimario: "#0f2c59",
   colorAcento: "#d4a017",
