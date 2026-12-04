@@ -1,4 +1,4 @@
-// mod-bloques.js — Módulo 2: Gestión de Edificaciones, Casas, Unidades y Entregas Parciales
+// mod-bloques.js — Módulo 2: Gestión de Edificaciones, Casas, Certificados y Entregas Parciales
 import { supabase } from "./supabase-api.js";
 
 const ETIQUETAS_PERMITIDAS = new Set(["BLANCA", "VERDE", "AMARILLO", "ROJO", "NEGRO", "NEUTRO"]);
@@ -126,8 +126,16 @@ function crearInterfazBloques() {
               </select>
             </div>
             <div>
+              <label for="blqCertificado">N° Certificado de Etiqueta</label>
+              <input id="blqCertificado" type="text" placeholder="Ej. CERT-2026-00145" style="width:100%;" />
+            </div>
+            <div>
               <label for="blqAvance">% Avance Físico de esta Unidad</label>
               <input id="blqAvance" type="text" placeholder="Ej. 45,00%" style="width:100%;" />
+            </div>
+            <div>
+              <label for="blqSector">Sector / Zona Interna</label>
+              <input id="blqSector" type="text" placeholder="Ej. Sector A / Zona Casas" style="width:100%;" />
             </div>
           </div>
 
@@ -180,13 +188,9 @@ function crearInterfazBloques() {
                 <label for="blqPersonas">Cantidad de Personas / Habitantes</label>
                 <input id="blqPersonas" type="number" min="0" value="0" style="width:100%;" />
               </div>
-              <div>
-                <label for="blqSector">Sector / Zona Interna</label>
-                <input id="blqSector" type="text" placeholder="Ej. Sector A / Zona Casas" style="width:100%;" />
-              </div>
-              <div>
+              <div style="grid-column: 1 / -1;">
                 <label for="blqClasificacion">Clasificación Detallada</label>
-                <input id="blqClasificacion" type="text" placeholder="Ej. Daño leve, habitable" style="width:100%;" />
+                <input id="blqClasificacion" type="text" placeholder="Ej. Daño leve, habitable con observación" style="width:100%;" />
               </div>
             </div>
           </div>
@@ -207,7 +211,7 @@ function crearInterfazBloques() {
             <thead>
               <tr>
                 <th>Unidad</th>
-                <th>Etiqueta</th>
+                <th>Etiqueta / Certificado</th>
                 <th>Total</th>
                 <th>Sin Interv.</th>
                 <th>Por Interv.</th>
@@ -400,7 +404,10 @@ async function cargarBloquesDeObraActual() {
             <small style="color:var(--texto-suave); display:block;">${tipo}${b.sector_informe ? " · " + escaparHtml(b.sector_informe) : ""}</small>
             <strong>${escaparHtml(b.bloque)}</strong>
           </td>
-          <td><span class="badge badge-${escaparHtml(etq)}">${escaparHtml(b.etiqueta_habitabilidad || etq)}</span></td>
+          <td>
+            <span class="badge badge-${escaparHtml(etq)}">${escaparHtml(b.etiqueta_habitabilidad || etq)}</span>
+            ${b.numero_certificado ? `<small style="display:block; margin-top:3px; color:var(--texto-suave); font-weight:600;">Cert: ${escaparHtml(b.numero_certificado)}</small>` : ""}
+          </td>
           <td><strong>${tot}</strong></td>
           <td>${sinInterv}</td>
           <td>${porInterv}</td>
@@ -429,7 +436,9 @@ async function cargarBloquesDeObraActual() {
       document.getElementById("blqTipoUnidad").value = item.tipo_unidad || "Edificio";
       document.getElementById("blqNombre").value = item.bloque || "";
       document.getElementById("blqEtiqueta").value = claseEtiqueta(item.etiqueta_habitabilidad);
+      document.getElementById("blqCertificado").value = item.numero_certificado || "";
       document.getElementById("blqAvance").value = item.avance_fisico_bloque || "";
+      document.getElementById("blqSector").value = item.sector_informe || "";
       document.getElementById("blqUnidadesTotal").value = enteroPositivo(item.unidades_total);
       document.getElementById("blqUnidadesSinIntervenir").value = enteroPositivo(item.unidades_sin_intervenir);
       document.getElementById("blqUnidadesPorIntervenir").value = enteroPositivo(item.unidades_por_intervenir);
@@ -439,7 +448,6 @@ async function cargarBloquesDeObraActual() {
 
       document.getElementById("blqFamilias").value = enteroPositivo(item.familias);
       document.getElementById("blqPersonas").value = enteroPositivo(item.personas);
-      document.getElementById("blqSector").value = item.sector_informe || "";
       document.getElementById("blqClasificacion").value = item.clasificacion_detallada || "";
       document.getElementById("blqHallazgos").value = item.hallazgos_tecnicos || "";
 
@@ -487,7 +495,9 @@ async function guardarBloqueFormulario(e) {
     tipo_unidad: document.getElementById("blqTipoUnidad").value,
     bloque: document.getElementById("blqNombre").value.trim(),
     etiqueta_habitabilidad: document.getElementById("blqEtiqueta").value,
+    numero_certificado: document.getElementById("blqCertificado").value.trim() || null,
     avance_fisico_bloque: document.getElementById("blqAvance").value.trim() || null,
+    sector_informe: document.getElementById("blqSector").value.trim() || null,
     unidades_total: total,
     unidades_sin_intervenir: sinInterv,
     unidades_por_intervenir: porInterv,
@@ -496,7 +506,6 @@ async function guardarBloqueFormulario(e) {
     unidades_intervenidas: interv,
     familias: enteroPositivo(document.getElementById("blqFamilias").value),
     personas: enteroPositivo(document.getElementById("blqPersonas").value),
-    sector_informe: document.getElementById("blqSector").value.trim() || null,
     clasificacion_detallada: document.getElementById("blqClasificacion").value.trim() || null,
     hallazgos_tecnicos: document.getElementById("blqHallazgos").value.trim() || null
   };
