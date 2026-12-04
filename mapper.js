@@ -123,10 +123,12 @@ export function mapObraReal(
 
   const listaBloques = bloques.map((b, idx) => {
     const bEtq = detectarEtiqueta(b.etiqueta_habitabilidad);
+    const cert = String(b.numero_certificado || "").trim();
     return {
       bloque: b.bloque || `Edificación ${idx + 1}`,
-      etiqueta: bEtq.texto,
+      etiqueta: cert ? `${bEtq.texto} · Cert. ${cert}` : bEtq.texto,
       etiquetaClase: bEtq.clase,
+      numeroCertificado: cert || "—",
       clasificacion: b.clasificacion_detallada || "—",
       sector: b.sector_informe || "—",
       avanceTexto: b.avance_fisico_bloque || "—",
