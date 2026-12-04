@@ -287,7 +287,7 @@ export async function sincronizarColasOffline() {
   const colaAv = JSON.parse(localStorage.getItem(COLA_AVANCES_KEY) || "[]");
   if (colaAv.length) {
     const { error } = await supabase.from("avances_diarios").insert(colaAv);
-    if (!error) {
+    if (!error || error.code === "23505") {
       localStorage.removeItem(COLA_AVANCES_KEY);
       sincronizados += colaAv.length;
     }
@@ -327,7 +327,7 @@ export async function cargarSistemaFVR() {
       supabase.from("contratistas").select("*"),
       supabase.from("empresas_inspeccion").select("*"),
       supabase.from("componentes").select("*").order("id", { ascending: true }),
-      supabase.from("avances_diarios").select("*").order("fecha", { ascending: false }),
+      supabase.from("avances_diarios").select("*").order("fecha", { ascending: false }).order("id", { ascending: false }),
       supabase.from("avance_adjuntos").select("*").order("id", { ascending: false }),
       supabase.from("seguimiento_edificaciones_bloques").select("*").order("id", { ascending: true })
     ]);
