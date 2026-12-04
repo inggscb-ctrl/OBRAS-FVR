@@ -72,6 +72,12 @@ function limpiarIdRelacional(val) {
   return Number.isNaN(num) ? null : num;
 }
 
+function limpiarNumeroOpcional(val) {
+  if (val === null || val === undefined || val === "") return null;
+  const num = Number(val);
+  return Number.isNaN(num) ? null : num;
+}
+
 export async function cargarCatalogosFVR() {
   if (!navigator.onLine) {
     return JSON.parse(
@@ -187,8 +193,8 @@ export async function crearNuevaObra(datos) {
     vocera_comunal: datos.vocera_comunal?.trim() || null,
     vocera_telefono: datos.vocera_telefono?.trim() || null,
     frentes_trabajo: datos.frentes_trabajo?.trim() || null,
-    latitud: datos.latitud !== "" && datos.latitud !== null ? Number(datos.latitud) : null,
-    longitud: datos.longitud !== "" && datos.longitud !== null ? Number(datos.longitud) : null
+    latitud: limpiarNumeroOpcional(datos.latitud),
+    longitud: limpiarNumeroOpcional(datos.longitud)
   };
 
   if (!navigator.onLine) {
@@ -221,10 +227,10 @@ export async function registrarAvanceDiario({
     obra_id: Number(obra_id),
     componente_id: limpiarIdRelacional(componente_id),
     fecha: new Date().toISOString().slice(0, 10),
-    descripcion,
+    descripcion: String(descripcion || "").trim(),
     avance_acumulado_pct: Number(avance_acumulado_pct),
-    latitud: latitud ?? null,
-    longitud: longitud ?? null,
+    latitud: limpiarNumeroOpcional(latitud),
+    longitud: limpiarNumeroOpcional(longitud),
     capturado_en: new Date().toISOString()
   };
 
@@ -237,10 +243,11 @@ export async function registrarAvanceDiario({
 
   const { error } = await supabase.from("avances_diarios").insert([payload]);
   if (error) {
+    console.warn("Supabase rechazó el avance, guardando en cola local:", error.message);
     const cola = JSON.parse(localStorage.getItem(COLA_AVANCES_KEY) || "[]");
     cola.push(payload);
     localStorage.setItem(COLA_AVANCES_KEY, JSON.stringify(cola));
-    return { ok: true, offline: true };
+    return { ok: true, offline: true, errorServidor: error.message };
   }
 
   return { ok: true, offline: false };
