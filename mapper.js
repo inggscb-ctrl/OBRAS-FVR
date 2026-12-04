@@ -25,6 +25,33 @@ export function detectarEtiqueta(textoRaw) {
   return { texto: txt, clase: "NEUTRO" };
 }
 
+function calcularAvanceDesdeBloques(bloques = []) {
+  if (!Array.isArray(bloques) || bloques.length === 0) return 0;
+
+  const items = bloques.map((b) => {
+    const tot = Number(b.unidades_total) || 0;
+    const sinInt = Number(b.unidades_sin_intervenir) || 0;
+    const culm = Number(b.unidades_culminadas) || 0;
+    const aIntervenir = Math.max(0, tot - sinInt);
+
+    let pctB = normalizarPorcentaje(b.avance_fisico_bloque);
+    if (pctB === 0 && aIntervenir > 0 && culm > 0) {
+      pctB = Number(Math.min(100, (culm / aIntervenir) * 100).toFixed(2));
+    }
+    return { pctB, aIntervenir };
+  });
+
+  const todosConUnidades = items.every((x) => x.aIntervenir > 0);
+  if (todosConUnidades) {
+    const totalUnidades = items.reduce((acc, x) => acc + x.aIntervenir, 0);
+    const sumaPonderada = items.reduce((acc, x) => acc + x.pctB * x.aIntervenir, 0);
+    return totalUnidades > 0 ? Number((sumaPonderada / totalUnidades).toFixed(2)) : 0;
+  }
+
+  const sumaSimple = items.reduce((acc, x) => acc + x.pctB, 0);
+  return Number((sumaSimple / items.length).toFixed(2));
+}
+
 export function mapObraReal(
   raw,
   {
@@ -49,26 +76,32 @@ export function mapObraReal(
   }));
 
   const ultimoAvance = avances[0] || null;
-  const candidatosPct = [
-    resumen?.avance_validado_pct,
-    ultimoAvance?.avance_acumulado_pct,
-    raw.avance_fisico_general,
-    raw.pct_avance,
-    raw.avance_pct
-  ];
+  const pctBloques = calcularAvanceDesdeBloques(bloques);
 
   let pct = 0;
-  for (const cand of candidatosPct) {
-    const val = normalizarPorcentaje(cand);
-    if (val > 0) {
-      pct = val;
-      break;
-    }
-  }
+  if (bloques.length > 0 && pctBloques > 0) {
+    pct = pctBloques;
+  } else {
+    const candidatosPct = [
+      resumen?.avance_validado_pct,
+      ultimoAvance?.avance_acumulado_pct,
+      raw.avance_fisico_general,
+      raw.pct_avance,
+      raw.avance_pct
+    ];
 
-  if (pct === 0 && listaComponentes.length > 0) {
-    const sumaComp = listaComponentes.reduce((acc, c) => acc + c.porcentaje, 0);
-    pct = Number((sumaComp / listaComponentes.length).toFixed(2));
+    for (const cand of candidatosPct) {
+      const val = normalizarPorcentaje(cand);
+      if (val > 0) {
+        pct = val;
+        break;
+      }
+    }
+
+    if (pct === 0 && listaComponentes.length > 0) {
+      const sumaComp = listaComponentes.reduce((acc, c) => acc + c.porcentaje, 0);
+      pct = Number((sumaComp / listaComponentes.length).toFixed(2));
+    }
   }
 
   const etq = detectarEtiqueta(raw.semaforo || raw.evaluacion_texto);
@@ -84,6 +117,9 @@ export function mapObraReal(
   const instituciones = Number(raw.n_instituciones) || 0;
   const aulas = Number(raw.n_aulas) || 0;
   const personal = Number(raw.cantidad_personal) || 0;
+
+  const sumaFamiliasBloques = bloques.reduce((acc, b) => acc + (Number(b.familias) || 0), 0);
+  const sumaPersonasBloques = bloques.reduce((acc, b) => acc + (Number(b.personas) || 0), 0);
 
   const listaBloques = bloques.map((b, idx) => {
     const bEtq = detectarEtiqueta(b.etiqueta_habitabilidad);
@@ -164,8 +200,8 @@ export function mapObraReal(
       aulas,
       personal,
       nComponentes: Number(resumen?.n_componentes ?? componentes.length),
-      familias: Number(raw.familias_beneficiadas) || (aptos + casas),
-      habitantes: Number(raw.habitantes_beneficiados) || ((aptos + casas) * 4)
+      familias: sumaFamiliasBloques > 0 ? sumaFamiliasBloques : (Number(raw.familias_beneficiadas) || (aptos + casas)),
+      habitantes: sumaPersonasBloques > 0 ? sumaPersonasBloques : (Number(raw.habitantes_beneficiados) || ((aptos + casas) * 4))
     },
     tecnico: {
       frentesTrabajo: String(raw.frentes_trabajo || ultimoAvance?.descripcion || "—"),
