@@ -1,8 +1,18 @@
-// mod-fotos.js — Módulo 4: Evidencias Fotográficas (Llenado Completo en Ficha + Visor Normal con Descarga)
+// mod-fotos.js — Módulo 4: Repositorio Fotográfico por Etapas (Antes / Durante / Después) + Curaduría para Ficha
 import { supabase } from "./supabase-api.js";
 
 const BUCKET_FOTOS = "evidencias-fvr";
+
+const ETAPAS_INFO = {
+  antes: { etiqueta: "ANTES", color: "#b45309", fondo: "#fef3c7" },
+  durante: { etiqueta: "DURANTE", color: "#1d4ed8", fondo: "#dbeafe" },
+  despues: { etiqueta: "DESPUÉS", color: "#15803d", fondo: "#dcfce7" }
+};
+
 let archivosSeleccionados = [];
+let fotosObraCache = [];
+let idsAvanceObraCache = [];
+let filtroEtapaActivo = "todas";
 
 function escaparHtml(valor) {
   return String(valor ?? "")
@@ -16,6 +26,11 @@ function escaparHtml(valor) {
 function esUrlSegura(url) {
   const txt = String(url || "").trim();
   return txt.startsWith("http://") || txt.startsWith("https://");
+}
+
+function normalizarEtapa(valor) {
+  const txt = String(valor || "durante").toLowerCase().trim();
+  return ETAPAS_INFO[txt] ? txt : "durante";
 }
 
 function inyectarEstilosAdaptables() {
@@ -57,6 +72,30 @@ function inyectarEstilosAdaptables() {
     .galeria-tira img:hover,
     .foto-principal-img:hover {
       transform: scale(1.02);
+    }
+
+    .tabs-fotos-fvr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0;
+    }
+
+    .tab-foto-btn {
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--borde, #cbd5e1);
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-foto-btn.activa {
+      background: #0f2c59;
+      color: #ffffff;
+      border-color: #0f2c59;
     }
 
     .visor-foto-modal {
@@ -141,7 +180,7 @@ function crearVisorAmpliado() {
   });
 
   document.addEventListener("click", (e) => {
-    const img = e.target.closest("#ejFotoPrincipal, #ejGaleria img, #fotoGridListado img");
+    const img = e.target.closest("#ejFotoPrincipal, #ejGaleria img, #fotoGridListado img, #fotoPanelComparativa img");
     if (!img || !img.src) return;
     document.getElementById("visorFotoImg").src = img.src;
     document.getElementById("visorFotoPie").textContent = img.alt || "Evidencia fotográfica";
@@ -290,14 +329,39 @@ function crearInterfazFotos() {
       <div class="card" style="border-top: 5px solid #e11d48;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h3 style="margin:0;">Evidencias Fotográficas de la Obra</h3>
+            <h3 style="margin:0;">Repositorio Fotográfico por Etapas (Antes / Durante / Después)</h3>
             <small id="fotoSubtituloObra" style="color:var(--texto-suave);">Selecciona una obra arriba</small>
           </div>
-          <button type="button" id="btnCerrarFotos" class="secundario">Cerrar</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btnToggleComparativa" style="background:#0f2c59;">Comparar Antes vs. Después</button>
+            <button type="button" id="btnCerrarFotos" class="secundario">Cerrar</button>
+          </div>
+        </div>
+
+        <div id="fotoPanelComparativa" class="oculto" style="margin-top:14px; padding:12px; border:2px solid #0f2c59; border-radius:8px; background:#f8fafc;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <strong>Comparativa Visual: Antes vs. Después</strong>
+            <button type="button" id="btnCerrarComparativa" class="secundario" style="padding:3px 8px; font-size:0.8rem;">Ocultar Comparativa</button>
+          </div>
+          <div id="fotoComparativaContenido" class="grid-2"></div>
         </div>
 
         <form id="formSubirFotoObra" style="margin-top:14px; padding:12px; border:1px solid var(--borde); border-radius:8px;">
           <div class="grid-2">
+            <div>
+              <label for="fotoEtapaInput">Etapa de la Obra *</label>
+              <select id="fotoEtapaInput" required style="width:100%;">
+                <option value="antes">Antes (Estado Inicial / Diagnóstico)</option>
+                <option value="durante" selected>Durante (En Ejecución / Avance)</option>
+                <option value="despues">Después (Obra Culminada / Entrega)</option>
+              </select>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; padding-top:20px;">
+              <input id="fotoMostrarFichaInput" type="checkbox" checked style="width:18px; height:18px; cursor:pointer;" />
+              <label for="fotoMostrarFichaInput" style="margin:0; cursor:pointer; font-weight:600;">
+                Mostrar estas fotos en la Ficha Ejecutiva
+              </label>
+            </div>
             <div>
               <label for="fotoArchivoInput">Seleccionar Una o Varias Fotos *</label>
               <input id="fotoArchivoInput" type="file" accept="image/*" multiple style="width:100%;" />
@@ -308,22 +372,24 @@ function crearInterfazFotos() {
               <textarea id="fotoUrlInput" rows="2" placeholder="https://..." style="width:100%;"></textarea>
             </div>
             <div style="grid-column: 1 / -1;">
-              <label for="fotoLeyendaInput">Descripción / Frente de Trabajo para las Fotos *</label>
-              <input id="fotoLeyendaInput" type="text" required placeholder="Ej. Impermeabilización de techo Torre 1 - Avance de obra" style="width:100%;" />
+              <label for="fotoLeyendaInput">Descripción / Frente de Trabajo *</label>
+              <input id="fotoLeyendaInput" type="text" required placeholder="Ej. Fachada Torre 1 - Estado inicial antes de intervención" style="width:100%;" />
             </div>
           </div>
 
           <div id="fotoPreviaSeleccion"></div>
 
           <div style="margin-top:12px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-            <button type="submit" id="btnGuardarFoto" style="background:#e11d48;">Subir y Vincular Fotos</button>
+            <button type="submit" id="btnGuardarFoto" style="background:#e11d48;">Subir al Repositorio</button>
             <button type="button" id="btnLimpiarSeleccionFotos" class="secundario">Limpiar Selección</button>
             <small id="fotoEstadoSubida" style="color:var(--texto-suave); font-weight:600;"></small>
           </div>
         </form>
 
         <div style="margin-top:16px;">
-          <strong style="display:block; margin-bottom:8px;">Galería Cargada en esta Obra (haz clic sobre cualquier foto para verla en tamaño original o descargarla)</strong>
+          <strong style="display:block;">Archivo Fotográfico de la Obra</strong>
+          <small style="color:var(--texto-suave);">Elige qué fotos se muestran en la Ficha Ejecutiva y cuál va como Foto Principal. Haz clic en cualquier imagen para verla normal o descargarla.</small>
+          <div id="fotoTabsEtapas" class="tabs-fotos-fvr"></div>
           <div id="fotoGridListado" class="grid-2"></div>
         </div>
       </div>
@@ -332,6 +398,19 @@ function crearInterfazFotos() {
 
     document.getElementById("btnCerrarFotos").addEventListener("click", () => {
       sec.classList.add("oculto");
+    });
+
+    document.getElementById("btnToggleComparativa").addEventListener("click", () => {
+      const panelComp = document.getElementById("fotoPanelComparativa");
+      if (!panelComp) return;
+      panelComp.classList.toggle("oculto");
+      if (!panelComp.classList.contains("oculto")) {
+        renderizarComparativa();
+      }
+    });
+
+    document.getElementById("btnCerrarComparativa").addEventListener("click", () => {
+      document.getElementById("fotoPanelComparativa")?.classList.add("oculto");
     });
 
     document.getElementById("fotoArchivoInput").addEventListener("change", (e) => {
@@ -351,88 +430,213 @@ function crearInterfazFotos() {
   }
 }
 
-async function cargarFotosObraActual() {
-  const subtitulo = document.getElementById("fotoSubtituloObra");
+function renderizarComparativa() {
+  const cont = document.getElementById("fotoComparativaContenido");
+  if (!cont) return;
+
+  const fotosAntes = fotosObraCache.filter((f) => normalizarEtapa(f.etapa) === "antes");
+  const fotosDespues = fotosObraCache.filter((f) => normalizarEtapa(f.etapa) === "despues");
+  const fotosDurante = fotosObraCache.filter((f) => normalizarEtapa(f.etapa) === "durante");
+
+  const listaDerecha = fotosDespues.length ? fotosDespues : fotosDurante;
+  const tituloDerecha = fotosDespues.length ? "DESPUÉS (Culminada)" : "DURANTE (Avance Actual)";
+
+  const bloqueIzq = fotosAntes.length
+    ? `
+      <div class="kpi-box" style="background:#ffffff;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+          <span class="badge" style="background:#fef3c7; color:#b45309; font-weight:700;">ANTES</span>
+          <select id="selCompAntes" style="max-width:70%; font-size:0.8rem;">
+            ${fotosAntes.map((f, i) => `<option value="${i}">${escaparHtml(f.nombre || `Antes #${i + 1}`)}</option>`).join("")}
+          </select>
+        </div>
+        <img id="imgCompAntes" src="${escaparHtml(fotosAntes[0].storage_path)}" alt="${escaparHtml(fotosAntes[0].nombre || "Antes")}" style="width:100%; height:260px; object-fit:contain; background:#f1f5f9; border-radius:6px; cursor:zoom-in;" />
+        <small id="pieCompAntes" style="display:block; margin-top:6px; color:var(--texto-suave);">${escaparHtml(fotosAntes[0].nombre || "")}</small>
+      </div>
+    `
+    : `<div class="kpi-box" style="background:#ffffff;"><span class="badge" style="background:#fef3c7; color:#b45309;">ANTES</span><p style="margin-top:12px; color:var(--texto-suave);">Aún no hay fotos clasificadas en la etapa <strong>Antes</strong>.</p></div>`;
+
+  const bloqueDer = listaDerecha.length
+    ? `
+      <div class="kpi-box" style="background:#ffffff;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+          <span class="badge" style="background:${fotosDespues.length ? "#dcfce7" : "#dbeafe"}; color:${fotosDespues.length ? "#15803d" : "#1d4ed8"}; font-weight:700;">${tituloDerecha}</span>
+          <select id="selCompDespues" style="max-width:65%; font-size:0.8rem;">
+            ${listaDerecha.map((f, i) => `<option value="${i}">${escaparHtml(f.nombre || `Foto #${i + 1}`)}</option>`).join("")}
+          </select>
+        </div>
+        <img id="imgCompDespues" src="${escaparHtml(listaDerecha[0].storage_path)}" alt="${escaparHtml(listaDerecha[0].nombre || tituloDerecha)}" style="width:100%; height:260px; object-fit:contain; background:#f1f5f9; border-radius:6px; cursor:zoom-in;" />
+        <small id="pieCompDespues" style="display:block; margin-top:6px; color:var(--texto-suave);">${escaparHtml(listaDerecha[0].nombre || "")}</small>
+      </div>
+    `
+    : `<div class="kpi-box" style="background:#ffffff;"><span class="badge" style="background:#dcfce7; color:#15803d;">DESPUÉS</span><p style="margin-top:12px; color:var(--texto-suave);">Aún no hay fotos clasificadas en <strong>Durante</strong> ni en <strong>Después</strong>.</p></div>`;
+
+  cont.innerHTML = bloqueIzq + bloqueDer;
+
+  document.getElementById("selCompAntes")?.addEventListener("change", (e) => {
+    const f = fotosAntes[Number(e.target.value)];
+    if (!f) return;
+    document.getElementById("imgCompAntes").src = f.storage_path;
+    document.getElementById("imgCompAntes").alt = f.nombre || "Antes";
+    document.getElementById("pieCompAntes").textContent = f.nombre || "";
+  });
+
+  document.getElementById("selCompDespues")?.addEventListener("change", (e) => {
+    const f = listaDerecha[Number(e.target.value)];
+    if (!f) return;
+    document.getElementById("imgCompDespues").src = f.storage_path;
+    document.getElementById("imgCompDespues").alt = f.nombre || tituloDerecha;
+    document.getElementById("pieCompDespues").textContent = f.nombre || "";
+  });
+}
+
+function renderizarTabsYGaleria() {
+  const tabsCont = document.getElementById("fotoTabsEtapas");
   const grid = document.getElementById("fotoGridListado");
-  if (!subtitulo || !grid || !window.FVR_APP) return;
+  if (!tabsCont || !grid) return;
 
-  const { obraActual } = window.FVR_APP.obtenerEstado();
-  if (!obraActual) {
-    subtitulo.textContent = "No hay ninguna obra seleccionada";
-    grid.innerHTML = `<small style="color:var(--texto-suave);">Selecciona primero una obra en el menú superior.</small>`;
+  const total = fotosObraCache.length;
+  const cAntes = fotosObraCache.filter((f) => normalizarEtapa(f.etapa) === "antes").length;
+  const cDurante = fotosObraCache.filter((f) => normalizarEtapa(f.etapa) === "durante").length;
+  const cDespues = fotosObraCache.filter((f) => normalizarEtapa(f.etapa) === "despues").length;
+  const cFicha = fotosObraCache.filter((f) => f.mostrar_en_ficha !== false).length;
+
+  const tabs = [
+    { id: "todas", label: `Todas (${total})` },
+    { id: "antes", label: `Antes (${cAntes})` },
+    { id: "durante", label: `Durante (${cDurante})` },
+    { id: "despues", label: `Después (${cDespues})` },
+    { id: "ficha", label: `En Ficha Ejecutiva (${cFicha})` }
+  ];
+
+  tabsCont.innerHTML = tabs
+    .map(
+      (t) =>
+        `<button type="button" class="tab-foto-btn ${filtroEtapaActivo === t.id ? "activa" : ""}" data-tab="${t.id}">${t.label}</button>`
+    )
+    .join("");
+
+  tabsCont.querySelectorAll(".tab-foto-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      filtroEtapaActivo = btn.getAttribute("data-tab") || "todas";
+      renderizarTabsYGaleria();
+    });
+  });
+
+  const filtradas = fotosObraCache.filter((f) => {
+    if (filtroEtapaActivo === "todas") return true;
+    if (filtroEtapaActivo === "ficha") return f.mostrar_en_ficha !== false;
+    return normalizarEtapa(f.etapa) === filtroEtapaActivo;
+  });
+
+  if (!filtradas.length) {
+    grid.innerHTML = `<small style="color:var(--texto-suave);">No hay fotografías en esta pestaña todavía.</small>`;
     return;
   }
 
-  subtitulo.textContent = `Obra seleccionada: ${obraActual.codigo} — ${obraActual.nombre}`;
-  grid.innerHTML = `<small style="color:var(--texto-suave);">Cargando galería fotográfica...</small>`;
+  const fotosEnFicha = fotosObraCache.filter((f) => f.mostrar_en_ficha !== false);
+  const principalExplicita = fotosEnFicha.find((f) => Boolean(f.es_principal));
+  const idPrincipalActual = principalExplicita ? Number(principalExplicita.id) : (fotosEnFicha[0] ? Number(fotosEnFicha[0].id) : null);
 
-  const { data: avancesObra, error: errAv } = await supabase
-    .from("avances_diarios")
-    .select("id")
-    .eq("obra_id", Number(obraActual.id));
+  grid.innerHTML = filtradas
+    .map((f) => {
+      const etapa = normalizarEtapa(f.etapa);
+      const infoEtapa = ETAPAS_INFO[etapa];
+      const enFicha = f.mostrar_en_ficha !== false;
+      const esPrincipal = enFicha && Number(f.id) === idPrincipalActual;
 
-  if (errAv) {
-    grid.innerHTML = `<small style="color:#dc2626;">Error consultando avances: ${escaparHtml(errAv.message)}</small>`;
-    return;
-  }
-
-  const idsAvance = (avancesObra || []).map((a) => a.id);
-  if (!idsAvance.length) {
-    grid.innerHTML = `<small style="color:var(--texto-suave);">Esta obra aún no tiene fotografías cargadas. Usa el formulario de arriba para subir varias a la vez.</small>`;
-    return;
-  }
-
-  const { data: fotos, error: errFotos } = await supabase
-    .from("avance_adjuntos")
-    .select("*")
-    .in("avance_id", idsAvance)
-    .order("id", { ascending: false });
-
-  if (errFotos) {
-    grid.innerHTML = `<small style="color:#dc2626;">Error cargando fotos: ${escaparHtml(errFotos.message)}</small>`;
-    return;
-  }
-
-  const lista = (fotos || []).filter((f) => esUrlSegura(f.storage_path));
-  if (!lista.length) {
-    grid.innerHTML = `<small style="color:var(--texto-suave);">Esta obra aún no tiene fotografías cargadas. Usa el formulario de arriba para subir varias a la vez.</small>`;
-    return;
-  }
-
-  grid.innerHTML = lista
-    .map((f, idx) => {
-      const esPrincipal = idx === 0;
       return `
-        <div class="kpi-box" style="display:flex; flex-direction:column; gap:8px; ${esPrincipal ? "border:2px solid #e11d48;" : ""}">
+        <div class="kpi-box" style="display:flex; flex-direction:column; gap:8px; ${esPrincipal ? "border:2px solid #e11d48;" : (!enFicha ? "opacity:0.86; border-style:dashed;" : "")}">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span class="badge ${esPrincipal ? "badge-ROJO" : "badge-NEUTRO"}">${esPrincipal ? "FOTO PRINCIPAL" : `EVIDENCIA #${idx + 1}`}</span>
-            <div style="display:flex; gap:6px;">
-              ${!esPrincipal ? `<button type="button" class="secundario btn-principal-foto" data-id="${escaparHtml(f.id)}" data-avance="${escaparHtml(f.avance_id)}" data-url="${escaparHtml(f.storage_path)}" data-nombre="${escaparHtml(f.nombre || "Evidencia")}" style="padding:3px 7px; font-size:0.76rem;">Poner Principal</button>` : ""}
-              <button type="button" class="secundario btn-borrar-foto" data-id="${escaparHtml(f.id)}" style="padding:3px 7px; font-size:0.76rem; color:#dc2626;">Eliminar</button>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+              <span class="badge" style="background:${infoEtapa.fondo}; color:${infoEtapa.color}; font-weight:700;">${infoEtapa.etiqueta}</span>
+              ${esPrincipal ? `<span class="badge badge-ROJO">FOTO PRINCIPAL</span>` : ""}
+              ${!enFicha ? `<span class="badge badge-NEUTRO">SOLO ARCHIVO</span>` : ""}
+            </div>
+            <button type="button" class="secundario btn-borrar-foto" data-id="${escaparHtml(f.id)}" style="padding:3px 7px; font-size:0.76rem; color:#dc2626;">Eliminar</button>
+          </div>
+
+          <img src="${escaparHtml(f.storage_path)}" alt="${escaparHtml(f.nombre || "Evidencia")}" style="width:100%; height:180px; object-fit:contain; border-radius:6px; background:#f8fafc; cursor:zoom-in;" />
+
+          <div style="font-size:0.86rem;"><strong>${escaparHtml(f.nombre || "Evidencia de obra")}</strong></div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; padding-top:6px; border-top:1px solid var(--borde);">
+            <select class="sel-etapa-foto" data-id="${escaparHtml(f.id)}" style="padding:3px 6px; font-size:0.78rem;">
+              <option value="antes" ${etapa === "antes" ? "selected" : ""}>Etapa: Antes</option>
+              <option value="durante" ${etapa === "durante" ? "selected" : ""}>Etapa: Durante</option>
+              <option value="despues" ${etapa === "despues" ? "selected" : ""}>Etapa: Después</option>
+            </select>
+
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn-toggle-ficha-foto" data-id="${escaparHtml(f.id)}" data-actual="${enFicha ? "1" : "0"}" style="padding:4px 8px; font-size:0.76rem; background:${enFicha ? "#16a34a" : "#64748b"};">
+                ${enFicha ? "En Ficha: SÍ" : "En Ficha: NO"}
+              </button>
+              ${!esPrincipal ? `<button type="button" class="secundario btn-principal-foto" data-id="${escaparHtml(f.id)}" style="padding:4px 8px; font-size:0.76rem;">Poner Principal</button>` : ""}
             </div>
           </div>
-          <img src="${escaparHtml(f.storage_path)}" alt="${escaparHtml(f.nombre || "Evidencia")}" style="width:100%; height:180px; object-fit:fill; border-radius:6px; cursor:zoom-in;" />
-          <div style="font-size:0.86rem;"><strong>${escaparHtml(f.nombre || "Evidencia de obra")}</strong></div>
         </div>
       `;
     })
     .join("");
 
-  grid.querySelectorAll(".btn-principal-foto").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const oldId = Number(btn.getAttribute("data-id"));
-      const avanceId = Number(btn.getAttribute("data-avance"));
-      const url = btn.getAttribute("data-url");
-      const nombre = btn.getAttribute("data-nombre");
-
-      const { error: errIns } = await supabase
+  grid.querySelectorAll(".sel-etapa-foto").forEach((sel) => {
+    sel.addEventListener("change", async () => {
+      const id = Number(sel.getAttribute("data-id"));
+      const nuevaEtapa = sel.value;
+      const { error } = await supabase
         .from("avance_adjuntos")
-        .insert([{ avance_id: avanceId, nombre, tipo: "imagen", storage_path: url }]);
-      if (errIns) {
-        alert("No se pudo actualizar la foto principal: " + errIns.message);
+        .update({ etapa: nuevaEtapa })
+        .eq("id", id);
+      if (error) {
+        alert("No se pudo cambiar la etapa: " + error.message);
         return;
       }
-      await supabase.from("avance_adjuntos").delete().eq("id", oldId);
+      await cargarFotosObraActual();
+      await window.FVR_APP.recargarDatos();
+    });
+  });
+
+  grid.querySelectorAll(".btn-toggle-ficha-foto").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = Number(btn.getAttribute("data-id"));
+      const estaEnFicha = btn.getAttribute("data-actual") === "1";
+      const nuevoEstado = !estaEnFicha;
+
+      const cambios = { mostrar_en_ficha: nuevoEstado };
+      if (!nuevoEstado) cambios.es_principal = false;
+
+      const { error } = await supabase
+        .from("avance_adjuntos")
+        .update(cambios)
+        .eq("id", id);
+      if (error) {
+        alert("No se pudo actualizar la visibilidad en ficha: " + error.message);
+        return;
+      }
+      await cargarFotosObraActual();
+      await window.FVR_APP.recargarDatos();
+    });
+  });
+
+  grid.querySelectorAll(".btn-principal-foto").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = Number(btn.getAttribute("data-id"));
+      if (idsAvanceObraCache.length) {
+        await supabase
+          .from("avance_adjuntos")
+          .update({ es_principal: false })
+          .in("avance_id", idsAvanceObraCache);
+      }
+
+      const { error } = await supabase
+        .from("avance_adjuntos")
+        .update({ es_principal: true, mostrar_en_ficha: true })
+        .eq("id", id);
+
+      if (error) {
+        alert("No se pudo establecer como foto principal: " + error.message);
+        return;
+      }
       await cargarFotosObraActual();
       await window.FVR_APP.recargarDatos();
     });
@@ -456,6 +660,60 @@ async function cargarFotosObraActual() {
   });
 }
 
+async function cargarFotosObraActual() {
+  const subtitulo = document.getElementById("fotoSubtituloObra");
+  const grid = document.getElementById("fotoGridListado");
+  const tabsCont = document.getElementById("fotoTabsEtapas");
+  if (!subtitulo || !grid || !window.FVR_APP) return;
+
+  const { obraActual } = window.FVR_APP.obtenerEstado();
+  if (!obraActual) {
+    subtitulo.textContent = "No hay ninguna obra seleccionada";
+    if (tabsCont) tabsCont.innerHTML = "";
+    grid.innerHTML = `<small style="color:var(--texto-suave);">Selecciona primero una obra en el menú superior.</small>`;
+    return;
+  }
+
+  subtitulo.textContent = `Obra seleccionada: ${obraActual.codigo} — ${obraActual.nombre}`;
+  grid.innerHTML = `<small style="color:var(--texto-suave);">Cargando repositorio fotográfico...</small>`;
+
+  const { data: avancesObra, error: errAv } = await supabase
+    .from("avances_diarios")
+    .select("id")
+    .eq("obra_id", Number(obraActual.id));
+
+  if (errAv) {
+    grid.innerHTML = `<small style="color:#dc2626;">Error consultando avances: ${escaparHtml(errAv.message)}</small>`;
+    return;
+  }
+
+  idsAvanceObraCache = (avancesObra || []).map((a) => a.id);
+  if (!idsAvanceObraCache.length) {
+    fotosObraCache = [];
+    renderizarTabsYGaleria();
+    return;
+  }
+
+  const { data: fotos, error: errFotos } = await supabase
+    .from("avance_adjuntos")
+    .select("*")
+    .in("avance_id", idsAvanceObraCache)
+    .order("id", { ascending: false });
+
+  if (errFotos) {
+    grid.innerHTML = `<small style="color:#dc2626;">Error cargando fotos: ${escaparHtml(errFotos.message)}</small>`;
+    return;
+  }
+
+  fotosObraCache = (fotos || []).filter((f) => esUrlSegura(f.storage_path));
+  renderizarTabsYGaleria();
+
+  const panelComp = document.getElementById("fotoPanelComparativa");
+  if (panelComp && !panelComp.classList.contains("oculto")) {
+    renderizarComparativa();
+  }
+}
+
 async function guardarFotosFormulario(e) {
   e.preventDefault();
   const { obraActual } = window.FVR_APP.obtenerEstado();
@@ -469,6 +727,8 @@ async function guardarFotosFormulario(e) {
     .map((u) => u.trim())
     .filter(Boolean);
 
+  const etapaElegida = normalizarEtapa(document.getElementById("fotoEtapaInput")?.value);
+  const mostrarEnFicha = Boolean(document.getElementById("fotoMostrarFichaInput")?.checked);
   const leyendaBase = document.getElementById("fotoLeyendaInput")?.value.trim() || "Evidencia de obra";
   const estado = document.getElementById("fotoEstadoSubida");
   const btnGuardar = document.getElementById("btnGuardarFoto");
@@ -493,7 +753,7 @@ async function guardarFotosFormulario(e) {
       }
       const archivo = archivosSeleccionados[i];
       const blobComprimido = await comprimirImagen(archivo);
-      const rutaArchivo = `obra_${obraActual.id}/${Date.now()}_${i}_${crypto.randomUUID().slice(0, 8)}.jpg`;
+      const rutaArchivo = `obra_${obraActual.id}/${etapaElegida}/${Date.now()}_${i}_${crypto.randomUUID().slice(0, 8)}.jpg`;
 
       const { error: errUp } = await supabase.storage
         .from(BUCKET_FOTOS)
@@ -513,7 +773,10 @@ async function guardarFotosFormulario(e) {
           avance_id: avanceId,
           nombre: etiqueta,
           tipo: "imagen",
-          storage_path: urlFinal
+          storage_path: urlFinal,
+          etapa: etapaElegida,
+          mostrar_en_ficha: mostrarEnFicha,
+          es_principal: false
         });
       }
     }
@@ -528,22 +791,28 @@ async function guardarFotosFormulario(e) {
         avance_id: avanceId,
         nombre: etiqueta,
         tipo: "imagen",
-        storage_path: url
+        storage_path: url,
+        etapa: etapaElegida,
+        mostrar_en_ficha: mostrarEnFicha,
+        es_principal: false
       });
     }
 
-    if (estado) estado.textContent = "Vinculando fotografías a la ficha...";
+    if (estado) estado.textContent = "Guardando en el repositorio de la obra...";
 
     const { error: errAdj } = await supabase
       .from("avance_adjuntos")
       .insert(registrosAInsertar);
 
-    if (errAdj) throw new Error("Error vinculando fotos a la ficha: " + errAdj.message);
+    if (errAdj) throw new Error("Error guardando fotos: " + errAdj.message);
 
     archivosSeleccionados = [];
     renderizarPreviaSeleccion();
-    e.target.reset();
-    if (estado) estado.textContent = `Se subieron y vincularon ${registrosAInsertar.length} foto(s) correctamente.`;
+    document.getElementById("fotoLeyendaInput").value = "";
+    document.getElementById("fotoUrlInput").value = "";
+    if (estado) {
+      estado.textContent = `Se guardaron ${registrosAInsertar.length} foto(s) en la etapa ${ETAPAS_INFO[etapaElegida].etiqueta}.`;
+    }
 
     await cargarFotosObraActual();
     await window.FVR_APP.recargarDatos();
