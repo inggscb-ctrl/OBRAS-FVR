@@ -1,175 +1,620 @@
-/* styles.css */
+/* styles.css — Identidad Visual Ejecutiva FVR (Diseño Gráfico + Infografía + Impresión PDF) */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
 :root {
   --primario: #0f2c59;
+  --primario-oscuro: #091d3c;
   --acento: #d4a017;
-  --fondo: #f1f5f9;
-  --tarjeta: #ffffff;
+  --fondo: #eef2f7;
+  --superficie: #ffffff;
+  --superficie-suave: #f8fafc;
   --texto: #0f172a;
   --texto-suave: #475569;
-  --borde: #cbd5e1;
+  --borde: #dbe3ee;
+  --sombra-suave: 0 4px 14px rgba(15, 44, 89, 0.06);
+  --sombra-card: 0 10px 28px rgba(15, 44, 89, 0.09);
+  --radio: 12px;
 }
 
 body.tema-oscuro {
-  --fondo: #0b1120;
-  --tarjeta: #1e293b;
-  --texto: #f8fafc;
+  --fondo: #0b1220;
+  --superficie: #111b2e;
+  --superficie-suave: #18253d;
+  --texto: #f1f5f9;
   --texto-suave: #94a3b8;
-  --borde: #334155;
+  --borde: #26354f;
+  --sombra-suave: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --sombra-card: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
 
-* { box-sizing: border-box; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: var(--fondo);
   color: var(--texto);
+  line-height: 1.48;
+  -webkit-font-smoothing: antialiased;
 }
 
+.oculto {
+  display: none !important;
+}
+
+/* =========================================================
+   1. BARRA SUPERIOR INSTITUCIONAL (JERARQUÍA UNIFICADA)
+   ========================================================= */
 .topbar {
-  background: var(--primario);
-  color: #fff;
+  background: linear-gradient(135deg, var(--primario-oscuro) 0%, var(--primario) 65%, #163d78 100%);
+  color: #ffffff;
   padding: 12px 20px;
+  border-bottom: 3px solid var(--acento);
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  border-bottom: 4px solid var(--acento);
+  gap: 12px 16px;
+  box-shadow: 0 4px 18px rgba(9, 29, 60, 0.25);
+  position: sticky;
+  top: 0;
+  z-index: 200;
 }
 
-button, select, input, textarea {
-  font: inherit;
-  padding: 7px 12px;
-  border-radius: 6px;
-  border: 1px solid var(--borde);
-  background: var(--tarjeta);
-  color: var(--texto);
+.topbar strong,
+#topTitulo {
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
 }
 
-button {
-  cursor: pointer;
-  background: var(--primario);
-  color: #fff;
-  border: 1px solid transparent;
-  font-weight: 600;
-}
-button:hover { opacity: 0.92; }
-button.secundario { background: var(--tarjeta); color: var(--texto); border-color: var(--borde); }
-button.activo { outline: 2px solid var(--acento); }
-
-.controles-barra {
-  background: var(--tarjeta);
-  padding: 12px 20px;
+#estadoConexion {
+  font-size: 0.78rem !important;
+  color: #cbd5e1;
+  margin-top: 2px;
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 6px;
+}
+
+#estadoConexion::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.7);
+}
+
+#barraBotonesHeader {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  border-bottom: 1px solid var(--borde);
+  gap: 6px;
 }
 
-.contenedor { max-width: 1280px; margin: 16px auto; padding: 0 16px; }
+/* Estilo base de botones */
+button {
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--primario);
+  color: #ffffff;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
 
-.card {
-  background: var(--tarjeta);
+button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 4px 10px rgba(15, 44, 89, 0.18);
+}
+
+button:active {
+  transform: translateY(0);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+button.secundario {
+  background: var(--superficie);
+  color: var(--texto);
   border: 1px solid var(--borde);
-  border-radius: 10px;
-  padding: 18px;
-  margin-bottom: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-.oculto { display: none !important; }
-.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+button.secundario:hover {
+  background: var(--superficie-suave);
+  border-color: #94a3b8;
+}
 
-.badge {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 0.78rem;
+/* Armonización ejecutiva de los botones de la barra superior */
+#barraBotonesHeader button {
+  padding: 7px 11px;
+  font-size: 0.79rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: none;
+}
+
+#barraBotonesHeader button:hover {
+  background: rgba(255, 255, 255, 0.2) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+}
+
+/* Vistas principales (Ficha Ejecutiva / Ficha Técnica) */
+#barraBotonesHeader button.activo {
+  background: #ffffff !important;
+  color: var(--primario) !important;
+  border-color: var(--acento) !important;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Módulos de gestión (distinción sutil por borde inferior de color) */
+#btnToggleDashboard {
+  border-bottom: 2.5px solid #a78bfa !important;
+}
+#btnToggleBloques {
+  border-bottom: 2.5px solid #2dd4bf !important;
+}
+#btnToggleFotos {
+  border-bottom: 2.5px solid #fb7185 !important;
+}
+
+/* Acciones operativas de captura */
+#btnToggleNuevaObra {
+  background: #0369a1 !important;
+  border-color: #38bdf8 !important;
+}
+#btnToggleReporte {
+  background: #15803d !important;
+  border-color: #4ade80 !important;
+}
+
+/* Utilidades: Personalizar e Imprimir */
+#btnTogglePersonalizar {
+  background: var(--acento) !important;
+  color: #0f172a !important;
+  border-color: #facc15 !important;
   font-weight: 700;
 }
-.badge-ROJO { background: #fee2e2; color: #991b1b; }
-.badge-AMARILLO { background: #fef3c7; color: #92400e; }
-.badge-VERDE { background: #dcfce7; color: #166534; }
-.badge-BLANCA { background: #f8fafc; color: #1e293b; border: 1px solid #94a3b8; }
-.badge-NEGRO { background: #0f172a; color: #ffffff; }
-.badge-NEUTRO { background: #e2e8f0; color: #334155; }
 
-.ficha-ejecutiva {
+/* =========================================================
+   2. BARRA DE FILTROS Y SELECTOR DE OBRA
+   ========================================================= */
+.controles-barra {
+  max-width: 1380px;
+  margin: 14px auto 0;
+  padding: 12px 16px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-suave);
   display: grid;
-  grid-template-columns: 290px 1fr;
-  gap: 18px;
-  border-top: 6px solid var(--primario);
+  grid-template-columns: minmax(150px, 190px) minmax(175px, 220px) minmax(190px, 260px) 1fr;
+  gap: 10px;
+  align-items: center;
 }
-@media (max-width: 850px) { .ficha-ejecutiva { grid-template-columns: 1fr; } }
 
-.panel-lateral-ficha {
-  background: var(--primario);
-  color: #fff;
+.controles-barra select,
+.controles-barra input {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+/* Entradas y formularios globales */
+input[type="text"],
+input[type="number"],
+input[type="search"],
+input[type="url"],
+input[type="date"],
+input[type="email"],
+input[type="tel"],
+select,
+textarea {
+  font-family: inherit;
+  font-size: 0.87rem;
+  padding: 8px 11px;
   border-radius: 8px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--primario);
+  box-shadow: 0 0 0 3px rgba(15, 44, 89, 0.14);
+}
+
+label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+  margin-bottom: 4px;
+}
+
+/* =========================================================
+   3. CONTENEDORES, TARJETAS Y RETÍCULAS
+   ========================================================= */
+.contenedor {
+  max-width: 1380px;
+  margin: 14px auto;
+  padding: 0 12px;
+}
+
+.card {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--sombra-card);
+}
+
+.card h2,
+.card h3 {
+  color: var(--primario);
+  letter-spacing: -0.2px;
+}
+
+body.tema-oscuro .card h2,
+body.tema-oscuro .card h3 {
+  color: #e2e8f0;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.avance-gigante {
-  font-size: 2.5rem;
-  font-weight: 800;
-  color: var(--acento);
-  line-height: 1.1;
+.kpis-fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
 }
-
-.foto-principal-img {
-  width: 100%;
-  height: 190px;
-  object-fit: cover;
-  border-radius: 6px;
-  border: 2px solid var(--acento);
-}
-
-.cuerpo-ejecutivo { display: flex; flex-direction: column; gap: 12px; }
-.kpis-fila { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-@media (max-width: 700px) { .kpis-fila { grid-template-columns: repeat(2, 1fr); } }
 
 .kpi-box {
+  background: var(--superficie-suave);
   border: 1px solid var(--borde);
-  border-radius: 8px;
-  padding: 10px;
-  background: rgba(148, 163, 184, 0.08);
+  border-top: 3px solid var(--primario);
+  border-radius: 10px;
+  padding: 10px 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+.kpi-box:hover {
+  box-shadow: var(--sombra-suave);
+}
+
+.kpi-box small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--texto-suave);
+  margin-bottom: 3px;
+}
+
+.kpi-box strong {
+  font-size: 1.18rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto);
+}
+
+/* =========================================================
+   4. FICHA EJECUTIVA 16:9 (ESTILO INFOGRAFÍA DE COMANDO)
+   ========================================================= */
+.ficha-ejecutiva {
+  padding: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  border-top: 5px solid var(--acento);
+}
+
+.panel-lateral-ficha {
+  background: linear-gradient(180deg, var(--primario-oscuro) 0%, var(--primario) 60%, #153b75 100%);
+  color: #ffffff;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  border-right: 3px solid var(--acento);
+}
+
+.avance-gigante {
+  font-size: 3.1rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -1px;
+  color: #facc15;
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+
+.cuerpo-ejecutivo {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+#ejTituloInst {
+  font-size: 0.76rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--primario);
+  border-left: 4px solid var(--acento);
+  padding-left: 8px;
+}
+
+body.tema-oscuro #ejTituloInst {
+  color: #facc15;
+}
+
+#ejNombreObra {
+  font-size: 1.48rem;
+  font-weight: 800;
+  line-height: 1.22;
+  color: var(--texto);
+  margin: 6px 0 4px !important;
+}
+
+#ejSeccionImpacto {
+  background: var(--superficie-suave);
+  border: 1px solid var(--borde) !important;
+  border-radius: 10px;
+  padding: 10px 14px !important;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barras de progreso de componentes y estatus */
 .barra-track {
-  height: 8px;
-  background: #cbd5e1;
-  border-radius: 99px;
+  width: 100%;
+  height: 9px;
+  background: #e2e8f0;
+  border-radius: 999px;
   overflow: hidden;
   margin-top: 6px;
 }
-.barra-fill { height: 100%; background: var(--acento); }
 
-.galeria-tira { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-@media (max-width: 700px) { .galeria-tira { grid-template-columns: repeat(3, 1fr); } }
-.galeria-tira img {
-  width: 100%;
-  height: 70px;
-  object-fit: cover;
-  border-radius: 6px;
-  border: 1px solid var(--borde);
+body.tema-oscuro .barra-track {
+  background: #24324a;
 }
 
-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-th, td { border: 1px solid var(--borde); padding: 8px 10px; text-align: left; }
-th { background: var(--primario); color: #fff; }
+.barra-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primario) 0%, var(--acento) 100%);
+  transition: width 0.35s ease;
+}
 
-#mapa { height: 320px; border-radius: 8px; z-index: 1; }
+/* =========================================================
+   5. SEMÁFORO DE HABITABILIDAD (ESTÁNDAR PATOLOGÍA FVR)
+   ========================================================= */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
 
+.badge-BLANCA,
+.badge-blanca {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #94a3b8;
+}
+
+.badge-VERDE,
+.badge-verde {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.badge-AMARILLO,
+.badge-amarillo {
+  background: #fef9c3;
+  color: #854d0e;
+  border-color: #fde047;
+}
+
+.badge-ROJO,
+.badge-rojo {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+
+.badge-NEGRO,
+.badge-negro {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: #475569;
+}
+
+.badge-NEUTRO,
+.badge-neutro {
+  background: #e2e8f0;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+/* =========================================================
+   6. TABLAS TÉCNICAS (FICHA INTEGRAL Y BLOQUES)
+   ========================================================= */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.84rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+thead th {
+  background: var(--primario);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  text-align: left;
+  padding: 10px 11px;
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--borde);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+tbody tr:nth-child(even) {
+  background: var(--superficie-suave);
+}
+
+tbody tr:hover {
+  background: rgba(15, 44, 89, 0.05);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* =========================================================
+   7. CONTENCIÓN SEGURA DEL MAPA LEAFLET
+   ========================================================= */
+#mapa,
+#mapaObra,
+.leaflet-container {
+  width: 100% !important;
+  height: 360px;
+  position: relative !important;
+  overflow: hidden !important;
+  max-width: 100% !important;
+  border-radius: 10px;
+  border: 1px solid var(--borde);
+  z-index: 1 !important;
+}
+
+/* =========================================================
+   8. ADAPTABILIDAD MÓVIL (INSPECCIÓN EN CAMPO)
+   ========================================================= */
+@media (max-width: 980px) {
+  .controles-barra {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ficha-ejecutiva {
+    grid-template-columns: 1fr;
+  }
+  .panel-lateral-ficha {
+    border-right: none;
+    border-bottom: 3px solid var(--acento);
+  }
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    padding: 10px 12px;
+  }
+  .controles-barra {
+    grid-template-columns: 1fr;
+    margin: 10px 12px 0;
+  }
+  .avance-gigante {
+    font-size: 2.4rem;
+  }
+  #ejNombreObra {
+    font-size: 1.18rem;
+  }
+}
+
+/* =========================================================
+   9. MODO IMPRESIÓN / EXPORTACIÓN PDF EJECUTIVA
+   ========================================================= */
 @media print {
-  .topbar, .controles-barra, #panelPersonalizar, #panelReporteCampo, #panelNuevaObra, #seccionMapa { display: none !important; }
-  body { background: #fff; color: #000; }
-  .contenedor { max-width: 100%; margin: 0; padding: 0; }
-  .card { box-shadow: none; border: 1px solid #999; }
-  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  .topbar,
+  .controles-barra,
+  #contenedorModulosExtra,
+  #panelPersonalizar,
+  #panelReporteCampo,
+  #panelNuevaObra,
+  #visorFotoAmpliada,
+  button {
+    display: none !important;
+  }
+
+  .contenedor {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+  }
+
+  .ficha-ejecutiva {
+    grid-template-columns: 270px 1fr !important;
+  }
+
+  #seccionMapa {
+    page-break-before: auto;
+  }
 }
