@@ -1,4 +1,4 @@
-// mod-fotos.js — Módulo 4: Evidencias Fotográficas (Carga Múltiple y Ajuste Adaptable)
+// mod-fotos.js — Módulo 4: Evidencias Fotográficas (Llenado Completo en Ficha + Visor Normal con Descarga)
 import { supabase } from "./supabase-api.js";
 
 const BUCKET_FOTOS = "evidencias-fvr";
@@ -25,31 +25,30 @@ function inyectarEstilosAdaptables() {
   style.textContent = `
     .foto-principal-img {
       width: 100% !important;
-      height: auto !important;
-      max-height: 230px !important;
-      object-fit: contain !important;
+      height: 215px !important;
+      max-height: 215px !important;
+      object-fit: fill !important;
       border-radius: 8px;
-      background: rgba(255, 255, 255, 0.96);
-      padding: 4px;
+      padding: 0 !important;
       display: block;
       cursor: zoom-in;
+      transition: transform 0.15s ease;
     }
 
     .galeria-tira {
       display: grid !important;
       grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)) !important;
       gap: 8px !important;
-      align-items: center;
+      align-items: stretch;
     }
 
     .galeria-tira img {
       width: 100% !important;
       height: 115px !important;
-      object-fit: contain !important;
-      background: #f8fafc;
+      object-fit: fill !important;
       border: 1px solid var(--borde, #cbd5e1);
       border-radius: 6px;
-      padding: 3px;
+      padding: 0 !important;
       display: block;
       cursor: zoom-in;
       transition: transform 0.15s ease;
@@ -63,7 +62,7 @@ function inyectarEstilosAdaptables() {
     .visor-foto-modal {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.9);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -77,16 +76,40 @@ function inyectarEstilosAdaptables() {
     }
 
     .visor-foto-modal img {
-      max-width: 95vw;
-      max-height: 82vh;
-      object-fit: contain;
+      width: auto !important;
+      height: auto !important;
+      max-width: 94vw !important;
+      max-height: 80vh !important;
+      object-fit: contain !important;
       border-radius: 8px;
       background: #ffffff;
       padding: 4px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
     }
   `;
   document.head.appendChild(style);
+}
+
+async function descargarImagenNormal(url, nombreArchivo) {
+  const nombreLimpio = (nombreArchivo || "evidencia_obra")
+    .replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g, "_")
+    .replace(/^_+|_+$/g, "") || "evidencia_obra";
+
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error("No se pudo obtener el archivo");
+    const blob = await resp.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const enlace = document.createElement("a");
+    enlace.href = blobUrl;
+    enlace.download = `${nombreLimpio}.jpg`;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+  } catch {
+    window.open(url, "_blank", "noopener");
+  }
 }
 
 function crearVisorAmpliado() {
@@ -95,9 +118,12 @@ function crearVisorAmpliado() {
   modal.id = "visorFotoAmpliada";
   modal.className = "visor-foto-modal oculto";
   modal.innerHTML = `
-    <img id="visorFotoImg" src="" alt="Vista ampliada" />
+    <img id="visorFotoImg" src="" alt="Vista ampliada en proporción original" />
     <div id="visorFotoPie" style="color:#f8fafc; margin-top:10px; font-size:0.95rem; text-align:center;"></div>
-    <button type="button" id="btnCerrarVisorFoto" style="margin-top:12px; background:#e11d48;">Cerrar Vista</button>
+    <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+      <button type="button" id="btnDescargarVisorFoto" style="background:#16a34a;">Descargar Foto</button>
+      <button type="button" id="btnCerrarVisorFoto" style="background:#e11d48;">Cerrar Vista</button>
+    </div>
   `;
   document.body.appendChild(modal);
 
@@ -105,6 +131,13 @@ function crearVisorAmpliado() {
     if (e.target === modal || e.target.id === "btnCerrarVisorFoto") {
       modal.classList.add("oculto");
     }
+  });
+
+  document.getElementById("btnDescargarVisorFoto").addEventListener("click", async () => {
+    const imgEl = document.getElementById("visorFotoImg");
+    const pieEl = document.getElementById("visorFotoPie");
+    if (!imgEl?.src) return;
+    await descargarImagenNormal(imgEl.src, pieEl?.textContent || "evidencia_obra");
   });
 
   document.addEventListener("click", (e) => {
@@ -290,7 +323,7 @@ function crearInterfazFotos() {
         </form>
 
         <div style="margin-top:16px;">
-          <strong style="display:block; margin-bottom:8px;">Galería Cargada en esta Obra (la primera foto aparece como Principal en la Ficha Ejecutiva)</strong>
+          <strong style="display:block; margin-bottom:8px;">Galería Cargada en esta Obra (haz clic sobre cualquier foto para verla en tamaño original o descargarla)</strong>
           <div id="fotoGridListado" class="grid-2"></div>
         </div>
       </div>
@@ -378,7 +411,7 @@ async function cargarFotosObraActual() {
               <button type="button" class="secundario btn-borrar-foto" data-id="${escaparHtml(f.id)}" style="padding:3px 7px; font-size:0.76rem; color:#dc2626;">Eliminar</button>
             </div>
           </div>
-          <img src="${escaparHtml(f.storage_path)}" alt="${escaparHtml(f.nombre || "Evidencia")}" style="width:100%; height:180px; object-fit:contain; border-radius:6px; background:#f8fafc; cursor:zoom-in;" />
+          <img src="${escaparHtml(f.storage_path)}" alt="${escaparHtml(f.nombre || "Evidencia")}" style="width:100%; height:180px; object-fit:fill; border-radius:6px; cursor:zoom-in;" />
           <div style="font-size:0.86rem;"><strong>${escaparHtml(f.nombre || "Evidencia de obra")}</strong></div>
         </div>
       `;
