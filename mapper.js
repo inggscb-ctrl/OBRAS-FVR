@@ -139,14 +139,23 @@ export function mapObraReal(
   const urlsFotos = adjuntos
     .filter(
       (a) =>
-        !a.tipo ||
-        String(a.tipo).toLowerCase().includes("imagen") ||
-        String(a.tipo).toLowerCase().includes("foto") ||
-        String(a.storage_path || "").startsWith("http")
+        a.mostrar_en_ficha !== false &&
+        (!a.tipo ||
+          String(a.tipo).toLowerCase().includes("imagen") ||
+          String(a.tipo).toLowerCase().includes("foto") ||
+          String(a.storage_path || "").startsWith("http"))
     )
+    .sort((a, b) => {
+      const pA = a.es_principal ? 1 : 0;
+      const pB = b.es_principal ? 1 : 0;
+      if (pB !== pA) return pB - pA;
+      return (Number(b.id) || 0) - (Number(a.id) || 0);
+    })
     .map((a) => ({
       url: a.storage_path,
-      leyenda: a.nombre || "Evidencia de obra"
+      leyenda: a.nombre || "Evidencia de obra",
+      etapa: String(a.etapa || "durante").toLowerCase(),
+      esPrincipal: Boolean(a.es_principal)
     }))
     .filter((f) => Boolean(f.url));
 
