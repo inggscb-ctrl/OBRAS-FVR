@@ -1,0 +1,1026 @@
+// mod-cronograma.js — Módulo 5: Cronograma, Alertas Críticas y Paralizaciones (FVR)
+import { supabase } from "./supabase-api.js";
+
+const TIPOS_INCIDENCIA = {
+  PARALIZACION: "Paralización de Obra",
+  PATOLOGIA_ESTRUCTURAL: "Riesgo / Patología Estructural",
+  ESTUDIOS_PERMISOS: "Estudios Previos / Permisos",
+  SERVICIOS_BASICOS: "Servicios Básicos (Agua / Ascensores / Elect.)",
+  SUMINISTRO_LOGISTICA: "Suministro de Materiales / Equipos",
+  FINANCIERO_ADMIN: "Administrativo / Presupuestario",
+  COMUNITARIO_ACCESO: "Vocería / Acceso / Desalojo"
+};
+
+const ESTATUS_OBRA_ETIQUETAS = {
+  planificada: "Planificada",
+  en_ejecucion: "En ejecución",
+  paralizada: "Paralizada",
+  culminada: "Culminada",
+  entregada: "Entregada"
+};
+
+let tabActiva = "tablero"; // "tablero" | "alertas" | "editor"
+let alertaEditandoId = null;
+let listaObrasDb = [];
+let listaAlertasDb = [];
+
+function escaparHtml(valor) {
+  return String(valor ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function normalizarFechaIso(valor) {
+  if (!valor) return "";
+  const txt = String(valor).trim();
+  const match = txt.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return match ? `${match[1]}-${match[2]}-${match[3]}` : "";
+}
+
+function parsearFechaLocal(iso) {
+  const limpio = normalizarFechaIso(iso);
+  if (!limpio) return null;
+  const [y, m, d] = limpio.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function formatearFechaVisible(iso) {
+  const limpio = normalizarFechaIso(iso);
+  if (!limpio) return "Por definir";
+  const [y, m, d] = limpio.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+function hoySinHora() {
+  const ahora = new Date();
+  return new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+}
+
+function diasEntre(fechaA, fechaB) {
+  if (!fechaA || !fechaB) return null;
+  return Math.round((fechaB.getTime() - fechaA.getTime()) / 86400000);
+}
+
+function obtenerMapaApp() {
+  const mapa = {};
+  const estado = window.FVR_APP?.obtenerEstado?.();
+  const obrasApp = estado?.todas || estado?.obras || estado?.filtradas || [];
+  for (const o of obrasApp) {
+    if (o && o.id != null) {
+      mapa[String(o.id)] = {
+        codigo: o.codigo || `OBR-${o.id}`,
+        avanceNum: Number(o.metricas?.avanceNum) || 0,
+        avanceTexto: o.metricas?.avanceTexto || "0,00%",
+        etiqueta: o.etiqueta || "SIN ETIQUETA",
+        etiquetaClase: o.etiquetaClase || "NEUTRO"
+      };
+    }
+  }
+  return mapa;
+}
+
+function evaluarCronogramaObra(obraDb, avanceNum) {
+  const estatus = String(obraDb.estado_obra || "").toLowerCase().trim();
+  const fInicio = parsearFechaLocal(obraDb.fecha_inicio);
+  const fCulm = parsearFechaLocal(obraDb.fecha_culminacion);
+  const hoy = hoySinHora();
+
+  let pctTiempo = null;
+  if (fInicio && fCulm && fCulm.getTime() > fInicio.getTime()) {
+    const totalDias = diasEntre(fInicio, fCulm);
+    const transcurridos = diasEntre(fInicio, hoy);
+    const ratio = (transcurridos / totalDias) * 100;
+    pctTiempo = Number(Math.min(100, Math.max(0, ratio)).toFixed(1));
+  }
+
+  const diasRestantes = fCulm ? diasEntre(hoy, fCulm) : null;
+  const brecha = pctTiempo !== null ? Number((avanceNum - pctTiempo).toFixed(1)) : null;
+
+  let estadoPlazo = "EN_PLAZO";
+  let textoPlazo = "En plazo";
+  let badgeClase = "badge-VERDE";
+
+  if (estatus === "culminada" || estatus === "entregada" || avanceNum >= 100) {
+    estadoPlazo = "CULMINADA";
+    textoPlazo = estatus === "entregada" ? "Entregada" : "Culminada";
+    badgeClase = "badge-BLANCA";
+  } else if (estatus === "paralizada") {
+    estadoPlazo = "PARALIZADA";
+    textoPlazo = "Paralizada";
+    badgeClase = "badge-ROJO";
+  } else if (!fCulm) {
+    estadoPlazo = "SIN_FECHAS";
+    textoPlazo = "Sin fecha meta";
+    badgeClase = "badge-NEUTRO";
+  } else if (diasRestantes < 0) {
+    estadoPlazo = "RETRASADA";
+    textoPlazo = `Retraso (${Math.abs(diasRestantes)} d)`;
+    badgeClase = "badge-ROJO";
+  } else if (diasRestantes <= 15) {
+    estadoPlazo = "PROXIMA";
+    textoPlazo = `Vence en ${diasRestantes} d`;
+    badgeClase = "badge-AMARILLO";
+  } else {
+    estadoPlazo = "EN_PLAZO";
+    textoPlazo = `${diasRestantes} d restantes`;
+    badgeClase = "badge-VERDE";
+  }
+
+  return {
+    estatus,
+    pctTiempo,
+    diasRestantes,
+    brecha,
+    estadoPlazo,
+    textoPlazo,
+    badgeClase
+  };
+}
+
+function inyectarEstilosCronograma() {
+  if (document.getElementById("estilosModCronogramaFVR")) return;
+  const style = document.createElement("style");
+  style.id = "estilosModCronogramaFVR";
+  style.textContent = `
+    #btnToggleCronograma {
+      border-bottom: 2.5px solid #f97316 !important;
+    }
+
+    .tabs-crono-fvr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 12px;
+    }
+
+    .tab-crono-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--borde, #dbe3ee);
+      background: var(--superficie-suave, #f8fafc);
+      color: var(--texto, #0f172a);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-crono-btn.activa {
+      background: var(--primario, #0f2c59);
+      color: #ffffff;
+      border-color: var(--primario, #0f2c59);
+    }
+
+    .crono-brecha-neg {
+      color: #dc2626;
+      font-weight: 700;
+    }
+
+    .crono-brecha-pos {
+      color: #15803d;
+      font-weight: 700;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function crearInterfazCronograma() {
+  const barra = document.getElementById("barraBotonesHeader");
+  const contenedor = document.getElementById("contenedorModulosExtra");
+  if (!barra || !contenedor) return;
+
+  if (!document.getElementById("btnToggleCronograma")) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btnToggleCronograma";
+    btn.textContent = "Cronograma / Alertas";
+    barra.insertBefore(btn, document.getElementById("btnToggleNuevaObra"));
+
+    btn.addEventListener("click", async () => {
+      const seccion = document.getElementById("panelCronogramaAlertas");
+      if (!seccion) return;
+      seccion.classList.toggle("oculto");
+      if (!seccion.classList.contains("oculto")) {
+        await cargarDatosCronograma();
+      }
+    });
+  }
+
+  if (!document.getElementById("panelCronogramaAlertas")) {
+    const sec = document.createElement("section");
+    sec.id = "panelCronogramaAlertas";
+    sec.className = "contenedor oculto";
+    sec.innerHTML = `
+      <div class="card" style="border-top: 5px solid #ea580c;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h3 style="margin:0;">Control de Cronograma, Alertas Técnicas y Paralizaciones</h3>
+            <small id="cronoSubtituloObra" style="color:var(--texto-suave);">Seguimiento de plazos, desfases de ejecución y riesgos críticos</small>
+          </div>
+          <button type="button" id="btnCerrarCronograma" class="secundario">Cerrar</button>
+        </div>
+
+        <div id="cronoKpisResumen" class="kpis-fila" style="margin-top:12px;"></div>
+
+        <div class="tabs-crono-fvr">
+          <button type="button" id="tabCronoTablero" class="tab-crono-btn activa">Semáforo de Cronograma</button>
+          <button type="button" id="tabCronoAlertas" class="tab-crono-btn">Alertas y Paralizaciones</button>
+          <button type="button" id="tabCronoEditor" class="tab-crono-btn">Actualizar Fechas / Estatus</button>
+        </div>
+
+        <!-- VISTA 1: TABLERO DE CRONOGRAMA -->
+        <div id="vistaCronoTablero">
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+            <select id="cronoFiltroPlazo" style="min-width:210px;">
+              <option value="TODAS">Todas las obras</option>
+              <option value="ALERTA_CRITICA">Con alertas activas</option>
+              <option value="PARALIZADA">Paralizadas</option>
+              <option value="RETRASADA">Con retraso en plazo</option>
+              <option value="PROXIMA">Próximas a vencer (≤ 15 días)</option>
+              <option value="DESFASE">Con desfase físico > 15%</option>
+              <option value="SIN_FECHAS">Sin fecha meta definida</option>
+              <option value="EN_PLAZO">En plazo</option>
+              <option value="CULMINADA">Culminadas / Entregadas</option>
+            </select>
+            <input id="cronoBuscarInput" type="search" placeholder="Filtrar por código, obra o estado..." style="flex:1; min-width:220px;" />
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Obra</th>
+                  <th>Estatus</th>
+                  <th>Inicio / Meta</th>
+                  <th>Semáforo Plazo</th>
+                  <th>Tiempo vs. Avance</th>
+                  <th>Alertas</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="cronoTablaListado">
+                <tr><td colspan="7">Cargando control de cronograma...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- VISTA 2: BITÁCORA DE ALERTAS Y PARALIZACIONES -->
+        <div id="vistaCronoAlertas" class="oculto">
+          <form id="formAlertaObra" style="padding:14px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie-suave);">
+            <strong id="alertaTituloForm" style="display:block; margin-bottom:10px; font-size:0.94rem;">
+              Registrar Nueva Alerta Técnica o Paralización
+            </strong>
+
+            <div class="grid-2">
+              <div style="grid-column: 1 / -1;">
+                <label for="alertaObraSelect">Obra Afectada *</label>
+                <select id="alertaObraSelect" required style="width:100%;"></select>
+              </div>
+              <div>
+                <label for="alertaTipo">Tipo de Incidencia *</label>
+                <select id="alertaTipo" required style="width:100%;">
+                  <option value="PARALIZACION">Paralización de Obra</option>
+                  <option value="PATOLOGIA_ESTRUCTURAL">Riesgo / Patología Estructural</option>
+                  <option value="ESTUDIOS_PERMISOS">Estudios Previos / Permisos (Geotecnia, Ensayos)</option>
+                  <option value="SERVICIOS_BASICOS">Servicios Básicos (Agua, Ascensores, Electricidad)</option>
+                  <option value="SUMINISTRO_LOGISTICA">Suministro de Materiales / Equipos</option>
+                  <option value="FINANCIERO_ADMIN">Administrativo / Presupuestario</option>
+                  <option value="COMUNITARIO_ACCESO">Vocería / Acceso / Desalojo</option>
+                </select>
+              </div>
+              <div>
+                <label for="alertaSeveridad">Nivel de Severidad *</label>
+                <select id="alertaSeveridad" required style="width:100%;">
+                  <option value="CRITICA">CRÍTICA (Detiene ejecución o riesgo estructural)</option>
+                  <option value="ALTA" selected>ALTA (Afecta ruta crítica o servicios)</option>
+                  <option value="MEDIA">MEDIA (Requiere seguimiento preventivo)</option>
+                </select>
+              </div>
+              <div>
+                <label for="alertaEstatus">Estatus de la Alerta *</label>
+                <select id="alertaEstatus" required style="width:100%;">
+                  <option value="ACTIVA">ACTIVA</option>
+                  <option value="EN_GESTION">EN GESTIÓN</option>
+                  <option value="RESUELTA">RESUELTA</option>
+                </select>
+              </div>
+              <div>
+                <label for="alertaResponsable">Responsable de Gestión</label>
+                <input id="alertaResponsable" type="text" placeholder="Ej. Gerencia Técnica / Contratista / Hidrocapital" style="width:100%;" />
+              </div>
+              <div>
+                <label for="alertaFechaInicio">Fecha de Detección / Paralización *</label>
+                <input id="alertaFechaInicio" type="date" required style="width:100%;" />
+              </div>
+              <div>
+                <label for="alertaFechaEst">Fecha Estimada de Solución</label>
+                <input id="alertaFechaEst" type="date" style="width:100%;" />
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <label for="alertaTitulo">Título Breve de la Alerta / Motivo *</label>
+                <input id="alertaTitulo" type="text" required placeholder="Ej. Apuntalamiento preventivo requerido en Torre 05 previo a demolición" style="width:100%;" />
+              </div>
+              <div>
+                <label for="alertaDescripcion">Descripción Técnica / Patológica</label>
+                <textarea id="alertaDescripcion" rows="2" placeholder="Detalla hallazgos, frentes afectados, ensayos pendientes o causa de paralización..." style="width:100%;"></textarea>
+              </div>
+              <div>
+                <label for="alertaMitigacion">Acción de Mitigación / Plan Correctivo</label>
+                <textarea id="alertaMitigacion" rows="2" placeholder="Describe medidas de seguridad, gestión técnica o requerimientos para destrabar..." style="width:100%;"></textarea>
+              </div>
+            </div>
+
+            <div style="margin-top:10px; display:flex; align-items:center; gap:8px;">
+              <input id="alertaSyncParalizada" type="checkbox" style="width:17px; height:17px; cursor:pointer;" />
+              <label for="alertaSyncParalizada" style="margin:0; cursor:pointer;">
+                Actualizar automáticamente el estatus de esta obra a <strong>PARALIZADA</strong> al guardar
+              </label>
+            </div>
+
+            <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="submit" id="btnGuardarAlerta" style="background:#dc2626;">Registrar Alerta</button>
+              <button type="button" id="btnCancelarEdicionAlerta" class="secundario oculto">Cancelar Edición</button>
+            </div>
+          </form>
+
+          <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <select id="alertaFiltroAlcance" style="min-width:190px;">
+              <option value="TODAS">Todas las obras</option>
+              <option value="ACTUAL">Solo obra seleccionada arriba</option>
+            </select>
+            <select id="alertaFiltroEstatus" style="min-width:180px;">
+              <option value="ABIERTAS">Solo Activas y En Gestión</option>
+              <option value="TODAS">Todos los estatus</option>
+              <option value="ACTIVA">Solo Activas</option>
+              <option value="EN_GESTION">Solo En Gestión</option>
+              <option value="RESUELTA">Solo Resueltas</option>
+            </select>
+          </div>
+
+          <div style="margin-top:12px; overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Obra</th>
+                  <th>Severidad / Estatus</th>
+                  <th>Tipo e Incidencia</th>
+                  <th>Plan Correctivo y Responsable</th>
+                  <th>Fechas / Días</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="alertaTablaListado">
+                <tr><td colspan="6">Cargando alertas registradas...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- VISTA 3: EDITOR RÁPIDO DE CRONOGRAMA -->
+        <div id="vistaCronoEditor" class="oculto">
+          <form id="formEditorCronograma" style="padding:14px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie-suave);">
+            <strong style="display:block; margin-bottom:10px; font-size:0.94rem;">
+              Actualizar Fechas de Cronograma y Estatus Operativo
+            </strong>
+
+            <div class="grid-2">
+              <div style="grid-column: 1 / -1;">
+                <label for="edCronoObraSelect">Obra a Actualizar *</label>
+                <select id="edCronoObraSelect" required style="width:100%;"></select>
+              </div>
+              <div>
+                <label for="edCronoEstatus">Estatus Operativo *</label>
+                <select id="edCronoEstatus" style="width:100%;">
+                  <option value="">Sin definir</option>
+                  <option value="planificada">Planificada</option>
+                  <option value="en_ejecucion">En ejecución</option>
+                  <option value="paralizada">Paralizada</option>
+                  <option value="culminada">Culminada</option>
+                  <option value="entregada">Entregada</option>
+                </select>
+              </div>
+              <div>
+                <label for="edCronoInicio">Fecha de Inicio</label>
+                <input id="edCronoInicio" type="date" style="width:100%;" />
+              </div>
+              <div>
+                <label for="edCronoCulminacion">Fecha Estimada de Culminación</label>
+                <input id="edCronoCulminacion" type="date" style="width:100%;" />
+              </div>
+              <div>
+                <label for="edCronoEntrega">Fecha Real de Entrega</label>
+                <input id="edCronoEntrega" type="date" style="width:100%;" />
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <label for="edCronoNota">Observaciones de Cronograma / Hitos Clave</label>
+                <textarea id="edCronoNota" rows="2" placeholder="Ej. Prórroga aprobada por lluvias, entrega parcial Torre 1 programada..." style="width:100%;"></textarea>
+              </div>
+            </div>
+
+            <div id="edCronoResumenVisual" class="kpis-fila" style="margin-top:12px;"></div>
+
+            <div style="margin-top:12px;">
+              <button type="submit" id="btnGuardarCronograma">Guardar Cambios de Cronograma</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+    contenedor.appendChild(sec);
+
+    document.getElementById("btnCerrarCronograma").addEventListener("click", () => {
+      sec.classList.add("oculto");
+      limpiarFormularioAlerta();
+    });
+
+    document.getElementById("tabCronoTablero").addEventListener("click", () => cambiarTabCrono("tablero"));
+    document.getElementById("tabCronoAlertas").addEventListener("click", () => cambiarTabCrono("alertas"));
+    document.getElementById("tabCronoEditor").addEventListener("click", () => cambiarTabCrono("editor"));
+
+    document.getElementById("cronoFiltroPlazo").addEventListener("change", renderizarTableroCronograma);
+    document.getElementById("cronoBuscarInput").addEventListener("input", renderizarTableroCronograma);
+
+    document.getElementById("alertaFiltroAlcance").addEventListener("change", renderizarTablaAlertas);
+    document.getElementById("alertaFiltroEstatus").addEventListener("change", renderizarTablaAlertas);
+
+    document.getElementById("alertaTipo").addEventListener("change", (e) => {
+      const chk = document.getElementById("alertaSyncParalizada");
+      if (chk && alertaEditandoId === null) {
+        chk.checked = e.target.value === "PARALIZACION";
+      }
+    });
+
+    document.getElementById("btnCancelarEdicionAlerta").addEventListener("click", limpiarFormularioAlerta);
+    document.getElementById("formAlertaObra").addEventListener("submit", guardarAlertaFormulario);
+
+    document.getElementById("edCronoObraSelect").addEventListener("change", () => {
+      cargarObraEnEditor(Number(document.getElementById("edCronoObraSelect").value));
+    });
+    ["edCronoEstatus", "edCronoInicio", "edCronoCulminacion"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("change", pintarResumenEditorVisual);
+    });
+    document.getElementById("formEditorCronograma").addEventListener("submit", guardarCronogramaEditor);
+  }
+}
+
+function cambiarTabCrono(nuevaTab) {
+  tabActiva = nuevaTab;
+  document.getElementById("tabCronoTablero")?.classList.toggle("activa", tabActiva === "tablero");
+  document.getElementById("tabCronoAlertas")?.classList.toggle("activa", tabActiva === "alertas");
+  document.getElementById("tabCronoEditor")?.classList.toggle("activa", tabActiva === "editor");
+
+  document.getElementById("vistaCronoTablero")?.classList.toggle("oculto", tabActiva !== "tablero");
+  document.getElementById("vistaCronoAlertas")?.classList.toggle("oculto", tabActiva !== "alertas");
+  document.getElementById("vistaCronoEditor")?.classList.toggle("oculto", tabActiva !== "editor");
+}
+
+function limpiarFormularioAlerta() {
+  alertaEditandoId = null;
+  const form = document.getElementById("formAlertaObra");
+  form?.reset();
+  const hoyIso = new Date().toISOString().slice(0, 10);
+  const fInicio = document.getElementById("alertaFechaInicio");
+  if (fInicio) fInicio.value = hoyIso;
+
+  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual;
+  const sel = document.getElementById("alertaObraSelect");
+  if (sel && obraActual) sel.value = String(obraActual.id);
+
+  const chk = document.getElementById("alertaSyncParalizada");
+  if (chk) chk.checked = document.getElementById("alertaTipo")?.value === "PARALIZACION";
+
+  document.getElementById("alertaTituloForm").textContent = "Registrar Nueva Alerta Técnica o Paralización";
+  document.getElementById("btnGuardarAlerta").textContent = "Registrar Alerta";
+  document.getElementById("btnCancelarEdicionAlerta").classList.add("oculto");
+}
+
+function poblarSelectoresObras() {
+  const mapaApp = obtenerMapaApp();
+  const opciones = listaObrasDb
+    .map((o) => {
+      const cod = mapaApp[String(o.id)]?.codigo || (o.nro_seguimiento ? `SEG-${String(o.nro_seguimiento).padStart(3, "0")}` : `OBR-${o.id}`);
+      return `<option value="${escaparHtml(o.id)}">${escaparHtml(cod)} — ${escaparHtml(o.estado_geografico || "—")} — ${escaparHtml((o.nombre || "").slice(0, 75))}</option>`;
+    })
+    .join("");
+
+  const selAlerta = document.getElementById("alertaObraSelect");
+  const selEditor = document.getElementById("edCronoObraSelect");
+  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual;
+
+  if (selAlerta) {
+    const prev = selAlerta.value;
+    selAlerta.innerHTML = opciones;
+    if (obraActual) selAlerta.value = String(obraActual.id);
+    else if (prev) selAlerta.value = prev;
+  }
+
+  if (selEditor) {
+    const prev = selEditor.value;
+    selEditor.innerHTML = opciones;
+    if (obraActual) selEditor.value = String(obraActual.id);
+    else if (prev) selEditor.value = prev;
+    if (selEditor.value) cargarObraEnEditor(Number(selEditor.value));
+  }
+}
+
+function cargarObraEnEditor(obraId) {
+  const obra = listaObrasDb.find((o) => Number(o.id) === Number(obraId));
+  if (!obra) return;
+
+  const sel = document.getElementById("edCronoObraSelect");
+  if (sel) sel.value = String(obra.id);
+
+  document.getElementById("edCronoEstatus").value = String(obra.estado_obra || "").toLowerCase().trim();
+  document.getElementById("edCronoInicio").value = normalizarFechaIso(obra.fecha_inicio);
+  document.getElementById("edCronoCulminacion").value = normalizarFechaIso(obra.fecha_culminacion);
+  document.getElementById("edCronoEntrega").value = normalizarFechaIso(obra.fecha_entrega);
+  document.getElementById("edCronoNota").value = obra.cronograma_nota || "";
+
+  pintarResumenEditorVisual();
+}
+
+function pintarResumenEditorVisual() {
+  const box = document.getElementById("edCronoResumenVisual");
+  const obraId = Number(document.getElementById("edCronoObraSelect")?.value);
+  if (!box || !obraId) return;
+
+  const mapaApp = obtenerMapaApp();
+  const av = mapaApp[String(obraId)]?.avanceNum || 0;
+  const obraSimulada = {
+    estado_obra: document.getElementById("edCronoEstatus")?.value || "",
+    fecha_inicio: document.getElementById("edCronoInicio")?.value || null,
+    fecha_culminacion: document.getElementById("edCronoCulminacion")?.value || null
+  };
+  const ev = evaluarCronogramaObra(obraSimulada, av);
+  const tiempoTxt = ev.pctTiempo !== null ? `${ev.pctTiempo.toFixed(1).replace(".", ",")}%` : "N/A";
+  const brechaTxt = ev.brecha !== null ? `${ev.brecha > 0 ? "+" : ""}${ev.brecha.toFixed(1).replace(".", ",")}%` : "N/A";
+
+  box.innerHTML = `
+    <div class="kpi-box"><small>Estado de Plazo</small><div><span class="badge ${ev.badgeClase}">${escaparHtml(ev.textoPlazo)}</span></div></div>
+    <div class="kpi-box"><small>Tiempo Transcurrido</small><div><strong>${tiempoTxt}</strong></div></div>
+    <div class="kpi-box"><small>Avance Físico Actual</small><div><strong>${av.toFixed(2).replace(".", ",")}%</strong></div></div>
+    <div class="kpi-box"><small>Brecha (Avance vs. Tiempo)</small><div><strong class="${ev.brecha !== null && ev.brecha < -15 ? "crono-brecha-neg" : "crono-brecha-pos"}">${brechaTxt}</strong></div></div>
+  `;
+}
+
+function actualizarSubtituloCrono() {
+  const sub = document.getElementById("cronoSubtituloObra");
+  if (!sub) return;
+  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual;
+  sub.textContent = obraActual
+    ? `Obra seleccionada: ${obraActual.codigo} — ${obraActual.nombre}`
+    : "Seguimiento de plazos, desfases de ejecución y riesgos críticos";
+}
+
+function pintarKpisCronograma() {
+  const box = document.getElementById("cronoKpisResumen");
+  if (!box) return;
+
+  const mapaApp = obtenerMapaApp();
+  let paralizadas = 0;
+  let retrasadas = 0;
+  let proximas = 0;
+  let sinFechas = 0;
+  let enPlazo = 0;
+  let culminadas = 0;
+
+  for (const o of listaObrasDb) {
+    const av = mapaApp[String(o.id)]?.avanceNum || 0;
+    const ev = evaluarCronogramaObra(o, av);
+    if (ev.estadoPlazo === "PARALIZADA") paralizadas++;
+    else if (ev.estadoPlazo === "RETRASADA") retrasadas++;
+    else if (ev.estadoPlazo === "PROXIMA") proximas++;
+    else if (ev.estadoPlazo === "SIN_FECHAS") sinFechas++;
+    else if (ev.estadoPlazo === "CULMINADA") culminadas++;
+    else enPlazo++;
+  }
+
+  const alertasAbiertas = listaAlertasDb.filter((a) => a.estatus !== "RESUELTA");
+  const alertasCriticas = alertasAbiertas.filter((a) => a.severidad === "CRITICA");
+
+  box.innerHTML = `
+    <div class="kpi-box" style="${paralizadas > 0 ? "border-top-color:#dc2626;" : ""}">
+      <small>Obras Paralizadas</small>
+      <div><strong style="${paralizadas > 0 ? "color:#dc2626;" : ""}">${paralizadas}</strong></div>
+    </div>
+    <div class="kpi-box" style="${retrasadas > 0 ? "border-top-color:#dc2626;" : ""}">
+      <small>Obras con Retraso</small>
+      <div><strong style="${retrasadas > 0 ? "color:#dc2626;" : ""}">${retrasadas}</strong></div>
+    </div>
+    <div class="kpi-box" style="${proximas > 0 ? "border-top-color:#d97706;" : ""}">
+      <small>Vencen en ≤ 15 días</small>
+      <div><strong>${proximas}</strong></div>
+    </div>
+    <div class="kpi-box" style="${alertasAbiertas.length > 0 ? "border-top-color:#ea580c;" : ""}">
+      <small>Alertas Activas (Críticas)</small>
+      <div><strong>${alertasAbiertas.length} (${alertasCriticas.length})</strong></div>
+    </div>
+    <div class="kpi-box">
+      <small>En Plazo / Culminadas</small>
+      <div><strong style="color:#15803d;">${enPlazo} / ${culminadas}</strong></div>
+    </div>
+    <div class="kpi-box">
+      <small>Sin Fecha Meta</small>
+      <div><strong>${sinFechas}</strong></div>
+    </div>
+  `;
+
+  document.getElementById("tabCronoAlertas").textContent = `Alertas y Paralizaciones (${alertasAbiertas.length} activas)`;
+}
+
+function renderizarTableroCronograma() {
+  const tbody = document.getElementById("cronoTablaListado");
+  if (!tbody) return;
+
+  const filtro = document.getElementById("cronoFiltroPlazo")?.value || "TODAS";
+  const q = (document.getElementById("cronoBuscarInput")?.value || "").toLowerCase().trim();
+  const mapaApp = obtenerMapaApp();
+
+  const alertasPorObra = {};
+  for (const a of listaAlertasDb) {
+    if (a.estatus === "RESUELTA") continue;
+    const k = String(a.obra_id);
+    (alertasPorObra[k] = alertasPorObra[k] || []).push(a);
+  }
+
+  const filas = listaObrasDb
+    .map((o) => {
+      const info = mapaApp[String(o.id)] || {
+        codigo: o.nro_seguimiento ? `SEG-${String(o.nro_seguimiento).padStart(3, "0")}` : `OBR-${o.id}`,
+        avanceNum: 0,
+        avanceTexto: "0,00%"
+      };
+      const ev = evaluarCronogramaObra(o, info.avanceNum);
+      const alertasActivas = alertasPorObra[String(o.id)] || [];
+      return { o, info, ev, alertasActivas };
+    })
+    .filter(({ o, info, ev, alertasActivas }) => {
+      if (filtro === "ALERTA_CRITICA" && alertasActivas.length === 0) return false;
+      else if (filtro === "DESFASE" && !(ev.brecha !== null && ev.brecha < -15 && ev.estadoPlazo !== "CULMINADA")) return false;
+      else if (
+        ["PARALIZADA", "RETRASADA", "PROXIMA", "SIN_FECHAS", "EN_PLAZO", "CULMINADA"].includes(filtro) &&
+        ev.estadoPlazo !== filtro
+      ) {
+        return false;
+      }
+
+      if (q) {
+        const blob = `${info.codigo} ${o.nombre || ""} ${o.estado_geografico || ""} ${o.estado_obra || ""}`.toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const peso = { PARALIZADA: 1, RETRASADA: 2, PROXIMA: 3, EN_PLAZO: 4, SIN_FECHAS: 5, CULMINADA: 6 };
+      const diffAlertas = (b.alertasActivas.length > 0 ? 1 : 0) - (a.alertasActivas.length > 0 ? 1 : 0);
+      if (diffAlertas !== 0) return diffAlertas;
+      return (peso[a.ev.estadoPlazo] || 9) - (peso[b.ev.estadoPlazo] || 9);
+    });
+
+  if (!filas.length) {
+    tbody.innerHTML = `<tr><td colspan="7">No hay obras que coincidan con este criterio de cronograma.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filas
+    .map(({ o, info, ev, alertasActivas }) => {
+      const estatusLabel = ESTATUS_OBRA_ETIQUETAS[ev.estatus] || (o.estado_obra || "Sin definir");
+      const tiempoTxt = ev.pctTiempo !== null ? `${ev.pctTiempo.toFixed(0)}% t` : "—";
+      const brechaHtml =
+        ev.brecha !== null && ev.estadoPlazo !== "CULMINADA"
+          ? `<small class="${ev.brecha < -15 ? "crono-brecha-neg" : "crono-brecha-pos"}" style="display:block;">Brecha: ${ev.brecha > 0 ? "+" : ""}${ev.brecha.toFixed(1).replace(".", ",")}%</small>`
+          : "";
+
+      const alertaBadge = alertasActivas.length
+        ? `<span class="badge badge-ROJO">${alertasActivas.length} activa${alertasActivas.length > 1 ? "s" : ""}</span>`
+        : `<small style="color:var(--texto-suave);">Sin alertas</small>`;
+
+      return `
+        <tr>
+          <td>
+            <small style="color:var(--texto-suave); display:block;">${escaparHtml(info.codigo)} · ${escaparHtml(o.estado_geografico || "—")}</small>
+            <strong>${escaparHtml((o.nombre || "Sin nombre").slice(0, 72))}</strong>
+          </td>
+          <td style="white-space:nowrap;">${escaparHtml(estatusLabel)}</td>
+          <td style="white-space:nowrap; font-size:0.8rem;">
+            <div>Inic: ${escaparHtml(formatearFechaVisible(o.fecha_inicio))}</div>
+            <div>Meta: <strong>${escaparHtml(formatearFechaVisible(o.fecha_culminacion))}</strong></div>
+          </td>
+          <td style="white-space:nowrap;">
+            <span class="badge ${ev.badgeClase}">${escaparHtml(ev.textoPlazo)}</span>
+          </td>
+          <td style="white-space:nowrap;">
+            <div>${tiempoTxt} / <strong>${escaparHtml(info.avanceTexto)}</strong></div>
+            ${brechaHtml}
+          </td>
+          <td style="white-space:nowrap;">${alertaBadge}</td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="secundario btn-ir-editor-crono" data-id="${escaparHtml(o.id)}" style="padding:4px 8px; font-size:0.76rem;">Fechas</button>
+            <button type="button" class="secundario btn-ir-alerta-obra" data-id="${escaparHtml(o.id)}" style="padding:4px 8px; font-size:0.76rem; color:#dc2626;">+ Alerta</button>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  tbody.querySelectorAll(".btn-ir-editor-crono").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.getAttribute("data-id"));
+      cargarObraEnEditor(id);
+      cambiarTabCrono("editor");
+    });
+  });
+
+  tbody.querySelectorAll(".btn-ir-alerta-obra").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.getAttribute("data-id"));
+      limpiarFormularioAlerta();
+      const sel = document.getElementById("alertaObraSelect");
+      if (sel) sel.value = String(id);
+      cambiarTabCrono("alertas");
+      document.getElementById("alertaTitulo")?.focus();
+    });
+  });
+}
+
+function renderizarTablaAlertas() {
+  const tbody = document.getElementById("alertaTablaListado");
+  if (!tbody) return;
+
+  const alcance = document.getElementById("alertaFiltroAlcance")?.value || "TODAS";
+  const fEstatus = document.getElementById("alertaFiltroEstatus")?.value || "ABIERTAS";
+  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  const mapaApp = obtenerMapaApp();
+  const obrasById = Object.fromEntries(listaObrasDb.map((o) => [String(o.id), o]));
+  const hoy = hoySinHora();
+
+  const filtradas = listaAlertasDb.filter((a) => {
+    if (alcance === "ACTUAL" && obraActual && Number(a.obra_id) !== Number(obraActual.id)) return false;
+    if (fEstatus === "ABIERTAS" && a.estatus === "RESUELTA") return false;
+    else if (["ACTIVA", "EN_GESTION", "RESUELTA"].includes(fEstatus) && a.estatus !== fEstatus) return false;
+    return true;
+  });
+
+  if (!filtradas.length) {
+    tbody.innerHTML = `<tr><td colspan="6">No hay alertas ni paralizaciones registradas con este filtro.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtradas
+    .map((a) => {
+      const obra = obrasById[String(a.obra_id)];
+      const info = mapaApp[String(a.obra_id)];
+      const cod = info?.codigo || (obra?.nro_seguimiento ? `SEG-${String(obra.nro_seguimiento).padStart(3, "0")}` : `OBR-${a.obra_id}`);
+      const nombreObra = obra?.nombre || "Obra no encontrada";
+
+      const sevClase = a.severidad === "CRITICA" ? "badge-ROJO" : a.severidad === "ALTA" ? "badge-AMARILLO" : "badge-NEUTRO";
+      const estClase = a.estatus === "RESUELTA" ? "badge-VERDE" : a.estatus === "EN_GESTION" ? "badge-AMARILLO" : "badge-ROJO";
+      const tipoLabel = TIPOS_INCIDENCIA[a.tipo_incidencia] || a.tipo_incidencia;
+
+      const fIni = parsearFechaLocal(a.fecha_inicio);
+      const fFin = a.estatus === "RESUELTA" && a.fecha_resolucion ? parsearFechaLocal(a.fecha_resolucion) : hoy;
+      const diasTrans = fIni && fFin ? Math.max(0, diasEntre(fIni, fFin)) : 0;
+
+      return `
+        <tr>
+          <td>
+            <small style="color:var(--texto-suave); display:block;">${escaparHtml(cod)}</small>
+            <strong>${escaparHtml(nombreObra.slice(0, 52))}</strong>
+          </td>
+          <td style="white-space:nowrap;">
+            <div><span class="badge ${sevClase}">${escaparHtml(a.severidad)}</span></div>
+            <div style="margin-top:4px;"><span class="badge ${estClase}">${escaparHtml(a.estatus.replace("_", " "))}</span></div>
+          </td>
+          <td>
+            <small style="color:var(--texto-suave); font-weight:700; display:block;">${escaparHtml(tipoLabel)}</small>
+            <strong>${escaparHtml(a.titulo)}</strong>
+            ${a.descripcion_tecnica ? `<small style="display:block; color:var(--texto-suave); margin-top:2px;">${escaparHtml(a.descripcion_tecnica)}</small>` : ""}
+          </td>
+          <td style="font-size:0.82rem;">
+            <div>${escaparHtml(a.accion_mitigacion || "Sin acción registrada.")}</div>
+            ${a.responsable ? `<small style="display:block; margin-top:3px; color:var(--texto-suave);"><strong>Resp.:</strong> ${escaparHtml(a.responsable)}</small>` : ""}
+          </td>
+          <td style="white-space:nowrap; font-size:0.8rem;">
+            <div>Inic: ${escaparHtml(formatearFechaVisible(a.fecha_inicio))}</div>
+            ${a.fecha_estimada_solucion ? `<div>Est.: ${escaparHtml(formatearFechaVisible(a.fecha_estimada_solucion))}</div>` : ""}
+            <div><strong>${diasTrans} d ${a.estatus === "RESUELTA" ? "en resolver" : "activa"}</strong></div>
+          </td>
+          <td style="white-space:nowrap;">
+            ${a.estatus !== "RESUELTA" ? `<button type="button" class="btn-resolver-alerta" data-id="${escaparHtml(a.id)}" style="padding:4px 8px; font-size:0.76rem; background:#15803d;">Resolver</button>` : ""}
+            <button type="button" class="secundario btn-editar-alerta" data-id="${escaparHtml(a.id)}" style="padding:4px 8px; font-size:0.76rem;">Editar</button>
+            <button type="button" class="secundario btn-borrar-alerta" data-id="${escaparHtml(a.id)}" style="padding:4px 8px; font-size:0.76rem; color:#dc2626;">Borrar</button>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  tbody.querySelectorAll(".btn-resolver-alerta").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = Number(btn.getAttribute("data-id"));
+      const item = listaAlertasDb.find((x) => Number(x.id) === id);
+      if (!item) return;
+
+      const hoyIso = new Date().toISOString().slice(0, 10);
+      const { error } = await supabase
+        .from("obras_alertas_paralizaciones")
+        .update({ estatus: "RESUELTA", fecha_resolucion: hoyIso })
+        .eq("id", id);
+
+      if (error) {
+        alert("No se pudo marcar como resuelta: " + error.message);
+        return;
+      }
+
+      const obra = obrasById[String(item.obra_id)];
+      if (obra && String(obra.estado_obra || "").toLowerCase() === "paralizada") {
+        if (confirm("La alerta fue resuelta. ¿Deseas reactivar el estatus de esta obra a EN EJECUCIÓN?")) {
+          await supabase.from("obras").update({ estado_obra: "en_ejecucion" }).eq("id", Number(item.obra_id));
+        }
+      }
+
+      await cargarDatosCronograma();
+      await window.FVR_APP.recargarDatos();
+    });
+  });
+
+  tbody.querySelectorAll(".btn-editar-alerta").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.getAttribute("data-id"));
+      const item = listaAlertasDb.find((x) => Number(x.id) === id);
+      if (!item) return;
+
+      alertaEditandoId = id;
+      document.getElementById("alertaObraSelect").value = String(item.obra_id);
+      document.getElementById("alertaTipo").value = item.tipo_incidencia || "PARALIZACION";
+      document.getElementById("alertaSeveridad").value = item.severidad || "ALTA";
+      document.getElementById("alertaEstatus").value = item.estatus || "ACTIVA";
+      document.getElementById("alertaResponsable").value = item.responsable || "";
+      document.getElementById("alertaFechaInicio").value = normalizarFechaIso(item.fecha_inicio);
+      document.getElementById("alertaFechaEst").value = normalizarFechaIso(item.fecha_estimada_solucion);
+      document.getElementById("alertaTitulo").value = item.titulo || "";
+      document.getElementById("alertaDescripcion").value = item.descripcion_tecnica || "";
+      document.getElementById("alertaMitigacion").value = item.accion_mitigacion || "";
+      document.getElementById("alertaSyncParalizada").checked = false;
+
+      document.getElementById("alertaTituloForm").textContent = `Editando Alerta #${item.id}`;
+      document.getElementById("btnGuardarAlerta").textContent = "Actualizar Alerta";
+      document.getElementById("btnCancelarEdicionAlerta").classList.remove("oculto");
+      document.getElementById("formAlertaObra").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  });
+
+  tbody.querySelectorAll(".btn-borrar-alerta").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = Number(btn.getAttribute("data-id"));
+      if (!confirm("¿Seguro que deseas eliminar este registro de alerta?")) return;
+      const { error } = await supabase.from("obras_alertas_paralizaciones").delete().eq("id", id);
+      if (error) {
+        alert("No se pudo eliminar: " + error.message);
+        return;
+      }
+      await cargarDatosCronograma();
+    });
+  });
+}
+
+async function cargarDatosCronograma() {
+  actualizarSubtituloCrono();
+  const [
+    { data: obras, error: errO },
+    { data: alertas, error: errA }
+  ] = await Promise.all([
+    supabase
+      .from("obras")
+      .select("id, nro_seguimiento, nombre, estado_geografico, estado_obra, fecha_inicio, fecha_culminacion, fecha_entrega, cronograma_nota")
+      .order("nro_seguimiento", { ascending: true, nullsFirst: false }),
+    supabase
+      .from("obras_alertas_paralizaciones")
+      .select("*")
+      .order("created_at", { ascending: false })
+  ]);
+
+  if (errO || errA) {
+    const msg = errO?.message || errA?.message || "Error consultando Supabase";
+    const tbody = document.getElementById("cronoTablaListado");
+    if (tbody) tbody.innerHTML = `<tr><td colspan="7">Error al cargar cronograma/alertas: ${escaparHtml(msg)}</td></tr>`;
+    return;
+  }
+
+  listaObrasDb = obras || [];
+  listaAlertasDb = alertas || [];
+
+  poblarSelectoresObras();
+  if (alertaEditandoId === null) {
+    const fInicio = document.getElementById("alertaFechaInicio");
+    if (fInicio && !fInicio.value) fInicio.value = new Date().toISOString().slice(0, 10);
+    const chk = document.getElementById("alertaSyncParalizada");
+    if (chk) chk.checked = document.getElementById("alertaTipo")?.value === "PARALIZACION";
+  }
+
+  pintarKpisCronograma();
+  renderizarTableroCronograma();
+  renderizarTablaAlertas();
+}
+
+async function guardarAlertaFormulario(e) {
+  e.preventDefault();
+  const obraId = Number(document.getElementById("alertaObraSelect").value);
+  const estatus = document.getElementById("alertaEstatus").value;
+  const syncParalizada = Boolean(document.getElementById("alertaSyncParalizada")?.checked);
+
+  if (!obraId) {
+    alert("Selecciona la obra afectada.");
+    return;
+  }
+
+  const payload = {
+    obra_id: obraId,
+    tipo_incidencia: document.getElementById("alertaTipo").value,
+    severidad: document.getElementById("alertaSeveridad").value,
+    estatus,
+    titulo: document.getElementById("alertaTitulo").value.trim(),
+    descripcion_tecnica: document.getElementById("alertaDescripcion").value.trim() || null,
+    accion_mitigacion: document.getElementById("alertaMitigacion").value.trim() || null,
+    responsable: document.getElementById("alertaResponsable").value.trim() || null,
+    fecha_inicio: document.getElementById("alertaFechaInicio").value || new Date().toISOString().slice(0, 10),
+    fecha_estimada_solucion: document.getElementById("alertaFechaEst").value || null,
+    fecha_resolucion: estatus === "RESUELTA" ? new Date().toISOString().slice(0, 10) : null
+  };
+
+  let errorOp = null;
+  if (alertaEditandoId !== null) {
+    const { error } = await supabase
+      .from("obras_alertas_paralizaciones")
+      .update(payload)
+      .eq("id", alertaEditandoId);
+    errorOp = error;
+  } else {
+    const { error } = await supabase
+      .from("obras_alertas_paralizaciones")
+      .insert([payload]);
+    errorOp = error;
+  }
+
+  if (errorOp) {
+    alert("Error al guardar la alerta: " + errorOp.message);
+    return;
+  }
+
+  if (syncParalizada && estatus !== "RESUELTA") {
+    await supabase.from("obras").update({ estado_obra: "paralizada" }).eq("id", obraId);
+  }
+
+  alert(alertaEditandoId !== null ? "Alerta actualizada correctamente." : "Alerta registrada exitosamente.");
+  limpiarFormularioAlerta();
+  await cargarDatosCronograma();
+  await window.FVR_APP.recargarDatos();
+}
+
+async function guardarCronogramaEditor(e) {
+  e.preventDefault();
+  const obraId = Number(document.getElementById("edCronoObraSelect").value);
+  if (!obraId) return;
+
+  const payload = {
+    estado_obra: document.getElementById("edCronoEstatus").value || null,
+    fecha_inicio: document.getElementById("edCronoInicio").value || null,
+    fecha_culminacion: document.getElementById("edCronoCulminacion").value || null,
+    fecha_entrega: document.getElementById("edCronoEntrega").value || null,
+    cronograma_nota: document.getElementById("edCronoNota").value.trim() || null
+  };
+
+  const { error } = await supabase.from("obras").update(payload).eq("id", obraId);
+  if (error) {
+    alert("Error al actualizar el cronograma: " + error.message);
+    return;
+  }
+
+  alert("Cronograma y estatus de obra actualizados.");
+  await window.FVR_APP.recargarDatos();
+  await cargarDatosCronograma();
+}
+
+inyectarEstilosCronograma();
+crearInterfazCronograma();
+
+window.addEventListener("fvr:obra-seleccionada", () => {
+  const seccion = document.getElementById("panelCronogramaAlertas");
+  if (seccion && !seccion.classList.contains("oculto")) {
+    actualizarSubtituloCrono();
+    const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual;
+    if (obraActual) {
+      if (alertaEditandoId === null) {
+        const selA = document.getElementById("alertaObraSelect");
+        if (selA) selA.value = String(obraActual.id);
+      }
+      cargarObraEnEditor(Number(obraActual.id));
+    }
+    if (document.getElementById("alertaFiltroAlcance")?.value === "ACTUAL") {
+      renderizarTablaAlertas();
+    }
+  }
+});
