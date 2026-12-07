@@ -1,0 +1,1640 @@
+// mod-seguridad.js — Bloque 1 (Auditado): Seguridad Multicapa (Cédula+Tel+PIN+2FA), 9 Roles, Simulador Completo y Log Público
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { supabase } from "./supabase-api.js";
+
+const DOMINIO_INTERNO = "fvr-sistema.org";
+
+const ROLES_CATALOGO = {
+  SUPER_ADMIN: {
+    etiqueta: "Super Admin",
+    badge: "badge-ROJO",
+    desc: "Control absoluto nacional, gestión de usuarios/2FA y simulador de roles."
+  },
+  PRESIDENCIA: {
+    etiqueta: "Presidencia FVR (Ing. Jacquelin Farías)",
+    badge: "badge-AMARILLO",
+    desc: "Vista ejecutiva estratégica consolidada (solo lectura)."
+  },
+  DIRECTOR_GENERAL: {
+    etiqueta: "Director General",
+    badge: "badge-AMARILLO",
+    desc: "Seguimiento integral nacional, validación suprema de avances y fecha de entrega."
+  },
+  DIRECTORA_CONTRATACIONES: {
+    etiqueta: "Directora de Contrataciones",
+    badge: "badge-ROJO",
+    desc: "Autoridad única de aprobación definitiva de nuevas partidas/obras extras y expedientes."
+  },
+  UNIDAD_CONTRATACIONES: {
+    etiqueta: "Unidad de Contrataciones",
+    badge: "badge-VERDE",
+    desc: "Alta de obras, directorio de empresas y control documental de expedientes."
+  },
+  DIRECTOR_ESTADAL: {
+    etiqueta: "Director Estadal",
+    badge: "badge-VERDE",
+    desc: "Visualiza todos los estados; modifica obras, bloques, fotos y alertas solo de su estado."
+  },
+  GESTION_SOCIAL: {
+    etiqueta: "Dirección de Gestión Social",
+    badge: "badge-VERDE",
+    desc: "Registro y gestión de actividades comunitarias, casos sociales y ayudas entregadas."
+  },
+  INSPECCION: {
+    etiqueta: "Inspección (Gerencia Inspectora)",
+    badge: "badge-NEUTRO",
+    desc: "Primera validación técnica de avances, hallazgos patológicos e informes en sus obras."
+  },
+  CONTRATISTA: {
+    etiqueta: "Contratista (Empresa Ejecutora)",
+    badge: "badge-NEUTRO",
+    desc: "Carga de avances semanales, evidencias fotográficas y alertas en sus obras asignadas."
+  },
+  PENDIENTE: {
+    etiqueta: "Pendiente de Activación",
+    badge: "badge-NEUTRO",
+    desc: "Cuenta registrada esperando asignación de rol por el Super Admin."
+  }
+};
+
+const ESTADOS_FVR = ["TODOS", "CARACAS", "LA GUAIRA", "MIRANDA", "CARABOBO", "FALCON"];
+
+let sesionActual = null;
+let perfilReal = null;
+let configSeguridad = { exigir_login: false, permitir_autoregistro: true };
+
+// Estado del Simulador exclusivo para SUPER_ADMIN
+let rolSimulado = null;
+let estadoSimulado = "LA GUAIRA";
+let empresaSimuladaId = null;
+
+// Estado 2FA temporal
+let factor2faEnProceso = null;
+let modoModalAuth = "login";
+
+// Cachés ligeras para alcance real por empresa y panel Admin
+let usuariosCache = [];
+let contratistasCat = [];
+let inspectorasCat = [];
+let mapaRelacionObras = {}; // { [obraId]: { contratista_id, empresa_inspeccion_id } }
+
+function escaparHtml(valor) {
+  return String(valor ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function normalizarCedula(raw) {
+  const limpio = String(raw || "").toUpperCase().replace(/[^VEJPG0-9]/g, "");
+  if (!limpio) return { visible: "", emailInterno: "" };
+  const tienePrefijo = /^[VEJPG]/.test(limpio);
+  const letra = tienePrefijo ? limpio[0] : "V";
+  const digitos = (tienePrefijo ? limpio.slice(1) : limpio).replace(/\D/g, "");
+  if (!digitos) return { visible: "", emailInterno: "" };
+  return {
+    visible: `${letra}-${digitos}`,
+    emailInterno: `${letra.toLowerCase()}${digitos}@${DOMINIO_INTERNO}`
+  };
+}
+
+function normalizarTelefono(raw) {
+  return String(raw || "").replace(/\D/g, "");
+}
+
+function formatearFechaHora(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString("es-VE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function inyectarEstilosSeguridad() {
+  if (document.getElementById("estilosModSeguridadFVR")) return;
+  const style = document.createElement("style");
+  style.id = "estilosModSeguridadFVR";
+  style.textContent = `
+    #btnAccesoSeguridad {
+      border-bottom: 2.5px solid #38bdf8 !important;
+      font-weight: 700 !important;
+    }
+
+    #btnPanelUsuariosAdmin {
+      border-bottom: 2.5px solid #ef4444 !important;
+    }
+
+    .barra-simulador-fvr {
+      background: linear-gradient(90deg, #7c2d12 0%, #b45309 100%);
+      color: #ffffff;
+      padding: 8px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.83rem;
+      border-bottom: 2px solid #facc15;
+    }
+
+    .barra-simulador-fvr select {
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 700;
+      max-width: 240px;
+    }
+
+    .aviso-alcance-rol {
+      max-width: 1380px;
+      margin: 10px auto 0;
+      padding: 9px 14px;
+      background: #fef9c3;
+      color: #854d0e;
+      border: 1px solid #fde047;
+      border-left: 5px solid #d97706;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .aviso-alcance-rol.alerta-roja {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #fca5a5;
+      border-left-color: #dc2626;
+    }
+
+    /* === CONTROL VISUAL POR ROL (RBAC) === */
+    body.rol-presidencia #btnToggleNuevaObra,
+    body.rol-presidencia #btnToggleReporte,
+    body.rol-presidencia #btnToggleBloques,
+    body.rol-presidencia #btnToggleFotos,
+    body.rol-presidencia #btnToggleDirectorio,
+    body.rol-presidencia #btnTogglePersonalizar,
+    body.rol-pendiente #btnToggleNuevaObra,
+    body.rol-pendiente #btnToggleReporte,
+    body.rol-pendiente #btnToggleBloques,
+    body.rol-pendiente #btnToggleFotos,
+    body.rol-pendiente #btnToggleDirectorio,
+    body.rol-pendiente #btnToggleCronograma,
+    body.rol-pendiente #btnTogglePersonalizar,
+    body.rol-director_general #btnToggleNuevaObra,
+    body.rol-director_general #btnToggleReporte,
+    body.rol-director_general #btnToggleBloques,
+    body.rol-director_general #btnToggleFotos,
+    body.rol-director_general #btnToggleDirectorio,
+    body.rol-director_general #btnTogglePersonalizar {
+      display: none !important;
+    }
+
+    body.rol-unidad_contrataciones #btnToggleReporte,
+    body.rol-unidad_contrataciones #btnTogglePersonalizar,
+    body.rol-directora_contrataciones #btnToggleReporte,
+    body.rol-directora_contrataciones #btnTogglePersonalizar {
+      display: none !important;
+    }
+
+    body.rol-director_estadal #btnToggleNuevaObra,
+    body.rol-director_estadal #btnToggleDirectorio,
+    body.rol-director_estadal #btnTogglePersonalizar {
+      display: none !important;
+    }
+
+    /* Restricción por alcance: Director Estadal fuera de su estado o Empresa fuera de su obra */
+    body.obra-fuera-alcance #btnToggleBloques,
+    body.obra-fuera-alcance #btnToggleFotos,
+    body.obra-fuera-alcance #btnToggleReporte,
+    body.obra-fuera-alcance #panelGestionBloques,
+    body.obra-fuera-alcance #panelGestionFotos,
+    body.obra-fuera-alcance #panelReporteCampo {
+      display: none !important;
+    }
+
+    body.rol-gestion_social #btnToggleNuevaObra,
+    body.rol-gestion_social #btnToggleReporte,
+    body.rol-gestion_social #btnToggleBloques,
+    body.rol-gestion_social #btnToggleDirectorio,
+    body.rol-gestion_social #btnTogglePersonalizar {
+      display: none !important;
+    }
+
+    body.rol-contratista #btnToggleNuevaObra,
+    body.rol-contratista #btnToggleDirectorio,
+    body.rol-contratista #btnTogglePersonalizar,
+    body.rol-contratista .btn-borrar-blq,
+    body.rol-contratista .btn-borrar-foto,
+    body.rol-contratista .btn-borrar-alerta,
+    body.rol-inspeccion #btnToggleNuevaObra,
+    body.rol-inspeccion #btnToggleDirectorio,
+    body.rol-inspeccion #btnTogglePersonalizar,
+    body.rol-inspeccion .btn-borrar-blq,
+    body.rol-inspeccion .btn-borrar-foto,
+    body.rol-inspeccion .btn-borrar-alerta {
+      display: none !important;
+    }
+
+    .modal-auth-fvr {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 29, 60, 0.86);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal-auth-fvr.oculto {
+      display: none !important;
+    }
+
+    .modal-auth-card {
+      width: 100%;
+      max-width: 465px;
+      background: var(--superficie, #ffffff);
+      color: var(--texto, #0f172a);
+      border-radius: 14px;
+      border-top: 5px solid var(--acento, #d4a017);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.45);
+      padding: 22px 24px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin: 14px 0;
+      background: var(--superficie-suave, #f1f5f9);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .auth-tab-btn {
+      background: transparent !important;
+      color: var(--texto-suave, #475569) !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-weight: 700;
+    }
+
+    .auth-tab-btn.activa {
+      background: var(--primario, #0f2c59) !important;
+      color: #ffffff !important;
+    }
+
+    .auth-msg-box {
+      font-size: 0.82rem;
+      padding: 9px 11px;
+      border-radius: 8px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .auth-msg-box.error {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .auth-msg-box.ok {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+
+    .qr-box-fvr {
+      text-align: center;
+      background: #ffffff;
+      border: 1px solid var(--borde, #dbe3ee);
+      border-radius: 10px;
+      padding: 12px;
+      margin: 10px 0;
+    }
+
+    .qr-box-fvr img {
+      width: 190px;
+      height: 190px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .codigo-totp-input {
+      font-size: 1.4rem !important;
+      letter-spacing: 6px;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    @media print {
+      .barra-simulador-fvr,
+      .aviso-alcance-rol,
+      #panelLogPublicoObra,
+      #panelSeguridadAdmin,
+      #modalAuthFVR {
+        display: none !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function crearInterfazSeguridad() {
+  const barra = document.getElementById("barraBotonesHeader");
+  const contenedor = document.getElementById("contenedorModulosExtra");
+  if (!barra || !contenedor) return;
+
+  if (!document.getElementById("btnPanelUsuariosAdmin")) {
+    const btnAdmin = document.createElement("button");
+    btnAdmin.type = "button";
+    btnAdmin.id = "btnPanelUsuariosAdmin";
+    btnAdmin.className = "oculto";
+    btnAdmin.textContent = "Usuarios y Seguridad";
+    barra.appendChild(btnAdmin);
+
+    btnAdmin.addEventListener("click", async () => {
+      const panel = document.getElementById("panelSeguridadAdmin");
+      if (!panel) return;
+      panel.classList.toggle("oculto");
+      if (!panel.classList.contains("oculto")) {
+        await cargarPanelAdministracion();
+      }
+    });
+  }
+
+  if (!document.getElementById("btnAccesoSeguridad")) {
+    const btnAuth = document.createElement("button");
+    btnAuth.type = "button";
+    btnAuth.id = "btnAccesoSeguridad";
+    btnAuth.textContent = "Ingresar (Cédula / PIN)";
+    barra.appendChild(btnAuth);
+
+    btnAuth.addEventListener("click", () => {
+      if (sesionActual) abrirModalPerfilSesion();
+      else abrirModalAuth("login");
+    });
+  }
+
+  // Barra del Simulador Completo para Super Admin
+  if (!document.getElementById("barraSimuladorRoles")) {
+    const topbar = document.querySelector(".topbar");
+    const sim = document.createElement("div");
+    sim.id = "barraSimuladorRoles";
+    sim.className = "barra-simulador-fvr oculto";
+    sim.innerHTML = `
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <strong>AUDITORÍA SUPER ADMIN — Ver como:</strong>
+        <select id="simRolSelect">
+          ${Object.entries(ROLES_CATALOGO)
+            .filter(([k]) => k !== "PENDIENTE")
+            .map(([k, v]) => `<option value="${k}">${escaparHtml(v.etiqueta)}</option>`)
+            .join("")}
+        </select>
+        <select id="simEstadoSelect" class="oculto">
+          ${ESTADOS_FVR.filter((e) => e !== "TODOS")
+            .map((e) => `<option value="${e}">Estado: ${e}</option>`)
+            .join("")}
+        </select>
+        <select id="simEmpresaSelect" class="oculto"></select>
+        <small id="simDescripcionRol" style="opacity:0.93;"></small>
+      </div>
+      <button type="button" id="btnRestaurarSuperAdmin" class="oculto" style="background:#ffffff; color:#7c2d12; padding:4px 10px; font-size:0.78rem;">
+        Volver a Super Admin
+      </button>
+    `;
+    if (topbar && topbar.parentNode) {
+      topbar.parentNode.insertBefore(sim, topbar.nextSibling);
+    }
+
+    document.getElementById("simRolSelect").addEventListener("change", async (e) => {
+      const val = e.target.value;
+      rolSimulado = val === "SUPER_ADMIN" ? null : val;
+      empresaSimuladaId = null;
+      await poblarSelectorEmpresaSimulador();
+      aplicarPermisosInterfaz();
+    });
+
+    document.getElementById("simEstadoSelect").addEventListener("change", (e) => {
+      estadoSimulado = e.target.value;
+      aplicarPermisosInterfaz();
+    });
+
+    document.getElementById("simEmpresaSelect").addEventListener("change", (e) => {
+      empresaSimuladaId = e.target.value ? Number(e.target.value) : null;
+      aplicarPermisosInterfaz();
+    });
+
+    document.getElementById("btnRestaurarSuperAdmin").addEventListener("click", () => {
+      rolSimulado = null;
+      empresaSimuladaId = null;
+      document.getElementById("simRolSelect").value = "SUPER_ADMIN";
+      aplicarPermisosInterfaz();
+    });
+  }
+
+  // Banner informativo de alcance (Director Estadal / Contratista / Inspección)
+  if (!document.getElementById("avisoAlcanceRol")) {
+    const aviso = document.createElement("div");
+    aviso.id = "avisoAlcanceRol";
+    aviso.className = "aviso-alcance-rol oculto";
+    const barraFiltros = document.querySelector(".controles-barra");
+    if (barraFiltros && barraFiltros.parentNode) {
+      barraFiltros.parentNode.insertBefore(aviso, barraFiltros.nextSibling);
+    }
+  }
+
+  // Modal de Seguridad Multicapa
+  if (!document.getElementById("modalAuthFVR")) {
+    const modal = document.createElement("div");
+    modal.id = "modalAuthFVR";
+    modal.className = "modal-auth-fvr oculto";
+    modal.innerHTML = `
+      <div class="modal-auth-card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+          <div>
+            <small style="font-weight:800; letter-spacing:0.6px; color:var(--primario);">FUNDACIÓN VENEZUELA RENACE</small>
+            <h3 id="authModalTitulo" style="margin:2px 0 0;">Acceso Seguro al Sistema</h3>
+          </div>
+          <button type="button" id="btnCerrarModalAuth" class="secundario" style="padding:4px 9px;">✕</button>
+        </div>
+
+        <!-- VISTA 1: LOGIN / PRIMER REGISTRO -->
+        <div id="vistaAuthFormulario">
+          <div class="auth-tabs" id="authTabsWrap">
+            <button type="button" id="tabAuthLogin" class="auth-tab-btn activa">Iniciar Sesión</button>
+            <button type="button" id="tabAuthRegistro" class="auth-tab-btn">Primer Acceso / Registro</button>
+          </div>
+
+          <form id="formAuthFVR">
+            <div id="wrapAuthNombre" class="oculto" style="margin-bottom:10px;">
+              <label for="authNombreInput">Nombre y Apellido *</label>
+              <input id="authNombreInput" type="text" placeholder="Ej. Ing. Gloria Contreras" style="width:100%;" />
+            </div>
+
+            <div style="margin-bottom:10px;">
+              <label for="authCedulaInput">Cédula de Identidad *</label>
+              <input id="authCedulaInput" type="text" required placeholder="Ej. V-12345678" style="width:100%;" />
+            </div>
+
+            <div style="margin-bottom:10px;">
+              <label for="authTelefonoInput">Número de Teléfono Registrado *</label>
+              <input id="authTelefonoInput" type="tel" required placeholder="Ej. 0414-1234567" style="width:100%;" />
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label for="authPinInput">PIN Privado (mínimo 6 dígitos o caracteres) *</label>
+              <input id="authPinInput" type="password" required minlength="6" placeholder="••••••" style="width:100%;" />
+            </div>
+
+            <button type="submit" id="btnSubmitAuth" style="width:100%; padding:10px;">Verificar e Ingresar</button>
+          </form>
+
+          <small style="display:block; margin-top:10px; color:var(--texto-suave); line-height:1.4;">
+            Seguridad nivel Habitable: Cédula + Teléfono + PIN Privado + Código de App Autenticadora (2FA).
+          </small>
+        </div>
+
+        <!-- VISTA 2: VERIFICACIÓN 2FA -->
+        <div id="vistaAuth2FA" class="oculto" style="margin-top:14px;">
+          <p style="font-size:0.86rem; margin-top:0;">
+            Ingresa el <strong>código de 6 dígitos</strong> de tu App Autenticadora (<em>Google Authenticator</em> o <em>Microsoft Authenticator</em>):
+          </p>
+          <form id="formVerificar2FA">
+            <input id="inputCodigo2FA" class="codigo-totp-input" type="text" inputmode="numeric" maxlength="6" required placeholder="000000" style="width:100%; margin-bottom:12px;" />
+            <div style="display:flex; gap:8px;">
+              <button type="submit" id="btnConfirmar2FA" style="flex:1; padding:10px;">Validar Código 2FA</button>
+              <button type="button" id="btnCancelar2FA" class="secundario">Salir</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- VISTA 3: ACTIVAR 2FA (QR) -->
+        <div id="vistaEnroll2FA" class="oculto" style="margin-top:12px;">
+          <p style="font-size:0.84rem; margin:0 0 8px;">
+            Escanea este QR con <strong>Google Authenticator</strong> o <strong>Microsoft Authenticator</strong> e ingresa el código de 6 dígitos:
+          </p>
+          <div class="qr-box-fvr">
+            <img id="imgQr2FA" src="" alt="Código QR Autenticador FVR" />
+            <small style="display:block; margin-top:6px; color:#475569;">Clave manual alternativa:</small>
+            <code id="txtSecret2FA" style="font-size:0.82rem; font-weight:700; word-break:break-all; color:#0f2c59;">—</code>
+          </div>
+          <form id="formActivar2FA">
+            <input id="inputCodigoEnroll2FA" class="codigo-totp-input" type="text" inputmode="numeric" maxlength="6" required placeholder="000000" style="width:100%; margin-bottom:10px;" />
+            <div style="display:flex; gap:8px;">
+              <button type="submit" id="btnGuardarEnroll2FA" style="flex:1; padding:10px; background:#15803d;">Activar 2FA</button>
+              <button type="button" id="btnCerrarEnroll2FA" class="secundario">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- VISTA 4: PERFIL DE SESIÓN ACTIVA + CAMBIO DE PIN -->
+        <div id="vistaAuthSesionActiva" class="oculto" style="margin-top:14px;">
+          <div class="kpi-box" style="margin-bottom:12px;">
+            <small>Credencial Institucional Activa</small>
+            <div id="sesionNombreTxt" style="font-weight:800; font-size:1.06rem;">—</div>
+            <div id="sesionDatosTxt" style="font-size:0.82rem; color:var(--texto-suave); margin-top:2px;">—</div>
+            <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <span id="sesionRolBadge" class="badge badge-NEUTRO">—</span>
+              <span id="sesion2faBadge" class="badge badge-NEUTRO">2FA</span>
+            </div>
+            <small id="sesionRolDesc" style="display:block; margin-top:8px; color:var(--texto-suave);"></small>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btnActivarMi2FA" style="flex:1; background:#0d9488;">Configurar App 2FA</button>
+            <button type="button" id="btnToggleCambiarPin" class="secundario" style="flex:1;">Cambiar mi PIN</button>
+            <button type="button" id="btnAbrirAdminDesdeModal" class="oculto" style="flex:1;">Panel Usuarios</button>
+          </div>
+
+          <form id="formCambiarPinPropio" class="oculto" style="margin-top:12px; padding:10px; border:1px solid var(--borde); border-radius:8px; background:var(--superficie-suave);">
+            <strong style="display:block; font-size:0.84rem; margin-bottom:8px;">Actualizar PIN Privado</strong>
+            <div style="margin-bottom:8px;">
+              <label for="inpNuevoPinPropio">Nuevo PIN (mínimo 6 caracteres)</label>
+              <input id="inpNuevoPinPropio" type="password" minlength="6" required placeholder="••••••" style="width:100%;" />
+            </div>
+            <div style="margin-bottom:8px;">
+              <label for="inpConfirmaPinPropio">Confirmar Nuevo PIN</label>
+              <input id="inpConfirmaPinPropio" type="password" minlength="6" required placeholder="••••••" style="width:100%;" />
+            </div>
+            <button type="submit" style="width:100%; background:#0f2c59;">Guardar Nuevo PIN</button>
+          </form>
+
+          <button type="button" id="btnCerrarSesionFVR" style="width:100%; background:#dc2626; margin-top:10px;">Cerrar Sesión</button>
+        </div>
+
+        <div id="authMensajeBox" class="auth-msg-box"></div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    document.getElementById("btnCerrarModalAuth").addEventListener("click", () => {
+      if (configSeguridad.exigir_login && !sesionActual) return;
+      if (modoModalAuth === "mfa_verify") return;
+      modal.classList.add("oculto");
+    });
+
+    document.getElementById("tabAuthLogin").addEventListener("click", () => cambiarModoAuth("login"));
+    document.getElementById("tabAuthRegistro").addEventListener("click", () => cambiarModoAuth("registro"));
+    document.getElementById("formAuthFVR").addEventListener("submit", procesarLoginORegistro);
+    document.getElementById("formVerificar2FA").addEventListener("submit", procesarVerificacion2FA);
+    document.getElementById("btnCancelar2FA").addEventListener("click", async () => {
+      await supabase.auth.signOut();
+      modal.classList.add("oculto");
+    });
+    document.getElementById("formActivar2FA").addEventListener("submit", confirmarActivacion2FA);
+    document.getElementById("btnCerrarEnroll2FA").addEventListener("click", async () => {
+      if (perfilReal?.requiere_2fa) await supabase.auth.signOut();
+      modal.classList.add("oculto");
+    });
+    document.getElementById("btnActivarMi2FA").addEventListener("click", iniciarEnrolamiento2FA);
+    document.getElementById("btnToggleCambiarPin").addEventListener("click", () => {
+      document.getElementById("formCambiarPinPropio")?.classList.toggle("oculto");
+    });
+    document.getElementById("formCambiarPinPropio").addEventListener("submit", procesarCambioPinPropio);
+    document.getElementById("btnAbrirAdminDesdeModal").addEventListener("click", async () => {
+      modal.classList.add("oculto");
+      const panel = document.getElementById("panelSeguridadAdmin");
+      if (panel) {
+        panel.classList.remove("oculto");
+        await cargarPanelAdministracion();
+      }
+    });
+    document.getElementById("btnCerrarSesionFVR").addEventListener("click", async () => {
+      rolSimulado = null;
+      empresaSimuladaId = null;
+      await supabase.auth.signOut();
+      modal.classList.add("oculto");
+    });
+  }
+
+  // Panel de Administración de Usuarios y Seguridad (solo SUPER_ADMIN)
+  if (!document.getElementById("panelSeguridadAdmin")) {
+    const sec = document.createElement("section");
+    sec.id = "panelSeguridadAdmin";
+    sec.className = "contenedor oculto";
+    sec.innerHTML = `
+      <div class="card" style="border-top: 5px solid #dc2626;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h3 style="margin:0;">Centro de Seguridad, Usuarios, 9 Roles y 2FA (Super Admin)</h3>
+            <small style="color:var(--texto-suave);">Alta controlada por Cédula/Teléfono/PIN, vinculación territorial/empresarial y política de acceso</small>
+          </div>
+          <button type="button" id="btnCerrarPanelAdmin" class="secundario">Cerrar</button>
+        </div>
+
+        <div id="segKpisResumen" class="kpis-fila" style="margin-top:12px;"></div>
+
+        <div style="margin-top:14px; padding:12px 14px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie-suave);">
+          <strong style="display:block; margin-bottom:8px; font-size:0.9rem;">Política Global de Acceso</strong>
+          <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:center;">
+            <label style="display:inline-flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
+              <input id="chkExigirLogin" type="checkbox" style="width:17px; height:17px;" />
+              <span><strong>Exigir inicio de sesión obligatorio</strong> al abrir la aplicación</span>
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
+              <input id="chkPermitirRegistro" type="checkbox" style="width:17px; height:17px;" />
+              <span>Permitir autoregistro (quedan en espera hasta ser activados)</span>
+            </label>
+            <button type="button" id="btnGuardarPoliticaSeg" style="padding:6px 12px;">Guardar Política</button>
+          </div>
+        </div>
+
+        <form id="formCrearUsuarioAdmin" style="margin-top:14px; padding:14px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie-suave);">
+          <strong style="display:block; margin-bottom:10px; font-size:0.92rem;">Crear Nuevo Usuario Institucional</strong>
+          <div class="grid-2">
+            <div>
+              <label for="admNuevoNombre">Nombre y Apellido *</label>
+              <input id="admNuevoNombre" type="text" required placeholder="Ej. Ing. Jacquelin Farías" style="width:100%;" />
+            </div>
+            <div>
+              <label for="admNuevoCargo">Cargo / Departamento</label>
+              <input id="admNuevoCargo" type="text" placeholder="Ej. Directora de Contrataciones" style="width:100%;" />
+            </div>
+            <div>
+              <label for="admNuevaCedula">Cédula *</label>
+              <input id="admNuevaCedula" type="text" required placeholder="Ej. V-12345678" style="width:100%;" />
+            </div>
+            <div>
+              <label for="admNuevoTelefono">Teléfono *</label>
+              <input id="admNuevoTelefono" type="tel" required placeholder="Ej. 0414-1234567" style="width:100%;" />
+            </div>
+            <div>
+              <label for="admNuevoPin">PIN Inicial Privado (mín. 6 dígitos) *</label>
+              <input id="admNuevoPin" type="text" required minlength="6" placeholder="Ej. 482910" style="width:100%;" />
+            </div>
+            <div>
+              <label for="admNuevoRol">Rol en el Sistema *</label>
+              <select id="admNuevoRol" required style="width:100%;">
+                ${Object.entries(ROLES_CATALOGO)
+                  .filter(([k]) => k !== "PENDIENTE")
+                  .map(([k, v]) => `<option value="${k}">${escaparHtml(v.etiqueta)}</option>`)
+                  .join("")}
+              </select>
+            </div>
+            <div>
+              <label for="admNuevoEstado">Estado Asignado (Director Estadal / Social)</label>
+              <select id="admNuevoEstado" style="width:100%;">
+                ${ESTADOS_FVR.map((e) => `<option value="${e}">${e}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label for="admNuevaEmpresa">Empresa Contratista / Inspectora (si aplica)</label>
+              <select id="admNuevaEmpresa" style="width:100%;">
+                <option value="">— No aplica / Nacional —</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:10px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:7px; margin:0; cursor:pointer;">
+              <input id="admNuevo2FA" type="checkbox" checked style="width:17px; height:17px;" />
+              <span>Exigir App Autenticadora (2FA) obligatoria</span>
+            </label>
+            <button type="submit" id="btnCrearUsuarioAdmin" style="background:#0f2c59;">Registrar Usuario</button>
+          </div>
+        </form>
+
+        <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <input id="segBuscarUsuario" type="search" placeholder="Buscar por nombre, cédula, teléfono, cargo o rol..." style="flex:1; min-width:230px;" />
+          <button type="button" id="btnRecargarUsuarios" class="secundario">Actualizar Lista</button>
+        </div>
+
+        <div style="margin-top:12px; overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Usuario / Cédula</th>
+                <th>Teléfono / Cargo</th>
+                <th>Rol</th>
+                <th>Estado / Empresa</th>
+                <th>2FA / Estatus</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="segTablaUsuarios">
+              <tr><td colspan="6">Cargando usuarios registrados...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    contenedor.appendChild(sec);
+
+    document.getElementById("btnCerrarPanelAdmin").addEventListener("click", () => {
+      sec.classList.add("oculto");
+    });
+    document.getElementById("btnGuardarPoliticaSeg").addEventListener("click", guardarPoliticaGlobal);
+    document.getElementById("admNuevoRol").addEventListener("change", actualizarSelectorEmpresaNuevo);
+    document.getElementById("formCrearUsuarioAdmin").addEventListener("submit", crearUsuarioDesdeAdmin);
+    document.getElementById("segBuscarUsuario").addEventListener("input", renderizarTablaUsuarios);
+    document.getElementById("btnRecargarUsuarios").addEventListener("click", cargarPanelAdministracion);
+  }
+
+  // Bloque de Bitácora Pública de Auditoría en cada Obra
+  if (!document.getElementById("panelLogPublicoObra")) {
+    const logSec = document.createElement("section");
+    logSec.id = "panelLogPublicoObra";
+    logSec.className = "contenedor";
+    logSec.innerHTML = `
+      <div class="card" style="border-left: 5px solid var(--primario); padding: 14px 18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <strong style="font-size:0.92rem; color:var(--primario);">Bitácora Pública de Auditoría de la Obra</strong>
+            <div id="logUltimoResumen" style="font-size:0.82rem; color:var(--texto-suave); margin-top:2px;">
+              Selecciona una obra para consultar sus últimas actualizaciones.
+            </div>
+          </div>
+          <button type="button" id="btnToggleTablaLogs" class="secundario" style="padding:5px 11px; font-size:0.8rem;">
+            Ver Historial Completo
+          </button>
+        </div>
+
+        <div id="wrapTablaLogsObra" class="oculto" style="margin-top:12px; overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha y Hora</th>
+                <th>Usuario</th>
+                <th>Rol</th>
+                <th>Módulo</th>
+                <th>Acción</th>
+                <th>Detalle del Cambio</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyLogsPublicosObra">
+              <tr><td colspan="6">Sin registros de auditoría aún.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    const mapaSec = document.getElementById("seccionMapa");
+    if (mapaSec && mapaSec.parentNode) {
+      mapaSec.parentNode.insertBefore(logSec, mapaSec.nextSibling);
+    } else {
+      document.body.appendChild(logSec);
+    }
+
+    document.getElementById("btnToggleTablaLogs").addEventListener("click", () => {
+      const wrap = document.getElementById("wrapTablaLogsObra");
+      if (!wrap) return;
+      wrap.classList.toggle("oculto");
+      document.getElementById("btnToggleTablaLogs").textContent = wrap.classList.contains("oculto")
+        ? "Ver Historial Completo"
+        : "Ocultar Historial";
+    });
+  }
+}
+
+function mostrarMensajeAuth(texto, tipo = "error") {
+  const box = document.getElementById("authMensajeBox");
+  if (!box) return;
+  if (!texto) {
+    box.className = "auth-msg-box";
+    box.textContent = "";
+    return;
+  }
+  box.className = `auth-msg-box ${tipo}`;
+  box.textContent = texto;
+}
+
+function mostrarSoloVistaModal(vistaId) {
+  ["vistaAuthFormulario", "vistaAuth2FA", "vistaEnroll2FA", "vistaAuthSesionActiva"].forEach((id) => {
+    document.getElementById(id)?.classList.toggle("oculto", id !== vistaId);
+  });
+}
+
+function cambiarModoAuth(modo) {
+  modoModalAuth = modo;
+  mostrarMensajeAuth("");
+  const esReg = modo === "registro";
+  document.getElementById("tabAuthLogin")?.classList.toggle("activa", !esReg);
+  document.getElementById("tabAuthRegistro")?.classList.toggle("activa", esReg);
+  document.getElementById("wrapAuthNombre")?.classList.toggle("oculto", !esReg);
+  document.getElementById("authNombreInput").required = esReg;
+  document.getElementById("btnSubmitAuth").textContent = esReg ? "Registrar Cuenta" : "Verificar e Ingresar";
+}
+
+function abrirModalAuth(modo = "login") {
+  const modal = document.getElementById("modalAuthFVR");
+  if (!modal) return;
+  mostrarSoloVistaModal("vistaAuthFormulario");
+  document.getElementById("authModalTitulo").textContent = "Acceso Seguro al Sistema";
+  document.getElementById("authTabsWrap")?.classList.toggle("oculto", !configSeguridad.permitir_autoregistro);
+  cambiarModoAuth(configSeguridad.permitir_autoregistro ? modo : "login");
+  document.getElementById("btnCerrarModalAuth")?.classList.toggle("oculto", Boolean(configSeguridad.exigir_login && !sesionActual));
+  modal.classList.remove("oculto");
+}
+
+async function abrirModalPerfilSesion() {
+  const modal = document.getElementById("modalAuthFVR");
+  if (!modal || !sesionActual) return;
+  mostrarMensajeAuth("");
+  mostrarSoloVistaModal("vistaAuthSesionActiva");
+  document.getElementById("formCambiarPinPropio")?.classList.add("oculto");
+
+  const rol = perfilReal?.rol || "PENDIENTE";
+  const info = ROLES_CATALOGO[rol] || ROLES_CATALOGO.PENDIENTE;
+  const { data: facData } = await supabase.auth.mfa.listFactors();
+  const tiene2fa = (facData?.totp || []).some((f) => f.status === "verified");
+
+  document.getElementById("authModalTitulo").textContent = "Credencial Institucional Activa";
+  document.getElementById("btnCerrarModalAuth")?.classList.remove("oculto");
+  document.getElementById("sesionNombreTxt").textContent = perfilReal?.nombre_completo || "Usuario FVR";
+  document.getElementById("sesionDatosTxt").textContent = `Cédula: ${perfilReal?.cedula || "—"} · Tel: ${perfilReal?.telefono || "—"}`;
+
+  const badge = document.getElementById("sesionRolBadge");
+  badge.textContent = info.etiqueta;
+  badge.className = `badge ${info.badge}`;
+
+  const b2 = document.getElementById("sesion2faBadge");
+  b2.textContent = tiene2fa ? "2FA ACTIVO" : "2FA SIN ACTIVAR";
+  b2.className = `badge ${tiene2fa ? "badge-VERDE" : "badge-AMARILLO"}`;
+
+  document.getElementById("sesionRolDesc").textContent = info.desc;
+  document.getElementById("btnActivarMi2FA").classList.toggle("oculto", tiene2fa);
+  document.getElementById("btnAbrirAdminDesdeModal").classList.toggle("oculto", rol !== "SUPER_ADMIN");
+  modal.classList.remove("oculto");
+}
+
+async function procesarCambioPinPropio(e) {
+  e.preventDefault();
+  mostrarMensajeAuth("");
+  const p1 = document.getElementById("inpNuevoPinPropio").value.trim();
+  const p2 = document.getElementById("inpConfirmaPinPropio").value.trim();
+
+  if (p1.length < 6) {
+    mostrarMensajeAuth("El nuevo PIN debe tener al menos 6 caracteres.");
+    return;
+  }
+  if (p1 !== p2) {
+    mostrarMensajeAuth("Los dos campos de PIN no coinciden.");
+    return;
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: p1 });
+  if (error) {
+    mostrarMensajeAuth("No se pudo actualizar el PIN: " + error.message);
+    return;
+  }
+
+  e.target.reset();
+  e.target.classList.add("oculto");
+  mostrarMensajeAuth("PIN privado actualizado correctamente.", "ok");
+}
+
+async function procesarLoginORegistro(e) {
+  e.preventDefault();
+  mostrarMensajeAuth("");
+
+  const { visible: cedulaVis, emailInterno } = normalizarCedula(document.getElementById("authCedulaInput").value);
+  const telefonoNorm = normalizarTelefono(document.getElementById("authTelefonoInput").value);
+  const pin = document.getElementById("authPinInput").value.trim();
+  const nombre = document.getElementById("authNombreInput").value.trim();
+  const btn = document.getElementById("btnSubmitAuth");
+
+  if (!cedulaVis || !emailInterno) {
+    mostrarMensajeAuth("Ingresa una cédula válida (ej. V-12345678).");
+    return;
+  }
+  if (telefonoNorm.length < 10) {
+    mostrarMensajeAuth("Ingresa un número de teléfono válido (ej. 0414-1234567).");
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+
+  try {
+    if (modoModalAuth === "registro") {
+      if (!configSeguridad.permitir_autoregistro) {
+        throw new Error("El autoregistro está cerrado. Solicita tu alta al Super Admin.");
+      }
+      const { data, error } = await supabase.auth.signUp({
+        email: emailInterno,
+        password: pin,
+        options: {
+          data: {
+            nombre_completo: nombre || cedulaVis,
+            cedula: cedulaVis,
+            telefono: telefonoNorm
+          }
+        }
+      });
+      if (error) throw error;
+      if (!data.session) {
+        throw new Error("Desactiva 'Confirm email' en Supabase > Authentication > Providers > Email para activar cuentas con Cédula y PIN.");
+      }
+      document.getElementById("formAuthFVR").reset();
+      await sincronizarSesionY2FA();
+    } else {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: emailInterno,
+        password: pin
+      });
+      if (error) throw new Error("Cédula o PIN incorrectos.");
+
+      const { data: perf, error: errPerf } = await supabase
+        .from("usuarios_fvr")
+        .select("*")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (errPerf || !perf) {
+        await supabase.auth.signOut();
+        throw new Error("No se encontró el perfil institucional asociado a esta cédula.");
+      }
+
+      const telGuardado = normalizarTelefono(perf.telefono);
+      if (telGuardado && telGuardado !== telefonoNorm) {
+        await supabase.auth.signOut();
+        throw new Error("El número de teléfono no coincide con el registrado para esta cédula.");
+      }
+
+      if (perf.activo === false) {
+        await supabase.auth.signOut();
+        throw new Error("Esta cuenta se encuentra desactivada. Contacta al Super Admin.");
+      }
+
+      document.getElementById("formAuthFVR").reset();
+      await sincronizarSesionY2FA();
+    }
+  } catch (err) {
+    mostrarMensajeAuth(err.message || "Error en la autenticación.", "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function iniciarEnrolamiento2FA() {
+  mostrarMensajeAuth("");
+  modoModalAuth = "mfa_enroll";
+  const modal = document.getElementById("modalAuthFVR");
+
+  const { data: existentes } = await supabase.auth.mfa.listFactors();
+  for (const f of existentes?.totp || []) {
+    if (f.status === "unverified") {
+      await supabase.auth.mfa.unenroll({ factorId: f.id });
+    }
+  }
+
+  const { data, error } = await supabase.auth.mfa.enroll({
+    factorType: "totp",
+    friendlyName: "FVR Autenticador"
+  });
+
+  if (error || !data?.totp) {
+    mostrarMensajeAuth("No se pudo generar el código QR 2FA: " + (error?.message || ""), "error");
+    return;
+  }
+
+  factor2faEnProceso = data.id;
+  document.getElementById("authModalTitulo").textContent = "Activar App Autenticadora (2FA)";
+  document.getElementById("imgQr2FA").src = data.totp.qr_code;
+  document.getElementById("txtSecret2FA").textContent = data.totp.secret;
+  document.getElementById("inputCodigoEnroll2FA").value = "";
+  mostrarSoloVistaModal("vistaEnroll2FA");
+  modal?.classList.remove("oculto");
+}
+
+async function confirmarActivacion2FA(e) {
+  e.preventDefault();
+  mostrarMensajeAuth("");
+  const code = document.getElementById("inputCodigoEnroll2FA").value.replace(/\D/g, "");
+  if (code.length !== 6 || !factor2faEnProceso) {
+    mostrarMensajeAuth("Ingresa el código exacto de 6 dígitos de tu app autenticadora.");
+    return;
+  }
+
+  const { error } = await supabase.auth.mfa.challengeAndVerify({
+    factorId: factor2faEnProceso,
+    code
+  });
+
+  if (error) {
+    mostrarMensajeAuth("Código incorrecto o expirado. Verifica el código actual de la app.", "error");
+    return;
+  }
+
+  factor2faEnProceso = null;
+  mostrarMensajeAuth("App Autenticadora (2FA) activada correctamente.", "ok");
+  setTimeout(() => {
+    document.getElementById("modalAuthFVR")?.classList.add("oculto");
+    aplicarPermisosInterfaz();
+  }, 800);
+}
+
+async function procesarVerificacion2FA(e) {
+  e.preventDefault();
+  mostrarMensajeAuth("");
+  const code = document.getElementById("inputCodigo2FA").value.replace(/\D/g, "");
+  if (code.length !== 6 || !factor2faEnProceso) {
+    mostrarMensajeAuth("Ingresa el código de 6 dígitos.");
+    return;
+  }
+
+  const { error } = await supabase.auth.mfa.challengeAndVerify({
+    factorId: factor2faEnProceso,
+    code
+  });
+
+  if (error) {
+    mostrarMensajeAuth("Código 2FA inválido o vencido. Revisa la hora de tu teléfono e intenta nuevamente.", "error");
+    return;
+  }
+
+  factor2faEnProceso = null;
+  modoModalAuth = "login";
+  document.getElementById("modalAuthFVR")?.classList.add("oculto");
+  await sincronizarSesionY2FA();
+}
+
+async function cargarRelacionesObrasYCatalogos() {
+  try {
+    const [{ data: rel }, { data: contr }, { data: insp }] = await Promise.all([
+      supabase.from("obras").select("id, contratista_id, empresa_inspeccion_id"),
+      supabase.from("contratistas").select("id, nombre").order("nombre"),
+      supabase.from("empresas_inspeccion").select("id, nombre").order("nombre")
+    ]);
+    if (rel) {
+      mapaRelacionObras = Object.fromEntries(rel.map((r) => [String(r.id), r]));
+    }
+    if (contr) contratistasCat = contr;
+    if (insp) inspectorasCat = insp;
+  } catch {
+    // Mantiene estado en caché offline
+  }
+}
+
+async function poblarSelectorEmpresaSimulador() {
+  const sel = document.getElementById("simEmpresaSelect");
+  if (!sel) return;
+
+  if (rolSimulado !== "CONTRATISTA" && rolSimulado !== "INSPECCION") {
+    sel.classList.add("oculto");
+    return;
+  }
+
+  if (!contratistasCat.length && !inspectorasCat.length) {
+    await cargarRelacionesObrasYCatalogos();
+  }
+
+  const lista = rolSimulado === "CONTRATISTA" ? contratistasCat : inspectorasCat;
+  const etiqueta = rolSimulado === "CONTRATISTA" ? "Contratista" : "Inspectora";
+  sel.innerHTML =
+    `<option value="">— Elige ${etiqueta} a simular —</option>` +
+    lista.map((x) => `<option value="${x.id}">${escaparHtml(x.nombre.slice(0, 42))}</option>`).join("");
+  if (lista.length > 0 && !empresaSimuladaId) {
+    empresaSimuladaId = Number(lista[0].id);
+    sel.value = String(empresaSimuladaId);
+  }
+  sel.classList.remove("oculto");
+}
+
+async function sincronizarSesionY2FA() {
+  const { data } = await supabase.auth.getSession();
+  sesionActual = data?.session || null;
+
+  if (!sesionActual) {
+    perfilReal = null;
+    rolSimulado = null;
+    empresaSimuladaId = null;
+    aplicarPermisosInterfaz();
+    return;
+  }
+
+  const { data: perf } = await supabase
+    .from("usuarios_fvr")
+    .select("*")
+    .eq("id", sesionActual.user.id)
+    .maybeSingle();
+
+  perfilReal = perf || {
+    id: sesionActual.user.id,
+    nombre_completo: sesionActual.user.email,
+    rol: "PENDIENTE",
+    estado_asignado: "TODOS",
+    requiere_2fa: false,
+    activo: true
+  };
+
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const { data: factores } = await supabase.auth.mfa.listFactors();
+  const factorVerificado = (factores?.totp || []).find((f) => f.status === "verified");
+
+  if (factorVerificado && aal?.currentLevel !== "aal2") {
+    factor2faEnProceso = factorVerificado.id;
+    modoModalAuth = "mfa_verify";
+    document.getElementById("authModalTitulo").textContent = "Verificación en Dos Pasos (2FA)";
+    document.getElementById("inputCodigo2FA").value = "";
+    document.getElementById("btnCerrarModalAuth")?.classList.add("oculto");
+    mostrarSoloVistaModal("vistaAuth2FA");
+    document.getElementById("modalAuthFVR")?.classList.remove("oculto");
+    return;
+  }
+
+  if (!factorVerificado && perfilReal.requiere_2fa) {
+    await iniciarEnrolamiento2FA();
+    return;
+  }
+
+  document.getElementById("modalAuthFVR")?.classList.add("oculto");
+  await cargarRelacionesObrasYCatalogos();
+  aplicarPermisosInterfaz();
+}
+
+function aplicarPermisosInterfaz() {
+  const todasClasesRol = Object.keys(ROLES_CATALOGO).map((r) => `rol-${r.toLowerCase()}`);
+  document.body.classList.remove(...todasClasesRol, "obra-fuera-alcance");
+
+  const btnAuth = document.getElementById("btnAccesoSeguridad");
+  const btnAdmin = document.getElementById("btnPanelUsuariosAdmin");
+  const panelAdmin = document.getElementById("panelSeguridadAdmin");
+  const barraSim = document.getElementById("barraSimuladorRoles");
+  const aviso = document.getElementById("avisoAlcanceRol");
+
+  if (!sesionActual || !perfilReal) {
+    if (btnAuth) btnAuth.textContent = "Ingresar (Cédula / PIN)";
+    btnAdmin?.classList.add("oculto");
+    panelAdmin?.classList.add("oculto");
+    barraSim?.classList.add("oculto");
+    aviso?.classList.add("oculto");
+
+    if (configSeguridad.exigir_login) {
+      document.body.classList.add("rol-pendiente");
+      abrirModalAuth("login");
+    }
+    window.FVR_AUTH = { sesion: null, perfil: null, rolReal: "ANON", rolEfectivo: "ANON", esSuperAdmin: false };
+    window.dispatchEvent(new CustomEvent("fvr:auth-cambio", { detail: window.FVR_AUTH }));
+    return;
+  }
+
+  const esSuperAdmin = perfilReal.rol === "SUPER_ADMIN";
+  const rolEfectivo = esSuperAdmin && rolSimulado ? rolSimulado : perfilReal.rol;
+  const estadoEfectivo =
+    esSuperAdmin && rolSimulado === "DIRECTOR_ESTADAL"
+      ? estadoSimulado
+      : String(perfilReal.estado_asignado || "TODOS").toUpperCase();
+
+  const contratistaEfectivoId =
+    esSuperAdmin && rolSimulado === "CONTRATISTA"
+      ? empresaSimuladaId
+      : perfilReal.contratista_id;
+
+  const inspectoraEfectivaId =
+    esSuperAdmin && rolSimulado === "INSPECCION"
+      ? empresaSimuladaId
+      : perfilReal.empresa_inspeccion_id;
+
+  document.body.classList.add(`rol-${rolEfectivo.toLowerCase()}`);
+
+  const primerNombre = String(perfilReal.nombre_completo || "Usuario").split(" ")[0];
+  const etqCorta = ROLES_CATALOGO[rolEfectivo]?.etiqueta?.split(" ")[0] || rolEfectivo;
+  if (btnAuth) btnAuth.textContent = `${primerNombre} (${etqCorta})`;
+
+  btnAdmin?.classList.toggle("oculto", !esSuperAdmin);
+  if (!esSuperAdmin) panelAdmin?.classList.add("oculto");
+
+  if (barraSim) {
+    barraSim.classList.toggle("oculto", !esSuperAdmin);
+    if (esSuperAdmin) {
+      document.getElementById("simEstadoSelect")?.classList.toggle("oculto", rolEfectivo !== "DIRECTOR_ESTADAL");
+      document.getElementById("simEmpresaSelect")?.classList.toggle("oculto", !["CONTRATISTA", "INSPECCION"].includes(rolEfectivo));
+      document.getElementById("btnRestaurarSuperAdmin")?.classList.toggle("oculto", !rolSimulado);
+      document.getElementById("simDescripcionRol").textContent = ROLES_CATALOGO[rolEfectivo]?.desc || "";
+    }
+  }
+
+  // Validación de alcance territorial (Director Estadal) y empresarial (Contratista / Inspección)
+  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  const relObra = obraActual ? mapaRelacionObras[String(obraActual.id)] : null;
+  let puedeEditarObraActual = rolEfectivo === "SUPER_ADMIN";
+  let mensajeAviso = "";
+  let esAvisoRojo = false;
+
+  if (rolEfectivo === "DIRECTOR_ESTADAL") {
+    const estadoObra = String(obraActual?.ubicacion?.estado || "").toUpperCase().trim();
+    const esSuEstado = estadoEfectivo === "TODOS" || (estadoObra && estadoObra === estadoEfectivo);
+    puedeEditarObraActual = esSuEstado;
+    if (!esSuEstado && obraActual) {
+      document.body.classList.add("obra-fuera-alcance");
+      mensajeAviso = `Modo Consulta Inter-Estadal: visualizas una obra de ${estadoObra}. Tus permisos de modificación aplican exclusivamente a obras del estado ${estadoEfectivo}.`;
+    }
+  } else if (rolEfectivo === "CONTRATISTA") {
+    const coincide = Boolean(contratistaEfectivoId && relObra && Number(relObra.contratista_id) === Number(contratistaEfectivoId));
+    puedeEditarObraActual = coincide;
+    if (!coincide && obraActual) {
+      document.body.classList.add("obra-fuera-alcance");
+      esAvisoRojo = true;
+      mensajeAviso = "Obra fuera de tu cartera asignada: como Contratista solo puedes reportar avances, fotos y alertas en obras asignadas a tu empresa.";
+    }
+  } else if (rolEfectivo === "INSPECCION") {
+    const coincide = Boolean(inspectoraEfectivaId && relObra && Number(relObra.empresa_inspeccion_id) === Number(inspectoraEfectivaId));
+    puedeEditarObraActual = coincide;
+    if (!coincide && obraActual) {
+      document.body.classList.add("obra-fuera-alcance");
+      esAvisoRojo = true;
+      mensajeAviso = "Obra fuera de tu gerencia inspectora: solo puedes validar avances y cargar informes técnicos en obras asignadas a tu inspectora.";
+    }
+  } else {
+    puedeEditarObraActual = ["SUPER_ADMIN", "UNIDAD_CONTRATACIONES", "DIRECTORA_CONTRATACIONES"].includes(rolEfectivo);
+  }
+
+  if (aviso) {
+    if (mensajeAviso) {
+      aviso.textContent = mensajeAviso;
+      aviso.classList.toggle("alerta-roja", esAvisoRojo);
+      aviso.classList.remove("oculto");
+    } else {
+      aviso.classList.add("oculto");
+    }
+  }
+
+  window.FVR_AUTH = {
+    sesion: sesionActual,
+    perfil: perfilReal,
+    rolReal: perfilReal.rol,
+    rolEfectivo,
+    estadoEfectivo,
+    contratistaEfectivoId,
+    inspectoraEfectivaId,
+    esSuperAdmin,
+    puedeEditarObraActual
+  };
+  window.dispatchEvent(new CustomEvent("fvr:auth-cambio", { detail: window.FVR_AUTH }));
+}
+
+function actualizarSelectorEmpresaNuevo() {
+  const rol = document.getElementById("admNuevoRol")?.value;
+  const sel = document.getElementById("admNuevaEmpresa");
+  if (!sel) return;
+
+  if (rol === "CONTRATISTA") {
+    sel.innerHTML = `<option value="">— Selecciona Contratista —</option>` +
+      contratistasCat.map((c) => `<option value="C:${c.id}">${escaparHtml(c.nombre)}</option>`).join("");
+  } else if (rol === "INSPECCION") {
+    sel.innerHTML = `<option value="">— Selecciona Gerencia Inspectora —</option>` +
+      inspectorasCat.map((i) => `<option value="I:${i.id}">${escaparHtml(i.nombre)}</option>`).join("");
+  } else {
+    sel.innerHTML = `<option value="">— No aplica para este rol —</option>`;
+  }
+
+  const chk2fa = document.getElementById("admNuevo2FA");
+  if (chk2fa) chk2fa.checked = !["CONTRATISTA", "INSPECCION"].includes(rol);
+}
+
+async function cargarPanelAdministracion() {
+  if (perfilReal?.rol !== "SUPER_ADMIN") return;
+
+  await cargarConfiguracionSeguridad();
+  document.getElementById("chkExigirLogin").checked = configSeguridad.exigir_login;
+  document.getElementById("chkPermitirRegistro").checked = configSeguridad.permitir_autoregistro;
+
+  const [{ data: usrs, error: errU }] = await Promise.all([
+    supabase.from("usuarios_fvr").select("*").order("created_at", { ascending: true }),
+    cargarRelacionesObrasYCatalogos()
+  ]);
+
+  if (errU) {
+    document.getElementById("segTablaUsuarios").innerHTML = `<tr><td colspan="6">Error: ${escaparHtml(errU.message)}</td></tr>`;
+    return;
+  }
+
+  usuariosCache = usrs || [];
+  actualizarSelectorEmpresaNuevo();
+  pintarKpisSeguridad();
+  renderizarTablaUsuarios();
+}
+
+function pintarKpisSeguridad() {
+  const box = document.getElementById("segKpisResumen");
+  if (!box) return;
+  const total = usuariosCache.length;
+  const directivos = usuariosCache.filter((u) => ["SUPER_ADMIN", "PRESIDENCIA", "DIRECTOR_GENERAL", "DIRECTORA_CONTRATACIONES", "DIRECTOR_ESTADAL"].includes(u.rol)).length;
+  const operativos = usuariosCache.filter((u) => ["UNIDAD_CONTRATACIONES", "GESTION_SOCIAL"].includes(u.rol)).length;
+  const campo = usuariosCache.filter((u) => ["INSPECCION", "CONTRATISTA"].includes(u.rol)).length;
+  const pendientes = usuariosCache.filter((u) => u.rol === "PENDIENTE").length;
+  const con2fa = usuariosCache.filter((u) => u.requiere_2fa).length;
+
+  box.innerHTML = `
+    <div class="kpi-box"><small>Total Usuarios</small><div><strong>${total}</strong></div></div>
+    <div class="kpi-box"><small>Nivel Directivo</small><div><strong>${directivos}</strong></div></div>
+    <div class="kpi-box"><small>Contratac. / Social</small><div><strong>${operativos}</strong></div></div>
+    <div class="kpi-box"><small>Inspección / Contratistas</small><div><strong>${campo}</strong></div></div>
+    <div class="kpi-box"><small>Con 2FA Obligatorio</small><div><strong>${con2fa}</strong></div></div>
+    <div class="kpi-box" style="${pendientes > 0 ? "border-top-color:#d97706;" : ""}"><small>Pendientes Activar</small><div><strong>${pendientes}</strong></div></div>
+  `;
+}
+
+async function crearUsuarioDesdeAdmin(e) {
+  e.preventDefault();
+  if (perfilReal?.rol !== "SUPER_ADMIN") return;
+
+  const nombre = document.getElementById("admNuevoNombre").value.trim();
+  const cargo = document.getElementById("admNuevoCargo").value.trim() || null;
+  const { visible: cedulaVis, emailInterno } = normalizarCedula(document.getElementById("admNuevaCedula").value);
+  const telefonoNorm = normalizarTelefono(document.getElementById("admNuevoTelefono").value);
+  const pin = document.getElementById("admNuevoPin").value.trim();
+  const rol = document.getElementById("admNuevoRol").value;
+  const estado = document.getElementById("admNuevoEstado").value;
+  const empVal = document.getElementById("admNuevaEmpresa").value;
+  const req2fa = Boolean(document.getElementById("admNuevo2FA").checked);
+  const btn = document.getElementById("btnCrearUsuarioAdmin");
+
+  if (!cedulaVis || telefonoNorm.length < 10 || pin.length < 6) {
+    alert("Verifica cédula, teléfono (mín. 10 dígitos) y PIN (mín. 6 caracteres).");
+    return;
+  }
+
+  btn.disabled = true;
+  try {
+    const cliTemp = createClient(supabase.supabaseUrl, supabase.supabaseKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+
+    const { data: reg, error: errReg } = await cliTemp.auth.signUp({
+      email: emailInterno,
+      password: pin,
+      options: { data: { nombre_completo: nombre, cedula: cedulaVis, telefono: telefonoNorm } }
+    });
+
+    if (errReg || !reg?.user?.id) {
+      throw new Error(errReg?.message || "No se pudo registrar. Verifica que la cédula no exista ya.");
+    }
+
+    const contratista_id = empVal.startsWith("C:") ? Number(empVal.slice(2)) : null;
+    const empresa_inspeccion_id = empVal.startsWith("I:") ? Number(empVal.slice(2)) : null;
+
+    const { error: errUpd } = await supabase
+      .from("usuarios_fvr")
+      .update({
+        nombre_completo: nombre,
+        cargo,
+        cedula: cedulaVis,
+        telefono: telefonoNorm,
+        rol,
+        estado_asignado: estado,
+        contratista_id,
+        empresa_inspeccion_id,
+        requiere_2fa: req2fa,
+        activo: true,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", reg.user.id);
+
+    if (errUpd) throw new Error("Usuario creado, pero error asignando rol: " + errUpd.message);
+
+    alert(`Usuario "${nombre}" (${cedulaVis}) creado exitosamente con rol ${ROLES_CATALOGO[rol]?.etiqueta}.`);
+    e.target.reset();
+    await cargarPanelAdministracion();
+  } catch (err) {
+    alert(err.message || "Error al crear usuario.");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderizarTablaUsuarios() {
+  const tbody = document.getElementById("segTablaUsuarios");
+  if (!tbody) return;
+
+  const q = (document.getElementById("segBuscarUsuario")?.value || "").toLowerCase().trim();
+  const filtrados = usuariosCache.filter((u) => {
+    if (!q) return true;
+    const blob = `${u.nombre_completo || ""} ${u.cedula || ""} ${u.telefono || ""} ${u.cargo || ""} ${u.rol || ""} ${u.estado_asignado || ""}`.toLowerCase();
+    return blob.includes(q);
+  });
+
+  if (!filtrados.length) {
+    tbody.innerHTML = `<tr><td colspan="6">No se encontraron usuarios.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtrados
+    .map((u) => {
+      const esPropio = u.id === sesionActual?.user?.id;
+      return `
+        <tr data-uid="${escaparHtml(u.id)}">
+          <td>
+            <strong>${escaparHtml(u.nombre_completo || "Sin nombre")}</strong>
+            ${esPropio ? `<span class="badge badge-VERDE" style="margin-left:4px;">TÚ</span>` : ""}
+            <small style="display:block; color:var(--texto-suave);">CI: ${escaparHtml(u.cedula || "—")}</small>
+          </td>
+          <td>
+            <input type="tel" class="inp-tel-usr" value="${escaparHtml(u.telefono || "")}" placeholder="Teléfono" style="width:125px; padding:4px 6px; font-size:0.78rem; margin-bottom:4px; display:block;" />
+            <input type="text" class="inp-cargo-usr" value="${escaparHtml(u.cargo || "")}" placeholder="Cargo" style="width:125px; padding:4px 6px; font-size:0.78rem;" />
+          </td>
+          <td>
+            <select class="sel-rol-usr" ${esPropio ? "disabled" : ""} style="padding:4px 6px; font-size:0.78rem; max-width:170px;">
+              ${Object.entries(ROLES_CATALOGO)
+                .map(([k, v]) => `<option value="${k}" ${u.rol === k ? "selected" : ""}>${escaparHtml(v.etiqueta)}</option>`)
+                .join("")}
+            </select>
+          </td>
+          <td>
+            <select class="sel-estado-usr" style="padding:4px 6px; font-size:0.78rem; display:block; margin-bottom:4px;">
+              ${ESTADOS_FVR.map((e) => `<option value="${e}" ${(u.estado_asignado || "TODOS") === e ? "selected" : ""}>${e}</option>`).join("")}
+            </select>
+            <select class="sel-emp-usr" style="padding:4px 6px; font-size:0.75rem; max-width:165px;">
+              <option value="">Sin empresa vinculada</option>
+              <optgroup label="Contratistas">
+                ${contratistasCat.map((c) => `<option value="C:${c.id}" ${Number(u.contratista_id) === Number(c.id) ? "selected" : ""}>${escaparHtml(c.nombre.slice(0, 32))}</option>`).join("")}
+              </optgroup>
+              <optgroup label="Inspectoras">
+                ${inspectorasCat.map((i) => `<option value="I:${i.id}" ${Number(u.empresa_inspeccion_id) === Number(i.id) ? "selected" : ""}>${escaparHtml(i.nombre.slice(0, 32))}</option>`).join("")}
+              </optgroup>
+            </select>
+          </td>
+          <td>
+            <label style="display:flex; align-items:center; gap:5px; font-size:0.76rem; margin-bottom:4px; cursor:pointer;">
+              <input type="checkbox" class="chk-2fa-usr" ${u.requiere_2fa ? "checked" : ""} /> 2FA Oblig.
+            </label>
+            <select class="sel-activo-usr" ${esPropio ? "disabled" : ""} style="padding:3px 6px; font-size:0.76rem;">
+              <option value="true" ${u.activo ? "selected" : ""}>Activo</option>
+              <option value="false" ${!u.activo ? "selected" : ""}>Bloqueado</option>
+            </select>
+          </td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn-guardar-usr" style="padding:4px 9px; font-size:0.76rem;">Guardar</button>
+            <button type="button" class="secundario btn-reset-2fa-usr" style="padding:4px 7px; font-size:0.74rem; margin-top:4px; display:block;">Reset 2FA</button>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  tbody.querySelectorAll(".btn-guardar-usr").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const tr = btn.closest("tr");
+      const uid = tr?.getAttribute("data-uid");
+      if (!uid) return;
+
+      const empVal = tr.querySelector(".sel-emp-usr")?.value || "";
+      const payload = {
+        telefono: normalizarTelefono(tr.querySelector(".inp-tel-usr")?.value) || null,
+        cargo: tr.querySelector(".inp-cargo-usr")?.value.trim() || null,
+        rol: tr.querySelector(".sel-rol-usr")?.value || "PENDIENTE",
+        estado_asignado: tr.querySelector(".sel-estado-usr")?.value || "TODOS",
+        contratista_id: empVal.startsWith("C:") ? Number(empVal.slice(2)) : null,
+        empresa_inspeccion_id: empVal.startsWith("I:") ? Number(empVal.slice(2)) : null,
+        requiere_2fa: Boolean(tr.querySelector(".chk-2fa-usr")?.checked),
+        activo: tr.querySelector(".sel-activo-usr")?.value === "true",
+        updated_at: new Date().toISOString()
+      };
+
+      btn.disabled = true;
+      const { error } = await supabase.from("usuarios_fvr").update(payload).eq("id", uid);
+      btn.disabled = false;
+
+      if (error) {
+        alert("Error actualizando usuario: " + error.message);
+        return;
+      }
+      alert("Usuario actualizado correctamente.");
+      await cargarPanelAdministracion();
+    });
+  });
+
+  tbody.querySelectorAll(".btn-reset-2fa-usr").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const uid = btn.closest("tr")?.getAttribute("data-uid");
+      if (!uid || !confirm("¿Reiniciar la App Autenticadora (2FA) de este usuario?")) return;
+      const { error } = await supabase.rpc("admin_reset_mfa_usuario", { target_uid: uid });
+      if (error) alert(error.message);
+      else alert("2FA reiniciado. En el próximo acceso podrá vincular su nuevo teléfono.");
+    });
+  });
+}
+
+async function guardarPoliticaGlobal() {
+  if (perfilReal?.rol !== "SUPER_ADMIN") return;
+  const exigir = Boolean(document.getElementById("chkExigirLogin")?.checked);
+  const permitir = Boolean(document.getElementById("chkPermitirRegistro")?.checked);
+
+  const { error } = await supabase
+    .from("configuracion_seguridad_fvr")
+    .update({ exigir_login: exigir, permitir_autoregistro: permitir, updated_at: new Date().toISOString() })
+    .eq("id", 1);
+
+  if (error) {
+    alert("Error al guardar la política: " + error.message);
+    return;
+  }
+  configSeguridad = { exigir_login: exigir, permitir_autoregistro: permitir };
+  alert("Política global actualizada.");
+}
+
+async function cargarConfiguracionSeguridad() {
+  try {
+    const { data, error } = await supabase.from("configuracion_seguridad_fvr").select("*").eq("id", 1).maybeSingle();
+    if (!error && data) {
+      configSeguridad = {
+        exigir_login: Boolean(data.exigir_login),
+        permitir_autoregistro: data.permitir_autoregistro !== false
+      };
+    }
+  } catch {
+    // Mantiene valores seguros offline
+  }
+}
+
+async function cargarLogPublicoObraActual() {
+  const resumenEl = document.getElementById("logUltimoResumen");
+  const tbody = document.getElementById("tbodyLogsPublicosObra");
+  const btnToggle = document.getElementById("btnToggleTablaLogs");
+  if (!resumenEl || !tbody) return;
+
+  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  if (!obraActual) {
+    resumenEl.textContent = "Selecciona una obra para ver su bitácora pública de auditoría.";
+    tbody.innerHTML = `<tr><td colspan="6">Sin obra seleccionada.</td></tr>`;
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from("obras_logs_auditoria")
+    .select("*")
+    .eq("obra_id", Number(obraActual.id))
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    resumenEl.textContent = "No se pudo consultar la bitácora: " + error.message;
+    return;
+  }
+
+  const logs = data || [];
+  if (btnToggle) {
+    const abierto = !document.getElementById("wrapTablaLogsObra")?.classList.contains("oculto");
+    btnToggle.textContent = abierto ? `Ocultar Historial (${logs.length})` : `Ver Historial Completo (${logs.length})`;
+  }
+
+  if (!logs.length) {
+    resumenEl.textContent = `Obra ${obraActual.codigo}: sin modificaciones registradas desde la activación de la bitácora.`;
+    tbody.innerHTML = `<tr><td colspan="6">Aún no hay movimientos auditados en esta obra.</td></tr>`;
+    return;
+  }
+
+  const ult = logs[0];
+  const rolEtq = ROLES_CATALOGO[ult.usuario_rol]?.etiqueta || ult.usuario_rol;
+  resumenEl.innerHTML = `
+    <strong>Última actualización (${escaparHtml(obraActual.codigo)}):</strong>
+    ${escaparHtml(ult.usuario_nombre)} (<em>${escaparHtml(rolEtq)}</em>) ·
+    ${escaparHtml(formatearFechaHora(ult.created_at))} — ${escaparHtml(ult.resumen)}
+  `;
+
+  tbody.innerHTML = logs
+    .map((l) => {
+      const etq = ROLES_CATALOGO[l.usuario_rol]?.etiqueta || l.usuario_rol;
+      const badgeCls = l.accion === "ELIMINACION" ? "badge-ROJO" : l.accion === "CREACION" ? "badge-VERDE" : "badge-AMARILLO";
+      return `
+        <tr>
+          <td style="white-space:nowrap; font-size:0.79rem;">${escaparHtml(formatearFechaHora(l.created_at))}</td>
+          <td><strong>${escaparHtml(l.usuario_nombre)}</strong></td>
+          <td style="font-size:0.79rem;">${escaparHtml(etq)}</td>
+          <td style="white-space:nowrap;">${escaparHtml(l.modulo)}</td>
+          <td><span class="badge ${badgeCls}">${escaparHtml(l.accion)}</span></td>
+          <td style="font-size:0.82rem;">${escaparHtml(l.resumen)}</td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+async function inicializarBloque1() {
+  inyectarEstilosSeguridad();
+  crearInterfazSeguridad();
+  await cargarConfiguracionSeguridad();
+  await sincronizarSesionY2FA();
+  await cargarLogPublicoObraActual();
+
+  supabase.auth.onAuthStateChange(async (event) => {
+    if (event === "SIGNED_OUT") {
+      sesionActual = null;
+      perfilReal = null;
+      rolSimulado = null;
+      empresaSimuladaId = null;
+      aplicarPermisosInterfaz();
+    }
+  });
+}
+
+window.addEventListener("fvr:obra-seleccionada", () => {
+  aplicarPermisosInterfaz();
+  cargarLogPublicoObraActual();
+});
+
+inicializarBloque1();
