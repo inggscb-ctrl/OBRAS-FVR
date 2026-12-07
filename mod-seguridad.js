@@ -1,4 +1,4 @@
-// mod-seguridad.js — Bloque 1 (Auditado): Seguridad Multicapa (Cédula+Tel+PIN+2FA), 9 Roles, Simulador Completo y Log Público
+// mod-seguridad.js — Bloque 1 (v2): Acceso Limpio en 2 Pasos (Cédula+Tel -> PIN -> 2FA), 9 Roles, Simulador y Log Público
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { supabase } from "./supabase-api.js";
 
@@ -68,15 +68,16 @@ let rolSimulado = null;
 let estadoSimulado = "LA GUAIRA";
 let empresaSimuladaId = null;
 
-// Estado 2FA temporal
+// Estado temporal del flujo en 2 pasos y 2FA
+let loginTemp = { cedulaVis: "", emailInterno: "", telefonoNorm: "" };
 let factor2faEnProceso = null;
-let modoModalAuth = "login";
+let modoModalAuth = "login_p1"; // "login_p1" | "login_p2" | "registro" | "mfa_verify" | "mfa_enroll"
 
-// Cachés ligeras para alcance real por empresa y panel Admin
+// Cachés ligeras
 let usuariosCache = [];
 let contratistasCat = [];
 let inspectorasCat = [];
-let mapaRelacionObras = {}; // { [obraId]: { contratista_id, empresa_inspeccion_id } }
+let mapaRelacionObras = {};
 
 function escaparHtml(valor) {
   return String(valor ?? "")
@@ -129,6 +130,27 @@ function inyectarEstilosSeguridad() {
 
     #btnPanelUsuariosAdmin {
       border-bottom: 2.5px solid #ef4444 !important;
+    }
+
+    /* Corrección global para inputs de contraseña/PIN */
+    input[type="password"],
+    .modal-auth-card input[type="text"],
+    .modal-auth-card input[type="tel"],
+    .modal-auth-card input[type="password"] {
+      font-family: inherit;
+      font-size: 0.94rem;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .modal-auth-card input:focus {
+      border-color: #0f2c59;
+      box-shadow: 0 0 0 3px rgba(15, 44, 89, 0.14);
     }
 
     .barra-simulador-fvr {
@@ -210,7 +232,6 @@ function inyectarEstilosSeguridad() {
       display: none !important;
     }
 
-    /* Restricción por alcance: Director Estadal fuera de su estado o Empresa fuera de su obra */
     body.obra-fuera-alcance #btnToggleBloques,
     body.obra-fuera-alcance #btnToggleFotos,
     body.obra-fuera-alcance #btnToggleReporte,
@@ -243,10 +264,11 @@ function inyectarEstilosSeguridad() {
       display: none !important;
     }
 
+    /* Modal Institucional Minimalista */
     .modal-auth-fvr {
       position: fixed;
       inset: 0;
-      background: rgba(9, 29, 60, 0.86);
+      background: rgba(9, 29, 60, 0.84);
       backdrop-filter: blur(5px);
       display: flex;
       align-items: center;
@@ -261,46 +283,103 @@ function inyectarEstilosSeguridad() {
     }
 
     .modal-auth-card {
+      position: relative;
       width: 100%;
-      max-width: 465px;
-      background: var(--superficie, #ffffff);
-      color: var(--texto, #0f172a);
-      border-radius: 14px;
-      border-top: 5px solid var(--acento, #d4a017);
-      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.45);
-      padding: 22px 24px;
+      max-width: 410px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+      padding: 26px 28px 24px;
+      overflow: hidden;
+    }
+
+    .auth-cintillo-tricolor {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: linear-gradient(90deg, #facc15 0%, #facc15 33.3%, #1e3a8a 33.3%, #1e3a8a 66.6%, #dc2626 66.6%, #dc2626 100%);
+    }
+
+    .auth-header-centrado {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .auth-logo-circulo {
+      width: 68px;
+      height: 68px;
+      margin: 8px auto 10px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 6px;
+    }
+
+    .auth-logo-circulo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .auth-btn-cerrar {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      padding: 4px 9px !important;
+      font-size: 0.82rem !important;
     }
 
     .auth-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      margin: 14px 0;
-      background: var(--superficie-suave, #f1f5f9);
+      margin: 0 0 16px;
+      background: #f1f5f9;
       padding: 4px;
       border-radius: 10px;
     }
 
     .auth-tab-btn {
       background: transparent !important;
-      color: var(--texto-suave, #475569) !important;
+      color: #475569 !important;
       border: none !important;
       box-shadow: none !important;
       padding: 7px 10px;
       border-radius: 7px;
       font-weight: 700;
+      font-size: 0.82rem;
     }
 
     .auth-tab-btn.activa {
-      background: var(--primario, #0f2c59) !important;
+      background: #0f2c59 !important;
       color: #ffffff !important;
+    }
+
+    .auth-resumen-paso {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid #dbe3ee;
+      border-radius: 9px;
+      padding: 8px 11px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
     }
 
     .auth-msg-box {
       font-size: 0.82rem;
       padding: 9px 11px;
       border-radius: 8px;
-      margin-top: 10px;
+      margin-top: 12px;
       display: none;
     }
 
@@ -321,15 +400,15 @@ function inyectarEstilosSeguridad() {
     .qr-box-fvr {
       text-align: center;
       background: #ffffff;
-      border: 1px solid var(--borde, #dbe3ee);
+      border: 1px solid #dbe3ee;
       border-radius: 10px;
       padding: 12px;
       margin: 10px 0;
     }
 
     .qr-box-fvr img {
-      width: 190px;
-      height: 190px;
+      width: 185px;
+      height: 185px;
       display: block;
       margin: 0 auto;
     }
@@ -352,6 +431,11 @@ function inyectarEstilosSeguridad() {
     }
   `;
   document.head.appendChild(style);
+}
+
+function obtenerLogoInstitucionalSrc() {
+  const imgHeader = document.querySelector(".topbar img");
+  return imgHeader?.src || "";
 }
 
 function crearInterfazSeguridad() {
@@ -381,12 +465,12 @@ function crearInterfazSeguridad() {
     const btnAuth = document.createElement("button");
     btnAuth.type = "button";
     btnAuth.id = "btnAccesoSeguridad";
-    btnAuth.textContent = "Ingresar (Cédula / PIN)";
+    btnAuth.textContent = "Ingresar";
     barra.appendChild(btnAuth);
 
     btnAuth.addEventListener("click", () => {
       if (sesionActual) abrirModalPerfilSesion();
-      else abrirModalAuth("login");
+      else abrirModalAuth("login_p1");
     });
   }
 
@@ -447,7 +531,7 @@ function crearInterfazSeguridad() {
     });
   }
 
-  // Banner informativo de alcance (Director Estadal / Contratista / Inspección)
+  // Banner informativo de alcance
   if (!document.getElementById("avisoAlcanceRol")) {
     const aviso = document.createElement("div");
     aviso.id = "avisoAlcanceRol";
@@ -458,80 +542,109 @@ function crearInterfazSeguridad() {
     }
   }
 
-  // Modal de Seguridad Multicapa
+  // Modal de Acceso Minimalista en 2 Pasos
   if (!document.getElementById("modalAuthFVR")) {
+    const logoSrc = obtenerLogoInstitucionalSrc();
     const modal = document.createElement("div");
     modal.id = "modalAuthFVR";
     modal.className = "modal-auth-fvr oculto";
     modal.innerHTML = `
       <div class="modal-auth-card">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
-          <div>
-            <small style="font-weight:800; letter-spacing:0.6px; color:var(--primario);">FUNDACIÓN VENEZUELA RENACE</small>
-            <h3 id="authModalTitulo" style="margin:2px 0 0;">Acceso Seguro al Sistema</h3>
+        <div class="auth-cintillo-tricolor"></div>
+        <button type="button" id="btnCerrarModalAuth" class="secundario auth-btn-cerrar">✕</button>
+
+        <div class="auth-header-centrado">
+          <div style="font-size:0.74rem; font-weight:800; letter-spacing:0.6px; color:#0f2c59; text-transform:uppercase;">
+            Fundación Venezuela Renace
           </div>
-          <button type="button" id="btnCerrarModalAuth" class="secundario" style="padding:4px 9px;">✕</button>
+          <div class="auth-logo-circulo">
+            ${logoSrc ? `<img src="${escaparHtml(logoSrc)}" alt="FVR" />` : `<strong style="color:#0f2c59; font-size:1.1rem;">FVR</strong>`}
+          </div>
+          <h3 id="authModalTitulo" style="margin:0; font-size:1.22rem; font-weight:800; color:#0f2c59;">CONTROL DE OBRAS FVR</h3>
         </div>
 
-        <!-- VISTA 1: LOGIN / PRIMER REGISTRO -->
-        <div id="vistaAuthFormulario">
-          <div class="auth-tabs" id="authTabsWrap">
-            <button type="button" id="tabAuthLogin" class="auth-tab-btn activa">Iniciar Sesión</button>
-            <button type="button" id="tabAuthRegistro" class="auth-tab-btn">Primer Acceso / Registro</button>
-          </div>
-
-          <form id="formAuthFVR">
-            <div id="wrapAuthNombre" class="oculto" style="margin-bottom:10px;">
-              <label for="authNombreInput">Nombre y Apellido *</label>
-              <input id="authNombreInput" type="text" placeholder="Ej. Ing. Gloria Contreras" style="width:100%;" />
-            </div>
-
-            <div style="margin-bottom:10px;">
-              <label for="authCedulaInput">Cédula de Identidad *</label>
-              <input id="authCedulaInput" type="text" required placeholder="Ej. V-12345678" style="width:100%;" />
-            </div>
-
-            <div style="margin-bottom:10px;">
-              <label for="authTelefonoInput">Número de Teléfono Registrado *</label>
-              <input id="authTelefonoInput" type="tel" required placeholder="Ej. 0414-1234567" style="width:100%;" />
-            </div>
-
-            <div style="margin-bottom:12px;">
-              <label for="authPinInput">PIN Privado (mínimo 6 dígitos o caracteres) *</label>
-              <input id="authPinInput" type="password" required minlength="6" placeholder="••••••" style="width:100%;" />
-            </div>
-
-            <button type="submit" id="btnSubmitAuth" style="width:100%; padding:10px;">Verificar e Ingresar</button>
-          </form>
-
-          <small style="display:block; margin-top:10px; color:var(--texto-suave); line-height:1.4;">
-            Seguridad nivel Habitable: Cédula + Teléfono + PIN Privado + Código de App Autenticadora (2FA).
-          </small>
+        <div class="auth-tabs" id="authTabsWrap">
+          <button type="button" id="tabAuthLogin" class="auth-tab-btn activa">Iniciar Sesión</button>
+          <button type="button" id="tabAuthRegistro" class="auth-tab-btn">Primer Acceso</button>
         </div>
 
-        <!-- VISTA 2: VERIFICACIÓN 2FA -->
-        <div id="vistaAuth2FA" class="oculto" style="margin-top:14px;">
-          <p style="font-size:0.86rem; margin-top:0;">
-            Ingresa el <strong>código de 6 dígitos</strong> de tu App Autenticadora (<em>Google Authenticator</em> o <em>Microsoft Authenticator</em>):
+        <!-- PASO 1 DE INICIO DE SESIÓN: CÉDULA + TELÉFONO -->
+        <form id="formLoginPaso1">
+          <div style="margin-bottom:12px;">
+            <label for="loginCedulaInput" style="color:#0f2c59; font-weight:700;">Cédula</label>
+            <input id="loginCedulaInput" type="text" required placeholder="12345678" style="width:100%;" />
+          </div>
+
+          <div style="margin-bottom:16px;">
+            <label for="loginTelefonoInput" style="color:#0f2c59; font-weight:700;">Teléfono</label>
+            <input id="loginTelefonoInput" type="tel" required placeholder="04141234567" style="width:100%;" />
+          </div>
+
+          <button type="submit" style="width:100%; padding:11px; font-size:0.94rem;">Continuar</button>
+        </form>
+
+        <!-- PASO 2 DE INICIO DE SESIÓN: PIN PRIVADO -->
+        <form id="formLoginPaso2" class="oculto">
+          <div class="auth-resumen-paso">
+            <div>
+              <strong id="lblResumenCedula" style="color:#0f2c59;">—</strong>
+              <span id="lblResumenTelefono" style="display:block; color:#64748b; font-size:0.78rem;">—</span>
+            </div>
+            <button type="button" id="btnVolverPaso1" class="secundario" style="padding:4px 8px; font-size:0.76rem;">← Cambiar</button>
+          </div>
+
+          <div style="margin-bottom:16px;">
+            <label for="loginPinInput" style="color:#0f2c59; font-weight:700;">PIN Privado</label>
+            <input id="loginPinInput" type="password" required minlength="6" placeholder="Ingresa tu PIN privado" style="width:100%;" />
+          </div>
+
+          <button type="submit" id="btnConfirmarLoginPin" style="width:100%; padding:11px; font-size:0.94rem;">Ingresar</button>
+        </form>
+
+        <!-- FORMULARIO DE PRIMER ACCESO / REGISTRO -->
+        <form id="formRegistroFVR" class="oculto">
+          <div style="margin-bottom:10px;">
+            <label for="regNombreInput" style="color:#0f2c59; font-weight:700;">Nombre y Apellido *</label>
+            <input id="regNombreInput" type="text" required placeholder="Ej. Gloria Contreras" style="width:100%;" />
+          </div>
+          <div style="margin-bottom:10px;">
+            <label for="regCedulaInput" style="color:#0f2c59; font-weight:700;">Cédula *</label>
+            <input id="regCedulaInput" type="text" required placeholder="12345678" style="width:100%;" />
+          </div>
+          <div style="margin-bottom:10px;">
+            <label for="regTelefonoInput" style="color:#0f2c59; font-weight:700;">Teléfono *</label>
+            <input id="regTelefonoInput" type="tel" required placeholder="04141234567" style="width:100%;" />
+          </div>
+          <div style="margin-bottom:14px;">
+            <label for="regPinInput" style="color:#0f2c59; font-weight:700;">Crear PIN Privado (mínimo 6 caracteres) *</label>
+            <input id="regPinInput" type="password" required minlength="6" placeholder="••••••" style="width:100%;" />
+          </div>
+          <button type="submit" id="btnSubmitRegistro" style="width:100%; padding:11px; font-size:0.94rem;">Crear Cuenta</button>
+        </form>
+
+        <!-- VERIFICACIÓN 2FA (APP AUTENTICADORA) -->
+        <div id="vistaAuth2FA" class="oculto">
+          <p style="font-size:0.85rem; margin:0 0 12px; text-align:center;">
+            Ingresa el <strong>código de 6 dígitos</strong> de tu App Autenticadora:
           </p>
           <form id="formVerificar2FA">
             <input id="inputCodigo2FA" class="codigo-totp-input" type="text" inputmode="numeric" maxlength="6" required placeholder="000000" style="width:100%; margin-bottom:12px;" />
             <div style="display:flex; gap:8px;">
-              <button type="submit" id="btnConfirmar2FA" style="flex:1; padding:10px;">Validar Código 2FA</button>
+              <button type="submit" id="btnConfirmar2FA" style="flex:1; padding:10px;">Validar Código</button>
               <button type="button" id="btnCancelar2FA" class="secundario">Salir</button>
             </div>
           </form>
         </div>
 
-        <!-- VISTA 3: ACTIVAR 2FA (QR) -->
-        <div id="vistaEnroll2FA" class="oculto" style="margin-top:12px;">
-          <p style="font-size:0.84rem; margin:0 0 8px;">
-            Escanea este QR con <strong>Google Authenticator</strong> o <strong>Microsoft Authenticator</strong> e ingresa el código de 6 dígitos:
+        <!-- ACTIVAR 2FA (QR) -->
+        <div id="vistaEnroll2FA" class="oculto">
+          <p style="font-size:0.83rem; margin:0 0 8px; text-align:center;">
+            Escanea este código QR con <strong>Google Authenticator</strong> o <strong>Microsoft Authenticator</strong> e ingresa el código de 6 dígitos:
           </p>
           <div class="qr-box-fvr">
-            <img id="imgQr2FA" src="" alt="Código QR Autenticador FVR" />
+            <img id="imgQr2FA" src="" alt="QR Autenticador FVR" />
             <small style="display:block; margin-top:6px; color:#475569;">Clave manual alternativa:</small>
-            <code id="txtSecret2FA" style="font-size:0.82rem; font-weight:700; word-break:break-all; color:#0f2c59;">—</code>
+            <code id="txtSecret2FA" style="font-size:0.8rem; font-weight:700; word-break:break-all; color:#0f2c59;">—</code>
           </div>
           <form id="formActivar2FA">
             <input id="inputCodigoEnroll2FA" class="codigo-totp-input" type="text" inputmode="numeric" maxlength="6" required placeholder="000000" style="width:100%; margin-bottom:10px;" />
@@ -542,17 +655,17 @@ function crearInterfazSeguridad() {
           </form>
         </div>
 
-        <!-- VISTA 4: PERFIL DE SESIÓN ACTIVA + CAMBIO DE PIN -->
-        <div id="vistaAuthSesionActiva" class="oculto" style="margin-top:14px;">
+        <!-- PERFIL DE SESIÓN ACTIVA + CAMBIO DE PIN -->
+        <div id="vistaAuthSesionActiva" class="oculto">
           <div class="kpi-box" style="margin-bottom:12px;">
             <small>Credencial Institucional Activa</small>
-            <div id="sesionNombreTxt" style="font-weight:800; font-size:1.06rem;">—</div>
-            <div id="sesionDatosTxt" style="font-size:0.82rem; color:var(--texto-suave); margin-top:2px;">—</div>
+            <div id="sesionNombreTxt" style="font-weight:800; font-size:1.05rem;">—</div>
+            <div id="sesionDatosTxt" style="font-size:0.82rem; color:#475569; margin-top:2px;">—</div>
             <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
               <span id="sesionRolBadge" class="badge badge-NEUTRO">—</span>
               <span id="sesion2faBadge" class="badge badge-NEUTRO">2FA</span>
             </div>
-            <small id="sesionRolDesc" style="display:block; margin-top:8px; color:var(--texto-suave);"></small>
+            <small id="sesionRolDesc" style="display:block; margin-top:8px; color:#475569;"></small>
           </div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -561,7 +674,7 @@ function crearInterfazSeguridad() {
             <button type="button" id="btnAbrirAdminDesdeModal" class="oculto" style="flex:1;">Panel Usuarios</button>
           </div>
 
-          <form id="formCambiarPinPropio" class="oculto" style="margin-top:12px; padding:10px; border:1px solid var(--borde); border-radius:8px; background:var(--superficie-suave);">
+          <form id="formCambiarPinPropio" class="oculto" style="margin-top:12px; padding:10px; border:1px solid #dbe3ee; border-radius:9px; background:#f8fafc;">
             <strong style="display:block; font-size:0.84rem; margin-bottom:8px;">Actualizar PIN Privado</strong>
             <div style="margin-bottom:8px;">
               <label for="inpNuevoPinPropio">Nuevo PIN (mínimo 6 caracteres)</label>
@@ -588,9 +701,13 @@ function crearInterfazSeguridad() {
       modal.classList.add("oculto");
     });
 
-    document.getElementById("tabAuthLogin").addEventListener("click", () => cambiarModoAuth("login"));
+    document.getElementById("tabAuthLogin").addEventListener("click", () => cambiarModoAuth("login_p1"));
     document.getElementById("tabAuthRegistro").addEventListener("click", () => cambiarModoAuth("registro"));
-    document.getElementById("formAuthFVR").addEventListener("submit", procesarLoginORegistro);
+    document.getElementById("formLoginPaso1").addEventListener("submit", procesarLoginPaso1);
+    document.getElementById("btnVolverPaso1").addEventListener("click", () => cambiarModoAuth("login_p1"));
+    document.getElementById("formLoginPaso2").addEventListener("submit", procesarLoginPaso2);
+    document.getElementById("formRegistroFVR").addEventListener("submit", procesarRegistroNuevo);
+
     document.getElementById("formVerificar2FA").addEventListener("submit", procesarVerificacion2FA);
     document.getElementById("btnCancelar2FA").addEventListener("click", async () => {
       await supabase.auth.signOut();
@@ -648,7 +765,7 @@ function crearInterfazSeguridad() {
             </label>
             <label style="display:inline-flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
               <input id="chkPermitirRegistro" type="checkbox" style="width:17px; height:17px;" />
-              <span>Permitir autoregistro (quedan en espera hasta ser activados)</span>
+              <span>Permitir primer acceso (quedan en espera hasta ser activados)</span>
             </label>
             <button type="button" id="btnGuardarPoliticaSeg" style="padding:6px 12px;">Guardar Política</button>
           </div>
@@ -667,14 +784,14 @@ function crearInterfazSeguridad() {
             </div>
             <div>
               <label for="admNuevaCedula">Cédula *</label>
-              <input id="admNuevaCedula" type="text" required placeholder="Ej. V-12345678" style="width:100%;" />
+              <input id="admNuevaCedula" type="text" required placeholder="Ej. 12345678" style="width:100%;" />
             </div>
             <div>
               <label for="admNuevoTelefono">Teléfono *</label>
-              <input id="admNuevoTelefono" type="tel" required placeholder="Ej. 0414-1234567" style="width:100%;" />
+              <input id="admNuevoTelefono" type="tel" required placeholder="Ej. 04141234567" style="width:100%;" />
             </div>
             <div>
-              <label for="admNuevoPin">PIN Inicial Privado (mín. 6 dígitos) *</label>
+              <label for="admNuevoPin">PIN Inicial Privado (mín. 6 caracteres) *</label>
               <input id="admNuevoPin" type="text" required minlength="6" placeholder="Ej. 482910" style="width:100%;" />
             </div>
             <div>
@@ -744,7 +861,7 @@ function crearInterfazSeguridad() {
     document.getElementById("btnRecargarUsuarios").addEventListener("click", cargarPanelAdministracion);
   }
 
-  // Bloque de Bitácora Pública de Auditoría en cada Obra
+  // Bitácora Pública de Auditoría en cada Obra
   if (!document.getElementById("panelLogPublicoObra")) {
     const logSec = document.createElement("section");
     logSec.id = "panelLogPublicoObra";
@@ -812,30 +929,41 @@ function mostrarMensajeAuth(texto, tipo = "error") {
   box.textContent = texto;
 }
 
-function mostrarSoloVistaModal(vistaId) {
-  ["vistaAuthFormulario", "vistaAuth2FA", "vistaEnroll2FA", "vistaAuthSesionActiva"].forEach((id) => {
+function mostrarSoloVistaModal(vistaId, mostrarTabs = false) {
+  ["formLoginPaso1", "formLoginPaso2", "formRegistroFVR", "vistaAuth2FA", "vistaEnroll2FA", "vistaAuthSesionActiva"].forEach((id) => {
     document.getElementById(id)?.classList.toggle("oculto", id !== vistaId);
   });
+  document.getElementById("authTabsWrap")?.classList.toggle("oculto", !mostrarTabs || !configSeguridad.permitir_autoregistro);
 }
 
 function cambiarModoAuth(modo) {
   modoModalAuth = modo;
   mostrarMensajeAuth("");
-  const esReg = modo === "registro";
-  document.getElementById("tabAuthLogin")?.classList.toggle("activa", !esReg);
-  document.getElementById("tabAuthRegistro")?.classList.toggle("activa", esReg);
-  document.getElementById("wrapAuthNombre")?.classList.toggle("oculto", !esReg);
-  document.getElementById("authNombreInput").required = esReg;
-  document.getElementById("btnSubmitAuth").textContent = esReg ? "Registrar Cuenta" : "Verificar e Ingresar";
+
+  if (modo === "login_p1") {
+    document.getElementById("tabAuthLogin")?.classList.add("activa");
+    document.getElementById("tabAuthRegistro")?.classList.remove("activa");
+    mostrarSoloVistaModal("formLoginPaso1", true);
+    document.getElementById("loginCedulaInput")?.focus();
+  } else if (modo === "login_p2") {
+    document.getElementById("lblResumenCedula").textContent = `Cédula: ${loginTemp.cedulaVis}`;
+    document.getElementById("lblResumenTelefono").textContent = `Teléfono: ${loginTemp.telefonoNorm}`;
+    document.getElementById("loginPinInput").value = "";
+    mostrarSoloVistaModal("formLoginPaso2", false);
+    document.getElementById("loginPinInput")?.focus();
+  } else if (modo === "registro") {
+    document.getElementById("tabAuthLogin")?.classList.remove("activa");
+    document.getElementById("tabAuthRegistro")?.classList.add("activa");
+    mostrarSoloVistaModal("formRegistroFVR", true);
+    document.getElementById("regNombreInput")?.focus();
+  }
 }
 
-function abrirModalAuth(modo = "login") {
+function abrirModalAuth(modo = "login_p1") {
   const modal = document.getElementById("modalAuthFVR");
   if (!modal) return;
-  mostrarSoloVistaModal("vistaAuthFormulario");
-  document.getElementById("authModalTitulo").textContent = "Acceso Seguro al Sistema";
-  document.getElementById("authTabsWrap")?.classList.toggle("oculto", !configSeguridad.permitir_autoregistro);
-  cambiarModoAuth(configSeguridad.permitir_autoregistro ? modo : "login");
+  document.getElementById("authModalTitulo").textContent = "CONTROL DE OBRAS FVR";
+  cambiarModoAuth(modo === "registro" && !configSeguridad.permitir_autoregistro ? "login_p1" : modo);
   document.getElementById("btnCerrarModalAuth")?.classList.toggle("oculto", Boolean(configSeguridad.exigir_login && !sesionActual));
   modal.classList.remove("oculto");
 }
@@ -844,7 +972,7 @@ async function abrirModalPerfilSesion() {
   const modal = document.getElementById("modalAuthFVR");
   if (!modal || !sesionActual) return;
   mostrarMensajeAuth("");
-  mostrarSoloVistaModal("vistaAuthSesionActiva");
+  mostrarSoloVistaModal("vistaAuthSesionActiva", false);
   document.getElementById("formCambiarPinPropio")?.classList.add("oculto");
 
   const rol = perfilReal?.rol || "PENDIENTE";
@@ -852,7 +980,7 @@ async function abrirModalPerfilSesion() {
   const { data: facData } = await supabase.auth.mfa.listFactors();
   const tiene2fa = (facData?.totp || []).some((f) => f.status === "verified");
 
-  document.getElementById("authModalTitulo").textContent = "Credencial Institucional Activa";
+  document.getElementById("authModalTitulo").textContent = "SESIÓN ACTIVA";
   document.getElementById("btnCerrarModalAuth")?.classList.remove("oculto");
   document.getElementById("sesionNombreTxt").textContent = perfilReal?.nombre_completo || "Usuario FVR";
   document.getElementById("sesionDatosTxt").textContent = `Cédula: ${perfilReal?.cedula || "—"} · Tel: ${perfilReal?.telefono || "—"}`;
@@ -869,6 +997,120 @@ async function abrirModalPerfilSesion() {
   document.getElementById("btnActivarMi2FA").classList.toggle("oculto", tiene2fa);
   document.getElementById("btnAbrirAdminDesdeModal").classList.toggle("oculto", rol !== "SUPER_ADMIN");
   modal.classList.remove("oculto");
+}
+
+function procesarLoginPaso1(e) {
+  e.preventDefault();
+  mostrarMensajeAuth("");
+  const { visible: cedulaVis, emailInterno } = normalizarCedula(document.getElementById("loginCedulaInput").value);
+  const telefonoNorm = normalizarTelefono(document.getElementById("loginTelefonoInput").value);
+
+  if (!cedulaVis || !emailInterno) {
+    mostrarMensajeAuth("Ingresa una cédula válida (ej. 12345678).");
+    return;
+  }
+  if (telefonoNorm.length < 10) {
+    mostrarMensajeAuth("Ingresa un número de teléfono válido (ej. 04141234567).");
+    return;
+  }
+
+  loginTemp = { cedulaVis, emailInterno, telefonoNorm };
+  cambiarModoAuth("login_p2");
+}
+
+async function procesarLoginPaso2(e) {
+  e.preventDefault();
+  mostrarMensajeAuth("");
+  const pin = document.getElementById("loginPinInput").value.trim();
+  const btn = document.getElementById("btnConfirmarLoginPin");
+  if (btn) btn.disabled = true;
+
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: loginTemp.emailInterno,
+      password: pin
+    });
+    if (error) throw new Error("Cédula o PIN incorrectos.");
+
+    const { data: perf, error: errPerf } = await supabase
+      .from("usuarios_fvr")
+      .select("*")
+      .eq("id", data.user.id)
+      .maybeSingle();
+
+    if (errPerf || !perf) {
+      await supabase.auth.signOut();
+      throw new Error("No se encontró el perfil asociado a esta cédula.");
+    }
+
+    const telGuardado = normalizarTelefono(perf.telefono);
+    if (telGuardado && telGuardado !== loginTemp.telefonoNorm) {
+      await supabase.auth.signOut();
+      throw new Error("El número de teléfono no coincide con el registrado para esta cédula.");
+    }
+
+    if (perf.activo === false) {
+      await supabase.auth.signOut();
+      throw new Error("Esta cuenta se encuentra desactivada. Contacta al Super Admin.");
+    }
+
+    document.getElementById("formLoginPaso1").reset();
+    document.getElementById("formLoginPaso2").reset();
+    await sincronizarSesionY2FA();
+  } catch (err) {
+    mostrarMensajeAuth(err.message || "Error al verificar credenciales.", "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function procesarRegistroNuevo(e) {
+  e.preventDefault();
+  mostrarMensajeAuth("");
+
+  const nombre = document.getElementById("regNombreInput").value.trim();
+  const { visible: cedulaVis, emailInterno } = normalizarCedula(document.getElementById("regCedulaInput").value);
+  const telefonoNorm = normalizarTelefono(document.getElementById("regTelefonoInput").value);
+  const pin = document.getElementById("regPinInput").value.trim();
+  const btn = document.getElementById("btnSubmitRegistro");
+
+  if (!cedulaVis || telefonoNorm.length < 10 || pin.length < 6) {
+    mostrarMensajeAuth("Verifica tu cédula, teléfono (mín. 10 dígitos) y PIN (mín. 6 caracteres).");
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  try {
+    if (!configSeguridad.permitir_autoregistro) {
+      throw new Error("El registro abierto está desactivado. Solicita tu alta al Super Admin.");
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email: emailInterno,
+      password: pin,
+      options: {
+        data: { nombre_completo: nombre || cedulaVis, cedula: cedulaVis, telefono: telefonoNorm }
+      }
+    });
+
+    if (error) {
+      if (/signups are disabled/i.test(error.message)) {
+        throw new Error("En Supabase debes activar 'Enable Email provider' (Authentication > Providers > Email) y 'Allow new users to sign up', manteniendo apagado solo 'Confirm email'.");
+      }
+      throw error;
+    }
+
+    if (!data.session) {
+      throw new Error("Apaga el interruptor 'Confirm email' en Supabase > Authentication > Providers > Email y haz clic en Save.");
+    }
+
+    e.target.reset();
+    await sincronizarSesionY2FA();
+  } catch (err) {
+    mostrarMensajeAuth(err.message || "No se pudo completar el registro.", "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function procesarCambioPinPropio(e) {
@@ -897,88 +1139,6 @@ async function procesarCambioPinPropio(e) {
   mostrarMensajeAuth("PIN privado actualizado correctamente.", "ok");
 }
 
-async function procesarLoginORegistro(e) {
-  e.preventDefault();
-  mostrarMensajeAuth("");
-
-  const { visible: cedulaVis, emailInterno } = normalizarCedula(document.getElementById("authCedulaInput").value);
-  const telefonoNorm = normalizarTelefono(document.getElementById("authTelefonoInput").value);
-  const pin = document.getElementById("authPinInput").value.trim();
-  const nombre = document.getElementById("authNombreInput").value.trim();
-  const btn = document.getElementById("btnSubmitAuth");
-
-  if (!cedulaVis || !emailInterno) {
-    mostrarMensajeAuth("Ingresa una cédula válida (ej. V-12345678).");
-    return;
-  }
-  if (telefonoNorm.length < 10) {
-    mostrarMensajeAuth("Ingresa un número de teléfono válido (ej. 0414-1234567).");
-    return;
-  }
-
-  if (btn) btn.disabled = true;
-
-  try {
-    if (modoModalAuth === "registro") {
-      if (!configSeguridad.permitir_autoregistro) {
-        throw new Error("El autoregistro está cerrado. Solicita tu alta al Super Admin.");
-      }
-      const { data, error } = await supabase.auth.signUp({
-        email: emailInterno,
-        password: pin,
-        options: {
-          data: {
-            nombre_completo: nombre || cedulaVis,
-            cedula: cedulaVis,
-            telefono: telefonoNorm
-          }
-        }
-      });
-      if (error) throw error;
-      if (!data.session) {
-        throw new Error("Desactiva 'Confirm email' en Supabase > Authentication > Providers > Email para activar cuentas con Cédula y PIN.");
-      }
-      document.getElementById("formAuthFVR").reset();
-      await sincronizarSesionY2FA();
-    } else {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: emailInterno,
-        password: pin
-      });
-      if (error) throw new Error("Cédula o PIN incorrectos.");
-
-      const { data: perf, error: errPerf } = await supabase
-        .from("usuarios_fvr")
-        .select("*")
-        .eq("id", data.user.id)
-        .maybeSingle();
-
-      if (errPerf || !perf) {
-        await supabase.auth.signOut();
-        throw new Error("No se encontró el perfil institucional asociado a esta cédula.");
-      }
-
-      const telGuardado = normalizarTelefono(perf.telefono);
-      if (telGuardado && telGuardado !== telefonoNorm) {
-        await supabase.auth.signOut();
-        throw new Error("El número de teléfono no coincide con el registrado para esta cédula.");
-      }
-
-      if (perf.activo === false) {
-        await supabase.auth.signOut();
-        throw new Error("Esta cuenta se encuentra desactivada. Contacta al Super Admin.");
-      }
-
-      document.getElementById("formAuthFVR").reset();
-      await sincronizarSesionY2FA();
-    }
-  } catch (err) {
-    mostrarMensajeAuth(err.message || "Error en la autenticación.", "error");
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
 async function iniciarEnrolamiento2FA() {
   mostrarMensajeAuth("");
   modoModalAuth = "mfa_enroll";
@@ -1002,11 +1162,11 @@ async function iniciarEnrolamiento2FA() {
   }
 
   factor2faEnProceso = data.id;
-  document.getElementById("authModalTitulo").textContent = "Activar App Autenticadora (2FA)";
+  document.getElementById("authModalTitulo").textContent = "ACTIVAR APP 2FA";
   document.getElementById("imgQr2FA").src = data.totp.qr_code;
   document.getElementById("txtSecret2FA").textContent = data.totp.secret;
   document.getElementById("inputCodigoEnroll2FA").value = "";
-  mostrarSoloVistaModal("vistaEnroll2FA");
+  mostrarSoloVistaModal("vistaEnroll2FA", false);
   modal?.classList.remove("oculto");
 }
 
@@ -1015,7 +1175,7 @@ async function confirmarActivacion2FA(e) {
   mostrarMensajeAuth("");
   const code = document.getElementById("inputCodigoEnroll2FA").value.replace(/\D/g, "");
   if (code.length !== 6 || !factor2faEnProceso) {
-    mostrarMensajeAuth("Ingresa el código exacto de 6 dígitos de tu app autenticadora.");
+    mostrarMensajeAuth("Ingresa el código exacto de 6 dígitos.");
     return;
   }
 
@@ -1025,7 +1185,7 @@ async function confirmarActivacion2FA(e) {
   });
 
   if (error) {
-    mostrarMensajeAuth("Código incorrecto o expirado. Verifica el código actual de la app.", "error");
+    mostrarMensajeAuth("Código incorrecto o expirado. Intenta con el código vigente.", "error");
     return;
   }
 
@@ -1052,12 +1212,12 @@ async function procesarVerificacion2FA(e) {
   });
 
   if (error) {
-    mostrarMensajeAuth("Código 2FA inválido o vencido. Revisa la hora de tu teléfono e intenta nuevamente.", "error");
+    mostrarMensajeAuth("Código 2FA inválido o vencido. Intenta de nuevo.", "error");
     return;
   }
 
   factor2faEnProceso = null;
-  modoModalAuth = "login";
+  modoModalAuth = "login_p1";
   document.getElementById("modalAuthFVR")?.classList.add("oculto");
   await sincronizarSesionY2FA();
 }
@@ -1069,13 +1229,11 @@ async function cargarRelacionesObrasYCatalogos() {
       supabase.from("contratistas").select("id, nombre").order("nombre"),
       supabase.from("empresas_inspeccion").select("id, nombre").order("nombre")
     ]);
-    if (rel) {
-      mapaRelacionObras = Object.fromEntries(rel.map((r) => [String(r.id), r]));
-    }
+    if (rel) mapaRelacionObras = Object.fromEntries(rel.map((r) => [String(r.id), r]));
     if (contr) contratistasCat = contr;
     if (insp) inspectorasCat = insp;
   } catch {
-    // Mantiene estado en caché offline
+    // Offline
   }
 }
 
@@ -1138,10 +1296,10 @@ async function sincronizarSesionY2FA() {
   if (factorVerificado && aal?.currentLevel !== "aal2") {
     factor2faEnProceso = factorVerificado.id;
     modoModalAuth = "mfa_verify";
-    document.getElementById("authModalTitulo").textContent = "Verificación en Dos Pasos (2FA)";
+    document.getElementById("authModalTitulo").textContent = "VERIFICACIÓN 2FA";
     document.getElementById("inputCodigo2FA").value = "";
     document.getElementById("btnCerrarModalAuth")?.classList.add("oculto");
-    mostrarSoloVistaModal("vistaAuth2FA");
+    mostrarSoloVistaModal("vistaAuth2FA", false);
     document.getElementById("modalAuthFVR")?.classList.remove("oculto");
     return;
   }
@@ -1167,7 +1325,7 @@ function aplicarPermisosInterfaz() {
   const aviso = document.getElementById("avisoAlcanceRol");
 
   if (!sesionActual || !perfilReal) {
-    if (btnAuth) btnAuth.textContent = "Ingresar (Cédula / PIN)";
+    if (btnAuth) btnAuth.textContent = "Ingresar";
     btnAdmin?.classList.add("oculto");
     panelAdmin?.classList.add("oculto");
     barraSim?.classList.add("oculto");
@@ -1175,7 +1333,7 @@ function aplicarPermisosInterfaz() {
 
     if (configSeguridad.exigir_login) {
       document.body.classList.add("rol-pendiente");
-      abrirModalAuth("login");
+      abrirModalAuth("login_p1");
     }
     window.FVR_AUTH = { sesion: null, perfil: null, rolReal: "ANON", rolEfectivo: "ANON", esSuperAdmin: false };
     window.dispatchEvent(new CustomEvent("fvr:auth-cambio", { detail: window.FVR_AUTH }));
@@ -1218,7 +1376,6 @@ function aplicarPermisosInterfaz() {
     }
   }
 
-  // Validación de alcance territorial (Director Estadal) y empresarial (Contratista / Inspección)
   const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
   const relObra = obraActual ? mapaRelacionObras[String(obraActual.id)] : null;
   let puedeEditarObraActual = rolEfectivo === "SUPER_ADMIN";
@@ -1547,7 +1704,7 @@ async function cargarConfiguracionSeguridad() {
       };
     }
   } catch {
-    // Mantiene valores seguros offline
+    // Offline
   }
 }
 
