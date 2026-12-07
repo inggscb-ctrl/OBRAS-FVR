@@ -87,14 +87,61 @@ function renderizarSelectInspectoras(lista, seleccionadoId = "") {
   sel.innerHTML =
     `<option value="">Sin gerencia / inspectora asignada</option>` +
     (lista || [])
-      .map((i) => `<option value="${escaparHtml(i.id)}">${escaparHtml(i.nombre)}</option>`) .join(""); if (seleccionadoId !== "") sel.value = String(seleccionadoId); }  function aplicarEstilos() { document.documentElement.style.setProperty("--primario", estilos.colorPrimario); document.documentElement.style.setProperty("--acento", estilos.colorAcento); document.body.classList.toggle("tema-oscuro", estilos.tema === "oscuro");  document.getElementById("topTitulo").textContent = estilos.tituloInstitucional; document.getElementById("ejTituloInst").textContent = estilos.tituloInstitucional; document.getElementById("ejLema").textContent = estilos.lema;  document.getElementById("ejSeccionComponentes").classList.toggle("oculto", !estilos.secciones.componentes); document.getElementById("ejSeccionFotos").classList.toggle("oculto", !estilos.secciones.fotos); document.getElementById("ejSeccionImpacto").classList.toggle("oculto", !estilos.secciones.impacto); document.getElementById("tecSeccionBloques").classList.toggle("oculto", !estilos.secciones.bloques);  document.getElementById("cfgTitulo").value = estilos.tituloInstitucional; document.getElementById("cfgLema").value = estilos.lema; document.getElementById("cfgColorPrimario").value = estilos.colorPrimario; document.getElementById("cfgColorAcento").value = estilos.colorAcento; document.getElementById("cfgTema").value = estilos.tema; document.getElementById("cfgSecComponentes").checked = estilos.secciones.componentes; document.getElementById("cfgSecFotos").checked = estilos.secciones.fotos; document.getElementById("cfgSecImpacto").checked = estilos.secciones.impacto; document.getElementById("cfgSecBloques").checked = estilos.secciones.bloques; refrescarTamanoMapa(); }  function actualizarMapa(o) { if (!window.L \vert{}\vert{} !o?.ubicacion) return; const lat = Number(o.ubicacion.lat); const lng = Number(o.ubicacion.lng); if (Number.isNaN(lat) \vert{}\vert{} Number.isNaN(lng)) return;  if (!mapa) { mapa = L.map("mapa").setView([lat, lng], 12); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(mapa); } if (marcador) mapa.removeLayer(marcador); marcador = L.marker([lat, lng]) .addTo(mapa) .bindPopup( `<strong>${escaparHtml(o.codigo)}</strong><br/>${escaparHtml(o.nombre)}<br/>Avance:${escaparHtml(o.metricas.avanceTexto)}`
+      .map((i) => `<option value="${escaparHtml(i.id)}">${escaparHtml(i.nombre)}</option>`)
+      .join("");
+  if (seleccionadoId !== "") sel.value = String(seleccionadoId);
+}
+
+function aplicarEstilos() {
+  document.documentElement.style.setProperty("--primario", estilos.colorPrimario);
+  document.documentElement.style.setProperty("--acento", estilos.colorAcento);
+  document.body.classList.toggle("tema-oscuro", estilos.tema === "oscuro");
+
+  document.getElementById("topTitulo").textContent = estilos.tituloInstitucional;
+  document.getElementById("ejTituloInst").textContent = estilos.tituloInstitucional;
+  document.getElementById("ejLema").textContent = estilos.lema;
+
+  document.getElementById("ejSeccionComponentes").classList.toggle("oculto", !estilos.secciones.componentes);
+  document.getElementById("ejSeccionFotos").classList.toggle("oculto", !estilos.secciones.fotos);
+  document.getElementById("ejSeccionImpacto").classList.toggle("oculto", !estilos.secciones.impacto);
+  document.getElementById("tecSeccionBloques").classList.toggle("oculto", !estilos.secciones.bloques);
+
+  document.getElementById("cfgTitulo").value = estilos.tituloInstitucional;
+  document.getElementById("cfgLema").value = estilos.lema;
+  document.getElementById("cfgColorPrimario").value = estilos.colorPrimario;
+  document.getElementById("cfgColorAcento").value = estilos.colorAcento;
+  document.getElementById("cfgTema").value = estilos.tema;
+  document.getElementById("cfgSecComponentes").checked = estilos.secciones.componentes;
+  document.getElementById("cfgSecFotos").checked = estilos.secciones.fotos;
+  document.getElementById("cfgSecImpacto").checked = estilos.secciones.impacto;
+  document.getElementById("cfgSecBloques").checked = estilos.secciones.bloques;
+  refrescarTamanoMapa();
+}
+
+function actualizarMapa(o) {
+  if (!window.L || !o?.ubicacion) return;
+  const lat = Number(o.ubicacion.lat);
+  const lng = Number(o.ubicacion.lng);
+  if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+  if (!mapa) {
+    mapa = L.map("mapa").setView([lat, lng], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(mapa);
+  }
+  if (marcador) mapa.removeLayer(marcador);
+  marcador = L.marker([lat, lng])
+    .addTo(mapa)
+    .bindPopup(
+      `<strong>${escaparHtml(o.codigo)}</strong><br/>${escaparHtml(o.nombre)}<br/>Avance: ${escaparHtml(o.metricas.avanceTexto)}`
     )
     .openPopup();
   mapa.setView([lat, lng], o.ubicacion.esCoordenadaExacta ? 15 : 11);
   refrescarTamanoMapa();
 
   document.getElementById("infoCoordenada").textContent = o.ubicacion.esCoordenadaExacta
-    ? `GPS exacto: ${lat.toFixed(5)},${lng.toFixed(5)}`
+    ? `GPS exacto: ${lat.toFixed(5)}, ${lng.toFixed(5)}`
     : `Centro referencial (${o.ubicacion.estado})`;
 }
 
@@ -125,10 +172,12 @@ function renderizar(o) {
   document.getElementById("ejContratista").textContent = o.actores.contratista;
   document.getElementById("ejEstatus").textContent = o.estatus;
   document.getElementById("ejNombreObra").textContent = o.nombre;
-  document.getElementById("ejUbicacion").textContent = `${o.ubicacion.estado} —${o.ubicacion.municipioParroquia}`;
+  document.getElementById("ejUbicacion").textContent = `${o.ubicacion.estado} — ${o.ubicacion.municipioParroquia}`;
 
-  document.getElementById("ejAptos").innerHTML = `<strong>${escaparHtml(o.metricas.apartamentos)}</strong>`; document.getElementById("ejEdif").innerHTML = `<strong>${escaparHtml(o.metricas.edificios)}</strong>`;
-  document.getElementById("ejCasas").innerHTML = `<strong>${escaparHtml(o.metricas.casas)}</strong>`; document.getElementById("ejPersonal").innerHTML = `<strong>${escaparHtml(o.metricas.personal)}</strong>`;
+  document.getElementById("ejAptos").innerHTML = `<strong>${escaparHtml(o.metricas.apartamentos)}</strong>`;
+  document.getElementById("ejEdif").innerHTML = `<strong>${escaparHtml(o.metricas.edificios)}</strong>`;
+  document.getElementById("ejCasas").innerHTML = `<strong>${escaparHtml(o.metricas.casas)}</strong>`;
+  document.getElementById("ejPersonal").innerHTML = `<strong>${escaparHtml(o.metricas.personal)}</strong>`;
 
   const imgPrin = document.getElementById("ejFotoPrincipal");
   const urlPrin = urlImagenSegura(o.fotoPrincipal);
@@ -168,16 +217,30 @@ function renderizar(o) {
   document.getElementById("ejHabitantes").textContent = o.metricas.habitantes;
   document.getElementById("ejTrabajadores").textContent = o.metricas.personal;
 
-  document.getElementById("tecId").textContent = `${o.codigo} · ID ${o.id}`; document.getElementById("tecNombre").textContent = o.nombre; document.getElementById("tecUbicacion").textContent = `${o.ubicacion.estado} · ${o.ubicacion.municipioParroquia} ·${o.ubicacion.referencia}`;
+  document.getElementById("tecId").textContent = `${o.codigo} · ID ${o.id}`;
+  document.getElementById("tecNombre").textContent = o.nombre;
+  document.getElementById("tecUbicacion").textContent = `${o.ubicacion.estado} · ${o.ubicacion.municipioParroquia} · ${o.ubicacion.referencia}`;
   const tecEtq = document.getElementById("tecEtiqueta");
   tecEtq.textContent = o.etiqueta;
   tecEtq.className = `badge badge-${claseEtiquetaSegura(o.etiquetaClase)}`;
-  document.getElementById("tecAvance").textContent = `Avance: ${o.metricas.avanceTexto}`;  document.getElementById("tecContratista").textContent = o.actores.contratista; document.getElementById("tecRif").textContent = o.actores.rif; document.getElementById("tecInspectora").textContent = o.actores.inspectora; document.getElementById("tecActoresDetalle").textContent = `Inspector: ${o.actores.inspector} (${o.actores.inspectorTelefono}) \vert{} Residente:${o.actores.residente} (${o.actores.residenteTelefono})`; document.getElementById("tecVocera").textContent = `${o.actores.vocera} (${o.actores.telefonoVocera})`;  document.getElementById("tecFechas").textContent = `${o.cronograma.inicio} / ${o.cronograma.culminacion} /${o.cronograma.entrega}`;
+  document.getElementById("tecAvance").textContent = `Avance: ${o.metricas.avanceTexto}`;
+
+  document.getElementById("tecContratista").textContent = o.actores.contratista;
+  document.getElementById("tecRif").textContent = o.actores.rif;
+  document.getElementById("tecInspectora").textContent = o.actores.inspectora;
+  document.getElementById("tecActoresDetalle").textContent =
+    `Inspector: ${o.actores.inspector} (${o.actores.inspectorTelefono}) | Residente: ${o.actores.residente} (${o.actores.residenteTelefono})`;
+  document.getElementById("tecVocera").textContent = `${o.actores.vocera} (${o.actores.telefonoVocera})`;
+
+  document.getElementById("tecFechas").textContent =
+    `${o.cronograma.inicio} / ${o.cronograma.culminacion} / ${o.cronograma.entrega}`;
   document.getElementById("tecEstatus").textContent = `${o.estatus} · Tipología: ${o.tipologia}`;
   document.getElementById("tecMetas").textContent =
-    `Casas: ${o.metricas.casas}, Aptos:${o.metricas.apartamentos}, Edif: ${o.metricas.edificios}, Inst:${o.metricas.instituciones}, Aulas: ${o.metricas.aulas}`; document.getElementById("tecFrentes").textContent = `${o.tecnico.frentesTrabajo} (Último avance: ${o.cronograma.ultimoAvance})`;
+    `Casas: ${o.metricas.casas}, Aptos: ${o.metricas.apartamentos}, Edif: ${o.metricas.edificios}, Inst: ${o.metricas.instituciones}, Aulas: ${o.metricas.aulas}`;
+  document.getElementById("tecFrentes").textContent =
+    `${o.tecnico.frentesTrabajo} (Último avance: ${o.cronograma.ultimoAvance})`;
   document.getElementById("tecObservaciones").textContent =
-    `${o.objeto} —${o.evaluacionTexto}`;
+    `${o.objeto} — ${o.evaluacionTexto}`;
 
   document.getElementById("tecTablaBloques").innerHTML = (o.bloques || []).length
     ? o.bloques
@@ -205,7 +268,6 @@ function aplicarFiltros(mantenerId = null) {
   const fEtq = document.getElementById("filtroEtiqueta").value;
   const q = document.getElementById("filtroTexto").value.toLowerCase().trim();
 
-  // Filtro automático de cartera para Contratistas y Gerencias Inspectoras
   const auth = window.FVR_AUTH || {};
   const rolEf = auth.rolEfectivo || "";
 
@@ -222,7 +284,7 @@ function aplicarFiltros(mantenerId = null) {
 
     if (fEstado && o.ubicacion.estado !== fEstado) return false;
     if (fEtq && claseEtiquetaSegura(o.etiquetaClase) !== fEtq) return false;
-    if (q && !`${o.codigo}${o.nombre} ${o.actores.contratista}${o.ubicacion.municipioParroquia}`.toLowerCase().includes(q)) return false;
+    if (q && !`${o.codigo} ${o.nombre} ${o.actores.contratista} ${o.ubicacion.municipioParroquia}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
@@ -231,7 +293,7 @@ function aplicarFiltros(mantenerId = null) {
     ? filtradas
         .map(
           (o, i) =>
-            `<option value="${i}">${escaparHtml(o.codigo)} — ${escaparHtml(o.ubicacion.estado)} —${escaparHtml(String(o.nombre || "").slice(0, 75))}</option>`
+            `<option value="${i}">${escaparHtml(o.codigo)} — ${escaparHtml(o.ubicacion.estado)} — ${escaparHtml(String(o.nombre || "").slice(0, 75))}</option>`
         )
         .join("")
     : `<option value="">Sin obras en tu cartera / filtro actual</option>`;
@@ -277,10 +339,9 @@ function inicializarEventos() {
     if (!Number.isNaN(idx) && filtradas[idx]) renderizar(filtradas[idx]);
   });
 
-  // Reaplicar filtro de cartera solo cuando cambia el rol o la empresa simulada/activa
   window.addEventListener("fvr:auth-cambio", (e) => {
     const a = e.detail || window.FVR_AUTH || {};
-    const firma = `${a.rolEfectivo || ""}|${a.contratistaEfectivoId \vert{}\vert{} ""}\vert{}${a.inspectoraEfectivaId || ""}`;
+    const firma = `${a.rolEfectivo || ""}|${a.contratistaEfectivoId || ""}|${a.inspectoraEfectivaId || ""}`;
     if (firma !== ultimaFirmaAuth) {
       ultimaFirmaAuth = firma;
       if (todas.length > 0) {
@@ -465,7 +526,7 @@ function inicializarEventos() {
       (pos) => {
         coordsGpsActuales = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         document.getElementById("estadoGps").textContent =
-          `GPS listo: ${coordsGpsActuales.lat.toFixed(5)},${coordsGpsActuales.lng.toFixed(5)}`;
+          `GPS listo: ${coordsGpsActuales.lat.toFixed(5)}, ${coordsGpsActuales.lng.toFixed(5)}`;
       },
       () => {
         document.getElementById("estadoGps").textContent = "No se pudo obtener GPS.";
@@ -567,7 +628,7 @@ async function iniciarAplicacion() {
   }
 
   const authIni = window.FVR_AUTH || {};
-  ultimaFirmaAuth = `${authIni.rolEfectivo || ""}|${authIni.contratistaEfectivoId \vert{}\vert{} ""}\vert{}${authIni.inspectoraEfectivaId || ""}`;
+  ultimaFirmaAuth = `${authIni.rolEfectivo || ""}|${authIni.contratistaEfectivoId || ""}|${authIni.inspectoraEfectivaId || ""}`;
   aplicarFiltros();
   emitirEvento("fvr:datos-cargados", { todas, filtradas, obraActual, catalogos });
 }
