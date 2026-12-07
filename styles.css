@@ -99,3 +99,486 @@ body {
 }
 
 #barraBotonesHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+button {
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--primario);
+  color: #ffffff;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 4px 10px rgba(15, 44, 89, 0.18);
+}
+
+button:active {
+  transform: translateY(0);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+button.secundario {
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+}
+
+button.secundario:hover {
+  background: var(--superficie-suave);
+  border-color: #94a3b8;
+}
+
+#barraBotonesHeader button {
+  padding: 7px 11px;
+  font-size: 0.79rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: none;
+}
+
+#barraBotonesHeader button:hover {
+  background: rgba(255, 255, 255, 0.2) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+}
+
+#barraBotonesHeader button.activo {
+  background: #ffffff !important;
+  color: var(--primario) !important;
+  border-color: var(--acento) !important;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+#btnToggleDashboard { border-bottom: 2.5px solid #a78bfa !important; }
+#btnToggleBloques { border-bottom: 2.5px solid #2dd4bf !important; }
+#btnToggleFotos { border-bottom: 2.5px solid #fb7185 !important; }
+
+#btnToggleNuevaObra {
+  background: #0369a1 !important;
+  border-color: #38bdf8 !important;
+}
+
+#btnToggleReporte {
+  background: #15803d !important;
+  border-color: #4ade80 !important;
+}
+
+#btnTogglePersonalizar {
+  background: var(--acento) !important;
+  color: #0f172a !important;
+  border-color: #facc15 !important;
+  font-weight: 700;
+}
+
+/* =========================================================
+   2. BARRA DE FILTROS, AVISOS Y CONTENEDORES ALINEADOS
+   ========================================================= */
+.controles-barra {
+  width: calc(100% - 24px);
+  max-width: 1356px;
+  margin: 14px auto 0;
+  padding: 12px 16px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-suave);
+  display: grid;
+  grid-template-columns: minmax(140px, 185px) minmax(165px, 210px) minmax(180px, 250px) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.aviso-alcance-rol,
+.banner-reporte-especial {
+  width: calc(100% - 24px) !important;
+  max-width: 1356px !important;
+  margin: 10px auto 0 !important;
+}
+
+.controles-barra select,
+.controles-barra input {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="search"],
+input[type="url"],
+input[type="date"],
+input[type="datetime-local"],
+input[type="email"],
+input[type="tel"],
+input[type="password"],
+select,
+textarea {
+  font-family: inherit;
+  font-size: 0.87rem;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto);
+  outline: none;
+  max-width: 100%;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--primario);
+  box-shadow: 0 0 0 3px rgba(15, 44, 89, 0.14);
+}
+
+label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+  margin-bottom: 4px;
+}
+
+/* =========================================================
+   3. CONTENEDORES, TARJETAS Y RETÍCULAS (SIN DESBORDES)
+   ========================================================= */
+.contenedor {
+  width: 100%;
+  max-width: 1380px;
+  margin: 14px auto;
+  padding: 0 12px;
+}
+
+.card {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--sombra-card);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.card h2,
+.card h3 {
+  color: var(--primario);
+  letter-spacing: -0.2px;
+  overflow-wrap: break-word;
+}
+
+body.tema-oscuro .card h2,
+body.tema-oscuro .card h3 {
+  color: #e2e8f0;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.grid-2 > * {
+  min-width: 0;
+}
+
+.kpis-fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.kpi-box {
+  background: var(--superficie-suave);
+  border: 1px solid var(--borde);
+  border-top: 3px solid var(--primario);
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-width: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kpi-box:hover {
+  box-shadow: var(--sombra-suave);
+}
+
+.kpi-box small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--texto-suave);
+  margin-bottom: 3px;
+}
+
+.kpi-box strong {
+  font-size: 1.18rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto);
+}
+
+/* =========================================================
+   4. FICHA EJECUTIVA 16:9
+   ========================================================= */
+.ficha-ejecutiva {
+  padding: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  border-top: 5px solid var(--acento);
+}
+
+.panel-lateral-ficha {
+  background: linear-gradient(180deg, var(--primario-oscuro) 0%, var(--primario) 60%, #153b75 100%);
+  color: #ffffff;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  border-right: 3px solid var(--acento);
+  min-width: 0;
+}
+
+.avance-gigante {
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -1px;
+  color: #facc15;
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+
+.cuerpo-ejecutivo {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+#ejTituloInst {
+  font-size: 0.76rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--primario);
+  border-left: 4px solid var(--acento);
+  padding-left: 8px;
+}
+
+body.tema-oscuro #ejTituloInst {
+  color: #facc15;
+}
+
+#ejNombreObra {
+  font-size: 1.42rem;
+  font-weight: 800;
+  line-height: 1.22;
+  color: var(--texto);
+  margin: 6px 0 4px !important;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+#ejSeccionImpacto {
+  background: var(--superficie-suave);
+  border: 1px solid var(--borde) !important;
+  border-radius: 10px;
+  padding: 10px 14px !important;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.barra-track {
+  width: 100%;
+  height: 9px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+body.tema-oscuro .barra-track {
+  background: #24324a;
+}
+
+.barra-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primario) 0%, var(--acento) 100%);
+  transition: width 0.35s ease;
+}
+
+/* =========================================================
+   5. SEMÁFORO DE HABITABILIDAD
+   ========================================================= */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.badge-BLANCA, .badge-blanca { background: #ffffff; color: #0f172a; border-color: #94a3b8; }
+.badge-VERDE, .badge-verde { background: #dcfce7; color: #166534; border-color: #86efac; }
+.badge-AMARILLO, .badge-amarillo { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+.badge-ROJO, .badge-rojo { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+.badge-NEGRO, .badge-negro { background: #0f172a; color: #f8fafc; border-color: #475569; }
+.badge-NEUTRO, .badge-neutro { background: #e2e8f0; color: #334155; border-color: #cbd5e1; }
+
+/* =========================================================
+   6. TABLAS TÉCNICAS
+   ========================================================= */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.84rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+thead th {
+  background: var(--primario);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  text-align: left;
+  padding: 10px 11px;
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--borde);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+tbody tr:nth-child(even) { background: var(--superficie-suave); }
+tbody tr:hover { background: rgba(15, 44, 89, 0.05); }
+tbody tr:last-child td { border-bottom: none; }
+
+/* =========================================================
+   7. CONTENCIÓN DEL MAPA LEAFLET
+   ========================================================= */
+#mapa,
+#mapaObra,
+.leaflet-container {
+  width: 100% !important;
+  height: 360px;
+  position: relative !important;
+  overflow: hidden !important;
+  max-width: 100% !important;
+  border-radius: 10px;
+  border: 1px solid var(--borde);
+  z-index: 1 !important;
+}
+
+/* =========================================================
+   8. ADAPTABILIDAD MÓVIL
+   ========================================================= */
+@media (max-width: 980px) {
+  .controles-barra {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ficha-ejecutiva {
+    grid-template-columns: 1fr;
+  }
+  .panel-lateral-ficha {
+    border-right: none;
+    border-bottom: 3px solid var(--acento);
+  }
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar { padding: 10px 12px; }
+  .controles-barra { grid-template-columns: 1fr; }
+  .avance-gigante { font-size: 2.35rem; }
+  #ejNombreObra { font-size: 1.15rem; }
+}
+
+/* =========================================================
+   9. MODO IMPRESIÓN / PDF
+   ========================================================= */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body { background: #ffffff !important; }
+
+  .topbar,
+  .controles-barra,
+  #contenedorModulosExtra,
+  #panelPersonalizar,
+  #panelReporteCampo,
+  #panelNuevaObra,
+  #visorFotoAmpliada,
+  button {
+    display: none !important;
+  }
+
+  .contenedor {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+  }
+
+  .ficha-ejecutiva {
+    grid-template-columns: 270px 1fr !important;
+  }
+
+  #seccionMapa {
+    page-break-before: auto;
+  }
+}
