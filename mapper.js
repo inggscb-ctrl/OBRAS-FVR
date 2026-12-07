@@ -1,4 +1,4 @@
-// mapper.js
+// mapper.js — Mapeador Unificado FVR (Bloque 2: Validación Jerárquica, Delta Semanal y 3 Fechas)
 const COORDENADAS_ESTADOS = {
   "CARACAS": [10.4806, -66.9036],
   "DISTRITO CAPITAL": [10.4806, -66.9036],
@@ -52,6 +52,15 @@ function calcularAvanceDesdeBloques(bloques = []) {
   return Number((sumaSimple / items.length).toFixed(2));
 }
 
+function ordenarAvancesDesc(lista = []) {
+  return [...lista].sort((a, b) => {
+    const fa = String(a.fecha || "");
+    const fb = String(b.fecha || "");
+    if (fb !== fa) return fb.localeCompare(fa);
+    return (Number(b.id) || 0) - (Number(a.id) || 0);
+  });
+}
+
 export function mapObraReal(
   raw,
   {
@@ -75,40 +84,96 @@ export function mapObraReal(
     porcentaje: normalizarPorcentaje(c.avance_pct)
   }));
 
-  const ultimoAvance = avances[0] || null;
-  const pctBloques = calcularAvanceDesdeBloques(bloques);
+  // Filtrar reportes reales (excluir anclas usadas solo para adjuntar fotos)
+  const avancesReales = ordenarAvancesDesc(
+    (avances || []).filter(
+      (a) =>
+        String(a.tipo_reporte || "").toUpperCase() !== "ANCLA_FOTO" &&
+        String(a.descripcion || "").trim() !== "Registro de evidencia fotográfica"
+    )
+  );
 
+  const avancesValidados = avancesReales.filter(
+    (a) => String(a.validacion || "").toLowerCase() === "validado"
+  );
+  const avancesPendientes = avancesReales.filter(
+    (a) => !a.validacion || String(a.validacion).toLowerCase() === "pendiente"
+  );
+
+  const ultimoValidado = avancesValidados[0] || null;
+  const previoValidado = avancesValidados.length > 1 ? avancesValidados[1] : null;
+  const ultimoAvanceCualquiera = avancesReales[0] || null;
+
+  const pctBloques = calcularAvanceDesdeBloques(bloques);
+  const pctUltimoValidado = ultimoValidado ? normalizarPorcentaje(ultimoValidado.avance_acumulado_pct) : null;
+
+  // Regla de prioridad: 1) Avance validado jerárquicamente (DG > Estadal > Inspección), 2) Bloques, 3) Resumen/Legacy
   let pct = 0;
-  if (bloques.length > 0 && pctBloques > 0) {
+  let fuenteAvance = "SIN_REPORTE";
+
+  const tieneValidacionFormal =
+    ultimoValidado &&
+    ["DIRECTOR_GENERAL", "SUPER_ADMIN", "DIRECTOR_ESTADAL", "INSPECCION"].includes(
+      String(ultimoValidado.nivel_validacion || "").toUpperCase()
+    );
+
+  if (tieneValidacionFormal) {
+    pct = pctUltimoValidado;
+    fuenteAvance = String(ultimoValidado.nivel_validacion || "VALIDADO").toUpperCase();
+  } else if (bloques.length > 0 && pctBloques > 0) {
     pct = pctBloques;
+    fuenteAvance = "BLOQUES";
+  } else if (pctUltimoValidado !== null) {
+    pct = pctUltimoValidado;
+    fuenteAvance = "VALIDADO";
   } else {
     const candidatosPct = [
       resumen?.avance_validado_pct,
-      ultimoAvance?.avance_acumulado_pct,
       raw.avance_fisico_general,
       raw.pct_avance,
       raw.avance_pct
     ];
-
     for (const cand of candidatosPct) {
       const val = normalizarPorcentaje(cand);
       if (val > 0) {
         pct = val;
+        fuenteAvance = "RESUMEN";
         break;
       }
     }
-
     if (pct === 0 && listaComponentes.length > 0) {
       const sumaComp = listaComponentes.reduce((acc, c) => acc + c.porcentaje, 0);
       pct = Number((sumaComp / listaComponentes.length).toFixed(2));
+      fuenteAvance = "COMPONENTES";
+    }
+  }
+
+  const deltaSemanal =
+    ultimoValidado && previoValidado
+      ? Number(
+          (
+            normalizarPorcentaje(ultimoValidado.avance_acumulado_pct) -
+            normalizarPorcentaje(previoValidado.avance_acumulado_pct)
+          ).toFixed(2)
+        )
+      : null;
+
+  let diasSinReporte = null;
+  if (ultimoAvanceCualquiera?.fecha) {
+    const [y, m, d] = String(ultimoAvanceCualquiera.fecha).slice(0, 10).split("-").map(Number);
+    if (y && m && d) {
+      const fUlt = new Date(y, m - 1, d);
+      const hoy = new Date();
+      const hoySinHora = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      diasSinReporte = Math.max(0, Math.round((hoySinHora.getTime() - fUlt.getTime()) / 86400000));
     }
   }
 
   const etq = detectarEtiqueta(raw.semaforo || raw.evaluacion_texto);
 
   const [latDef, lngDef] = COORDENADAS_ESTADOS[estado] || [10.4806, -66.9036];
-  const latVal = raw.latitud ?? ultimoAvance?.latitud ?? null;
-  const lngVal = raw.longitud ?? ultimoAvance?.longitud ?? null;
+  const latVal = raw.latitud ?? ultimoAvanceCualquiera?.latitud ?? null;
+  const lngVal = raw.longitud ?? ultimoAvanceCualquiera?.longitud ?? null;
   const tieneGps = latVal !== null && latVal !== "" && lngVal !== null && lngVal !== "";
 
   const aptos = Number(raw.n_apartamentos) || 0;
@@ -182,6 +247,8 @@ export function mapObraReal(
       esCoordenadaExacta: tieneGps
     },
     actores: {
+      contratistaId: raw.contratista_id ?? null,
+      inspectoraId: raw.empresa_inspeccion_id ?? null,
       contratista: String(contratistaObj?.nombre || resumen?.contratista || "Por asignar"),
       rif: String(contratistaObj?.rif || "—"),
       representante: String(contratistaObj?.representante || "—"),
@@ -197,13 +264,21 @@ export function mapObraReal(
     cronograma: {
       inicio: String(raw.fecha_inicio || "Por definir"),
       culminacion: String(raw.fecha_culminacion || "Por definir"),
+      proyectada: String(raw.fecha_culminacion_proyectada || "Por definir"),
+      proyectadaValidada: Boolean(raw.fecha_proyectada_validada),
       entrega: String(raw.fecha_entrega || "Por definir"),
+      entregaFijadaPor: String(raw.fecha_entrega_fijada_por || ""),
       nota: String(raw.cronograma_nota || "—"),
-      ultimoAvance: String(resumen?.ultimo_avance || ultimoAvance?.fecha || "—")
+      ultimoAvance: String(ultimoValidado?.fecha || resumen?.ultimo_avance || ultimoAvanceCualquiera?.fecha || "—")
     },
     metricas: {
       avanceNum: pct,
       avanceTexto: `${pct.toFixed(2).replace(".", ",")}%`,
+      avanceBloquesNum: pctBloques,
+      fuenteAvance,
+      deltaSemanal,
+      diasSinReporte,
+      pendientesValidacion: avancesPendientes.length,
       apartamentos: aptos,
       edificios,
       casas,
@@ -215,11 +290,12 @@ export function mapObraReal(
       habitantes: sumaPersonasBloques > 0 ? sumaPersonasBloques : (Number(raw.habitantes_beneficiados) || ((aptos + casas) * 4))
     },
     tecnico: {
-      frentesTrabajo: String(raw.frentes_trabajo || ultimoAvance?.descripcion || "—"),
+      frentesTrabajo: String(raw.frentes_trabajo || ultimoValidado?.descripcion || ultimoAvanceCualquiera?.descripcion || "—"),
       trello: raw.trello_tarjeta ? `#${raw.trello_tarjeta}` : "—"
     },
     componentes: listaComponentes,
-    avancesRecientes: avances.slice(0, 10),
+    avancesRecientes: avancesReales.slice(0, 25),
+    avancesValidados: avancesValidados.slice(0, 25),
     bloques: listaBloques,
     fotoPrincipal: urlsFotos[0]?.url || null,
     galeriaFotos: urlsFotos.slice(1, 7)
