@@ -1100,3 +1100,397 @@ function renderizarBandejaValidacion() {
   const alcance = document.getElementById("valFiltroAlcance")?.value || "OBRA";
   const filtroEst = document.getElementById("valFiltroEstado")?.value || "PENDIENTE_O_VALIDABLE";
   const obraAct = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  const auth = obtenerAuth();
+
+  const fuente = alcance === "TODAS" ? pendientesGlobalCache : avancesObraCache;
+
+  const filtrados = fuente.filter((a) => {
+    const obraRef = obrasMapaCache[String(a.obra_id)] || null;
+    if (auth.rolEfectivo === "CONTRATISTA") {
+      if (!obraRef || !auth.contratistaEfectivoId || Number(obraRef.actores?.contratistaId) !== Number(auth.contratistaEfectivoId)) {
+        return false;
+      }
+    } else if (auth.rolEfectivo === "INSPECCION") {
+      if (!obraRef || !auth.inspectoraEfectivaId || Number(obraRef.actores?.inspectoraId) !== Number(auth.inspectoraEfectivaId)) {
+        return false;
+      }
+    }
+
+    const est = String(a.validacion || "pendiente").toLowerCase();
+    if (filtroEst === "PENDIENTE" && est !== "pendiente") return false;
+    if (filtroEst === "VALIDADO" && est !== "validado") return false;
+    if (filtroEst === "REFUTADO" && est !== "refutado") return false;
+    if (filtroEst === "PENDIENTE_O_VALIDABLE") {
+      if (est === "pendiente") return true;
+      if (["DIRECTOR_GENERAL", "SUPER_ADMIN"].includes(auth.rolEfectivo) && !a.val_dg_estado) return true;
+      if (auth.rolEfectivo === "DIRECTOR_ESTADAL" && !a.val_estadal_estado && !a.val_dg_estado) return true;
+      return false;
+    }
+    return true;
+  });
+
+  if (!filtrados.length) {
+    tbody.innerHTML = `<tr><td colspan="5">No hay reportes en esta bandeja con el filtro actual.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtrados
+    .map((a) => {
+      const obraRef = obrasMapaCache[String(a.obra_id)] || (obraAct && Number(obraAct.id) === Number(a.obra_id) ? obraAct : null);
+      const cod = obraRef?.codigo || `OBR-${a.obra_id}`;
+      const nomObra = obraRef?.nombre || "Obra";
+      const permiso = puedeValidarAvance(auth, obraRef, a);
+      const estVal = String(a.validacion || "pendiente").toLowerCase();
+      const clsEst = estVal === "validado" ? "badge-VERDE" : estVal === "refutado" ? "badge-ROJO" : "badge-AMARILLO";
+
+      const pInsp = a.val_inspeccion_estado ? `Insp: <strong>${a.val_inspeccion_estado.toUpperCase()}</strong>` : "Insp: pendiente";
+      const pEst = a.val_estadal_estado ? `Estadal: <strong>${a.val_estadal_estado.toUpperCase()}</strong>` : "Estadal: pendiente";
+      const pDg = a.val_dg_estado ? `DG: <strong>${a.val_dg_estado.toUpperCase()}</strong>` : "DG: pendiente";
+
+      return `
+        <tr>
+          <td>
+            <small style="color:var(--texto-suave); display:block;">${escaparHtml(cod)} · ${escaparHtml(a.semana_iso || formatearFechaCorta(a.fecha))}</small>
+            <strong>${escaparHtml(nomObra.slice(0, 48))}</strong>
+          </td>
+          <td style="white-space:nowrap;">
+            <strong style="font-size:1rem;">${formatearPct(a.avance_acumulado_pct)}</strong>
+            <small style="display:block; color:var(--texto-suave);">${escaparHtml(TIPO_LABELS[a.tipo_reporte] || "Semanal")}</small>
+          </td>
+          <td style="font-size:0.81rem;">
+            <div>${escaparHtml(a.descripcion || "—")}</div>
+            <small style="display:block; color:var(--texto-suave); margin-top:2px;">Por: ${escaparHtml(a.autor_nombre || "—")} (${escaparHtml(a.autor_rol || "—")})</small>
+          </td>
+          <td>
+            <span class="badge ${clsEst}">${escaparHtml(estVal.toUpperCase())}</span>
+            <div class="cadena-validacion-pills" style="margin-top:4px;">
+              <span>${pInsp}</span>
+              <span>${pEst}</span>
+              <span>${pDg}</span>
+            </div>
+          </td>
+          <td style="min-width:190px;">
+            ${
+              permiso.ok
+                ? `
+                  <input type="text" class="inp-nota-val" data-id="${escaparHtml(a.id)}" placeholder="Fundamento / observación..." style="width:100%; padding:4px 7px; font-size:0.78rem; margin-bottom:5px;" />
+                  <div style="display:flex; gap:5px;">
+                    <button type="button" class="btn-dictamen-av" data-id="${escaparHtml(a.id)}" data-dec="validado" style="flex:1; background:#15803d; padding:5px 7px; font-size:0.75rem;">Validar</button>
+                    <button type="button" class="btn-dictamen-av" data-id="${escaparHtml(a.id)}" data-dec="refutado" style="flex:1; background:#dc2626; padding:5px 7px; font-size:0.75rem;">Refutar</button>
+                  </div>
+                `
+                : `<small style="color:var(--texto-suave);">${escaparHtml(permiso.razon || "Solo consulta")}</small>`
+            }
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  tbody.querySelectorAll(".btn-dictamen-av").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = Number(btn.getAttribute("data-id"));
+      const decision = btn.getAttribute("data-dec");
+      const notaEl = tbody.querySelector(`.inp-nota-val[data-id="${id}"]`);
+      const nota = notaEl?.value.trim() || "";
+
+      if (decision === "refutado" && !nota) {
+        alert("Al refutar un avance es obligatorio escribir el fundamento técnico u observación.");
+        notaEl?.focus();
+        return;
+      }
+
+      const item = fuente.find((x) => Number(x.id) === id);
+      const obraRef = obrasMapaCache[String(item?.obra_id)] || obraAct;
+      const permiso = puedeValidarAvance(auth, obraRef, item);
+      if (!permiso.ok) {
+        alert("No tienes autorización para dictaminar este reporte.");
+        return;
+      }
+
+      const ahora = new Date().toISOString();
+      const nombreVal = auth.perfil?.nombre_completo || auth.rolEfectivo;
+      const update = {
+        validado_por: auth.sesion?.user?.id || null,
+        validado_en: ahora,
+        fundamento_validacion: nota || `Dictamen ${decision.toUpperCase()} por ${NIVEL_LABELS[permiso.nivel] || permiso.nivel}`
+      };
+
+      if (permiso.nivel === "INSPECCION") {
+        update.val_inspeccion_estado = decision;
+        update.val_inspeccion_por = nombreVal;
+        update.val_inspeccion_en = ahora;
+        update.val_inspeccion_nota = nota || null;
+        if (!item.val_dg_estado && !item.val_estadal_estado) {
+          update.validacion = decision;
+          update.nivel_validacion = "INSPECCION";
+        }
+      } else if (permiso.nivel === "DIRECTOR_ESTADAL") {
+        update.val_estadal_estado = decision;
+        update.val_estadal_por = nombreVal;
+        update.val_estadal_en = ahora;
+        update.val_estadal_nota = nota || null;
+        if (!item.val_dg_estado) {
+          update.validacion = decision;
+          update.nivel_validacion = "DIRECTOR_ESTADAL";
+        }
+      } else {
+        update.val_dg_estado = decision;
+        update.val_dg_por = nombreVal;
+        update.val_dg_en = ahora;
+        update.val_dg_nota = nota || null;
+        update.validacion = decision;
+        update.nivel_validacion = permiso.nivel;
+      }
+
+      btn.disabled = true;
+      const { error } = await supabase.from("avances_diarios").update(update).eq("id", id);
+      btn.disabled = false;
+
+      if (error) {
+        alert("Error al registrar dictamen: " + error.message);
+        return;
+      }
+
+      alert(`Reporte marcado como ${decision.toUpperCase()} (Nivel: ${NIVEL_LABELS[permiso.nivel] || permiso.nivel}).`);
+      await window.FVR_APP.recargarDatos();
+      await cargarDatosBloque2();
+    });
+  });
+}
+
+function renderizarSolicitudesEspeciales(obra) {
+  const auth = obtenerAuth();
+  const puedePedir = puedeSolicitarEspecial(auth, obra);
+  document.getElementById("formSolicitudEspecial")?.classList.toggle("oculto", !puedePedir);
+  document.getElementById("btnRapidoPedirEspecial")?.classList.toggle("oculto", !puedePedir);
+
+  const inpLim = document.getElementById("solEspLimite");
+  if (inpLim) inpLim.min = obtenerDatetimeLocalActual();
+
+  const tbody = document.getElementById("tbodySolicitudesEspeciales");
+  if (!tbody) return;
+
+  if (!solicitudesObraCache.length) {
+    tbody.innerHTML = `<tr><td colspan="6">Sin solicitudes de reportes especiales registradas para esta obra.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = solicitudesObraCache
+    .map((s) => {
+      const clsPrio = s.prioridad === "URGENTE" ? "badge-ROJO" : s.prioridad === "ALTA" ? "badge-AMARILLO" : "badge-NEUTRO";
+      const clsEst = s.estatus === "ATENDIDA" ? "badge-VERDE" : s.estatus === "CANCELADA" ? "badge-NEUTRO" : "badge-ROJO";
+      const vencida = estaSolicitudVencida(s);
+
+      return `
+        <tr>
+          <td style="white-space:nowrap; font-size:0.79rem;">${new Date(s.created_at).toLocaleString("es-VE")}</td>
+          <td style="white-space:nowrap;">
+            <span class="badge ${clsPrio}">${escaparHtml(s.prioridad)}</span>
+            <span class="badge ${clsEst}" style="margin-left:4px;">${escaparHtml(s.estatus)}</span>
+            ${vencida ? `<span class="badge badge-vencida-fvr" style="margin-left:4px;">VENCIDA</span>` : ""}
+          </td>
+          <td style="font-size:0.8rem;"><strong>${escaparHtml(s.solicitado_por_nombre)}</strong><small style="display:block; color:var(--texto-suave);">${escaparHtml(s.solicitado_por_rol)}</small></td>
+          <td style="font-size:0.82rem;">${escaparHtml(s.motivo)}</td>
+          <td style="white-space:nowrap; font-size:0.79rem; ${vencida ? "color:#dc2626; font-weight:700;" : ""}">${s.fecha_limite ? new Date(s.fecha_limite).toLocaleString("es-VE") : "Sin límite"}</td>
+          <td style="white-space:nowrap;">
+            ${s.estatus === "PENDIENTE" && puedePedir ? `<button type="button" class="secundario btn-cancelar-sol" data-id="${escaparHtml(s.id)}" style="padding:4px 8px; font-size:0.75rem; color:#dc2626;">Cancelar</button>` : "—"}
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  tbody.querySelectorAll(".btn-cancelar-sol").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = Number(btn.getAttribute("data-id"));
+      if (!confirm("¿Cancelar esta solicitud de reporte especial?")) return;
+      await supabase.from("obras_solicitudes_reporte").update({ estatus: "CANCELADA" }).eq("id", id);
+      await cargarDatosBloque2();
+    });
+  });
+}
+
+async function crearSolicitudEspecial(e) {
+  e.preventDefault();
+  const obra = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  const auth = obtenerAuth();
+  if (!obra || !puedeSolicitarEspecial(auth, obra)) return;
+
+  const limiteRaw = document.getElementById("solEspLimite").value;
+  if (limiteRaw) {
+    const msLimite = new Date(limiteRaw).getTime();
+    if (Number.isNaN(msLimite) || msLimite <= Date.now()) {
+      alert("La fecha y hora límite debe ser posterior a la hora actual.");
+      document.getElementById("solEspLimite")?.focus();
+      return;
+    }
+  }
+
+  const payload = {
+    obra_id: Number(obra.id),
+    solicitado_por_id: auth.sesion?.user?.id || null,
+    solicitado_por_nombre: auth.perfil?.nombre_completo || auth.rolEfectivo,
+    solicitado_por_rol: auth.rolEfectivo,
+    prioridad: document.getElementById("solEspPrioridad").value,
+    motivo: document.getElementById("solEspMotivo").value.trim(),
+    fecha_limite: limiteRaw ? new Date(limiteRaw).toISOString() : null,
+    estatus: "PENDIENTE"
+  };
+
+  const { error } = await supabase.from("obras_solicitudes_reporte").insert([payload]);
+  if (error) {
+    alert("Error creando solicitud: " + error.message);
+    return;
+  }
+
+  alert("Solicitud de Reporte Especial emitida. Aparecerá como alerta prioritaria para la Contratista e Inspección.");
+  e.target.reset();
+  await cargarDatosBloque2();
+}
+
+function renderizarTresFechasPanel(obra) {
+  if (!obra) return;
+  const c = obra.cronograma || {};
+  const auth = obtenerAuth();
+  const rol = auth.rolEfectivo;
+
+  document.getElementById("f3ContractualTxt").textContent = formatearFechaCorta(c.culminacion);
+  document.getElementById("f3ProyectadaTxt").textContent = formatearFechaCorta(c.proyectada);
+  const bProy = document.getElementById("f3ProyectadaBadge");
+  if (bProy) {
+    bProy.textContent = c.proyectadaValidada ? "Validada por Inspección" : "Pendiente validación";
+    bProy.className = `badge ${c.proyectadaValidada ? "badge-VERDE" : "badge-AMARILLO"}`;
+  }
+  document.getElementById("f3EntregaTxt").textContent = formatearFechaCorta(c.entrega);
+  document.getElementById("f3EntregaAutor").textContent = c.entregaFijadaPor ? `(Fijada por: ${c.entregaFijadaPor})` : "";
+
+  document.getElementById("inpFechaContractual").value = normalizarFechaInput(c.culminacion);
+  document.getElementById("inpFechaProyectada").value = normalizarFechaInput(c.proyectada);
+  document.getElementById("inpFechaEntrega").value = normalizarFechaInput(c.entrega);
+
+  const puedeContractual = ["SUPER_ADMIN", "UNIDAD_CONTRATACIONES", "DIRECTORA_CONTRATACIONES"].includes(rol);
+  const puedeProponerProy = puedeCargarEnObra(auth, obra);
+  const puedeValidarProy = rol === "SUPER_ADMIN" || (rol === "INSPECCION" && puedeCargarEnObra(auth, obra));
+  const puedeEntrega = ["SUPER_ADMIN", "DIRECTOR_GENERAL"].includes(rol);
+
+  document.getElementById("ctrlFechaContractual")?.classList.toggle("oculto", !puedeContractual);
+  document.getElementById("ctrlFechaProyectada")?.classList.toggle("oculto", !puedeProponerProy);
+  document.getElementById("btnValidarFProyectada")?.classList.toggle("oculto", !puedeValidarProy);
+  document.getElementById("ctrlFechaEntrega")?.classList.toggle("oculto", !puedeEntrega);
+}
+
+async function guardarFechaHito(tipo) {
+  const obra = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  const auth = obtenerAuth();
+  if (!obra) return;
+
+  let cambios = {};
+  if (tipo === "contractual") {
+    cambios = { fecha_culminacion: document.getElementById("inpFechaContractual").value || null };
+  } else if (tipo === "proyectada") {
+    cambios = {
+      fecha_culminacion_proyectada: document.getElementById("inpFechaProyectada").value || null,
+      fecha_proyectada_validada: ["INSPECCION", "SUPER_ADMIN"].includes(auth.rolEfectivo)
+    };
+  } else if (tipo === "validar_proyectada") {
+    const val = document.getElementById("inpFechaProyectada").value || normalizarFechaInput(obra.cronograma?.proyectada);
+    if (!val) {
+      alert("Indica primero la Fecha Proyectada para poder validarla.");
+      return;
+    }
+    cambios = { fecha_culminacion_proyectada: val, fecha_proyectada_validada: true };
+  } else if (tipo === "entrega") {
+    cambios = {
+      fecha_entrega: document.getElementById("inpFechaEntrega").value || null,
+      fecha_entrega_fijada_por: `${auth.perfil?.nombre_completo || auth.rolEfectivo} (${auth.rolEfectivo})`
+    };
+  }
+
+  const { error } = await supabase.from("obras").update(cambios).eq("id", Number(obra.id));
+  if (error) {
+    alert("Error actualizando fecha: " + error.message);
+    return;
+  }
+
+  alert("Fecha actualizada correctamente.");
+  await window.FVR_APP.recargarDatos();
+  await cargarDatosBloque2();
+}
+
+async function cargarDatosBloque2() {
+  const estado = window.FVR_APP?.obtenerEstado?.() || {};
+  const obra = estado.obraActual || null;
+  const todasObras = estado.todas || [];
+  obrasMapaCache = Object.fromEntries(todasObras.map((o) => [String(o.id), o]));
+
+  const sub = document.getElementById("avSubtituloObra");
+  if (!obra) {
+    if (sub) sub.textContent = "Selecciona primero una obra en el menú superior.";
+    return;
+  }
+
+  if (sub) sub.textContent = `Obra seleccionada: ${obra.codigo} — ${obra.nombre}`;
+
+  const [
+    { data: avObra },
+    { data: solObra },
+    { data: avGlobal }
+  ] = await Promise.all([
+    supabase
+      .from("avances_diarios")
+      .select("*")
+      .eq("obra_id", Number(obra.id))
+      .neq("tipo_reporte", "ANCLA_FOTO")
+      .order("fecha", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(50),
+    supabase
+      .from("obras_solicitudes_reporte")
+      .select("*")
+      .eq("obra_id", Number(obra.id))
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("avances_diarios")
+      .select("*")
+      .neq("tipo_reporte", "ANCLA_FOTO")
+      .order("fecha", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(80)
+  ]);
+
+  avancesObraCache = (avObra || []).filter((a) => a.descripcion !== "Registro de evidencia fotográfica");
+  solicitudesObraCache = solObra || [];
+  pendientesGlobalCache = (avGlobal || []).filter((a) => a.descripcion !== "Registro de evidencia fotográfica");
+
+  pintarIndicadoresEnFichas();
+  await verificarBannerSolicitudesEspeciales();
+  pintarKpisBloque2(obra);
+  renderizarGraficaHistoricaSVG(obra, avancesObraCache);
+  renderizarHistorialObra(obra);
+  prepararFormularioCarga(obra);
+  renderizarBandejaValidacion();
+  renderizarSolicitudesEspeciales(obra);
+  renderizarTresFechasPanel(obra);
+}
+
+inyectarEstilosAvances();
+crearInterfazAvances();
+
+window.addEventListener("fvr:obra-seleccionada", async () => {
+  pintarIndicadoresEnFichas();
+  await verificarBannerSolicitudesEspeciales();
+  const panel = document.getElementById("panelAvancesSemanales");
+  if (panel && !panel.classList.contains("oculto")) {
+    await cargarDatosBloque2();
+  }
+});
+
+window.addEventListener("fvr:auth-cambio", async () => {
+  pintarIndicadoresEnFichas();
+  await verificarBannerSolicitudesEspeciales();
+  const panel = document.getElementById("panelAvancesSemanales");
+  if (panel && !panel.classList.contains("oculto")) {
+    await cargarDatosBloque2();
+  }
+});
