@@ -1,4 +1,4 @@
-// mod-avances.js — Bloque 2: Avances Semanales, Medidor y Gráfica Histórica, Reportes Especiales, Validación Jerárquica y 3 Fechas
+// mod-avances.js — Bloque 2 (Pulido): Avances Semanales, Protección % Decreciente, Validación de Plazos y 3 Fechas
 import { supabase } from "./supabase-api.js";
 
 const TIPO_LABELS = {
@@ -16,7 +16,7 @@ const NIVEL_LABELS = {
   HISTORICO: "Histórico previo"
 };
 
-let tabActiva = "grafica"; // "grafica" | "cargar" | "validar" | "especiales" | "fechas"
+let tabActiva = "grafica";
 let avancesObraCache = [];
 let solicitudesObraCache = [];
 let pendientesGlobalCache = [];
@@ -71,6 +71,18 @@ function normalizarFechaInput(iso) {
   return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
 }
 
+function obtenerDatetimeLocalActual() {
+  const d = new Date(Date.now() + 60000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function estaSolicitudVencida(s) {
+  if (!s || s.estatus !== "PENDIENTE" || !s.fecha_limite) return false;
+  const lim = new Date(s.fecha_limite).getTime();
+  return !Number.isNaN(lim) && lim < Date.now();
+}
+
 function formatearPct(num) {
   const n = Number(num) || 0;
   return `${n.toFixed(2).replace(".", ",")}%`;
@@ -107,7 +119,6 @@ function puedeValidarAvance(auth, obra, avance) {
   if (rol === "SUPER_ADMIN" || rol === "DIRECTOR_GENERAL") {
     return { ok: true, nivel: rol };
   }
-  // Si el Director General ya emitió dictamen, prevalece sobre niveles inferiores
   if (avance.val_dg_estado) {
     return { ok: false, razon: "Dictamen firme de Dirección General" };
   }
@@ -131,7 +142,6 @@ function inyectarEstilosAvances() {
   const style = document.createElement("style");
   style.id = "estilosModAvancesFVR";
   style.textContent = `
-    /* Reemplaza el botón legacy de avance diario simple por el módulo semanal completo */
     #btnToggleReporte {
       display: none !important;
     }
@@ -187,7 +197,8 @@ function inyectarEstilosAvances() {
     }
 
     .banner-reporte-especial {
-      max-width: 1380px;
+      width: calc(100% - 24px);
+      max-width: 1356px;
       margin: 10px auto 0;
       padding: 10px 14px;
       background: #fef2f2;
@@ -201,6 +212,12 @@ function inyectarEstilosAvances() {
       flex-wrap: wrap;
       gap: 10px;
       font-size: 0.84rem;
+    }
+
+    .badge-vencida-fvr {
+      background: #b91c1c;
+      color: #ffffff;
+      border: 1px solid #7f1d1d;
     }
 
     .tabs-avances-fvr {
@@ -263,7 +280,6 @@ function crearInterfazAvances() {
   const contenedor = document.getElementById("contenedorModulosExtra");
   if (!barra || !contenedor) return;
 
-  // 1. Botón principal en la barra superior
   if (!document.getElementById("btnToggleAvancesSemanales")) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -281,7 +297,6 @@ function crearInterfazAvances() {
     });
   }
 
-  // 2. Medidor de Delta Semanal en la Ficha Ejecutiva (bajo el % gigante)
   const ejAvance = document.getElementById("ejAvance");
   if (ejAvance && !document.getElementById("ejDeltaSemanal")) {
     const divDelta = document.createElement("div");
@@ -289,7 +304,6 @@ function crearInterfazAvances() {
     ejAvance.insertAdjacentElement("afterend", divDelta);
   }
 
-  // 3. Tira de las 3 Fechas en la Ficha Ejecutiva (bajo los KPIs)
   const ejImpacto = document.getElementById("ejSeccionImpacto");
   if (ejImpacto && !document.getElementById("ejTiraTresFechas")) {
     const tira = document.createElement("div");
@@ -298,7 +312,6 @@ function crearInterfazAvances() {
     ejImpacto.insertAdjacentElement("beforebegin", tira);
   }
 
-  // 4. Banner de alerta si la obra seleccionada tiene Solicitudes de Reporte Especial pendientes
   if (!document.getElementById("bannerReporteEspecialObra")) {
     const banner = document.createElement("div");
     banner.id = "bannerReporteEspecialObra";
@@ -309,7 +322,6 @@ function crearInterfazAvances() {
     }
   }
 
-  // 5. Panel completo del Bloque 2
   if (!document.getElementById("panelAvancesSemanales")) {
     const sec = document.createElement("section");
     sec.id = "panelAvancesSemanales";
@@ -363,7 +375,7 @@ function crearInterfazAvances() {
           </div>
         </div>
 
-        <!-- TAB 2: CARGAR AVANCE SEMANAL / EXTRAORDINARIO -->
+        <!-- TAB 2: CARGAR AVANCE SEMANAL -->
         <div id="vistaAvCargar" class="oculto">
           <div id="avAvisoNoCarga" class="oculto" style="padding:12px; border-radius:8px; background:#f1f5f9; color:#475569; font-size:0.86rem;"></div>
           <form id="formAvanceSemanal" style="padding:14px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie-suave);">
@@ -390,6 +402,7 @@ function crearInterfazAvances() {
               <div>
                 <label for="avPorcentajeInput">% Avance Físico Acumulado Propuesto (0 a 100) *</label>
                 <input id="avPorcentajeInput" type="number" min="0" max="100" step="0.01" required placeholder="Ej. 48.50" style="width:100%;" />
+                <small id="avHintUltimoValidado" style="display:block; margin-top:3px; color:var(--texto-suave);"></small>
               </div>
               <div>
                 <label for="avPersonalInput">Personal Activo en Obra (opcional)</label>
@@ -429,7 +442,7 @@ function crearInterfazAvances() {
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <select id="valFiltroAlcance" style="min-width:200px;">
                 <option value="OBRA">Solo obra seleccionada arriba</option>
-                <option value="TODAS">Todas las obras (Bandeja General)</option>
+                <option value="TODAS">Todas las obras permitidas</option>
               </select>
               <select id="valFiltroEstado" style="min-width:190px;">
                 <option value="PENDIENTE_O_VALIDABLE">Pendientes / Por ratificar</option>
@@ -476,7 +489,7 @@ function crearInterfazAvances() {
                 </select>
               </div>
               <div>
-                <label for="solEspLimite">Fecha / Hora Límite de Entrega</label>
+                <label for="solEspLimite">Fecha / Hora Límite de Entrega (debe ser posterior a la hora actual)</label>
                 <input id="solEspLimite" type="datetime-local" style="width:100%;" />
               </div>
               <div style="grid-column: 1 / -1;">
@@ -556,13 +569,19 @@ function crearInterfazAvances() {
     document.getElementById("btnCerrarPanelAvances").addEventListener("click", () => sec.classList.add("oculto"));
     document.getElementById("btnRapidoPedirEspecial").addEventListener("click", () => {
       cambiarTabAvances("especiales");
+      const inpLim = document.getElementById("solEspLimite");
+      if (inpLim) inpLim.min = obtenerDatetimeLocalActual();
       document.getElementById("solEspMotivo")?.focus();
     });
 
     document.getElementById("tabAvGrafica").addEventListener("click", () => cambiarTabAvances("grafica"));
     document.getElementById("tabAvCargar").addEventListener("click", () => cambiarTabAvances("cargar"));
     document.getElementById("tabAvValidar").addEventListener("click", () => cambiarTabAvances("validar"));
-    document.getElementById("tabAvEspeciales").addEventListener("click", () => cambiarTabAvances("especiales"));
+    document.getElementById("tabAvEspeciales").addEventListener("click", () => {
+      cambiarTabAvances("especiales");
+      const inpLim = document.getElementById("solEspLimite");
+      if (inpLim) inpLim.min = obtenerDatetimeLocalActual();
+    });
     document.getElementById("tabAvFechas").addEventListener("click", () => cambiarTabAvances("fechas"));
 
     document.getElementById("avTipoReporte").addEventListener("change", (e) => {
@@ -613,14 +632,17 @@ function cambiarTabAvances(tab) {
   });
 }
 
-// Actualiza los badges ejecutivos (Delta Semanal + 3 Fechas) directamente en las fichas
 function pintarIndicadoresEnFichas() {
   const obra = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
   const deltaBox = document.getElementById("ejDeltaSemanal");
   const tiraFechas = document.getElementById("ejTiraTresFechas");
   const tecFechas = document.getElementById("tecFechas");
 
-  if (!obra) return;
+  if (!obra) {
+    if (deltaBox) deltaBox.innerHTML = "";
+    if (tiraFechas) tiraFechas.innerHTML = "";
+    return;
+  }
 
   if (deltaBox) {
     const d = obra.metricas?.deltaSemanal;
@@ -699,14 +721,16 @@ async function verificarBannerSolicitudesEspeciales() {
   }
 
   const ult = pendientes[0];
+  const vencida = estaSolicitudVencida(ult);
   const auth = obtenerAuth();
   const puedeResponder = puedeCargarEnObra(auth, obra);
 
   banner.innerHTML = `
     <div>
       <strong>REPORTE ESPECIAL SOLICITADO (${escaparHtml(ult.prioridad)}):</strong>
+      ${vencida ? `<span class="badge badge-vencida-fvr" style="margin:0 6px;">VENCIDA</span>` : ""}
       ${escaparHtml(ult.motivo)}
-      <small style="display:block; opacity:0.9;">
+      <small style="display:block; opacity:0.9; margin-top:2px;">
         Requerido por ${escaparHtml(ult.solicitado_por_nombre)} (${escaparHtml(ult.solicitado_por_rol)})${ult.fecha_limite ? ` · Límite: ${new Date(ult.fecha_limite).toLocaleString("es-VE")}` : ""}
       </small>
     </div>
@@ -730,7 +754,6 @@ async function verificarBannerSolicitudesEspeciales() {
   });
 }
 
-// Genera gráfica SVG vectorial nítida: Avance Oficial Validado vs. Tiempo Transcurrido
 function renderizarGraficaHistoricaSVG(obra, avances) {
   const wrap = document.getElementById("contenedorGraficaAvance");
   if (!wrap) return;
@@ -744,7 +767,7 @@ function renderizarGraficaHistoricaSVG(obra, avances) {
     return;
   }
 
-  const puntos = validados.slice(-14); // últimos 14 cortes para máxima legibilidad
+  const puntos = validados.slice(-14);
   const W = 820;
   const H = 255;
   const padL = 52;
@@ -757,7 +780,6 @@ function renderizarGraficaHistoricaSVG(obra, avances) {
   const xPos = (idx) => (puntos.length === 1 ? padL + plotW / 2 : padL + (idx / (puntos.length - 1)) * plotW);
   const yPos = (pct) => padT + plotH - (Math.min(100, Math.max(0, Number(pct) || 0)) / 100) * plotH;
 
-  // Línea referencial de tiempo transcurrido (si la obra tiene fecha_inicio y fecha_culminacion)
   const fIn = normalizarFechaInput(obra.cronograma?.inicio);
   const fCul = normalizarFechaInput(obra.cronograma?.culminacion);
   let lineaTiempoSvg = "";
@@ -862,7 +884,6 @@ function pintarKpisBloque2(obra) {
     <div class="kpi-box" style="${espPend > 0 ? "border-top-color:#dc2626;" : ""}"><small>Reportes Especiales</small><div><strong style="${espPend > 0 ? "color:#dc2626;" : ""}">${espPend}</strong></div></div>
   `;
 
-  // Alerta de discrepancia entre avance semanal validado y avance ponderado por bloques
   const avisoDisc = document.getElementById("avAlertaDiscrepancia");
   if (avisoDisc) {
     const avVal = Number(obra.metricas?.avanceNum) || 0;
@@ -885,7 +906,6 @@ function renderizarHistorialObra(obra) {
     return;
   }
 
-  // Calcular delta contra el reporte validado anterior
   tbody.innerHTML = avancesObraCache
     .map((a, idx) => {
       const prev = avancesObraCache.slice(idx + 1).find((x) => x.validacion === "validado");
@@ -950,6 +970,11 @@ function prepararFormularioCarga(obra) {
   const fInput = document.getElementById("avFechaCorte");
   if (fInput && !fInput.value) fInput.value = new Date().toISOString().slice(0, 10);
 
+  const hint = document.getElementById("avHintUltimoValidado");
+  if (hint) {
+    hint.textContent = `Último avance oficial validado: ${obra.metricas?.avanceTexto || "0,00%"} (un valor inferior pedirá confirmación de corrección técnica).`;
+  }
+
   const selComp = document.getElementById("avComponenteSelect");
   if (selComp) {
     selComp.innerHTML =
@@ -992,6 +1017,19 @@ async function guardarAvanceSemanal(e) {
     return;
   }
 
+  // Protección contra porcentajes decrecientes (prevención de errores de tipeo)
+  const ultimoValidado = avancesObraCache.find((a) => String(a.validacion || "").toLowerCase() === "validado");
+  const pctPrevio = ultimoValidado ? Number(ultimoValidado.avance_acumulado_pct) : Number(obra.metricas?.avanceNum || 0);
+  if (pctPrevio > 0 && pct < pctPrevio) {
+    const confirmaBaja = confirm(
+      `ATENCIÓN: Estás reportando ${formatearPct(pct)}, lo cual es MENOR al último avance oficial validado (${formatearPct(pctPrevio)}).\n\n¿Confirmas que se trata de un ajuste/corrección técnica intencional y no de un error de tipeo?`
+    );
+    if (!confirmaBaja) {
+      document.getElementById("avPorcentajeInput")?.focus();
+      return;
+    }
+  }
+
   btn.disabled = true;
   try {
     const payload = {
@@ -1023,7 +1061,6 @@ async function guardarAvanceSemanal(e) {
 
     if (error) throw new Error(error.message);
 
-    // Si respondía a una solicitud especial, marcarla como ATENDIDA
     if (solId && creado?.id) {
       await supabase
         .from("obras_solicitudes_reporte")
@@ -1031,7 +1068,6 @@ async function guardarAvanceSemanal(e) {
         .eq("id", solId);
     }
 
-    // Si propuso fecha proyectada o personal activo, actualizar obra
     const cambiosObra = {};
     if (fProy) {
       cambiosObra.fecha_culminacion_proyectada = fProy;
@@ -1070,13 +1106,24 @@ function renderizarBandejaValidacion() {
   const fuente = alcance === "TODAS" ? pendientesGlobalCache : avancesObraCache;
 
   const filtrados = fuente.filter((a) => {
+    const obraRef = obrasMapaCache[String(a.obra_id)] || null;
+    // Restricción de cartera para Contratistas e Inspectores en la bandeja global
+    if (auth.rolEfectivo === "CONTRATISTA") {
+      if (!obraRef || !auth.contratistaEfectivoId || Number(obraRef.actores?.contratistaId) !== Number(auth.contratistaEfectivoId)) {
+        return false;
+      }
+    } else if (auth.rolEfectivo === "INSPECCION") {
+      if (!obraRef || !auth.inspectoraEfectivaId || Number(obraRef.actores?.inspectoraId) !== Number(auth.inspectoraEfectivaId)) {
+        return false;
+      }
+    }
+
     const est = String(a.validacion || "pendiente").toLowerCase();
     if (filtroEst === "PENDIENTE" && est !== "pendiente") return false;
     if (filtroEst === "VALIDADO" && est !== "validado") return false;
     if (filtroEst === "REFUTADO" && est !== "refutado") return false;
     if (filtroEst === "PENDIENTE_O_VALIDABLE") {
       if (est === "pendiente") return true;
-      // Para Director General o Director Estadal mostrar también validados por nivel inferior pendientes de ratificación
       if (["DIRECTOR_GENERAL", "SUPER_ADMIN"].includes(auth.rolEfectivo) && !a.val_dg_estado) return true;
       if (auth.rolEfectivo === "DIRECTOR_ESTADAL" && !a.val_estadal_estado && !a.val_dg_estado) return true;
       return false;
@@ -1145,293 +1192,5 @@ function renderizarBandejaValidacion() {
   tbody.querySelectorAll(".btn-dictamen-av").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const id = Number(btn.getAttribute("data-id"));
-      const decision = btn.getAttribute("data-dec"); // "validado" | "refutado"
-      const notaEl = tbody.querySelector(`.inp-nota-val[data-id="${id}"]`);
-      const nota = notaEl?.value.trim() || "";
-
-      if (decision === "refutado" && !nota) {
-        alert("Al refutar un avance es obligatorio escribir el fundamento técnico u observación.");
-        notaEl?.focus();
-        return;
-      }
-
-      const item = fuente.find((x) => Number(x.id) === id);
-      const obraRef = obrasMapaCache[String(item?.obra_id)] || obraAct;
-      const permiso = puedeValidarAvance(auth, obraRef, item);
-      if (!permiso.ok) {
-        alert("No tienes autorización para dictaminar este reporte.");
-        return;
-      }
-
-      const ahora = new Date().toISOString();
-      const nombreVal = auth.perfil?.nombre_completo || auth.rolEfectivo;
-      const update = {
-        validado_por: auth.sesion?.user?.id || null,
-        validado_en: ahora,
-        fundamento_validacion: nota || `Dictamen ${decision.toUpperCase()} por ${NIVEL_LABELS[permiso.nivel] || permiso.nivel}`
-      };
-
-      if (permiso.nivel === "INSPECCION") {
-        update.val_inspeccion_estado = decision;
-        update.val_inspeccion_por = nombreVal;
-        update.val_inspeccion_en = ahora;
-        update.val_inspeccion_nota = nota || null;
-        if (!item.val_dg_estado && !item.val_estadal_estado) {
-          update.validacion = decision;
-          update.nivel_validacion = "INSPECCION";
-        }
-      } else if (permiso.nivel === "DIRECTOR_ESTADAL") {
-        update.val_estadal_estado = decision;
-        update.val_estadal_por = nombreVal;
-        update.val_estadal_en = ahora;
-        update.val_estadal_nota = nota || null;
-        if (!item.val_dg_estado) {
-          update.validacion = decision;
-          update.nivel_validacion = "DIRECTOR_ESTADAL";
-        }
-      } else {
-        // DIRECTOR_GENERAL o SUPER_ADMIN: prevalece siempre
-        update.val_dg_estado = decision;
-        update.val_dg_por = nombreVal;
-        update.val_dg_en = ahora;
-        update.val_dg_nota = nota || null;
-        update.validacion = decision;
-        update.nivel_validacion = permiso.nivel;
-      }
-
-      btn.disabled = true;
-      const { error } = await supabase.from("avances_diarios").update(update).eq("id", id);
-      btn.disabled = false;
-
-      if (error) {
-        alert("Error al registrar dictamen: " + error.message);
-        return;
-      }
-
-      alert(`Reporte marcado como ${decision.toUpperCase()} (Nivel: ${NIVEL_LABELS[permiso.nivel] || permiso.nivel}).`);
-      await window.FVR_APP.recargarDatos();
-      await cargarDatosBloque2();
-    });
-  });
-}
-
-function renderizarSolicitudesEspeciales(obra) {
-  const auth = obtenerAuth();
-  const puedePedir = puedeSolicitarEspecial(auth, obra);
-  document.getElementById("formSolicitudEspecial")?.classList.toggle("oculto", !puedePedir);
-  document.getElementById("btnRapidoPedirEspecial")?.classList.toggle("oculto", !puedePedir);
-
-  const tbody = document.getElementById("tbodySolicitudesEspeciales");
-  if (!tbody) return;
-
-  if (!solicitudesObraCache.length) {
-    tbody.innerHTML = `<tr><td colspan="6">Sin solicitudes de reportes especiales registradas para esta obra.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = solicitudesObraCache
-    .map((s) => {
-      const clsPrio = s.prioridad === "URGENTE" ? "badge-ROJO" : s.prioridad === "ALTA" ? "badge-AMARILLO" : "badge-NEUTRO";
-      const clsEst = s.estatus === "ATENDIDA" ? "badge-VERDE" : s.estatus === "CANCELADA" ? "badge-NEUTRO" : "badge-ROJO";
-      return `
-        <tr>
-          <td style="white-space:nowrap; font-size:0.79rem;">${new Date(s.created_at).toLocaleString("es-VE")}</td>
-          <td style="white-space:nowrap;">
-            <span class="badge ${clsPrio}">${escaparHtml(s.prioridad)}</span>
-            <span class="badge ${clsEst}" style="margin-left:4px;">${escaparHtml(s.estatus)}</span>
-          </td>
-          <td style="font-size:0.8rem;"><strong>${escaparHtml(s.solicitado_por_nombre)}</strong><small style="display:block; color:var(--texto-suave);">${escaparHtml(s.solicitado_por_rol)}</small></td>
-          <td style="font-size:0.82rem;">${escaparHtml(s.motivo)}</td>
-          <td style="white-space:nowrap; font-size:0.79rem;">${s.fecha_limite ? new Date(s.fecha_limite).toLocaleString("es-VE") : "Sin límite"}</td>
-          <td style="white-space:nowrap;">
-            ${s.estatus === "PENDIENTE" && puedePedir ? `<button type="button" class="secundario btn-cancelar-sol" data-id="${escaparHtml(s.id)}" style="padding:4px 8px; font-size:0.75rem; color:#dc2626;">Cancelar</button>` : "—"}
-          </td>
-        </tr>
-      `;
-    })
-    .join("");
-
-  tbody.querySelectorAll(".btn-cancelar-sol").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const id = Number(btn.getAttribute("data-id"));
-      if (!confirm("¿Cancelar esta solicitud de reporte especial?")) return;
-      await supabase.from("obras_solicitudes_reporte").update({ estatus: "CANCELADA" }).eq("id", id);
-      await cargarDatosBloque2();
-    });
-  });
-}
-
-async function crearSolicitudEspecial(e) {
-  e.preventDefault();
-  const obra = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
-  const auth = obtenerAuth();
-  if (!obra || !puedeSolicitarEspecial(auth, obra)) return;
-
-  const limiteRaw = document.getElementById("solEspLimite").value;
-  const payload = {
-    obra_id: Number(obra.id),
-    solicitado_por_id: auth.sesion?.user?.id || null,
-    solicitado_por_nombre: auth.perfil?.nombre_completo || auth.rolEfectivo,
-    solicitado_por_rol: auth.rolEfectivo,
-    prioridad: document.getElementById("solEspPrioridad").value,
-    motivo: document.getElementById("solEspMotivo").value.trim(),
-    fecha_limite: limiteRaw ? new Date(limiteRaw).toISOString() : null,
-    estatus: "PENDIENTE"
-  };
-
-  const { error } = await supabase.from("obras_solicitudes_reporte").insert([payload]);
-  if (error) {
-    alert("Error creando solicitud: " + error.message);
-    return;
-  }
-
-  alert("Solicitud de Reporte Especial emitida. Aparecerá como alerta prioritaria para la Contratista e Inspección.");
-  e.target.reset();
-  await cargarDatosBloque2();
-}
-
-function renderizarTresFechasPanel(obra) {
-  if (!obra) return;
-  const c = obra.cronograma || {};
-  const auth = obtenerAuth();
-  const rol = auth.rolEfectivo;
-
-  document.getElementById("f3ContractualTxt").textContent = formatearFechaCorta(c.culminacion);
-  document.getElementById("f3ProyectadaTxt").textContent = formatearFechaCorta(c.proyectada);
-  const bProy = document.getElementById("f3ProyectadaBadge");
-  if (bProy) {
-    bProy.textContent = c.proyectadaValidada ? "Validada por Inspección" : "Pendiente validación";
-    bProy.className = `badge ${c.proyectadaValidada ? "badge-VERDE" : "badge-AMARILLO"}`;
-  }
-  document.getElementById("f3EntregaTxt").textContent = formatearFechaCorta(c.entrega);
-  document.getElementById("f3EntregaAutor").textContent = c.entregaFijadaPor ? `(Fijada por: ${c.entregaFijadaPor})` : "";
-
-  document.getElementById("inpFechaContractual").value = normalizarFechaInput(c.culminacion);
-  document.getElementById("inpFechaProyectada").value = normalizarFechaInput(c.proyectada);
-  document.getElementById("inpFechaEntrega").value = normalizarFechaInput(c.entrega);
-
-  const puedeContractual = ["SUPER_ADMIN", "UNIDAD_CONTRATACIONES", "DIRECTORA_CONTRATACIONES"].includes(rol);
-  const puedeProponerProy = puedeCargarEnObra(auth, obra);
-  const puedeValidarProy = rol === "SUPER_ADMIN" || (rol === "INSPECCION" && puedeCargarEnObra(auth, obra));
-  const puedeEntrega = ["SUPER_ADMIN", "DIRECTOR_GENERAL"].includes(rol);
-
-  document.getElementById("ctrlFechaContractual")?.classList.toggle("oculto", !puedeContractual);
-  document.getElementById("ctrlFechaProyectada")?.classList.toggle("oculto", !puedeProponerProy);
-  document.getElementById("btnValidarFProyectada")?.classList.toggle("oculto", !puedeValidarProy);
-  document.getElementById("ctrlFechaEntrega")?.classList.toggle("oculto", !puedeEntrega);
-}
-
-async function guardarFechaHito(tipo) {
-  const obra = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
-  const auth = obtenerAuth();
-  if (!obra) return;
-
-  let cambios = {};
-  if (tipo === "contractual") {
-    cambios = { fecha_culminacion: document.getElementById("inpFechaContractual").value || null };
-  } else if (tipo === "proyectada") {
-    cambios = {
-      fecha_culminacion_proyectada: document.getElementById("inpFechaProyectada").value || null,
-      fecha_proyectada_validada: ["INSPECCION", "SUPER_ADMIN"].includes(auth.rolEfectivo)
-    };
-  } else if (tipo === "validar_proyectada") {
-    const val = document.getElementById("inpFechaProyectada").value || normalizarFechaInput(obra.cronograma?.proyectada);
-    if (!val) {
-      alert("Indica primero la Fecha Proyectada para poder validarla.");
-      return;
-    }
-    cambios = { fecha_culminacion_proyectada: val, fecha_proyectada_validada: true };
-  } else if (tipo === "entrega") {
-    cambios = {
-      fecha_entrega: document.getElementById("inpFechaEntrega").value || null,
-      fecha_entrega_fijada_por: `${auth.perfil?.nombre_completo || auth.rolEfectivo} (${auth.rolEfectivo})`
-    };
-  }
-
-  const { error } = await supabase.from("obras").update(cambios).eq("id", Number(obra.id));
-  if (error) {
-    alert("Error actualizando fecha: " + error.message);
-    return;
-  }
-
-  alert("Fecha actualizada correctamente.");
-  await window.FVR_APP.recargarDatos();
-  await cargarDatosBloque2();
-}
-
-async function cargarDatosBloque2() {
-  const estado = window.FVR_APP?.obtenerEstado?.() || {};
-  const obra = estado.obraActual || null;
-  const todasObras = estado.todas || [];
-  obrasMapaCache = Object.fromEntries(todasObras.map((o) => [String(o.id), o]));
-
-  const sub = document.getElementById("avSubtituloObra");
-  if (!obra) {
-    if (sub) sub.textContent = "Selecciona primero una obra en el menú superior.";
-    return;
-  }
-
-  if (sub) sub.textContent = `Obra seleccionada: ${obra.codigo} — ${obra.nombre}`;
-
-  const [
-    { data: avObra },
-    { data: solObra },
-    { data: avGlobal }
-  ] = await Promise.all([
-    supabase
-      .from("avances_diarios")
-      .select("*")
-      .eq("obra_id", Number(obra.id))
-      .neq("tipo_reporte", "ANCLA_FOTO")
-      .order("fecha", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(50),
-    supabase
-      .from("obras_solicitudes_reporte")
-      .select("*")
-      .eq("obra_id", Number(obra.id))
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("avances_diarios")
-      .select("*")
-      .neq("tipo_reporte", "ANCLA_FOTO")
-      .order("fecha", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(80)
-  ]);
-
-  avancesObraCache = (avObra || []).filter((a) => a.descripcion !== "Registro de evidencia fotográfica");
-  solicitudesObraCache = solObra || [];
-  pendientesGlobalCache = (avGlobal || []).filter((a) => a.descripcion !== "Registro de evidencia fotográfica");
-
-  pintarIndicadoresEnFichas();
-  await verificarBannerSolicitudesEspeciales();
-  pintarKpisBloque2(obra);
-  renderizarGraficaHistoricaSVG(obra, avancesObraCache);
-  renderizarHistorialObra(obra);
-  prepararFormularioCarga(obra);
-  renderizarBandejaValidacion();
-  renderizarSolicitudesEspeciales(obra);
-  renderizarTresFechasPanel(obra);
-}
-
-inyectarEstilosAvances();
-crearInterfazAvances();
-
-window.addEventListener("fvr:obra-seleccionada", async () => {
-  pintarIndicadoresEnFichas();
-  await verificarBannerSolicitudesEspeciales();
-  const panel = document.getElementById("panelAvancesSemanales");
-  if (panel && !panel.classList.contains("oculto")) {
-    await cargarDatosBloque2();
-  }
-});
-
-window.addEventListener("fvr:auth-cambio", async () => {
-  pintarIndicadoresEnFichas();
-  await verificarBannerSolicitudesEspeciales();
-  const panel = document.getElementById("panelAvancesSemanales");
-  if (panel && !panel.classList.contains("oculto")) {
-    await cargarDatosBloque2();
-  }
-});
+      const decision = btn.getAttribute("data-dec");
+      const notaEl = tbody.querySelector(`.
