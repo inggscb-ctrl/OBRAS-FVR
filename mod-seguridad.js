@@ -1152,8 +1152,9 @@ async function iniciarEnrolamiento2FA() {
   }
 
   const { data, error } = await supabase.auth.mfa.enroll({
-    factorType: "totp",
-    friendlyName: "FVR Autenticador"
+  factorType: "totp",
+  issuer: "FVR",
+  friendlyName: "FVR"
   });
 
   if (error || !data?.totp) {
