@@ -165,8 +165,8 @@ function refrescarTamanoMapa() {
 
 // Capas cartográficas: Vista Sencilla Limpia (Esri Topo, sin API Key) por defecto + Híbrido/Satélite (Esri) + Vial Detallado (OSM), desplegable
 function agregarCapasBaseMapa(instanciaMapa, { collapsed = true } = {}) {
-  const capaEjecutiva = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
-    attribution: "&copy; Esri, HERE, Garmin, OpenStreetMap",
+  const capaEjecutiva = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+    attribution: "Tiles &copy; Esri",
     maxNativeZoom: 18,
     maxZoom: 20
   });
