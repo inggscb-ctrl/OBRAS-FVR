@@ -1,4 +1,4 @@
-// app.js — Controlador Principal FVR (24 Estados/335 Municipios, Supervisores restringidos, Tipo/Uso de Obra, Certificados CPH/FVR, Botón Mapa, Popups sin ceros, Sin "Autoridad Única", Capas Satélite/Híbrido Esri opcionales)
+// app.js — Controlador Principal FVR (24 Estados/335 Municipios, Supervisores restringidos, Tipo/Uso de Obra, Certificados CPH/FVR, Botón Mapa, Popups sin ceros, Sin "Autoridad Única", Vista Ejecutiva CARTO + Satélite/Híbrido Esri + OSM opcionales)
 import {
   cargarSistemaFVR,
   cargarCatalogosFVR,
@@ -132,10 +132,11 @@ function refrescarTamanoMapa() {
   }
 }
 
-// Capas cartográficas: Vista Sencilla (OSM) por defecto + Híbrido y Satélite Puro (Esri) opcionales
+// Capas cartográficas: Vista Ejecutiva Limpia (CARTO) por defecto + Satélite/Híbrido (Esri) y Vial Detallado (OSM)
 function agregarCapasBaseMapa(instanciaMapa, { collapsed = false } = {}) {
-  const capaSencilla = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap",
+  const capaEjecutiva = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    attribution: "&copy; OpenStreetMap &copy; CARTO",
+    subdomains: "abcd",
     maxNativeZoom: 19,
     maxZoom: 20
   });
@@ -165,12 +166,19 @@ function agregarCapasBaseMapa(instanciaMapa, { collapsed = false } = {}) {
     maxZoom: 20
   });
 
-  capaSencilla.addTo(instanciaMapa);
+  const capaOSMDetallado = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap",
+    maxNativeZoom: 19,
+    maxZoom: 20
+  });
+
+  capaEjecutiva.addTo(instanciaMapa);
   L.control.layers(
     {
-      "Vista Sencilla (Vial)": capaSencilla,
+      "Vista Sencilla (Ejecutiva)": capaEjecutiva,
       "Híbrido (Satélite + Calles)": capaHibrida,
-      "Satélite Puro": capaSatelitePuro
+      "Satélite Puro": capaSatelitePuro,
+      "Mapa Vial Detallado (OSM)": capaOSMDetallado
     },
     null,
     { position: "topright", collapsed }
