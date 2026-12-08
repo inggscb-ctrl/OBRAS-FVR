@@ -1,4 +1,4 @@
-// mapper.js — Mapeador Unificado FVR (Bloque 3: Validación Jerárquica, 3 Fechas y Viviendas Culminadas vs. Entregadas)
+// mapper.js — Mapeador Unificado FVR (Viviendas = Aptos + Casas, Módulos, Ingeniero Supervisor, Coordenadas por Edificio/Casa, Etiquetas Roja/Amarilla/Verde/Blanca/Gris)
 const COORDENADAS_ESTADOS = {
   "CARACAS": [10.4806, -66.9036],
   "DISTRITO CAPITAL": [10.4806, -66.9036],
@@ -6,6 +6,15 @@ const COORDENADAS_ESTADOS = {
   "MIRANDA": [10.4950, -66.8250],
   "CARABOBO": [10.1620, -68.0077],
   "FALCON": [11.4045, -69.6734]
+};
+
+export const DEFINICION_ETIQUETAS = {
+  ROJO: { nombre: "ROJA", desc: "Crítico / Daño severo", color: "#dc2626" },
+  AMARILLO: { nombre: "AMARILLA", desc: "Alerta / Daño moderado", color: "#eab308" },
+  VERDE: { nombre: "VERDE", desc: "Habitable / Daño leve", color: "#16a34a" },
+  BLANCA: { nombre: "BLANCA", desc: "Culminada y entregada", color: "#ffffff" },
+  GRIS: { nombre: "GRIS", desc: "Pendiente evaluación Comisión Presidencial de Habitabilidad", color: "#64748b" },
+  NEGRO: { nombre: "NEGRO", desc: "Colapso / Demolición (histórico)", color: "#0f172a" }
 };
 
 export function normalizarPorcentaje(valor) {
@@ -18,16 +27,27 @@ export function normalizarPorcentaje(valor) {
 }
 
 export function detectarEtiqueta(textoRaw) {
-  const txt = String(textoRaw || "SIN ETIQUETA").toUpperCase();
-  for (const tag of ["ROJO", "VERDE", "AMARILLO", "BLANCA", "NEGRO"]) {
-    if (txt.includes(tag)) return { texto: txt, clase: tag };
+  const txt = String(textoRaw || "").toUpperCase().trim();
+  if (!txt || txt === "SIN ETIQUETA" || txt === "NEUTRO" || txt.includes("GRIS") || txt.includes("SIN EVALU")) {
+    return { texto: "GRIS · Pendiente CPH", clase: "GRIS" };
   }
-  return { texto: txt, clase: "NEUTRO" };
+  if (txt.includes("ROJ")) return { texto: txt, clase: "ROJO" };
+  if (txt.includes("AMARILL")) return { texto: txt, clase: "AMARILLO" };
+  if (txt.includes("VERD")) return { texto: txt, clase: "VERDE" };
+  if (txt.includes("BLANC")) return { texto: txt, clase: "BLANCA" };
+  if (txt.includes("NEGR")) return { texto: txt, clase: "NEGRO" };
+  return { texto: "GRIS · Pendiente CPH", clase: "GRIS" };
 }
 
 function enteroPos(v) {
   const n = parseInt(v, 10);
   return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function numeroOpcional(v) {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
 }
 
 function calcularAvanceDesdeBloques(bloques = []) {
@@ -59,6 +79,9 @@ function calcularAvanceDesdeBloques(bloques = []) {
 
 function calcularConteoViviendas(bloques = [], aptosObra = 0, casasObra = 0) {
   let total = 0;
+  let aptosEnBloques = 0;
+  let casasEnBloques = 0;
+  let modulosEnBloques = 0;
   let sinIntervenir = 0;
   let enEjecucion = 0;
   let culminadas = 0;
@@ -67,6 +90,7 @@ function calcularConteoViviendas(bloques = [], aptosObra = 0, casasObra = 0) {
   let porIntervenir = 0;
 
   for (const b of bloques || []) {
+    const tipo = String(b.tipo_unidad || "Edificio").toLowerCase();
     const tot = enteroPos(b.unidades_total);
     const sinInt = enteroPos(b.unidades_sin_intervenir);
     const ejec = enteroPos(b.unidades_en_ejecucion);
@@ -74,6 +98,11 @@ function calcularConteoViviendas(bloques = [], aptosObra = 0, casasObra = 0) {
     const entr = Math.min(culm, enteroPos(b.unidades_entregadas));
     const interv = ejec + culm;
     const porInt = Math.max(0, tot - sinInt - interv);
+
+    if (tipo.includes("casa")) casasEnBloques += tot;
+    else aptosEnBloques += tot;
+
+    modulosEnBloques += enteroPos(b.n_modulos);
 
     total += tot;
     sinIntervenir += sinInt;
@@ -84,13 +113,19 @@ function calcularConteoViviendas(bloques = [], aptosObra = 0, casasObra = 0) {
     porIntervenir += porInt;
   }
 
-  const totalReferencial = total > 0 ? total : (aptosObra + casasObra);
+  // Viviendas = sumatoria de apartamentos y casas
+  const totalGeneral = aptosObra + casasObra;
+  const totalReferencial = total > 0 ? total : totalGeneral;
   const pendientesEntregar = Math.max(0, culminadas - entregadas);
 
   return {
     tieneDetalleBloques: total > 0,
     total: totalReferencial,
+    totalGeneral,
     totalBloques: total,
+    aptosEnBloques,
+    casasEnBloques,
+    modulosEnBloques,
     sinIntervenir,
     porIntervenir,
     intervenidas,
@@ -116,6 +151,7 @@ export function mapObraReal(
     resumen = null,
     contratistaObj = null,
     inspectoraObj = null,
+    supervisorObj = null,
     componentes = [],
     avances = [],
     adjuntos = [],
@@ -219,9 +255,9 @@ export function mapObraReal(
   const etq = detectarEtiqueta(raw.semaforo || raw.evaluacion_texto);
 
   const [latDef, lngDef] = COORDENADAS_ESTADOS[estado] || [10.4806, -66.9036];
-  const latVal = raw.latitud ?? ultimoAvanceCualquiera?.latitud ?? null;
-  const lngVal = raw.longitud ?? ultimoAvanceCualquiera?.longitud ?? null;
-  const tieneGps = latVal !== null && latVal !== "" && lngVal !== null && lngVal !== "";
+  const latVal = numeroOpcional(raw.latitud) ?? numeroOpcional(ultimoAvanceCualquiera?.latitud);
+  const lngVal = numeroOpcional(raw.longitud) ?? numeroOpcional(ultimoAvanceCualquiera?.longitud);
+  const tieneGps = latVal !== null && lngVal !== null;
 
   const aptos = Number(raw.n_apartamentos) || 0;
   const casas = Number(raw.n_casas) || 0;
@@ -231,6 +267,8 @@ export function mapObraReal(
   const personal = Number(raw.cantidad_personal) || 0;
 
   const viviendas = calcularConteoViviendas(bloques, aptos, casas);
+  const modulos = enteroPos(raw.n_modulos) || viviendas.modulosEnBloques;
+  const totalViviendas = aptos + casas;
 
   const sumaFamiliasBloques = bloques.reduce((acc, b) => acc + enteroPos(b.familias), 0);
   const sumaPersonasBloques = bloques.reduce((acc, b) => acc + enteroPos(b.personas), 0);
@@ -241,9 +279,15 @@ export function mapObraReal(
     const culm = enteroPos(b.unidades_culminadas);
     const entr = Math.min(culm, enteroPos(b.unidades_entregadas));
     const pendEnt = Math.max(0, culm - entr);
+    const nMod = enteroPos(b.n_modulos);
+    const bLat = numeroOpcional(b.latitud);
+    const bLng = numeroOpcional(b.longitud);
+    const modTxt = nMod > 0 ? ` · ${nMod} mód.` : "";
     const resumenEntrega = culm > 0 ? ` · Culm: ${culm} / Entr: ${entr} (Pend: ${pendEnt})` : "";
 
     return {
+      id: b.id,
+      tipoUnidad: b.tipo_unidad || "Edificio",
       bloque: b.bloque || `Edificación ${idx + 1}`,
       etiqueta: cert ? `${bEtq.texto} · Cert. ${cert}` : bEtq.texto,
       etiquetaClase: bEtq.clase,
@@ -251,10 +295,15 @@ export function mapObraReal(
       clasificacion: b.clasificacion_detallada || "—",
       sector: b.sector_informe || "—",
       avanceTexto: b.avance_fisico_bloque || "—",
+      unidadesTotal: enteroPos(b.unidades_total),
+      modulos: nMod,
       culminadas: culm,
       entregadas: entr,
       pendientesEntregar: pendEnt,
-      hallazgos: `${b.hallazgos_tecnicos || "Sin hallazgos registrados."}${resumenEntrega}`
+      lat: bLat,
+      lng: bLng,
+      tieneGps: bLat !== null && bLng !== null,
+      hallazgos: `${b.hallazgos_tecnicos || "Sin hallazgos registrados."}${modTxt}${resumenEntrega}`
     };
   });
 
@@ -285,6 +334,15 @@ export function mapObraReal(
     ? `SEG-${String(raw.nro_seguimiento).padStart(3, "0")}`
     : `OBR-${raw.id}`;
 
+  const nombreSup =
+    supervisorObj?.nombre_completo ||
+    raw.ingeniero_supervisor_nombre ||
+    "Por asignar";
+  const tlfSup =
+    supervisorObj?.telefono ||
+    raw.ingeniero_supervisor_telefono ||
+    "—";
+
   return {
     id: raw.id,
     codigo: codigoVisible,
@@ -299,13 +357,18 @@ export function mapObraReal(
       estado,
       municipioParroquia: String(raw.municipio_parroquia || "—"),
       referencia: String(raw.ubicacion_referencia || "—"),
-      lat: tieneGps ? Number(latVal) : latDef,
-      lng: tieneGps ? Number(lngVal) : lngDef,
+      lat: tieneGps ? latVal : latDef,
+      lng: tieneGps ? lngVal : lngDef,
+      latExacta: latVal,
+      lngExacta: lngVal,
       esCoordenadaExacta: tieneGps
     },
     actores: {
       contratistaId: raw.contratista_id ?? null,
       inspectoraId: raw.empresa_inspeccion_id ?? null,
+      ingenieroSupervisorId: raw.ingeniero_supervisor_id ?? null,
+      ingenieroSupervisor: String(nombreSup),
+      ingenieroSupervisorTelefono: String(tlfSup),
       contratista: String(contratistaObj?.nombre || resumen?.contratista || "Por asignar"),
       rif: String(contratistaObj?.rif || "—"),
       representante: String(contratistaObj?.representante || "—"),
@@ -338,14 +401,16 @@ export function mapObraReal(
       pendientesValidacion: avancesPendientes.length,
       apartamentos: aptos,
       edificios,
+      modulos,
       casas,
+      totalViviendas,
       instituciones,
       aulas,
       personal,
       viviendas,
       nComponentes: Number(resumen?.n_componentes ?? componentes.length),
-      familias: sumaFamiliasBloques > 0 ? sumaFamiliasBloques : (Number(raw.familias_beneficiadas) || (aptos + casas)),
-      habitantes: sumaPersonasBloques > 0 ? sumaPersonasBloques : (Number(raw.habitantes_beneficiados) || ((aptos + casas) * 4))
+      familias: sumaFamiliasBloques > 0 ? sumaFamiliasBloques : (Number(raw.familias_beneficiadas) || totalViviendas),
+      habitantes: sumaPersonasBloques > 0 ? sumaPersonasBloques : (Number(raw.habitantes_beneficiados) || (totalViviendas * 4))
     },
     tecnico: {
       frentesTrabajo: String(raw.frentes_trabajo || ultimoValidado?.descripcion || ultimoAvanceCualquiera?.descripcion || "—"),
