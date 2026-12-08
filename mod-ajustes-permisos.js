@@ -1,4 +1,4 @@
-// mod-ajustes-permisos.js — Inicio Neutral, Visibilidad Dinámica de Botones, Atributos Personalizados por Usuario y Gestión de Ingenieros Supervisores
+// mod-ajustes-permisos.js — Inicio Neutral, Visibilidad Dinámica de Botones, Atributos Personalizados y Regla de Fecha de Culminación por Rol
 import { supabase } from "./supabase-api.js";
 
 const ATRIBUTOS_CATALOGO = [
@@ -6,76 +6,76 @@ const ATRIBUTOS_CATALOGO = [
   { clave: "crear_obra", nombre: "+ Nueva Obra", btnIds: ["btnToggleNuevaObra"] },
   { clave: "editar_obra", nombre: "Editar Obra / Mapa", btnIds: ["btnEditarObraGeneral"] },
   { clave: "bloques", nombre: "Edificios / Casas", btnIds: ["btnToggleBloques"] },
+  { clave: "sin_etiqueta", nombre: "Sin Etiqueta (Gris)", btnIds: ["btnToggleSinEtiqueta"] },
   { clave: "avances", nombre: "Avances y Validación", btnIds: ["btnToggleAvancesSemanales"] },
   { clave: "fotos", nombre: "Evidencias Fotográficas", btnIds: ["btnToggleFotos"] },
   { clave: "cronograma", nombre: "Cronograma / Alertas", btnIds: ["btnToggleCronograma"] },
   { clave: "expedientes", nombre: "Expedientes", btnIds: ["btnToggleExpedientes"] },
-  { clave: "directorio", nombre: "Directorio Empresas", btnIds: ["btnToggleDirectorio"] },
+  { clave: "directorio", nombre: "Directorio", btnIds: ["btnToggleDirectorio"] },
   { clave: "personalizar", nombre: "Personalizar Diseño", btnIds: ["btnTogglePersonalizar"] },
   { clave: "imprimir", nombre: "Imprimir / PDF", btnIds: ["btnImprimir"] }
 ];
 
-// Matriz base por defecto (cada usuario solo ve los botones que le corresponde editar/gestionar)
 const MATRIZ_POR_DEFECTO = {
   SUPER_ADMIN: {
     dashboard: true, crear_obra: true, editar_obra: true, bloques: true,
-    avances: true, fotos: true, cronograma: true, expedientes: true,
-    directorio: true, personalizar: true, imprimir: true
+    sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
+    expedientes: true, directorio: true, personalizar: true, imprimir: true
   },
   PRESIDENCIA: {
-    dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
-    avances: false, fotos: false, cronograma: false, expedientes: true,
-    directorio: false, personalizar: false, imprimir: true
+    dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
+    sin_etiqueta: true, avances: false, fotos: false, cronograma: false,
+    expedientes: true, directorio: true, personalizar: false, imprimir: true
   },
   DIRECTOR_GENERAL: {
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
-    avances: true, fotos: false, cronograma: true, expedientes: true,
-    directorio: false, personalizar: false, imprimir: true
+    sin_etiqueta: true, avances: true, fotos: false, cronograma: true,
+    expedientes: true, directorio: true, personalizar: false, imprimir: true
   },
   DIRECTORA_CONTRATACIONES: {
     dashboard: true, crear_obra: true, editar_obra: true, bloques: false,
-    avances: false, fotos: false, cronograma: true, expedientes: true,
-    directorio: true, personalizar: false, imprimir: true
+    sin_etiqueta: true, avances: false, fotos: false, cronograma: true,
+    expedientes: true, directorio: true, personalizar: false, imprimir: true
   },
   UNIDAD_CONTRATACIONES: {
     dashboard: false, crear_obra: true, editar_obra: true, bloques: false,
-    avances: false, fotos: false, cronograma: false, expedientes: true,
-    directorio: true, personalizar: false, imprimir: true
+    sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
+    expedientes: true, directorio: true, personalizar: false, imprimir: true
   },
   DIRECTOR_ESTADAL: {
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
-    avances: true, fotos: true, cronograma: true, expedientes: true,
-    directorio: false, personalizar: false, imprimir: true
+    sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
+    expedientes: true, directorio: false, personalizar: false, imprimir: true
   },
   INGENIERO_SUPERVISOR: {
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
-    avances: true, fotos: true, cronograma: true, expedientes: true,
-    directorio: false, personalizar: false, imprimir: true
+    sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
+    expedientes: true, directorio: false, personalizar: false, imprimir: true
   },
   GESTION_SOCIAL: {
     dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
-    avances: false, fotos: false, cronograma: true, expedientes: true,
-    directorio: false, personalizar: false, imprimir: true
+    sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
+    expedientes: true, directorio: false, personalizar: false, imprimir: true
   },
   INSPECCION: {
     dashboard: false, crear_obra: false, editar_obra: false, bloques: true,
-    avances: true, fotos: true, cronograma: true, expedientes: true,
-    directorio: false, personalizar: false, imprimir: true
+    sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
+    expedientes: true, directorio: false, personalizar: false, imprimir: true
   },
   CONTRATISTA: {
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
-    avances: true, fotos: true, cronograma: true, expedientes: true,
-    directorio: false, personalizar: false, imprimir: true
+    sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
+    expedientes: true, directorio: false, personalizar: false, imprimir: true
   },
   PENDIENTE: {
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
-    avances: false, fotos: false, cronograma: false, expedientes: false,
-    directorio: false, personalizar: false, imprimir: false
+    sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
+    expedientes: false, directorio: false, personalizar: false, imprimir: false
   },
   ANON: {
     dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
-    avances: false, fotos: false, cronograma: false, expedientes: false,
-    directorio: false, personalizar: false, imprimir: true
+    sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
+    expedientes: false, directorio: false, personalizar: false, imprimir: true
   }
 };
 
@@ -123,7 +123,6 @@ function calcularPermisosEfectivos() {
   const rolEf = String(auth.rolEfectivo || "ANON").toUpperCase();
   const base = { ...(MATRIZ_POR_DEFECTO[rolEf] || MATRIZ_POR_DEFECTO.ANON) };
 
-  // Si es Super Admin en modo normal (sin simular otro rol), tiene todos los atributos
   if (auth.esSuperAdmin && rolEf === "SUPER_ADMIN") {
     ATRIBUTOS_CATALOGO.forEach((a) => {
       base[a.clave] = true;
@@ -131,12 +130,10 @@ function calcularPermisosEfectivos() {
     return { mapa: base, overrides: {} };
   }
 
-  // Si Super Admin está simulando otro rol, aplica exactamente la matriz limpia de ese rol
   if (auth.esSuperAdmin && rolEf !== "SUPER_ADMIN") {
     return { mapa: base, overrides: {} };
   }
 
-  // Para un usuario real: aplica overrides personalizados que le asignó Super Admin
   const custom =
     permisosUsuarioActual && typeof permisosUsuarioActual === "object"
       ? permisosUsuarioActual
@@ -151,19 +148,12 @@ function calcularPermisosEfectivos() {
 }
 
 window.FVR_PERMISOS = {
-  puede: (clave) => {
-    const { mapa } = calcularPermisosEfectivos();
-    return Boolean(mapa[clave]);
-  },
-  tieneOverride: (clave) => {
-    const { overrides } = calcularPermisosEfectivos();
-    return overrides[clave] === true;
-  },
+  puede: (clave) => Boolean(calcularPermisosEfectivos().mapa[clave]),
+  tieneOverride: (clave) => calcularPermisosEfectivos().overrides[clave] === true,
   reaplicar: () => aplicarVisibilidadDinamicaBotones()
 };
 
 function aplicarPantallaInicioNeutral() {
-  // Pantalla de inicio neutral para todos: arranca en Ficha Ejecutiva limpia y cierra paneles operativos
   const fichaEj = document.getElementById("fichaEjecutiva");
   const fichaTec = document.getElementById("fichaTecnica");
   if (fichaEj && fichaTec && fichaEj.classList.contains("oculto") && fichaTec.classList.contains("oculto")) {
@@ -177,6 +167,7 @@ function aplicarPantallaInicioNeutral() {
     "panelCronogramaAlertas",
     "panelAvancesSemanales",
     "panelExpedientesFVR",
+    "panelSinEtiquetaGris",
     "panelNuevaObra",
     "panelEditarObraGeneral",
     "panelPersonalizar",
@@ -184,6 +175,22 @@ function aplicarPantallaInicioNeutral() {
     "panelPermisosSuperAdmin"
   ].forEach((id) => {
     document.getElementById(id)?.classList.add("oculto");
+  });
+}
+
+function ajustarTextoFechaCulminacionPorPerfil() {
+  const rol = String(obtenerAuth().rolEfectivo || "").toUpperCase();
+  const esContrataciones = rol === "UNIDAD_CONTRATACIONES" || rol === "DIRECTORA_CONTRATACIONES";
+  // En la tira de 3 fechas de Ficha Ejecutiva y en pestaña Las 3 Fechas
+  document.querySelectorAll("#ejTiraTresFechas small, #vistaAvFechas small").forEach((el) => {
+    const t = el.textContent || "";
+    if (esContrataciones && /Culminación Contractual/i.test(t)) {
+      el.textContent = t.replace(/Contractual/gi, "").replace(/\s+/g, " ").trim();
+    } else if (!esContrataciones && /^1\.\s*Fecha de Culminación$/i.test(t.trim())) {
+      el.textContent = "1. Fecha de Culminación Contractual";
+    } else if (!esContrataciones && /^Culminación$/i.test(t.trim())) {
+      el.textContent = "Culminación Contractual";
+    }
   });
 }
 
@@ -201,17 +208,25 @@ function aplicarVisibilidadDinamicaBotones() {
     }
   }
 
-  // Botón exclusivo de Super Admin para gestionar atributos granulares e Ingenieros Supervisores
   const btnAtrib = document.getElementById("btnTogglePermisosAdmin");
   if (btnAtrib) {
     btnAtrib.style.display = auth.esSuperAdmin ? "" : "none";
   }
 
-  // Ocultar siempre el botón antiguo de "+ Avance Diario" si existe el módulo de Avances Semanales
   const btnOldRep = document.getElementById("btnToggleReporte");
   if (btnOldRep && document.getElementById("btnToggleAvancesSemanales")) {
     btnOldRep.style.display = "none";
   }
+
+  // Asegurar limpieza del texto "Autoridad Única" en los títulos visibles
+  ["topTitulo", "ejTituloInst"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el && /autoridad\s+[uú]nica/i.test(el.textContent || "")) {
+      el.textContent = "FUNDACIÓN VENEZUELA RENACE";
+    }
+  });
+
+  ajustarTextoFechaCulminacionPorPerfil();
 }
 
 async function cargarPermisosPropiosUsuario() {
@@ -242,14 +257,12 @@ function inyectarEstilosPermisos() {
       border-bottom: 2.5px solid #f43f5e !important;
       font-weight: 700 !important;
     }
-
     .grid-atributos-perm {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
       gap: 8px;
       margin-top: 10px;
     }
-
     .item-perm-check {
       display: flex !important;
       align-items: center;
@@ -264,7 +277,6 @@ function inyectarEstilosPermisos() {
       color: var(--texto, #0f172a) !important;
       margin: 0 !important;
     }
-
     .item-perm-check input {
       width: 16px;
       height: 16px;
@@ -283,7 +295,7 @@ function crearInterfazPermisosAdmin() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "btnTogglePermisosAdmin";
-    btn.textContent = "Atributos y Supervisores";
+    btn.textContent = "Atributos";
     btn.style.display = "none";
     barra.appendChild(btn);
 
@@ -305,8 +317,8 @@ function crearInterfazPermisosAdmin() {
       <div class="card" style="border-top: 5px solid #e11d48;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h3 style="margin:0;">Control de Atributos por Usuario e Ingenieros Supervisores (Super Admin)</h3>
-            <small style="color:var(--texto-suave);">Decide qué botones y módulos puede ver/editar cada usuario y designa a los Ingenieros Supervisores de obras.</small>
+            <h3 style="margin:0;">Control de Atributos por Usuario (Super Admin)</h3>
+            <small style="color:var(--texto-suave);">Decide exactamente qué botones y módulos puede ver y editar cada usuario.</small>
           </div>
           <button type="button" id="btnCerrarPermisosAdmin" class="secundario">Cerrar</button>
         </div>
@@ -318,13 +330,12 @@ function crearInterfazPermisosAdmin() {
                 <th>Usuario / Cédula</th>
                 <th>Rol Actual</th>
                 <th>Estado / Cargo</th>
-                <th>Ing. Supervisor</th>
                 <th>Atributos Personalizados</th>
                 <th>Acciones</th>
               </tr>
             </thead>
             <tbody id="tbodyUsuariosPermisos">
-              <tr><td colspan="6">Cargando usuarios...</td></tr>
+              <tr><td colspan="5">Cargando usuarios...</td></tr>
             </tbody>
           </table>
         </div>
@@ -335,19 +346,11 @@ function crearInterfazPermisosAdmin() {
             <button type="button" id="btnCerrarEditorAtrib" class="secundario" style="padding:4px 10px;">Cerrar editor</button>
           </div>
 
-          <div class="grid-2" style="margin-top:10px;">
-            <div>
-              <label for="permEditRol">Rol del Usuario</label>
-              <select id="permEditRol" style="width:100%;">
-                ${ROLES_DISPONIBLES.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")}
-              </select>
-            </div>
-            <div style="display:flex; align-items:flex-end;">
-              <label class="item-perm-check" style="width:100%;">
-                <input id="permEditEsSupervisor" type="checkbox" />
-                <span>Habilitar como <strong>Ingeniero Supervisor de Obras</strong></span>
-              </label>
-            </div>
+          <div style="margin-top:10px; max-width:340px;">
+            <label for="permEditRol">Rol del Usuario</label>
+            <select id="permEditRol" style="width:100%;">
+              ${ROLES_DISPONIBLES.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")}
+            </select>
           </div>
 
           <div style="margin-top:12px;">
@@ -371,12 +374,7 @@ function crearInterfazPermisosAdmin() {
     });
 
     document.getElementById("permEditRol").addEventListener("change", (e) => {
-      const nuevoRol = e.target.value;
-      const def = MATRIZ_POR_DEFECTO[nuevoRol] || MATRIZ_POR_DEFECTO.ANON;
-      pintarCheckboxesAtributos(def);
-      if (["SUPER_ADMIN", "DIRECTOR_GENERAL", "DIRECTOR_ESTADAL", "INGENIERO_SUPERVISOR"].includes(nuevoRol)) {
-        document.getElementById("permEditEsSupervisor").checked = true;
-      }
+      pintarCheckboxesAtributos(MATRIZ_POR_DEFECTO[e.target.value] || MATRIZ_POR_DEFECTO.ANON);
     });
 
     document.getElementById("btnRestablecerRolDefecto").addEventListener("click", () => {
@@ -405,21 +403,21 @@ function pintarCheckboxesAtributos(valores) {
 async function cargarListaUsuariosPermisos() {
   const tbody = document.getElementById("tbodyUsuariosPermisos");
   if (!tbody) return;
-  tbody.innerHTML = `<tr><td colspan="6">Cargando usuarios registrados...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="5">Cargando usuarios registrados...</td></tr>`;
 
   const { data, error } = await supabase
     .from("usuarios_fvr")
-    .select("id, nombre_completo, cedula, telefono, rol, estado_asignado, cargo, es_ingeniero_supervisor, permisos_personalizados, activo")
+    .select("id, nombre_completo, cedula, telefono, rol, estado_asignado, cargo, permisos_personalizados, activo")
     .order("nombre_completo");
 
   if (error) {
-    tbody.innerHTML = `<tr><td colspan="6">Error cargando usuarios: ${escaparHtml(error.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5">Error cargando usuarios: ${escaparHtml(error.message)}</td></tr>`;
     return;
   }
 
   usuariosListaCache = data || [];
   if (!usuariosListaCache.length) {
-    tbody.innerHTML = `<tr><td colspan="6">No hay usuarios registrados aún.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5">No hay usuarios registrados aún.</td></tr>`;
     return;
   }
 
@@ -427,7 +425,6 @@ async function cargarListaUsuariosPermisos() {
     .map((u) => {
       const custom = u.permisos_personalizados && typeof u.permisos_personalizados === "object" ? u.permisos_personalizados : {};
       const cantCustom = Object.keys(custom).length;
-      const esSup = Boolean(u.es_ingeniero_supervisor) || ["SUPER_ADMIN", "DIRECTOR_GENERAL", "DIRECTOR_ESTADAL", "INGENIERO_SUPERVISOR"].includes(u.rol);
       return `
         <tr>
           <td>
@@ -436,7 +433,6 @@ async function cargarListaUsuariosPermisos() {
           </td>
           <td><span class="badge badge-NEUTRO">${escaparHtml(String(u.rol || "").replace(/_/g, " "))}</span></td>
           <td style="font-size:0.8rem;">${escaparHtml(u.estado_asignado || "TODOS")}${u.cargo ? `<small style="display:block;color:var(--texto-suave);">${escaparHtml(u.cargo)}</small>` : ""}</td>
-          <td><span class="badge ${esSup ? "badge-VERDE" : "badge-GRIS"}">${esSup ? "SÍ" : "NO"}</span></td>
           <td style="font-size:0.79rem;">${cantCustom > 0 ? `<strong>${cantCustom} atributo(s) a medida</strong>` : `<span style="color:var(--texto-suave);">Por defecto del rol</span>`}</td>
           <td>
             <button type="button" class="btn-abrir-edit-perm" data-id="${escaparHtml(u.id)}" style="padding:4px 9px; font-size:0.76rem;">Configurar Atributos</button>
@@ -455,8 +451,6 @@ async function cargarListaUsuariosPermisos() {
       usuarioEditandoPerms = u;
       document.getElementById("titEditorAtributos").textContent = `Atributos de: ${u.nombre_completo} (${u.cedula || "sin cédula"})`;
       document.getElementById("permEditRol").value = u.rol || "PENDIENTE";
-      const esSup = Boolean(u.es_ingeniero_supervisor) || ["SUPER_ADMIN", "DIRECTOR_GENERAL", "DIRECTOR_ESTADAL", "INGENIERO_SUPERVISOR"].includes(u.rol);
-      document.getElementById("permEditEsSupervisor").checked = esSup;
 
       const base = { ...(MATRIZ_POR_DEFECTO[u.rol] || MATRIZ_POR_DEFECTO.ANON) };
       const custom = u.permisos_personalizados && typeof u.permisos_personalizados === "object" ? u.permisos_personalizados : {};
@@ -473,7 +467,6 @@ async function cargarListaUsuariosPermisos() {
 async function guardarAtributosUsuarioEditado() {
   if (!usuarioEditandoPerms) return;
   const nuevoRol = document.getElementById("permEditRol").value;
-  const esSup = Boolean(document.getElementById("permEditEsSupervisor").checked);
 
   const permisosObj = {};
   document.querySelectorAll("#gridChecksAtributos .chk-attr-fvr").forEach((chk) => {
@@ -487,7 +480,6 @@ async function guardarAtributosUsuarioEditado() {
     .from("usuarios_fvr")
     .update({
       rol: nuevoRol,
-      es_ingeniero_supervisor: esSup,
       permisos_personalizados: permisosObj,
       updated_at: new Date().toISOString()
     })
@@ -499,11 +491,10 @@ async function guardarAtributosUsuarioEditado() {
     return;
   }
 
-  alert(`Atributos y estado de Ingeniero Supervisor guardados para ${usuarioEditandoPerms.nombre_completo}.`);
+  alert(`Atributos guardados para ${usuarioEditandoPerms.nombre_completo}.`);
   document.getElementById("boxEditorAtributosUsuario")?.classList.add("oculto");
   usuarioEditandoPerms = null;
   await cargarListaUsuariosPermisos();
-  await window.FVR_APP?.recargarCatalogos?.();
   await cargarPermisosPropiosUsuario();
 }
 
@@ -511,7 +502,6 @@ inyectarEstilosPermisos();
 crearInterfazPermisosAdmin();
 aplicarPantallaInicioNeutral();
 
-// Observar la barra superior por si algún módulo termina de inyectar su botón milisegundos después
 const barraObs = document.getElementById("barraBotonesHeader");
 if (barraObs && typeof MutationObserver !== "undefined") {
   const obs = new MutationObserver(() => aplicarVisibilidadDinamicaBotones());
@@ -520,6 +510,10 @@ if (barraObs && typeof MutationObserver !== "undefined") {
 
 window.addEventListener("fvr:auth-cambio", async () => {
   await cargarPermisosPropiosUsuario();
+});
+
+window.addEventListener("fvr:obra-seleccionada", () => {
+  setTimeout(ajustarTextoFechaCulminacionPorPerfil, 80);
 });
 
 window.addEventListener("fvr:datos-cargados", async () => {

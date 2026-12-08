@@ -1,12 +1,19 @@
-// mod-directorio.js — Módulo 3: Directorio y Gestión de Contratistas y Gerencias Inspectoras
+// mod-directorio.js — Directorio Unificado FVR: Contratistas, Inspectoras e Ingenieros Supervisores (con indicadores en vivo)
 import { supabase } from "./supabase-api.js";
 
-let tabActiva = "contratistas"; // "contratistas" | "inspectoras"
-let editandoId = null;
+const ROLES_ASIGNAR_SUPERVISOR = new Set([
+  "SUPER_ADMIN",
+  "PRESIDENCIA",
+  "DIRECTORA_CONTRATACIONES",
+  "UNIDAD_CONTRATACIONES",
+  "DIRECTOR_GENERAL"
+]);
 
+let tabDirActiva = "contratistas"; // "contratistas" | "inspectoras" | "supervisores"
 let listaContratistas = [];
 let listaInspectoras = [];
-let listaObrasRel = [];
+let listaSupervisores = [];
+let editandoId = null;
 
 function escaparHtml(valor) {
   return String(valor ?? "")
@@ -17,92 +24,51 @@ function escaparHtml(valor) {
     .replace(/'/g, "&#39;");
 }
 
-function normalizarTextoComparacion(txt) {
-  return String(txt || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^A-Z0-9]/gi, "")
-    .toUpperCase();
+function obtenerRolActual() {
+  return String(window.FVR_AUTH?.rolEfectivo || "").toUpperCase();
 }
 
-function normalizarRif(valor) {
-  const limpio = String(valor || "")
-    .toUpperCase()
-    .replace(/\s+/g, "")
-    .replace(/[^A-Z0-9-]/g, "");
-  if (!limpio) return "";
-  const sinGuiones = limpio.replace(/-/g, "");
-  if (/^[JVEGC]\d{8,9}$/.test(sinGuiones)) {
-    const letra = sinGuiones[0];
-    const cuerpo = sinGuiones.slice(1);
-    return cuerpo.length === 9
-      ? `${letra}-${cuerpo.slice(0, 8)}-${cuerpo.slice(8)}`
-      : `${letra}-${cuerpo}`;
-  }
-  return limpio;
+function puedeEditarDirectorio() {
+  const rol = obtenerRolActual();
+  return ["SUPER_ADMIN", "DIRECTORA_CONTRATACIONES", "UNIDAD_CONTRATACIONES", "PRESIDENCIA", "DIRECTOR_GENERAL"].includes(rol);
+}
+
+function puedeAsignarSupervisor() {
+  return ROLES_ASIGNAR_SUPERVISOR.has(obtenerRolActual());
 }
 
 function inyectarEstilosDirectorio() {
-  if (document.getElementById("estilosModDirectorioFVR")) return;
+  if (document.getElementById("estilosModDirectorioV2")) return;
   const style = document.createElement("style");
-  style.id = "estilosModDirectorioFVR";
+  style.id = "estilosModDirectorioV2";
   style.textContent = `
     #btnToggleDirectorio {
-      border-bottom: 2.5px solid #f59e0b !important;
+      border-bottom: 2.5px solid #d4a017 !important;
+      font-weight: 700 !important;
     }
-
-    .tabs-directorio-fvr {
+    .tabs-dir-fvr {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin: 14px 0 12px;
+      gap: 7px;
+      margin: 12px 0;
     }
-
     .tab-dir-btn {
       padding: 7px 14px;
       border-radius: 999px;
       border: 1px solid var(--borde, #dbe3ee);
       background: var(--superficie-suave, #f8fafc);
       color: var(--texto, #0f172a);
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 700;
       cursor: pointer;
     }
-
     .tab-dir-btn.activa {
       background: var(--primario, #0f2c59);
       color: #ffffff;
       border-color: var(--primario, #0f2c59);
     }
-
-    .dir-cartera-box {
-      margin-top: 12px;
-      padding: 12px 14px;
-      border: 1px solid var(--borde, #dbe3ee);
-      border-left: 4px solid var(--acento, #d4a017);
-      border-radius: 10px;
-      background: var(--superficie-suave, #f8fafc);
-    }
   `;
   document.head.appendChild(style);
-}
-
-function obtenerMapaAvancesDesdeApp() {
-  const mapa = {};
-  const estado = window.FVR_APP?.obtenerEstado?.();
-  const obrasApp = estado?.todas || estado?.obras || estado?.filtradas || [];
-  for (const o of obrasApp) {
-    if (o && o.id != null) {
-      mapa[String(o.id)] = {
-        avanceNum: Number(o.metricas?.avanceNum) || 0,
-        avanceTexto: o.metricas?.avanceTexto || "0,00%",
-        codigo: o.codigo || `OBR-${o.id}`,
-        etiqueta: o.etiqueta || "SIN ETIQUETA",
-        etiquetaClase: o.etiquetaClase || "NEUTRO"
-      };
-    }
-  }
-  return mapa;
 }
 
 function crearInterfazDirectorio() {
@@ -114,104 +80,59 @@ function crearInterfazDirectorio() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "btnToggleDirectorio";
-    btn.textContent = "Directorio Empresas";
+    btn.textContent = "Directorio";
     barra.insertBefore(btn, document.getElementById("btnToggleNuevaObra"));
 
     btn.addEventListener("click", async () => {
-      const seccion = document.getElementById("panelDirectorioEmpresas");
-      if (!seccion) return;
-      seccion.classList.toggle("oculto");
-      if (!seccion.classList.contains("oculto")) {
+      const panel = document.getElementById("panelDirectorioFVR");
+      if (!panel) return;
+      panel.classList.toggle("oculto");
+      if (!panel.classList.contains("oculto")) {
         await cargarDatosDirectorio();
       }
     });
+  } else {
+    document.getElementById("btnToggleDirectorio").textContent = "Directorio";
   }
 
-  if (!document.getElementById("panelDirectorioEmpresas")) {
+  if (!document.getElementById("panelDirectorioFVR")) {
     const sec = document.createElement("section");
-    sec.id = "panelDirectorioEmpresas";
+    sec.id = "panelDirectorioFVR";
     sec.className = "contenedor oculto";
     sec.innerHTML = `
       <div class="card" style="border-top: 5px solid #d4a017;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
-            <h3 style="margin:0;">Directorio de Contratistas y Gerencias Técnicas de Inspección</h3>
-            <small id="dirSubtituloObra" style="color:var(--texto-suave);">Gestión normalizada de empresas y vinculación directa a obras</small>
+            <h3 style="margin:0;">Directorio Institucional FVR (Contratistas, Inspectoras e Ingenieros Supervisores)</h3>
+            <small id="dirSubtituloObra" style="color:var(--texto-suave);">Indicadores en tiempo real y asignación a la obra seleccionada</small>
           </div>
           <button type="button" id="btnCerrarDirectorio" class="secundario">Cerrar</button>
         </div>
 
-        <div id="dirKpisResumen" class="kpis-fila" style="margin-top:12px;"></div>
+        <div id="dirKpisIndicadores" class="kpis-fila" style="margin-top:12px;"></div>
 
-        <div class="tabs-directorio-fvr">
+        <div class="tabs-dir-fvr">
           <button type="button" id="tabDirContratistas" class="tab-dir-btn activa">Contratistas</button>
-          <button type="button" id="tabDirInspectoras" class="tab-dir-btn">Gerencias Técnicas de Inspección</button>
+          <button type="button" id="tabDirInspectoras" class="tab-dir-btn">Inspectoras</button>
+          <button type="button" id="tabDirSupervisores" class="tab-dir-btn">Supervisores</button>
+          <input id="dirBuscarTexto" type="search" placeholder="Buscar por nombre, RIF, cédula, CIV o correo..." style="flex:1; min-width:210px;" />
         </div>
 
-        <form id="formDirectorioEmpresa" style="padding:14px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie-suave);">
-          <div style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-            <strong id="dirTituloFormulario" style="font-size:0.94rem;">Registrar Nueva Contratista</strong>
-            <small id="dirAvisoDuplicado" style="color:var(--texto-suave);"></small>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label for="dirNombre">Razón Social / Nombre de Empresa *</label>
-              <input id="dirNombre" type="text" required placeholder="Ej. CONSTRUCTORA EJEMPLO, C.A." style="width:100%;" />
-            </div>
-            <div>
-              <label for="dirRif">RIF (Normalizado)</label>
-              <input id="dirRif" type="text" placeholder="Ej. J-30079878-0" style="width:100%;" />
-            </div>
-            <div>
-              <label id="lblDirContacto" for="dirContacto">Representante Legal</label>
-              <input id="dirContacto" type="text" placeholder="Nombre y apellido" style="width:100%;" />
-            </div>
-            <div id="wrapDirProfesion" class="oculto">
-              <label for="dirProfesion">Profesión / Especialidad del Inspector</label>
-              <input id="dirProfesion" type="text" placeholder="Ej. Ingeniero Civil / Patólogo Estructural" style="width:100%;" />
-            </div>
-            <div>
-              <label for="dirTelefonos">Teléfonos de Contacto</label>
-              <input id="dirTelefonos" type="tel" placeholder="Ej. 0414-0000000" style="width:100%;" />
-            </div>
-            <div>
-              <label for="dirCorreos">Correo Electrónico</label>
-              <input id="dirCorreos" type="email" placeholder="correo@empresa.com" style="width:100%;" />
-            </div>
-          </div>
-
-          <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <button type="submit" id="btnGuardarEmpresa">Guardar Contratista</button>
-            <button type="button" id="btnCancelarEdicionEmpresa" class="secundario oculto">Cancelar Edición</button>
+        <!-- Formulario Dinámico de Alta / Edición -->
+        <form id="formDirectorioItem" style="padding:14px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie-suave); margin-bottom:14px;">
+          <strong id="dirFormTitulo" style="display:block; margin-bottom:8px; font-size:0.9rem;">Registrar Nuevo Contratista</strong>
+          <div id="dirFormCampos" class="grid-2"></div>
+          <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="submit" id="btnGuardarDirItem" style="background:#0f2c59;">Guardar</button>
+            <button type="button" id="btnCancelarDirEdit" class="secundario oculto">Cancelar Edición</button>
           </div>
         </form>
 
-        <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-          <input id="dirBuscarInput" type="search" placeholder="Buscar por razón social, RIF, representante o teléfono..." style="flex:1; min-width:240px;" />
-          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
-            <input id="dirSoloConObras" type="checkbox" style="width:16px; height:16px;" />
-            Solo empresas con obras asignadas
-          </label>
-        </div>
-
-        <div id="dirCarteraDetalle" class="dir-cartera-box oculto"></div>
-
-        <div style="margin-top:12px; overflow-x:auto;">
+        <div style="overflow-x:auto;">
           <table>
-            <thead>
-              <tr>
-                <th>Empresa / Razón Social</th>
-                <th>RIF</th>
-                <th id="thDirContacto">Representante</th>
-                <th>Contacto</th>
-                <th>Obras</th>
-                <th>Avance Prom.</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="dirTablaListado">
-              <tr><td colspan="7">Cargando directorio...</td></tr>
+            <thead id="dirTablaHead"></thead>
+            <tbody id="dirTablaBody">
+              <tr><td colspan="6">Cargando directorio...</td></tr>
             </tbody>
           </table>
         </div>
@@ -219,487 +140,312 @@ function crearInterfazDirectorio() {
     `;
     contenedor.appendChild(sec);
 
-    document.getElementById("btnCerrarDirectorio").addEventListener("click", () => {
-      sec.classList.add("oculto");
-      limpiarFormularioDirectorio();
-    });
-
+    document.getElementById("btnCerrarDirectorio").addEventListener("click", () => sec.classList.add("oculto"));
     document.getElementById("tabDirContratistas").addEventListener("click", () => cambiarTabDirectorio("contratistas"));
     document.getElementById("tabDirInspectoras").addEventListener("click", () => cambiarTabDirectorio("inspectoras"));
-
-    document.getElementById("btnCancelarEdicionEmpresa").addEventListener("click", limpiarFormularioDirectorio);
-    document.getElementById("formDirectorioEmpresa").addEventListener("submit", guardarEmpresaFormulario);
-
-    document.getElementById("dirBuscarInput").addEventListener("input", renderizarTablaDirectorio);
-    document.getElementById("dirSoloConObras").addEventListener("change", renderizarTablaDirectorio);
-
-    ["dirNombre", "dirRif"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("input", verificarPosibleDuplicado);
+    document.getElementById("tabDirSupervisores").addEventListener("click", () => cambiarTabDirectorio("supervisores"));
+    document.getElementById("dirBuscarTexto").addEventListener("input", renderizarTablaDirectorio);
+    document.getElementById("btnCancelarDirEdit").addEventListener("click", () => {
+      editandoId = null;
+      renderizarFormularioDirectorio();
     });
+    document.getElementById("formDirectorioItem").addEventListener("submit", guardarRegistroDirectorio);
   }
 }
 
-function cambiarTabDirectorio(nuevaTab) {
-  tabActiva = nuevaTab;
-  limpiarFormularioDirectorio();
-  document.getElementById("dirCarteraDetalle")?.classList.add("oculto");
-
-  document.getElementById("tabDirContratistas")?.classList.toggle("activa", tabActiva === "contratistas");
-  document.getElementById("tabDirInspectoras")?.classList.toggle("activa", tabActiva === "inspectoras");
-
-  const esContr = tabActiva === "contratistas";
-  document.getElementById("wrapDirProfesion")?.classList.toggle("oculto", esContr);
-  document.getElementById("lblDirContacto").textContent = esContr
-    ? "Representante Legal"
-    : "Persona Contacto / Ing. Inspector";
-  document.getElementById("thDirContacto").textContent = esContr
-    ? "Representante"
-    : "Contacto / Profesión";
-  document.getElementById("dirTituloFormulario").textContent = esContr
-    ? "Registrar Nueva Contratista"
-    : "Registrar Nueva Gerencia Técnica de Inspección";
-  document.getElementById("btnGuardarEmpresa").textContent = esContr
-    ? "Guardar Contratista"
-    : "Guardar Gerencia Inspectora";
-
+function cambiarTabDirectorio(tab) {
+  tabDirActiva = tab;
+  editandoId = null;
+  document.getElementById("tabDirContratistas")?.classList.toggle("activa", tab === "contratistas");
+  document.getElementById("tabDirInspectoras")?.classList.toggle("activa", tab === "inspectoras");
+  document.getElementById("tabDirSupervisores")?.classList.toggle("activa", tab === "supervisores");
+  renderizarFormularioDirectorio();
   renderizarTablaDirectorio();
 }
 
-function limpiarFormularioDirectorio() {
-  editandoId = null;
-  document.getElementById("formDirectorioEmpresa")?.reset();
-  const aviso = document.getElementById("dirAvisoDuplicado");
-  if (aviso) aviso.textContent = "";
+function renderizarFormularioDirectorio(item = null) {
+  const form = document.getElementById("formDirectorioItem");
+  const campos = document.getElementById("dirFormCampos");
+  const tit = document.getElementById("dirFormTitulo");
+  const btnG = document.getElementById("btnGuardarDirItem");
+  const btnC = document.getElementById("btnCancelarDirEdit");
+  if (!form || !campos) return;
 
-  const esContr = tabActiva === "contratistas";
-  const titulo = document.getElementById("dirTituloFormulario");
-  const btn = document.getElementById("btnGuardarEmpresa");
-  const btnCancel = document.getElementById("btnCancelarEdicionEmpresa");
+  const editable = puedeEditarDirectorio();
+  form.classList.toggle("oculto", !editable);
+  if (!editable) return;
 
-  if (titulo) {
-    titulo.textContent = esContr
-      ? "Registrar Nueva Contratista"
-      : "Registrar Nueva Gerencia Técnica de Inspección";
-  }
-  if (btn) {
-    btn.textContent = esContr ? "Guardar Contratista" : "Guardar Gerencia Inspectora";
-  }
-  if (btnCancel) btnCancel.classList.add("oculto");
-}
+  btnC?.classList.toggle("oculto", editandoId === null);
+  btnG.textContent = editandoId !== null ? "Actualizar Registro" : "Guardar";
 
-function verificarPosibleDuplicado() {
-  const aviso = document.getElementById("dirAvisoDuplicado");
-  if (!aviso) return;
-
-  const nombreNorm = normalizarTextoComparacion(document.getElementById("dirNombre")?.value);
-  const rifNorm = normalizarTextoComparacion(document.getElementById("dirRif")?.value);
-  const lista = tabActiva === "contratistas" ? listaContratistas : listaInspectoras;
-
-  const match = lista.find((item) => {
-    if (editandoId !== null && Number(item.id) === Number(editandoId)) return false;
-    const mismoNombre = nombreNorm.length >= 4 && normalizarTextoComparacion(item.nombre) === nombreNorm;
-    const mismoRif = rifNorm.length >= 6 && normalizarTextoComparacion(item.rif) === rifNorm;
-    return mismoNombre || mismoRif;
-  });
-
-  if (match) {
-    aviso.textContent = `Posible duplicado detectado: "${match.nombre}"${match.rif ? ` (${match.rif})` : ""}.`;
-    aviso.style.color = "#dc2626";
+  if (tabDirActiva === "contratistas") {
+    tit.textContent = editandoId !== null ? "Editar Empresa Contratista" : "Registrar Nueva Empresa Contratista";
+    campos.innerHTML = `
+      <div><label>Razón Social / Nombre *</label><input id="dirConNombre" type="text" required value="${escaparHtml(item?.nombre || "")}" style="width:100%;" /></div>
+      <div><label>RIF</label><input id="dirConRif" type="text" value="${escaparHtml(item?.rif || "")}" placeholder="J-00000000-0" style="width:100%;" /></div>
+      <div><label>Representante Legal</label><input id="dirConRep" type="text" value="${escaparHtml(item?.representante || "")}" style="width:100%;" /></div>
+      <div><label>Teléfonos</label><input id="dirConTlf" type="text" value="${escaparHtml(item?.telefonos || "")}" style="width:100%;" /></div>
+      <div style="grid-column:1/-1;"><label>Correo Electrónico</label><input id="dirConCorreo" type="email" value="${escaparHtml(item?.correos || "")}" style="width:100%;" /></div>
+    `;
+  } else if (tabDirActiva === "inspectoras") {
+    tit.textContent = editandoId !== null ? "Editar Gerencia / Empresa Inspectora" : "Registrar Nueva Gerencia Técnica / Inspectora";
+    campos.innerHTML = `
+      <div style="grid-column:1/-1;"><label>Nombre de la Gerencia Técnica o Empresa Inspectora *</label><input id="dirInspNombre" type="text" required value="${escaparHtml(item?.nombre || "")}" style="width:100%;" /></div>
+    `;
   } else {
-    aviso.textContent = "";
-    aviso.style.color = "var(--texto-suave)";
+    tit.textContent = editandoId !== null ? "Editar Ingeniero Supervisor" : "Registrar Nuevo Ingeniero Supervisor";
+    campos.innerHTML = `
+      <div><label>Nombre y Apellido *</label><input id="dirSupNombre" type="text" required value="${escaparHtml(item?.nombre || "")}" placeholder="Ej. Ing. María González" style="width:100%;" /></div>
+      <div><label>Cédula *</label><input id="dirSupCedula" type="text" required value="${escaparHtml(item?.cedula || "")}" placeholder="Ej. V-12345678" style="width:100%;" /></div>
+      <div><label>Teléfono *</label><input id="dirSupTlf" type="text" required value="${escaparHtml(item?.telefono || "")}" placeholder="Ej. 0414-0000000" style="width:100%;" /></div>
+      <div><label>Número CIV</label><input id="dirSupCiv" type="text" value="${escaparHtml(item?.civ || "")}" placeholder="Ej. CIV-145230" style="width:100%;" /></div>
+      <div style="grid-column:1/-1;"><label>Correo Electrónico</label><input id="dirSupCorreo" type="email" value="${escaparHtml(item?.correo || "")}" placeholder="nombre@fvr.gob.ve" style="width:100%;" /></div>
+    `;
   }
 }
 
-function actualizarSubtituloObraActual() {
+function pintarIndicadoresDirectorio() {
+  const box = document.getElementById("dirKpisIndicadores");
   const sub = document.getElementById("dirSubtituloObra");
-  if (!sub) return;
-  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual;
-  sub.textContent = obraActual
-    ? `Obra activa para asignación rápida: ${obraActual.codigo} — ${obraActual.nombre}`
-    : "Gestión normalizada de empresas y vinculación directa a obras";
-}
-
-function pintarKpisDirectorio() {
-  const box = document.getElementById("dirKpisResumen");
   if (!box) return;
 
-  const idsContrActivos = new Set(
-    listaObrasRel.map((o) => o.contratista_id).filter((id) => id != null).map(String)
-  );
-  const idsInspActivos = new Set(
-    listaObrasRel.map((o) => o.empresa_inspeccion_id).filter((id) => id != null).map(String)
-  );
+  const { todas = [], obraActual = null } = window.FVR_APP?.obtenerEstado?.() || {};
+  if (sub) {
+    sub.textContent = obraActual
+      ? `Obra seleccionada para asignación rápida: ${obraActual.codigo} — ${obraActual.nombre}`
+      : "Indicadores en vivo del Directorio Institucional";
+  }
 
-  const obrasSinContr = listaObrasRel.filter((o) => o.contratista_id == null).length;
-  const obrasSinInsp = listaObrasRel.filter((o) => o.empresa_inspeccion_id == null).length;
+  const obrasSinContratista = todas.filter((o) => !o.actores?.contratistaId).length;
+  const obrasSinSupervisor = todas.filter((o) => !o.actores?.supervisorCatalogoId && (!o.actores?.ingenieroSupervisor || o.actores.ingenieroSupervisor === "Por asignar")).length;
+  const supActivos = new Set(todas.map((o) => o.actores?.supervisorCatalogoId).filter(Boolean)).size;
 
   box.innerHTML = `
-    <div class="kpi-box">
-      <small>Contratistas Registradas</small>
-      <div><strong>${listaContratistas.length}</strong></div>
-    </div>
-    <div class="kpi-box">
-      <small>Contratistas con Obra</small>
-      <div><strong>${idsContrActivos.size}</strong></div>
-    </div>
-    <div class="kpi-box">
-      <small>Gerencias Inspectoras</small>
-      <div><strong>${listaInspectoras.length}</strong></div>
-    </div>
-    <div class="kpi-box">
-      <small>Inspectoras Activas</small>
-      <div><strong>${idsInspActivos.size}</strong></div>
-    </div>
-    <div class="kpi-box" style="${obrasSinContr > 0 ? "border-top-color:#d4a017;" : ""}">
-      <small>Obras sin Contratista</small>
-      <div><strong>${obrasSinContr}</strong></div>
-    </div>
-    <div class="kpi-box" style="${obrasSinInsp > 0 ? "border-top-color:#d4a017;" : ""}">
-      <small>Obras sin Inspectora</small>
-      <div><strong>${obrasSinInsp}</strong></div>
-    </div>
+    <div class="kpi-box"><small>Empresas Contratistas</small><div><strong>${listaContratistas.length}</strong></div></div>
+    <div class="kpi-box"><small>Gerencias Inspectoras</small><div><strong>${listaInspectoras.length}</strong></div></div>
+    <div class="kpi-box" style="border-top-color:#0d9488;"><small>Ingenieros Supervisores</small><div><strong style="color:#0d9488;">${listaSupervisores.length}</strong><small style="text-transform:none;">${supActivos} con obra activa</small></div></div>
+    <div class="kpi-box" style="${obrasSinContratista > 0 ? "border-top-color:#d97706;" : ""}"><small>Obras sin Contratista</small><div><strong>${obrasSinContratista}</strong></div></div>
+    <div class="kpi-box" style="${obrasSinSupervisor > 0 ? "border-top-color:#dc2626;" : ""}"><small>Obras sin Supervisor</small><div><strong style="${obrasSinSupervisor > 0 ? "color:#dc2626;" : ""}">${obrasSinSupervisor}</strong></div></div>
   `;
-
-  document.getElementById("tabDirContratistas").textContent = `Contratistas (${listaContratistas.length})`;
-  document.getElementById("tabDirInspectoras").textContent = `Gerencias Técnicas de Inspección (${listaInspectoras.length})`;
 }
 
-async function cargarDatosDirectorio() {
-  const tbody = document.getElementById("dirTablaListado");
-  if (tbody) tbody.innerHTML = `<tr><td colspan="7">Cargando directorio y cartera de obras...</td></tr>`;
-  actualizarSubtituloObraActual();
-
-  const [
-    { data: contratistas, error: errC },
-    { data: inspectoras, error: errI },
-    { data: obrasRel, error: errO }
-  ] = await Promise.all([
-    supabase.from("contratistas").select("*").order("nombre", { ascending: true }),
-    supabase.from("empresas_inspeccion").select("*").order("nombre", { ascending: true }),
-    supabase
-      .from("obras")
-      .select("id, nro_seguimiento, nombre, estado_geografico, estado_obra, contratista_id, empresa_inspeccion_id")
-  ]);
-
-  if (errC || errI || errO) {
-    const msg = errC?.message || errI?.message || errO?.message || "Error consultando Supabase";
-    if (tbody) tbody.innerHTML = `<tr><td colspan="7">Error al cargar directorio: ${escaparHtml(msg)}</td></tr>`;
-    return;
-  }
-
-  listaContratistas = contratistas || [];
-  listaInspectoras = inspectoras || [];
-  listaObrasRel = obrasRel || [];
-
-  pintarKpisDirectorio();
-  renderizarTablaDirectorio();
-}
-
-function mostrarCarteraEmpresa(empresa, obrasEmpresa, mapaAvances) {
-  const box = document.getElementById("dirCarteraDetalle");
-  if (!box) return;
-
-  if (!obrasEmpresa.length) {
-    box.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <strong>${escaparHtml(empresa.nombre)}</strong>
-        <button type="button" id="btnCerrarCarteraDir" class="secundario" style="padding:3px 8px; font-size:0.78rem;">Ocultar</button>
-      </div>
-      <small style="display:block; margin-top:6px; color:var(--texto-suave);">Esta empresa no tiene obras vinculadas actualmente.</small>
-    `;
-  } else {
-    box.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <strong>Cartera de Obras — ${escaparHtml(empresa.nombre)} (${obrasEmpresa.length})</strong>
-        <button type="button" id="btnCerrarCarteraDir" class="secundario" style="padding:3px 8px; font-size:0.78rem;">Ocultar</button>
-      </div>
-      <div style="margin-top:8px; overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Obra</th>
-              <th>Estado</th>
-              <th>Estatus</th>
-              <th>Avance</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${obrasEmpresa
-              .map((o) => {
-                const info = mapaAvances[String(o.id)];
-                const cod = info?.codigo || (o.nro_seguimiento ? `SEG-${String(o.nro_seguimiento).padStart(3, "0")}` : `OBR-${o.id}`);
-                const av = info?.avanceTexto || "0,00%";
-                return `
-                  <tr>
-                    <td><strong>${escaparHtml(cod)}</strong></td>
-                    <td>${escaparHtml(o.nombre || "Sin nombre")}</td>
-                    <td>${escaparHtml(o.estado_geografico || "—")}</td>
-                    <td>${escaparHtml(o.estado_obra || "SIN REPORTE")}</td>
-                    <td><strong>${escaparHtml(av)}</strong></td>
-                  </tr>
-                `;
-              })
-              .join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-  }
-
-  box.classList.remove("oculto");
-  document.getElementById("btnCerrarCarteraDir")?.addEventListener("click", () => {
-    box.classList.add("oculto");
-  });
-  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+function calcularEstadisticasCartera(obrasDeItem) {
+  const n = obrasDeItem.length;
+  if (!n) return { n: 0, prom: "0,0%" };
+  const suma = obrasDeItem.reduce((acc, o) => acc + (Number(o.metricas?.avanceNum) || 0), 0);
+  return { n, prom: `${(suma / n).toFixed(1).replace(".", ",")}%` };
 }
 
 function renderizarTablaDirectorio() {
-  const tbody = document.getElementById("dirTablaListado");
-  if (!tbody) return;
+  const thead = document.getElementById("dirTablaHead");
+  const tbody = document.getElementById("dirTablaBody");
+  if (!thead || !tbody) return;
 
-  const esContr = tabActiva === "contratistas";
-  const base = esContr ? listaContratistas : listaInspectoras;
-  const campoFk = esContr ? "contratista_id" : "empresa_inspeccion_id";
-  const q = (document.getElementById("dirBuscarInput")?.value || "").toLowerCase().trim();
-  const soloConObras = Boolean(document.getElementById("dirSoloConObras")?.checked);
+  const q = (document.getElementById("dirBuscarTexto")?.value || "").toLowerCase().trim();
+  const { todas = [], obraActual = null } = window.FVR_APP?.obtenerEstado?.() || {};
+  const editable = puedeEditarDirectorio();
 
-  const mapaAvances = obtenerMapaAvancesDesdeApp();
-  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
-
-  const enriquecidas = base.map((emp) => {
-    const obrasEmp = listaObrasRel.filter((o) => String(o[campoFk]) === String(emp.id));
-    const sumaAv = obrasEmp.reduce((acc, o) => acc + (mapaAvances[String(o.id)]?.avanceNum || 0), 0);
-    const promAv = obrasEmp.length > 0 ? sumaAv / obrasEmp.length : 0;
-    return { emp, obrasEmp, promAv };
-  });
-
-  const filtradas = enriquecidas.filter(({ emp, obrasEmp }) => {
-    if (soloConObras && obrasEmp.length === 0) return false;
-    if (!q) return true;
-    const blob = [
-      emp.nombre,
-      emp.rif,
-      emp.representante,
-      emp.contacto_principal,
-      emp.profesion,
-      emp.telefonos,
-      emp.correos
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return blob.includes(q);
-  });
-
-  if (!filtradas.length) {
-    tbody.innerHTML = `<tr><td colspan="7">No se encontraron empresas con el filtro actual.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = filtradas
-    .map(({ emp, obrasEmp, promAv }) => {
-      const contactoPrincipal = esContr
-        ? escaparHtml(emp.representante || "—")
-        : `${escaparHtml(emp.contacto_principal || "—")}${emp.profesion ? `<small style="display:block; color:var(--texto-suave);">${escaparHtml(emp.profesion)}</small>` : ""}`;
-
-      const contactoInfo = [emp.telefonos, emp.correos].filter(Boolean).map(escaparHtml).join("<br/>") || "—";
-      const promTxt = obrasEmp.length > 0 ? `${promAv.toFixed(1).replace(".", ",")}%` : "—";
-
+  if (tabDirActiva === "contratistas") {
+    thead.innerHTML = `<tr><th>Contratista / RIF</th><th>Representante y Contacto</th><th>Obras / Avance Prom.</th><th>Acciones</th></tr>`;
+    const filas = listaContratistas.filter((c) => !q || `${c.nombre || ""} ${c.rif || ""} ${c.representante || ""} ${c.correos || ""}`.toLowerCase().includes(q));
+    if (!filas.length) {
+      tbody.innerHTML = `<tr><td colspan="4">Sin contratistas encontrados.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = filas.map((c) => {
+      const cartera = todas.filter((o) => Number(o.actores?.contratistaId) === Number(c.id));
+      const st = calcularEstadisticasCartera(cartera);
       return `
         <tr>
-          <td><strong>${escaparHtml(emp.nombre)}</strong></td>
-          <td style="white-space:nowrap;">${escaparHtml(emp.rif || "—")}</td>
-          <td>${contactoPrincipal}</td>
-          <td style="font-size:0.8rem;">${contactoInfo}</td>
+          <td><strong>${escaparHtml(c.nombre)}</strong><small style="display:block;color:var(--texto-suave);">${escaparHtml(c.rif || "Sin RIF")}</small></td>
+          <td style="font-size:0.8rem;">${escaparHtml(c.representante || "—")}<small style="display:block;color:var(--texto-suave);">${escaparHtml(c.telefonos || "—")} · ${escaparHtml(c.correos || "—")}</small></td>
+          <td style="white-space:nowrap;"><strong>${st.n} obra(s)</strong><small style="display:block;color:var(--texto-suave);">Prom: ${st.prom}</small></td>
           <td style="white-space:nowrap;">
-            <button type="button" class="secundario btn-ver-cartera" data-id="${escaparHtml(emp.id)}" style="padding:3px 9px; font-size:0.78rem;">
-              ${obrasEmp.length} ${obrasEmp.length === 1 ? "obra" : "obras"}
-            </button>
-          </td>
-          <td><strong>${promTxt}</strong></td>
-          <td style="white-space:nowrap;">
-            ${obraActual ? `<button type="button" class="btn-asignar-obra" data-id="${escaparHtml(emp.id)}" style="padding:4px 8px; font-size:0.76rem; background:#0d9488;">Asignar a ${escaparHtml(obraActual.codigo)}</button>` : ""}
-            <button type="button" class="secundario btn-editar-emp" data-id="${escaparHtml(emp.id)}" style="padding:4px 8px; font-size:0.76rem;">Editar</button>
-            <button type="button" class="secundario btn-borrar-emp" data-id="${escaparHtml(emp.id)}" style="padding:4px 8px; font-size:0.76rem; color:#dc2626;">Borrar</button>
+            ${editable ? `<button type="button" class="secundario btn-dir-edit" data-id="${c.id}" style="padding:4px 8px;font-size:0.76rem;">Editar</button>` : ""}
+            ${editable && obraActual ? `<button type="button" class="btn-dir-asignar" data-id="${c.id}" style="padding:4px 8px;font-size:0.76rem;margin-left:4px;">Asignar a ${escaparHtml(obraActual.codigo)}</button>` : ""}
           </td>
         </tr>
       `;
-    })
-    .join("");
+    }).join("");
+  } else if (tabDirActiva === "inspectoras") {
+    thead.innerHTML = `<tr><th>Gerencia Técnica / Empresa Inspectora</th><th>Obras / Avance Prom.</th><th>Acciones</th></tr>`;
+    const filas = listaInspectoras.filter((i) => !q || `${i.nombre || ""}`.toLowerCase().includes(q));
+    if (!filas.length) {
+      tbody.innerHTML = `<tr><td colspan="3">Sin inspectoras encontradas.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = filas.map((i) => {
+      const cartera = todas.filter((o) => Number(o.actores?.inspectoraId) === Number(i.id));
+      const st = calcularEstadisticasCartera(cartera);
+      return `
+        <tr>
+          <td><strong>${escaparHtml(i.nombre)}</strong></td>
+          <td style="white-space:nowrap;"><strong>${st.n} obra(s)</strong><small style="display:block;color:var(--texto-suave);">Prom: ${st.prom}</small></td>
+          <td style="white-space:nowrap;">
+            ${editable ? `<button type="button" class="secundario btn-dir-edit" data-id="${i.id}" style="padding:4px 8px;font-size:0.76rem;">Editar</button>` : ""}
+            ${editable && obraActual ? `<button type="button" class="btn-dir-asignar" data-id="${i.id}" style="padding:4px 8px;font-size:0.76rem;margin-left:4px;">Asignar a ${escaparHtml(obraActual.codigo)}</button>` : ""}
+          </td>
+        </tr>
+      `;
+    }).join("");
+  } else {
+    thead.innerHTML = `<tr><th>Nombre y Apellido</th><th>Cédula / CIV</th><th>Teléfono y Correo</th><th>Obras / Avance Prom.</th><th>Acciones</th></tr>`;
+    const filas = listaSupervisores.filter((s) => !q || `${s.nombre || ""} ${s.cedula || ""} ${s.civ || ""} ${s.telefono || ""} ${s.correo || ""}`.toLowerCase().includes(q));
+    if (!filas.length) {
+      tbody.innerHTML = `<tr><td colspan="5">No hay Ingenieros Supervisores registrados todavía. Usa el formulario de arriba para agregar el primero.</td></tr>`;
+      return;
+    }
+    const puedeAsigSup = puedeAsignarSupervisor();
+    tbody.innerHTML = filas.map((s) => {
+      const cartera = todas.filter((o) => Number(o.actores?.supervisorCatalogoId) === Number(s.id));
+      const st = calcularEstadisticasCartera(cartera);
+      return `
+        <tr>
+          <td><strong>${escaparHtml(s.nombre)}</strong></td>
+          <td style="font-size:0.8rem;">${escaparHtml(s.cedula || "—")}<small style="display:block;color:var(--texto-suave);">CIV: ${escaparHtml(s.civ || "—")}</small></td>
+          <td style="font-size:0.8rem;">${escaparHtml(s.telefono || "—")}<small style="display:block;color:var(--texto-suave);">${escaparHtml(s.correo || "—")}</small></td>
+          <td style="white-space:nowrap;"><strong>${st.n} obra(s)</strong><small style="display:block;color:var(--texto-suave);">Prom: ${st.prom}</small></td>
+          <td style="white-space:nowrap;">
+            ${editable ? `<button type="button" class="secundario btn-dir-edit" data-id="${s.id}" style="padding:4px 8px;font-size:0.76rem;">Editar</button>` : ""}
+            ${puedeAsigSup && obraActual ? `<button type="button" class="btn-dir-asignar" data-id="${s.id}" style="padding:4px 8px;font-size:0.76rem;background:#0d9488;margin-left:4px;">Asignar a ${escaparHtml(obraActual.codigo)}</button>` : ""}
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
 
-  tbody.querySelectorAll(".btn-ver-cartera").forEach((btn) => {
+  tbody.querySelectorAll(".btn-dir-edit").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = Number(btn.getAttribute("data-id"));
-      const item = enriquecidas.find((x) => Number(x.emp.id) === id);
-      if (item) mostrarCarteraEmpresa(item.emp, item.obrasEmp, mapaAvances);
-    });
-  });
-
-  tbody.querySelectorAll(".btn-asignar-obra").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const idEmp = Number(btn.getAttribute("data-id"));
-      const item = enriquecidas.find((x) => Number(x.emp.id) === idEmp);
-      const obraAct = window.FVR_APP?.obtenerEstado?.()?.obraActual;
-      if (!item || !obraAct) return;
-
-      const rolTxt = esContr ? "contratista" : "gerencia inspectora";
-      if (!confirm(`¿Asignar "${item.emp.nombre}" como ${rolTxt} de la obra ${obraAct.codigo}?`)) return;
-
-      const cambio = esContr
-        ? { contratista_id: idEmp }
-        : { empresa_inspeccion_id: idEmp };
-
-      const { error } = await supabase
-        .from("obras")
-        .update(cambio)
-        .eq("id", Number(obraAct.id));
-
-      if (error) {
-        alert("No se pudo asignar la empresa a la obra: " + error.message);
-        return;
-      }
-
-      alert(`Empresa asignada exitosamente a ${obraAct.codigo}.`);
-      await window.FVR_APP.recargarDatos();
-      await cargarDatosDirectorio();
-    });
-  });
-
-  tbody.querySelectorAll(".btn-editar-emp").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const idEmp = Number(btn.getAttribute("data-id"));
-      const item = base.find((x) => Number(x.id) === idEmp);
+      const src = tabDirActiva === "contratistas" ? listaContratistas : tabDirActiva === "inspectoras" ? listaInspectoras : listaSupervisores;
+      const item = src.find((x) => Number(x.id) === id);
       if (!item) return;
-
-      editandoId = idEmp;
-      document.getElementById("dirNombre").value = item.nombre || "";
-      document.getElementById("dirRif").value = item.rif || "";
-      document.getElementById("dirContacto").value = esContr
-        ? (item.representante || "")
-        : (item.contacto_principal || "");
-      document.getElementById("dirProfesion").value = item.profesion || "";
-      document.getElementById("dirTelefonos").value = item.telefonos || "";
-      document.getElementById("dirCorreos").value = item.correos || "";
-
-      document.getElementById("dirTituloFormulario").textContent = esContr
-        ? `Editando Contratista: ${item.nombre}`
-        : `Editando Gerencia Inspectora: ${item.nombre}`;
-      document.getElementById("btnGuardarEmpresa").textContent = "Actualizar Empresa";
-      document.getElementById("btnCancelarEdicionEmpresa").classList.remove("oculto");
-      document.getElementById("formDirectorioEmpresa").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      editandoId = id;
+      renderizarFormularioDirectorio(item);
+      document.getElementById("formDirectorioItem")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
   });
 
-  tbody.querySelectorAll(".btn-borrar-emp").forEach((btn) => {
+  tbody.querySelectorAll(".btn-dir-asignar").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      const idEmp = Number(btn.getAttribute("data-id"));
-      const item = enriquecidas.find((x) => Number(x.emp.id) === idEmp);
-      if (!item) return;
-
-      if (item.obrasEmp.length > 0) {
-        alert(
-          `No se puede eliminar "${item.emp.nombre}" porque tiene ${item.obrasEmp.length} obra(s) asignada(s). Reasigna primero esas obras o pulsa en el botón de obras para ver cuáles son.`
-        );
-        return;
+      const id = Number(btn.getAttribute("data-id"));
+      if (!obraActual) return;
+      let cambios = {};
+      if (tabDirActiva === "contratistas") {
+        cambios = { contratista_id: id };
+      } else if (tabDirActiva === "inspectoras") {
+        cambios = { empresa_inspeccion_id: id };
+      } else {
+        if (!puedeAsignarSupervisor()) {
+          alert("No tienes permiso para asignar Ingeniero Supervisor.");
+          return;
+        }
+        const sup = listaSupervisores.find((s) => Number(s.id) === id);
+        cambios = {
+          supervisor_catalogo_id: id,
+          ingeniero_supervisor_nombre: sup?.nombre || null,
+          ingeniero_supervisor_telefono: sup?.telefono || null,
+          ingeniero_supervisor_id: sup?.profile_id || null
+        };
       }
 
-      if (!confirm(`¿Seguro que deseas eliminar "${item.emp.nombre}" del directorio?`)) return;
-
-      const tabla = esContr ? "contratistas" : "empresas_inspeccion";
-      const { error } = await supabase.from(tabla).delete().eq("id", idEmp);
+      const { error } = await supabase.from("obras").update(cambios).eq("id", Number(obraActual.id));
       if (error) {
-        alert("No se pudo eliminar: " + error.message);
+        alert("Error al asignar: " + error.message);
         return;
       }
-
-      await cargarDatosDirectorio();
+      alert(`Asignación actualizada en ${obraActual.codigo}.`);
       await window.FVR_APP.recargarDatos();
+      pintarIndicadoresDirectorio();
+      renderizarTablaDirectorio();
     });
   });
 }
 
-async function guardarEmpresaFormulario(e) {
+async function guardarRegistroDirectorio(e) {
   e.preventDefault();
-  const esContr = tabActiva === "contratistas";
-  const tabla = esContr ? "contratistas" : "empresas_inspeccion";
+  if (!puedeEditarDirectorio()) return;
 
-  const nombre = document.getElementById("dirNombre").value.trim().toUpperCase();
-  const rif = normalizarRif(document.getElementById("dirRif").value);
-  const contacto = document.getElementById("dirContacto").value.trim() || null;
-  const profesion = document.getElementById("dirProfesion").value.trim() || null;
-  const telefonos = document.getElementById("dirTelefonos").value.trim() || null;
-  const correos = document.getElementById("dirCorreos").value.trim().toLowerCase() || null;
+  let tabla = "contratistas";
+  let payload = {};
 
-  if (!nombre) {
-    alert("Debes indicar la razón social o nombre de la empresa.");
-    return;
+  if (tabDirActiva === "contratistas") {
+    tabla = "contratistas";
+    payload = {
+      nombre: document.getElementById("dirConNombre").value.trim().toUpperCase(),
+      rif: document.getElementById("dirConRif").value.trim().toUpperCase() || null,
+      representante: document.getElementById("dirConRep").value.trim() || null,
+      telefonos: document.getElementById("dirConTlf").value.trim() || null,
+      correos: document.getElementById("dirConCorreo").value.trim() || null
+    };
+  } else if (tabDirActiva === "inspectoras") {
+    tabla = "empresas_inspeccion";
+    payload = {
+      nombre: document.getElementById("dirInspNombre").value.trim().toUpperCase()
+    };
+  } else {
+    tabla = "supervisores";
+    payload = {
+      nombre: document.getElementById("dirSupNombre").value.trim(),
+      cedula: document.getElementById("dirSupCedula").value.trim().toUpperCase() || null,
+      telefono: document.getElementById("dirSupTlf").value.trim() || null,
+      civ: document.getElementById("dirSupCiv").value.trim().toUpperCase() || null,
+      correo: document.getElementById("dirSupCorreo").value.trim().toLowerCase() || null,
+      activo: true
+    };
   }
 
-  const lista = esContr ? listaContratistas : listaInspectoras;
-  const nombreNorm = normalizarTextoComparacion(nombre);
-  const rifNorm = normalizarTextoComparacion(rif);
-
-  const duplicado = lista.find((item) => {
-    if (editandoId !== null && Number(item.id) === Number(editandoId)) return false;
-    return (
-      (nombreNorm.length >= 4 && normalizarTextoComparacion(item.nombre) === nombreNorm) ||
-      (rifNorm.length >= 6 && normalizarTextoComparacion(item.rif) === rifNorm)
-    );
-  });
-
-  if (duplicado) {
-    const continuar = confirm(
-      `Ya existe un registro similar: "${duplicado.nombre}"${duplicado.rif ? ` (${duplicado.rif})` : ""}. ¿Deseas guardarlo de todas formas?`
-    );
-    if (!continuar) return;
-  }
-
-  const payload = esContr
-    ? {
-        nombre,
-        rif: rif || null,
-        representante: contacto,
-        telefonos,
-        correos
-      }
-    : {
-        nombre,
-        rif: rif || null,
-        contacto_principal: contacto,
-        profesion,
-        telefonos,
-        correos
-      };
-
-  let errorOp = null;
+  let errOp = null;
   if (editandoId !== null) {
     const { error } = await supabase.from(tabla).update(payload).eq("id", editandoId);
-    errorOp = error;
+    errOp = error;
   } else {
     const { error } = await supabase.from(tabla).insert([payload]);
-    errorOp = error;
+    errOp = error;
   }
 
-  if (errorOp) {
-    alert("Error al guardar la empresa: " + errorOp.message);
+  if (errOp) {
+    alert("Error al guardar en el Directorio: " + errOp.message);
     return;
   }
 
-  alert(editandoId !== null ? "Empresa actualizada correctamente." : "Empresa registrada en el directorio.");
-  limpiarFormularioDirectorio();
+  alert(editandoId !== null ? "Registro actualizado en el Directorio." : "Registro agregado al Directorio.");
+  editandoId = null;
   await cargarDatosDirectorio();
-  await window.FVR_APP.recargarDatos();
+  await window.FVR_APP?.recargarCatalogos?.();
+}
+
+async function cargarDatosDirectorio() {
+  const [{ data: cons }, { data: insps }, { data: sups }] = await Promise.all([
+    supabase.from("contratistas").select("*").order("nombre"),
+    supabase.from("empresas_inspeccion").select("*").order("nombre"),
+    supabase.from("supervisores").select("*").order("nombre")
+  ]);
+
+  listaContratistas = cons || [];
+  listaInspectoras = insps || [];
+  listaSupervisores = (sups || []).filter((s) => s.activo !== false);
+
+  pintarIndicadoresDirectorio();
+  renderizarFormularioDirectorio();
+  renderizarTablaDirectorio();
 }
 
 inyectarEstilosDirectorio();
 crearInterfazDirectorio();
 
 window.addEventListener("fvr:obra-seleccionada", () => {
-  const seccion = document.getElementById("panelDirectorioEmpresas");
-  if (seccion && !seccion.classList.contains("oculto")) {
-    actualizarSubtituloObraActual();
+  const panel = document.getElementById("panelDirectorioFVR");
+  if (panel && !panel.classList.contains("oculto")) {
+    pintarIndicadoresDirectorio();
+    renderizarTablaDirectorio();
+  }
+});
+
+window.addEventListener("fvr:auth-cambio", () => {
+  const panel = document.getElementById("panelDirectorioFVR");
+  if (panel && !panel.classList.contains("oculto")) {
+    renderizarFormularioDirectorio();
     renderizarTablaDirectorio();
   }
 });

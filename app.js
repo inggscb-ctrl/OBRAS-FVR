@@ -1,4 +1,4 @@
-// app.js — Controlador Principal FVR (Ingeniero Supervisor, Viviendas/Módulos, Mapa Interactivo Obra + Bloques, Editar Obra y Etiquetas Roja/Amarilla/Verde/Blanca/Gris)
+// app.js — Controlador Principal FVR (24 Estados/335 Municipios, Supervisores restringidos, Tipo/Uso de Obra, Certificados CPH/FVR, Botón Mapa, Popups sin ceros, Sin "Autoridad Única")
 import {
   cargarSistemaFVR,
   cargarCatalogosFVR,
@@ -6,30 +6,42 @@ import {
   actualizarObraGeneral,
   crearNuevoContratista,
   crearNuevaInspectora,
+  crearNuevoSupervisor,
   registrarAvanceDiario,
   contarPendientesOffline,
   obtenerEstilos,
   guardarEstilos,
   ESTILOS_DEFECTO
 } from "./supabase-api.js";
+import {
+  VE_COORDENADAS_ESTADOS,
+  CATEGORIAS_TIPO_OBRA,
+  USOS_OBRA_CATALOGO,
+  normalizarEstadoVE,
+  poblarSelectEstadosVE,
+  poblarSelectMunicipiosVE
+} from "./ve-geo.js";
 
 const ETIQUETAS_VALIDAS = new Set(["ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS", "NEGRO", "NEUTRO"]);
 
-const COLORES_ETIQUETA = {
-  ROJO: { fill: "#dc2626", stroke: "#7f1d1d", texto: "Roja (Crítico / Daño severo)" },
-  AMARILLO: { fill: "#eab308", stroke: "#854d0e", texto: "Amarilla (Alerta / Daño moderado)" },
-  VERDE: { fill: "#16a34a", stroke: "#14532d", texto: "Verde (Habitable / Daño leve)" },
-  BLANCA: { fill: "#ffffff", stroke: "#0f172a", texto: "Blanca (Culminada y entregada)" },
-  GRIS: { fill: "#64748b", stroke: "#334155", texto: "Gris (Sin etiqueta — pendiente CPH)" },
-  NEGRO: { fill: "#0f172a", stroke: "#475569", texto: "Negro (Colapso)" }
-};
+// Solo estos 5 perfiles pueden asignar o cambiar al Ingeniero Supervisor:
+// Super Admin, Presidenta, Directora de Contrataciones (Ing. Siboney Tineo),
+// Unidad de Contrataciones y Director de Ejecución de Seguimiento y Control (Ing. Osmel Mejías)
+const ROLES_ASIGNAR_SUPERVISOR = new Set([
+  "SUPER_ADMIN",
+  "PRESIDENCIA",
+  "DIRECTORA_CONTRATACIONES",
+  "UNIDAD_CONTRATACIONES",
+  "DIRECTOR_GENERAL"
+]);
 
-const COORDENADAS_ESTADOS = {
-  CARACAS: [10.4806, -66.9036],
-  "LA GUAIRA": [10.5945, -66.9520],
-  MIRANDA: [10.4950, -66.8250],
-  CARABOBO: [10.1620, -68.0077],
-  FALCON: [11.4045, -69.6734]
+const COLORES_ETIQUETA = {
+  ROJO: { fill: "#dc2626", stroke: "#7f1d1d" },
+  AMARILLO: { fill: "#eab308", stroke: "#854d0e" },
+  VERDE: { fill: "#16a34a", stroke: "#14532d" },
+  BLANCA: { fill: "#ffffff", stroke: "#0f172a" },
+  GRIS: { fill: "#64748b", stroke: "#334155" },
+  NEGRO: { fill: "#0f172a", stroke: "#475569" }
 };
 
 let todas = [];
@@ -46,6 +58,10 @@ let ultimaFirmaAuth = "";
 
 window.FVR_APP = {
   obtenerEstado: () => ({ todas, filtradas, obraActual, catalogos }),
+  puedeAsignarSupervisor: () => {
+    const rol = String(window.FVR_AUTH?.rolEfectivo || "").toUpperCase();
+    return ROLES_ASIGNAR_SUPERVISOR.has(rol);
+  },
   recargarCatalogos: async () => {
     catalogos = await cargarCatalogosFVR();
     renderizarSelectContratistas(catalogos.contratistas);
@@ -89,6 +105,13 @@ function urlImagenSegura(url) {
   return "";
 }
 
+function textoEmisorPorColor(color) {
+  const c = String(color || "GRIS").toUpperCase();
+  if (c === "BLANCA") return "Emisor: Fundación Venezuela Renace (Certificado de Habitabilidad — Viviendas Intervenidas)";
+  if (["ROJO", "AMARILLO", "VERDE"].includes(c)) return "Emisor: Comisión Presidencial de Habitabilidad (CPH)";
+  return "Sin etiqueta asignada — Pendiente evaluación por la Comisión Presidencial de Habitabilidad";
+}
+
 function crearIconoPinEtiqueta(claseEtq, esPrincipal = true) {
   const cls = claseEtiquetaSegura(claseEtq);
   const c = COLORES_ETIQUETA[cls] || COLORES_ETIQUETA.GRIS;
@@ -109,7 +132,6 @@ function refrescarTamanoMapa() {
   }
 }
 
-// Helper reutilizable de selector interactivo de punto en mapa (GPS / click / coordenadas manuales)
 function crearControlMapaPicker({ mapElId, latInputId, lngInputId, estadoElId, limpiarBtnId }) {
   let mapInst = null;
   let markerInst = null;
@@ -145,11 +167,18 @@ function crearControlMapaPicker({ mapElId, latInputId, lngInputId, estadoElId, l
     const cont = document.getElementById(mapElId);
     if (!cont) return;
 
-    const [dLat, dLng] = COORDENADAS_ESTADOS[String(estadoGeo || "CARACAS").toUpperCase()] || [10.4806, -66.9036];
-    const tiene = Number.isFinite(Number(latIni)) && latIni !== null && latIni !== "" && Number.isFinite(Number(lngIni)) && lngIni !== null && lngIni !== "";
+    const estNorm = normalizarEstadoVE(estadoGeo);
+    const [dLat, dLng] = VE_COORDENADAS_ESTADOS[estNorm] || [10.4806, -66.9036];
+    const tiene =
+      Number.isFinite(Number(latIni)) &&
+      latIni !== null &&
+      latIni !== "" &&
+      Number.isFinite(Number(lngIni)) &&
+      lngIni !== null &&
+      lngIni !== "";
 
     if (!mapInst) {
-      mapInst = L.map(mapElId).setView(tiene ? [Number(latIni), Number(lngIni)] : [dLat, dLng], tiene ? 15 : 11);
+      mapInst = L.map(mapElId).setView(tiene ? [Number(latIni), Number(lngIni)] : [dLat, dLng], tiene ? 15 : 10);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "&copy; OpenStreetMap"
       }).addTo(mapInst);
@@ -175,8 +204,8 @@ function crearControlMapaPicker({ mapElId, latInputId, lngInputId, estadoElId, l
           const vLat = document.getElementById(latInputId)?.value;
           const vLng = document.getElementById(lngInputId)?.value;
           if (!vLat && !vLng) {
-            const [sLat, sLng] = COORDENADAS_ESTADOS[String(ev.target.value || "CARACAS").toUpperCase()] || [10.4806, -66.9036];
-            mapInst.setView([sLat, sLng], 11);
+            const [sLat, sLng] = VE_COORDENADAS_ESTADOS[normalizarEstadoVE(ev.target.value)] || [10.4806, -66.9036];
+            mapInst.setView([sLat, sLng], 10);
           }
         });
       }
@@ -196,7 +225,7 @@ function crearControlMapaPicker({ mapElId, latInputId, lngInputId, estadoElId, l
       actualizarPin(latIni, lngIni, true, 15);
     } else {
       actualizarPin(NaN, NaN, false);
-      mapInst.setView([dLat, dLng], 11);
+      mapInst.setView([dLat, dLng], 10);
     }
     setTimeout(() => mapInst.invalidateSize(), 180);
   }
@@ -237,19 +266,19 @@ function renderizarSelectInspectoras(lista, seleccionadoId = "") {
   });
 }
 
+// En la lista desplegable de Supervisores SOLO mostramos el nombre
 function renderizarSelectSupervisores(lista, seleccionadoId = "") {
   ["newObraSupervisor", "editObraSupervisor"].forEach((id) => {
     const sel = document.getElementById(id);
     if (!sel) return;
     const prev = seleccionadoId !== "" ? String(seleccionadoId) : sel.value;
     sel.innerHTML =
-      `<option value="">— Selecciona Ingeniero Supervisor responsable —</option>` +
+      `<option value="">— Selecciona Ingeniero Supervisor —</option>` +
       (lista || [])
-        .map((s) => {
-          const est = s.estado_asignado && s.estado_asignado !== "TODOS" ? ` · ${s.estado_asignado}` : "";
-          const rolTxt = String(s.rol || "").replace(/_/g, " ");
-          return `<option value="${escaparHtml(s.id)}" data-nombre="${escaparHtml(s.nombre_completo)}" data-tlf="${escaparHtml(s.telefono || "")}">${escaparHtml(s.nombre_completo)} (${escaparHtml(rolTxt)}${escaparHtml(est)})</option>`;
-        })
+        .map(
+          (s) =>
+            `<option value="${escaparHtml(s.id)}" data-nombre="${escaparHtml(s.nombre)}" data-tlf="${escaparHtml(s.telefono || "")}" data-profile="${escaparHtml(s.profile_id || "")}">${escaparHtml(s.nombre)}</option>`
+        )
         .join("");
     if (prev) sel.value = prev;
   });
@@ -262,10 +291,10 @@ function actualizarSelectEtiquetas(selectId, incluirTodos = false) {
   const opciones = [
     ...(incluirTodos ? [`<option value="">Todos los Semáforos / Etiquetas</option>`] : []),
     `<option value="GRIS">GRIS — Sin etiqueta (Pendiente evaluación CPH)</option>`,
-    `<option value="ROJO">ROJA — Crítico / Daño severo</option>`,
-    `<option value="AMARILLO">AMARILLA — Alerta / Daño moderado</option>`,
-    `<option value="VERDE">VERDE — Habitable / Daño leve</option>`,
-    `<option value="BLANCA">BLANCA — Obra culminada y entregada</option>`
+    `<option value="ROJO">ROJA — Crítico / Daño severo (CPH)</option>`,
+    `<option value="AMARILLO">AMARILLA — Alerta / Daño moderado (CPH)</option>`,
+    `<option value="VERDE">VERDE — Habitable / Daño leve (CPH)</option>`,
+    `<option value="BLANCA">BLANCA — Certificado de Habitabilidad FVR (Culminada y entregada)</option>`
   ];
   sel.innerHTML = opciones.join("");
   if (valPrev && Array.from(sel.options).some((o) => o.value === valPrev)) {
@@ -275,24 +304,118 @@ function actualizarSelectEtiquetas(selectId, incluirTodos = false) {
   }
 }
 
+function separarMunicipioParroquia(texto) {
+  const s = String(texto || "").trim();
+  if (!s || s === "—") return { municipio: "", parroquia: "" };
+  const partes = s.split("/");
+  return {
+    municipio: (partes[0] || "").trim(),
+    parroquia: partes.slice(1).join("/").trim()
+  };
+}
+
+function actualizarLabelsPorRol() {
+  const rol = String(window.FVR_AUTH?.rolEfectivo || "").toUpperCase();
+  const esContrataciones = rol === "UNIDAD_CONTRATACIONES" || rol === "DIRECTORA_CONTRATACIONES";
+  const textoCulm = esContrataciones ? "Fecha de Culminación" : "Fecha de Culminación Contractual";
+
+  const lblNewCulm = document.getElementById("newObraCulminacion")?.closest("div")?.querySelector("label");
+  if (lblNewCulm) lblNewCulm.textContent = textoCulm;
+  const lblEditCulm = document.querySelector('label[for="editObraCulminacion"]');
+  if (lblEditCulm) lblEditCulm.textContent = textoCulm;
+
+  // Control de quién puede asignar Supervisor en Editar Obra
+  const puedeSup = ROLES_ASIGNAR_SUPERVISOR.has(rol);
+  const selEditSup = document.getElementById("editObraSupervisor");
+  const notaSupEdit = document.getElementById("notaPermisoSupEdit");
+  if (selEditSup) selEditSup.disabled = !puedeSup;
+  if (notaSupEdit) {
+    notaSupEdit.textContent = puedeSup
+      ? "Autorizado para asignar Ingeniero Supervisor (Unidad/Directora de Contrataciones, Presidencia o Director de Ejecución de Seguimiento y Control)."
+      : "Solo la Unidad de Contrataciones, la Presidenta, la Ing. Siboney Tineo (Directora de Contrataciones) o el Ing. Osmel Mejías (Director de Seguimiento y Control) pueden asignar al Ingeniero Supervisor.";
+  }
+
+  // Etiqueta del botón de ubicación (Opcional en Contrataciones, Obligatorio para Supervisor)
+  const esSupervisor = rol === "INGENIERO_SUPERVISOR";
+  const btnUbiEdit = document.getElementById("btnToggleMapaEditObra");
+  if (btnUbiEdit) {
+    btnUbiEdit.textContent = esSupervisor
+      ? "Agregar / Seleccionar Ubicación en Mapa (Obligatorio para Supervisor)"
+      : "Agregar / Seleccionar Ubicación en Mapa (Opcional)";
+  }
+}
+
 function adaptarInterfazAjustesIntegrales() {
-  // 1. Actualizar opciones de etiqueta en filtros y en Nueva Obra (incluyendo GRIS y definición de BLANCA)
+  // 1. Actualizar filtro superior de estados y selects de estados con los 24 estados de Venezuela
+  poblarSelectEstadosVE(document.getElementById("filtroEstado"), { incluirTodos: true });
+  poblarSelectEstadosVE(document.getElementById("newObraEstado"), { incluirTodos: false, valorActual: "CARACAS" });
+
+  // 2. Convertir Municipio / Parroquia de + Nueva Obra en Desplegable de Municipios (335) + Parroquia opcional
+  const inpMuniOld = document.getElementById("newObraMuni");
+  if (inpMuniOld && !document.getElementById("newObraMunicipioSel")) {
+    const wrapMuni = inpMuniOld.closest("div");
+    if (wrapMuni) {
+      wrapMuni.innerHTML = `
+        <label for="newObraMunicipioSel">Municipio *</label>
+        <select id="newObraMunicipioSel" required style="width:100%;"></select>
+        <input id="newObraParroquia" type="text" placeholder="Parroquia / Sector (opcional)" style="width:100%; margin-top:6px;" />
+      `;
+      const selEst = document.getElementById("newObraEstado");
+      const selMun = document.getElementById("newObraMunicipioSel");
+      poblarSelectMunicipiosVE(selMun, selEst?.value || "CARACAS");
+      selEst?.addEventListener("change", () => poblarSelectMunicipiosVE(selMun, selEst.value));
+    }
+  }
+
+  // 3. Actualizar etiquetas (Roja, Amarilla, Verde, Blanca, Gris) y agregar N° de Certificado en + Nueva Obra
   actualizarSelectEtiquetas("filtroEtiqueta", true);
   actualizarSelectEtiquetas("newObraSemaforo", false);
 
-  // 2. Ocultar Fecha de Entrega en el formulario + Nueva Obra y etiquetar Culminación Contractual
-  const inpEntrega = document.getElementById("newObraEntrega");
-  if (inpEntrega) {
-    const wrap = inpEntrega.closest("div");
-    if (wrap) wrap.classList.add("oculto");
-  }
-  const inpCulm = document.getElementById("newObraCulminacion");
-  if (inpCulm) {
-    const lbl = inpCulm.closest("div")?.querySelector("label");
-    if (lbl) lbl.textContent = "Fecha de Culminación Contractual";
+  const selNewSem = document.getElementById("newObraSemaforo");
+  if (selNewSem && !document.getElementById("newObraCertificado")) {
+    const divCert = document.createElement("div");
+    divCert.innerHTML = `
+      <label for="newObraCertificado">N° de Certificado de Etiqueta (opcional)</label>
+      <input id="newObraCertificado" type="text" placeholder="Ej. CPH-2026-014 o FVR-HAB-009" style="width:100%;" />
+      <small id="newObraEmisorHint" style="display:block; margin-top:3px; color:var(--texto-suave);">${textoEmisorPorColor("GRIS")}</small>
+    `;
+    selNewSem.closest("div")?.insertAdjacentElement("afterend", divCert);
+
+    selNewSem.addEventListener("change", () => {
+      const hint = document.getElementById("newObraEmisorHint");
+      if (hint) hint.textContent = textoEmisorPorColor(selNewSem.value);
+    });
   }
 
-  // 3. Inyectar selector de Ingeniero Supervisor en + Nueva Obra (sección Actores)
+  // 4. Agregar Tipo de Obra (Habitabilidad / Servicios / etc.) y Uso de Edificación (lista de tu captura) en + Nueva Obra
+  const inpNombreNueva = document.getElementById("newObraNombre");
+  if (inpNombreNueva && !document.getElementById("newObraCategoria")) {
+    const divTipo = document.createElement("div");
+    divTipo.innerHTML = `
+      <label for="newObraCategoria">Tipo de Obra *</label>
+      <select id="newObraCategoria" required style="width:100%;">
+        ${CATEGORIAS_TIPO_OBRA.map((c) => `<option value="${escaparHtml(c)}">${escaparHtml(c)}</option>`).join("")}
+      </select>
+    `;
+    const divUso = document.createElement("div");
+    divUso.innerHTML = `
+      <label for="newObraUso">Uso / Destino de la Obra *</label>
+      <select id="newObraUso" required style="width:100%;">
+        ${USOS_OBRA_CATALOGO.map((u) => `<option value="${escaparHtml(u)}">${escaparHtml(u)}</option>`).join("")}
+      </select>
+    `;
+    const wrapNom = inpNombreNueva.closest("div");
+    wrapNom?.insertAdjacentElement("afterend", divUso);
+    wrapNom?.insertAdjacentElement("afterend", divTipo);
+  }
+
+  // 5. Ocultar Fecha de Entrega en + Nueva Obra (solo Inicio y Culminación)
+  const inpEntrega = document.getElementById("newObraEntrega");
+  if (inpEntrega) {
+    inpEntrega.closest("div")?.classList.add("oculto");
+  }
+
+  // 6. Inyectar selector de Ingeniero Supervisor + botón "+ Nuevo Supervisor" en + Nueva Obra
   const selInsp = document.getElementById("newObraInspectora");
   if (selInsp && !document.getElementById("newObraSupervisor")) {
     const colSupervisor = document.createElement("div");
@@ -302,30 +425,88 @@ function adaptarInterfazAjustesIntegrales() {
     colSupervisor.style.background = "rgba(15, 44, 89, 0.05)";
     colSupervisor.style.border = "1px solid var(--borde)";
     colSupervisor.innerHTML = `
-      <label for="newObraSupervisor" style="color:var(--primario); font-weight:700;">
-        Ingeniero Supervisor Responsable de la Obra (Asignado por Unidad de Contrataciones) *
-      </label>
-      <div class="grid-2" style="gap:8px; margin-top:4px;">
-        <div>
-          <select id="newObraSupervisor" style="width:100%;">
-            <option value="">— Selecciona Ingeniero Supervisor —</option>
-          </select>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:5px;">
+        <label for="newObraSupervisor" style="color:var(--primario); font-weight:700; margin:0;">
+          Ingeniero Supervisor Responsable de la Obra *
+        </label>
+        <button type="button" id="btnMostrarNuevoSupervisor" class="secundario" style="padding:3px 9px; font-size:0.78rem;">
+          + Nuevo Supervisor
+        </button>
+      </div>
+      <select id="newObraSupervisor" required style="width:100%;">
+        <option value="">— Selecciona Ingeniero Supervisor —</option>
+      </select>
+      <small style="color:var(--texto-suave); display:block; margin-top:4px;">
+        Asignación autorizada solo a: Unidad de Contrataciones, Presidencia, Directora de Contrataciones (Ing. Siboney Tineo) y Director de Seguimiento y Control (Ing. Osmel Mejías).
+      </small>
+
+      <div id="boxNuevoSupervisor" class="oculto" style="margin-top:10px; padding:12px; border:1px dashed var(--primario); border-radius:8px; background:var(--superficie);">
+        <strong style="display:block; font-size:0.86rem; margin-bottom:8px; color:var(--primario);">Registrar Nuevo Ingeniero Supervisor en el Directorio</strong>
+        <div class="grid-2" style="gap:8px;">
+          <div>
+            <label for="newSupNombre">Nombre y Apellido *</label>
+            <input id="newSupNombre" type="text" placeholder="Ej. Ing. Carlos Pérez" style="width:100%;" />
+          </div>
+          <div>
+            <label for="newSupCedula">Cédula *</label>
+            <input id="newSupCedula" type="text" placeholder="Ej. V-12345678" style="width:100%;" />
+          </div>
+          <div>
+            <label for="newSupTlf">Teléfono *</label>
+            <input id="newSupTlf" type="text" placeholder="Ej. 0414-0000000" style="width:100%;" />
+          </div>
+          <div>
+            <label for="newSupCiv">Número CIV</label>
+            <input id="newSupCiv" type="text" placeholder="Ej. CIV-145230" style="width:100%;" />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <label for="newSupCorreo">Correo Electrónico</label>
+            <input id="newSupCorreo" type="email" placeholder="supervisor@fvr.gob.ve" style="width:100%;" />
+          </div>
         </div>
-        <div>
-          <input id="newObraSupervisorManual" type="text" placeholder="O escribe nombre manual si aún no tiene usuario" style="width:100%;" />
+        <div style="margin-top:10px; display:flex; gap:8px;">
+          <button type="button" id="btnGuardarNuevoSupervisor" style="background:#16a34a; padding:6px 12px;">Guardar Supervisor</button>
+          <button type="button" id="btnCancelarNuevoSupervisor" class="secundario" style="padding:6px 12px;">Cancelar</button>
         </div>
       </div>
-      <small style="color:var(--texto-suave); display:block; margin-top:4px;">
-        Puede ser el Director Estadal, el Director General o un Ingeniero del equipo de Seguimiento y Control de Obras.
-      </small>
     `;
     const gridActores = selInsp.closest(".grid-2");
     if (gridActores) {
       gridActores.insertBefore(colSupervisor, gridActores.firstChild);
     }
+
+    const boxSup = document.getElementById("boxNuevoSupervisor");
+    document.getElementById("btnMostrarNuevoSupervisor")?.addEventListener("click", () => boxSup?.classList.toggle("oculto"));
+    document.getElementById("btnCancelarNuevoSupervisor")?.addEventListener("click", () => boxSup?.classList.add("oculto"));
+    document.getElementById("btnGuardarNuevoSupervisor")?.addEventListener("click", async () => {
+      const nom = document.getElementById("newSupNombre").value.trim();
+      if (!nom) {
+        alert("Ingresa el Nombre y Apellido del Ingeniero Supervisor.");
+        return;
+      }
+      const res = await crearNuevoSupervisor({
+        nombre: nom,
+        cedula: document.getElementById("newSupCedula").value,
+        telefono: document.getElementById("newSupTlf").value,
+        civ: document.getElementById("newSupCiv").value,
+        correo: document.getElementById("newSupCorreo").value
+      });
+      if (!res.ok) {
+        alert("Error creando supervisor: " + (res.error || "Verifica los datos"));
+        return;
+      }
+      catalogos.supervisores.push(res.supervisor);
+      catalogos.supervisores.sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es"));
+      renderizarSelectSupervisores(catalogos.supervisores, res.supervisor.id);
+      ["newSupNombre", "newSupCedula", "newSupTlf", "newSupCiv", "newSupCorreo"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      boxSup?.classList.add("oculto");
+      alert("Ingeniero Supervisor registrado y seleccionado.");
+    });
   }
 
-  // 4. Mejorar nomenclatura de Metas Físicas en + Nueva Obra (Edificios/Torres/Bloques, Módulos opcional, Apartamentos, Casas y Total Viviendas auto)
+  // 7. Metas Físicas en + Nueva Obra (Edificios/Torres/Bloques, Módulos, Apartamentos, Casas y Total Viviendas auto)
   const inpEdif = document.getElementById("newObraEdif");
   if (inpEdif && !document.getElementById("newObraModulos")) {
     const lblEdif = inpEdif.closest("div")?.querySelector("label");
@@ -359,9 +540,18 @@ function adaptarInterfazAjustesIntegrales() {
     document.getElementById("newObraCasas")?.addEventListener("input", recalcVivNueva);
   }
 
-  // 5. Agregar Mapa Interactivo Point-and-Click dentro de + Nueva Obra (coordenadas opcionales)
+  // 8. Botón "Agregar Ubicación en Mapa (Opcional)" dentro de + Nueva Obra
   const btnGps = document.getElementById("btnGpsNuevaObra");
-  if (btnGps && !document.getElementById("mapaPickerNuevaObra")) {
+  if (btnGps && !document.getElementById("btnToggleMapaNuevaObra")) {
+    const btnToggleMap = document.createElement("button");
+    btnToggleMap.type = "button";
+    btnToggleMap.id = "btnToggleMapaNuevaObra";
+    btnToggleMap.className = "secundario";
+    btnToggleMap.style.borderColor = "#0284c7";
+    btnToggleMap.style.color = "#0369a1";
+    btnToggleMap.textContent = "Agregar Ubicación en Mapa (Opcional)";
+    btnGps.insertAdjacentElement("beforebegin", btnToggleMap);
+
     const btnLim = document.createElement("button");
     btnLim.type = "button";
     btnLim.id = "btnLimpiarGpsNuevaObra";
@@ -371,14 +561,17 @@ function adaptarInterfazAjustesIntegrales() {
     btnGps.insertAdjacentElement("afterend", btnLim);
 
     const wrapMap = document.createElement("div");
+    wrapMap.id = "wrapMapaNuevaObra";
+    wrapMap.className = "oculto";
     wrapMap.style.marginTop = "10px";
     wrapMap.innerHTML = `
       <small style="display:block; color:var(--texto-suave); margin-bottom:4px;">
-        <strong>Ubicación en Mapa (Opcional):</strong> Haz clic en el mapa para fijar el punto exacto de la obra, arrastra el marcador, usa GPS o ingresa coordenadas manualmente.
+        Haz clic en el mapa para fijar el punto exacto de la obra, arrastra el pin o usa tu GPS actual.
       </small>
       <div id="mapaPickerNuevaObra" class="mapa-picker-fvr"></div>
     `;
     btnGps.closest("div")?.insertAdjacentElement("afterend", wrapMap);
+
     pickerNuevaObra = crearControlMapaPicker({
       mapElId: "mapaPickerNuevaObra",
       latInputId: "newObraLat",
@@ -386,9 +579,20 @@ function adaptarInterfazAjustesIntegrales() {
       estadoElId: "newObraEstado",
       limpiarBtnId: "btnLimpiarGpsNuevaObra"
     });
+
+    btnToggleMap.addEventListener("click", () => {
+      wrapMap.classList.toggle("oculto");
+      if (!wrapMap.classList.contains("oculto")) {
+        pickerNuevaObra.inicializar(
+          document.getElementById("newObraLat")?.value || null,
+          document.getElementById("newObraLng")?.value || null,
+          document.getElementById("newObraEstado")?.value || "CARACAS"
+        );
+      }
+    });
   }
 
-  // 6. Agregar Ingeniero Supervisor y Total Viviendas en la Ficha Ejecutiva y Ficha Técnica
+  // 9. Agregar Ingeniero Supervisor, Tipo/Uso y Total Viviendas en Ficha Ejecutiva y Técnica
   const ejContratista = document.getElementById("ejContratista");
   if (ejContratista && !document.getElementById("ejSupervisor")) {
     const pSup = document.createElement("div");
@@ -396,6 +600,13 @@ function adaptarInterfazAjustesIntegrales() {
     pSup.style.marginTop = "4px";
     pSup.innerHTML = `Ing. Supervisor: <strong id="ejSupervisor">—</strong>`;
     ejContratista.parentElement?.insertAdjacentElement("afterend", pSup);
+
+    const pTipo = document.createElement("div");
+    pTipo.style.fontSize = "0.8rem";
+    pTipo.style.marginTop = "4px";
+    pTipo.style.opacity = "0.92";
+    pTipo.innerHTML = `Tipo / Uso: <strong id="ejTipoUso">—</strong>`;
+    pSup.insertAdjacentElement("afterend", pTipo);
   }
 
   const ejAptos = document.getElementById("ejAptos");
@@ -419,23 +630,23 @@ function adaptarInterfazAjustesIntegrales() {
     tecInspectora.parentElement?.insertAdjacentElement("afterend", pSupTec);
   }
 
-  // 7. Leyenda de colores de etiquetas debajo del mapa principal
+  // 10. Leyenda de colores de etiquetas debajo del mapa principal
   const infoCoord = document.getElementById("infoCoordenada");
   if (infoCoord && !document.getElementById("leyendaEtiquetasMapa")) {
     const ley = document.createElement("div");
     ley.id = "leyendaEtiquetasMapa";
     ley.className = "leyenda-etiquetas-mapa";
     ley.innerHTML = `
-      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#dc2626;border-color:#7f1d1d;"></span><strong>Roja:</strong> Crítico</span>
-      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#eab308;border-color:#854d0e;"></span><strong>Amarilla:</strong> Alerta</span>
-      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#16a34a;border-color:#14532d;"></span><strong>Verde:</strong> Habitable / Daño leve</span>
-      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#ffffff;border-color:#0f172a;"></span><strong>Blanca:</strong> Culminada y entregada</span>
-      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#64748b;border-color:#334155;"></span><strong>Gris:</strong> Sin etiqueta (Pendiente evaluación CPH)</span>
+      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#dc2626;border-color:#7f1d1d;"></span><strong>Roja (CPH):</strong> Crítico</span>
+      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#eab308;border-color:#854d0e;"></span><strong>Amarilla (CPH):</strong> Alerta</span>
+      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#16a34a;border-color:#14532d;"></span><strong>Verde (CPH):</strong> Habitable</span>
+      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#ffffff;border-color:#0f172a;"></span><strong>Blanca (Cert. FVR):</strong> Culminada y entregada</span>
+      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#64748b;border-color:#334155;"></span><strong>Gris:</strong> Pendiente evaluación CPH</span>
     `;
     infoCoord.insertAdjacentElement("afterend", ley);
   }
 
-  // 8. Botón y Panel "Editar Obra / Mapa" (para editar obra general, supervisor, módulos y coordenadas)
+  // 11. Botón y Panel "Editar Obra / Mapa"
   const barra = document.getElementById("barraBotonesHeader");
   const contExtra = document.getElementById("contenedorModulosExtra");
   if (barra && !document.getElementById("btnEditarObraGeneral")) {
@@ -472,7 +683,7 @@ function adaptarInterfazAjustesIntegrales() {
       <div class="card" style="border-top: 5px solid #0f766e;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h3 style="margin:0;">Editar Datos Generales, Ingeniero Supervisor y Ubicación en Mapa</h3>
+            <h3 style="margin:0;">Editar Datos Generales, Certificado de Etiqueta, Supervisor y Ubicación</h3>
             <small id="editObraSubtitulo" style="color:var(--texto-suave);">—</small>
           </div>
           <button type="button" id="btnCerrarEditarObra" class="secundario">Cerrar</button>
@@ -485,26 +696,41 @@ function adaptarInterfazAjustesIntegrales() {
               <input id="editObraNombre" type="text" required style="width:100%;" />
             </div>
             <div>
-              <label for="editObraEstado">Entidad Federal *</label>
-              <select id="editObraEstado" required style="width:100%;">
-                <option value="CARACAS">CARACAS</option>
-                <option value="LA GUAIRA">LA GUAIRA</option>
-                <option value="MIRANDA">MIRANDA</option>
-                <option value="CARABOBO">CARABOBO</option>
-                <option value="FALCON">FALCÓN</option>
+              <label for="editObraCategoria">Tipo de Obra *</label>
+              <select id="editObraCategoria" required style="width:100%;">
+                ${CATEGORIAS_TIPO_OBRA.map((c) => `<option value="${escaparHtml(c)}">${escaparHtml(c)}</option>`).join("")}
               </select>
             </div>
             <div>
-              <label for="editObraMuni">Municipio / Parroquia</label>
-              <input id="editObraMuni" type="text" style="width:100%;" />
+              <label for="editObraUso">Uso / Destino de la Obra *</label>
+              <select id="editObraUso" required style="width:100%;">
+                ${USOS_OBRA_CATALOGO.map((u) => `<option value="${escaparHtml(u)}">${escaparHtml(u)}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label for="editObraEstado">Entidad Federal *</label>
+              <select id="editObraEstado" required style="width:100%;"></select>
+            </div>
+            <div>
+              <label for="editObraMunicipioSel">Municipio *</label>
+              <select id="editObraMunicipioSel" required style="width:100%;"></select>
+            </div>
+            <div>
+              <label for="editObraParroquia">Parroquia / Sector</label>
+              <input id="editObraParroquia" type="text" style="width:100%;" />
             </div>
             <div>
               <label for="editObraRef">Ubicación de Referencia</label>
               <input id="editObraRef" type="text" style="width:100%;" />
             </div>
             <div>
-              <label for="editObraSemaforo">Etiqueta de Habitabilidad (Obra General)</label>
+              <label for="editObraSemaforo">Etiqueta de Habitabilidad (Color)</label>
               <select id="editObraSemaforo" style="width:100%;"></select>
+            </div>
+            <div>
+              <label for="editObraCertificado">N° de Certificado de Etiqueta</label>
+              <input id="editObraCertificado" type="text" placeholder="Ej. CPH-2026-014 o FVR-HAB-009" style="width:100%;" />
+              <small id="editObraEmisorHint" style="display:block; margin-top:3px; color:var(--texto-suave);"></small>
             </div>
             <div>
               <label for="editObraInicio">Fecha de Inicio</label>
@@ -519,15 +745,12 @@ function adaptarInterfazAjustesIntegrales() {
           <div style="padding:12px; border:1px solid var(--borde); border-radius:9px; background:var(--superficie-suave);">
             <strong style="font-size:0.88rem; display:block; margin-bottom:8px;">Responsables y Actores</strong>
             <div class="grid-2">
-              <div>
+              <div style="grid-column: 1 / -1;">
                 <label for="editObraSupervisor">Ingeniero Supervisor Responsable</label>
                 <select id="editObraSupervisor" style="width:100%;">
                   <option value="">— Selecciona Ingeniero Supervisor —</option>
                 </select>
-              </div>
-              <div>
-                <label for="editObraSupervisorManual">Nombre Manual (si no está en lista)</label>
-                <input id="editObraSupervisorManual" type="text" style="width:100%;" />
+                <small id="notaPermisoSupEdit" style="display:block; margin-top:4px; color:var(--texto-suave);"></small>
               </div>
               <div>
                 <label for="editObraContratista">Empresa Contratista</label>
@@ -571,23 +794,30 @@ function adaptarInterfazAjustesIntegrales() {
           </div>
 
           <div style="padding:12px; border:1px solid var(--borde); border-radius:9px; background:var(--superficie-suave);">
-            <strong style="font-size:0.88rem; display:block; margin-bottom:6px;">Coordenadas y Ubicación en Mapa (Opcional — Haz clic en el mapa para ubicar)</strong>
-            <div class="grid-2">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <strong style="font-size:0.88rem;">Coordenadas y Ubicación en Mapa</strong>
+              <button type="button" id="btnToggleMapaEditObra" class="secundario" style="border-color:#0f766e; color:#0f766e;">
+                Agregar / Seleccionar Ubicación en Mapa
+              </button>
+            </div>
+            <div class="grid-2" style="margin-top:8px;">
               <div>
                 <label for="editObraLat">Latitud GPS</label>
-                <input id="editObraLat" type="number" step="any" placeholder="Opcional (ej. 10.4806)" style="width:100%;" />
+                <input id="editObraLat" type="number" step="any" placeholder="Ej. 10.4806" style="width:100%;" />
               </div>
               <div>
                 <label for="editObraLng">Longitud GPS</label>
-                <input id="editObraLng" type="number" step="any" placeholder="Opcional (ej. -66.9036)" style="width:100%;" />
+                <input id="editObraLng" type="number" step="any" placeholder="Ej. -66.9036" style="width:100%;" />
               </div>
             </div>
-            <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <button type="button" id="btnGpsEditarObra" class="secundario">Usar mi GPS actual</button>
-              <button type="button" id="btnLimpiarGpsEditarObra" class="secundario">Limpiar Coordenadas</button>
-              <small id="estadoGpsEditarObra" style="color:var(--texto-suave);"></small>
+            <div id="wrapMapaEditObra" class="oculto" style="margin-top:8px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <button type="button" id="btnGpsEditarObra" class="secundario">Usar mi GPS actual</button>
+                <button type="button" id="btnLimpiarGpsEditarObra" class="secundario">Limpiar Coordenadas</button>
+                <small id="estadoGpsEditarObra" style="color:var(--texto-suave);"></small>
+              </div>
+              <div id="mapaPickerEditarObra" class="mapa-picker-fvr"></div>
             </div>
-            <div id="mapaPickerEditarObra" class="mapa-picker-fvr"></div>
           </div>
 
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -599,7 +829,17 @@ function adaptarInterfazAjustesIntegrales() {
     `;
     contExtra.appendChild(secEd);
 
+    poblarSelectEstadosVE(document.getElementById("editObraEstado"), { incluirTodos: false });
     actualizarSelectEtiquetas("editObraSemaforo", false);
+
+    document.getElementById("editObraEstado")?.addEventListener("change", (ev) => {
+      poblarSelectMunicipiosVE(document.getElementById("editObraMunicipioSel"), ev.target.value);
+    });
+
+    document.getElementById("editObraSemaforo")?.addEventListener("change", (ev) => {
+      const hint = document.getElementById("editObraEmisorHint");
+      if (hint) hint.textContent = textoEmisorPorColor(ev.target.value);
+    });
 
     pickerEditarObra = crearControlMapaPicker({
       mapElId: "mapaPickerEditarObra",
@@ -607,6 +847,19 @@ function adaptarInterfazAjustesIntegrales() {
       lngInputId: "editObraLng",
       estadoElId: "editObraEstado",
       limpiarBtnId: "btnLimpiarGpsEditarObra"
+    });
+
+    document.getElementById("btnToggleMapaEditObra")?.addEventListener("click", () => {
+      const wrap = document.getElementById("wrapMapaEditObra");
+      if (!wrap) return;
+      wrap.classList.toggle("oculto");
+      if (!wrap.classList.contains("oculto")) {
+        pickerEditarObra.inicializar(
+          document.getElementById("editObraLat")?.value || null,
+          document.getElementById("editObraLng")?.value || null,
+          document.getElementById("editObraEstado")?.value || "CARACAS"
+        );
+      }
     });
 
     const recalcEditViv = () => {
@@ -619,9 +872,7 @@ function adaptarInterfazAjustesIntegrales() {
     document.getElementById("editObraCasas")?.addEventListener("input", recalcEditViv);
 
     ["btnCerrarEditarObra", "btnCancelarEditarObra"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("click", () => {
-        secEd.classList.add("oculto");
-      });
+      document.getElementById(id)?.addEventListener("click", () => secEd.classList.add("oculto"));
     });
 
     document.getElementById("btnGpsEditarObra")?.addEventListener("click", () => {
@@ -645,27 +896,42 @@ function adaptarInterfazAjustesIntegrales() {
     document.getElementById("formEditarObraGeneral")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!obraActual) return;
-      const selSup = document.getElementById("editObraSupervisor");
-      const optSup = selSup?.selectedOptions?.[0];
-      const supId = selSup?.value || null;
-      const supNombre = supId
-        ? (optSup?.getAttribute("data-nombre") || optSup?.textContent || "")
-        : document.getElementById("editObraSupervisorManual").value.trim();
-      const supTlf = supId ? (optSup?.getAttribute("data-tlf") || null) : null;
 
-      const btn = document.getElementById("btnGuardarEditarObra");
-      btn.disabled = true;
-      const res = await actualizarObraGeneral(obraActual.id, {
+      const rolEf = String(window.FVR_AUTH?.rolEfectivo || "").toUpperCase();
+      const latVal = document.getElementById("editObraLat").value.trim();
+      const lngVal = document.getElementById("editObraLng").value.trim();
+
+      // Ubicación obligatoria para el Ingeniero Supervisor responsable
+      if (rolEf === "INGENIERO_SUPERVISOR" && (!latVal || !lngVal)) {
+        alert("Como Ingeniero Supervisor responsable, la ubicación en el mapa (Latitud y Longitud) es obligatoria para guardar los detalles de la obra.");
+        document.getElementById("wrapMapaEditObra")?.classList.remove("oculto");
+        pickerEditarObra?.inicializar(null, null, document.getElementById("editObraEstado")?.value || "CARACAS");
+        return;
+      }
+
+      const semVal = document.getElementById("editObraSemaforo").value || "GRIS";
+      const certVal = document.getElementById("editObraCertificado").value.trim();
+      if (certVal && semVal === "GRIS") {
+        alert("Ingresaste un N° de Certificado de Etiqueta. Selecciona el color correspondiente (Roja, Amarilla, Verde o Blanca) para actualizar el registro y el mapa automáticamente.");
+        document.getElementById("editObraSemaforo")?.focus();
+        return;
+      }
+
+      const muniSel = document.getElementById("editObraMunicipioSel").value.trim();
+      const parroq = document.getElementById("editObraParroquia").value.trim();
+      const muniParroq = parroq ? `${muniSel} / ${parroq}` : muniSel;
+
+      const cambios = {
         nombre: document.getElementById("editObraNombre").value,
+        categoria_obra: document.getElementById("editObraCategoria").value,
+        uso_edificacion: document.getElementById("editObraUso").value,
         estado_geografico: document.getElementById("editObraEstado").value,
-        municipio_parroquia: document.getElementById("editObraMuni").value,
+        municipio_parroquia: muniParroq,
         ubicacion_referencia: document.getElementById("editObraRef").value,
-        semaforo: document.getElementById("editObraSemaforo").value,
+        semaforo: semVal,
+        numero_certificado_etiqueta: certVal || null,
         fecha_inicio: document.getElementById("editObraInicio").value || null,
         fecha_culminacion: document.getElementById("editObraCulminacion").value || null,
-        ingeniero_supervisor_id: supId,
-        ingeniero_supervisor_nombre: supNombre || null,
-        ingeniero_supervisor_telefono: supTlf,
         contratista_id: document.getElementById("editObraContratista").value || null,
         empresa_inspeccion_id: document.getElementById("editObraInspectora").value || null,
         n_edificios: document.getElementById("editObraEdif").value,
@@ -673,9 +939,23 @@ function adaptarInterfazAjustesIntegrales() {
         n_apartamentos: document.getElementById("editObraAptos").value,
         n_casas: document.getElementById("editObraCasas").value,
         cantidad_personal: document.getElementById("editObraPersonal").value,
-        latitud: document.getElementById("editObraLat").value,
-        longitud: document.getElementById("editObraLng").value
-      });
+        latitud: latVal,
+        longitud: lngVal
+      };
+
+      // Solo los 5 roles autorizados pueden modificar al Ingeniero Supervisor
+      if (ROLES_ASIGNAR_SUPERVISOR.has(rolEf)) {
+        const selSup = document.getElementById("editObraSupervisor");
+        const optSup = selSup?.selectedOptions?.[0];
+        cambios.supervisor_catalogo_id = selSup?.value || null;
+        cambios.ingeniero_supervisor_nombre = selSup?.value ? (optSup?.getAttribute("data-nombre") || optSup?.textContent || "") : null;
+        cambios.ingeniero_supervisor_telefono = selSup?.value ? (optSup?.getAttribute("data-tlf") || null) : null;
+        cambios.ingeniero_supervisor_id = selSup?.value ? (optSup?.getAttribute("data-profile") || null) : null;
+      }
+
+      const btn = document.getElementById("btnGuardarEditarObra");
+      btn.disabled = true;
+      const res = await actualizarObraGeneral(obraActual.id, cambios);
       btn.disabled = false;
 
       if (!res.ok) {
@@ -683,7 +963,7 @@ function adaptarInterfazAjustesIntegrales() {
         return;
       }
 
-      alert("Obra y ubicación en mapa actualizadas exitosamente.");
+      alert("Obra, etiqueta y ubicación en mapa actualizadas exitosamente.");
       secEd.classList.add("oculto");
       const idEditado = obraActual.id;
       const recarga = await cargarSistemaFVR();
@@ -697,20 +977,31 @@ function poblarFormularioEditarObra(o) {
   if (!o) return;
   document.getElementById("editObraSubtitulo").textContent = `${o.codigo} — ${o.nombre}`;
   document.getElementById("editObraNombre").value = o.nombre || "";
-  document.getElementById("editObraEstado").value = o.ubicacion?.estado || "CARACAS";
-  document.getElementById("editObraMuni").value = o.ubicacion?.municipioParroquia === "—" ? "" : (o.ubicacion?.municipioParroquia || "");
+  document.getElementById("editObraCategoria").value = CATEGORIAS_TIPO_OBRA.includes(o.categoriaObra)
+    ? o.categoriaObra
+    : "Habitabilidad";
+  document.getElementById("editObraUso").value = USOS_OBRA_CATALOGO.includes(o.usoEdificacion)
+    ? o.usoEdificacion
+    : "— Sin uso —";
+
+  const est = normalizarEstadoVE(o.ubicacion?.estado || "CARACAS");
+  poblarSelectEstadosVE(document.getElementById("editObraEstado"), { incluirTodos: false, valorActual: est });
+  const { municipio, parroquia } = separarMunicipioParroquia(o.ubicacion?.municipioParroquia);
+  poblarSelectMunicipiosVE(document.getElementById("editObraMunicipioSel"), est, municipio);
+  document.getElementById("editObraParroquia").value = parroquia;
   document.getElementById("editObraRef").value = o.ubicacion?.referencia === "—" ? "" : (o.ubicacion?.referencia || "");
-  document.getElementById("editObraSemaforo").value = claseEtiquetaSegura(o.etiquetaClase);
+
+  const clsSem = claseEtiquetaSegura(o.etiquetaClase);
+  document.getElementById("editObraSemaforo").value = clsSem;
+  document.getElementById("editObraCertificado").value = o.numeroCertificadoEtiqueta || "";
+  document.getElementById("editObraEmisorHint").textContent = textoEmisorPorColor(clsSem);
 
   const fIni = String(o.cronograma?.inicio || "").match(/^\d{4}-\d{2}-\d{2}/)?.[0] || "";
   const fCul = String(o.cronograma?.culminacion || "").match(/^\d{4}-\d{2}-\d{2}/)?.[0] || "";
   document.getElementById("editObraInicio").value = fIni;
   document.getElementById("editObraCulminacion").value = fCul;
 
-  renderizarSelectSupervisores(catalogos.supervisores, o.actores?.ingenieroSupervisorId || "");
-  document.getElementById("editObraSupervisorManual").value = o.actores?.ingenieroSupervisorId
-    ? ""
-    : (o.actores?.ingenieroSupervisor === "Por asignar" ? "" : (o.actores?.ingenieroSupervisor || ""));
+  renderizarSelectSupervisores(catalogos.supervisores, o.actores?.supervisorCatalogoId || "");
   renderizarSelectContratistas(catalogos.contratistas, o.actores?.contratistaId || "");
   renderizarSelectInspectoras(catalogos.inspectoras, o.actores?.inspectoraId || "");
 
@@ -726,11 +1017,17 @@ function poblarFormularioEditarObra(o) {
   document.getElementById("editObraLat").value = latEx !== null ? latEx : "";
   document.getElementById("editObraLng").value = lngEx !== null ? lngEx : "";
   document.getElementById("estadoGpsEditarObra").textContent = "";
+  document.getElementById("wrapMapaEditObra")?.classList.add("oculto");
 
-  pickerEditarObra?.inicializar(latEx, lngEx, o.ubicacion?.estado || "CARACAS");
+  actualizarLabelsPorRol();
 }
 
 function aplicarEstilos() {
+  // Asegurar que nunca aparezca "AUTORIDAD ÚNICA" en ningún título
+  if (/autoridad\s+[uú]nica/i.test(String(estilos.tituloInstitucional || ""))) {
+    estilos.tituloInstitucional = "FUNDACIÓN VENEZUELA RENACE";
+  }
+
   document.documentElement.style.setProperty("--primario", estilos.colorPrimario);
   document.documentElement.style.setProperty("--acento", estilos.colorAcento);
   document.body.classList.toggle("tema-oscuro", estilos.tema === "oscuro");
@@ -756,6 +1053,30 @@ function aplicarEstilos() {
   refrescarTamanoMapa();
 }
 
+// Construir líneas del popup del mapa reflejando SOLO lo que aplica (> 0, nunca ceros)
+function construirLineasMetasPopup(o) {
+  const m = o.metricas || {};
+  const edif = Number(m.edificios) || 0;
+  const mod = Number(m.modulos) || 0;
+  const aptos = Number(m.apartamentos) || 0;
+  const casas = Number(m.casas) || 0;
+  const totalViv = aptos + casas;
+
+  const partes = [];
+  if (edif > 0) partes.push(`Edificios: <strong>${edif}</strong>${mod > 0 ? ` (${mod} mód.)` : ""}`);
+  if (aptos > 0) partes.push(`Apartamentos: <strong>${aptos}</strong>`);
+  if (casas > 0) partes.push(`Casas: <strong>${casas}</strong>`);
+
+  let html = "";
+  if (partes.length > 0) {
+    html += `<br/>${partes.join(" · ")}`;
+  }
+  if (totalViv > 0) {
+    html += `<br/>Total Viviendas: <strong>${totalViv}</strong>`;
+  }
+  return html;
+}
+
 function actualizarMapa(o) {
   if (!window.L || !o?.ubicacion) return;
   const lat = Number(o.ubicacion.lat);
@@ -773,6 +1094,7 @@ function actualizarMapa(o) {
 
   const puntosBounds = [[lat, lng]];
 
+  const metasHtml = construirLineasMetasPopup(o);
   const markerObra = L.marker([lat, lng], {
     icon: crearIconoPinEtiqueta(o.etiquetaClase, true)
   })
@@ -780,9 +1102,10 @@ function actualizarMapa(o) {
     .bindPopup(
       `<strong>${escaparHtml(o.codigo)} — OBRA GENERAL</strong><br/>` +
         `${escaparHtml(o.nombre)}<br/>` +
-        `Etiqueta: <strong>${escaparHtml(o.etiqueta)}</strong><br/>` +
-        `Viviendas: ${escaparHtml(o.metricas.totalViviendas)} (Aptos: ${escaparHtml(o.metricas.apartamentos)} · Casas: ${escaparHtml(o.metricas.casas)})<br/>` +
-        `Ing. Supervisor: ${escaparHtml(o.actores.ingenieroSupervisor)}<br/>` +
+        `Tipo / Uso: ${escaparHtml(o.tipologia)}<br/>` +
+        `Etiqueta: <strong>${escaparHtml(o.etiqueta)}</strong>` +
+        metasHtml +
+        `<br/>Ing. Supervisor: ${escaparHtml(o.actores.ingenieroSupervisor)}<br/>` +
         `Avance: <strong>${escaparHtml(o.metricas.avanceTexto)}</strong>`
     );
 
@@ -792,16 +1115,24 @@ function actualizarMapa(o) {
     if (b.tieneGps && Number.isFinite(b.lat) && Number.isFinite(b.lng)) {
       bloquesConGps += 1;
       puntosBounds.push([b.lat, b.lng]);
-      const modInfo = b.modulos > 0 ? `<br/>Módulos: ${escaparHtml(b.modulos)}` : "";
+      const esCasa = String(b.tipoUnidad || "").toLowerCase().includes("casa");
+      const detallesB = [];
+      if (b.modulos > 0) detallesB.push(`Módulos: <strong>${b.modulos}</strong>`);
+      if (b.unidadesTotal > 0) {
+        detallesB.push(`${esCasa ? "Casas" : "Apartamentos"}: <strong>${b.unidadesTotal}</strong>`);
+      }
+      if (b.culminadas > 0) detallesB.push(`Culminadas: <strong>${b.culminadas}</strong>`);
+      if (b.entregadas > 0) detallesB.push(`Entregadas: <strong>${b.entregadas}</strong>`);
+
       L.marker([b.lat, b.lng], {
         icon: crearIconoPinEtiqueta(b.etiquetaClase, false)
       })
         .addTo(capaMarcadores)
         .bindPopup(
           `<strong>${escaparHtml(b.bloque)}</strong> (${escaparHtml(b.tipoUnidad)})<br/>` +
-            `Etiqueta: <strong>${escaparHtml(b.etiqueta)}</strong>${modInfo}<br/>` +
-            `Viviendas: ${escaparHtml(b.unidadesTotal)} · Culm: ${escaparHtml(b.culminadas)} · Entr: ${escaparHtml(b.entregadas)}<br/>` +
-            `Avance: ${escaparHtml(b.avanceTexto)}`
+            `Etiqueta: <strong>${escaparHtml(b.etiqueta)}</strong>` +
+            (detallesB.length ? `<br/>${detallesB.join(" · ")}` : "") +
+            `<br/>Avance: ${escaparHtml(b.avanceTexto)}`
         );
     }
   }
@@ -847,6 +1178,8 @@ function renderizar(o) {
   document.getElementById("ejContratista").textContent = o.actores.contratista;
   const ejSup = document.getElementById("ejSupervisor");
   if (ejSup) ejSup.textContent = o.actores.ingenieroSupervisor;
+  const ejTipo = document.getElementById("ejTipoUso");
+  if (ejTipo) ejTipo.textContent = o.tipologia;
   document.getElementById("ejEstatus").textContent = o.estatus;
   document.getElementById("ejNombreObra").textContent = o.nombre;
   document.getElementById("ejUbicacion").textContent = `${o.ubicacion.estado} — ${o.ubicacion.municipioParroquia}`;
@@ -911,7 +1244,9 @@ function renderizar(o) {
   document.getElementById("tecInspectora").textContent = o.actores.inspectora;
   const tecSup = document.getElementById("tecSupervisor");
   if (tecSup) {
-    tecSup.textContent = `${o.actores.ingenieroSupervisor}${o.actores.ingenieroSupervisorTelefono && o.actores.ingenieroSupervisorTelefono !== "—" ? ` (${o.actores.ingenieroSupervisorTelefono})` : ""}`;
+    const civ = o.actores.ingenieroSupervisorCiv && o.actores.ingenieroSupervisorCiv !== "—" ? ` · CIV ${o.actores.ingenieroSupervisorCiv}` : "";
+    const tlf = o.actores.ingenieroSupervisorTelefono && o.actores.ingenieroSupervisorTelefono !== "—" ? ` (${o.actores.ingenieroSupervisorTelefono})` : "";
+    tecSup.textContent = `${o.actores.ingenieroSupervisor}${civ}${tlf}`;
   }
   document.getElementById("tecActoresDetalle").textContent =
     `Inspector: ${o.actores.inspector} (${o.actores.inspectorTelefono}) | Residente: ${o.actores.residente} (${o.actores.residenteTelefono})`;
@@ -919,7 +1254,7 @@ function renderizar(o) {
 
   document.getElementById("tecFechas").textContent =
     `${o.cronograma.inicio} / ${o.cronograma.culminacion} / ${o.cronograma.entrega}`;
-  document.getElementById("tecEstatus").textContent = `${o.estatus} · Tipología: ${o.tipologia}`;
+  document.getElementById("tecEstatus").textContent = `${o.estatus} · ${o.tipologia}`;
   const modTec = o.metricas.modulos > 0 ? `, Módulos: ${o.metricas.modulos}` : "";
   document.getElementById("tecMetas").textContent =
     `Viviendas: ${o.metricas.totalViviendas} (Aptos: ${o.metricas.apartamentos} + Casas: ${o.metricas.casas}) · Edif/Torres/Bloques: ${o.metricas.edificios}${modTec} · Inst: ${o.metricas.instituciones}, Aulas: ${o.metricas.aulas}`;
@@ -972,7 +1307,7 @@ function aplicarFiltros(mantenerId = null) {
     if (fEtq && claseEtiquetaSegura(o.etiquetaClase) !== fEtq) return false;
     if (
       q &&
-      !`${o.codigo} ${o.nombre} ${o.actores.contratista} ${o.actores.ingenieroSupervisor} ${o.ubicacion.municipioParroquia}`
+      !`${o.codigo} ${o.nombre} ${o.actores.contratista} ${o.actores.ingenieroSupervisor} ${o.ubicacion.municipioParroquia} ${o.tipologia}`
         .toLowerCase()
         .includes(q)
     ) {
@@ -1033,6 +1368,7 @@ function inicializarEventos() {
   });
 
   window.addEventListener("fvr:auth-cambio", (e) => {
+    actualizarLabelsPorRol();
     const a = e.detail || window.FVR_AUTH || {};
     const firma = `${a.rolEfectivo || ""}|${a.contratistaEfectivoId || ""}|${a.inspectoraEfectivaId || ""}`;
     if (firma !== ultimaFirmaAuth) {
@@ -1067,11 +1403,8 @@ function inicializarEventos() {
       document.getElementById("newObraNro").value = maxNro + 1;
       const sem = document.getElementById("newObraSemaforo");
       if (sem && !sem.value) sem.value = "GRIS";
-      pickerNuevaObra?.inicializar(
-        document.getElementById("newObraLat")?.value || null,
-        document.getElementById("newObraLng")?.value || null,
-        document.getElementById("newObraEstado")?.value || "CARACAS"
-      );
+      document.getElementById("wrapMapaNuevaObra")?.classList.add("oculto");
+      actualizarLabelsPorRol();
     }
     refrescarTamanoMapa();
   });
@@ -1164,35 +1497,47 @@ function inicializarEventos() {
     e.preventDefault();
     const selSup = document.getElementById("newObraSupervisor");
     const optSup = selSup?.selectedOptions?.[0];
-    const supId = selSup?.value || null;
-    const supManual = document.getElementById("newObraSupervisorManual")?.value.trim() || "";
-    const supNombre = supId ? (optSup?.getAttribute("data-nombre") || optSup?.textContent || "") : supManual;
-    const supTlf = supId ? (optSup?.getAttribute("data-tlf") || null) : null;
-
-    if (!supId && !supNombre) {
-      alert("Debes asignar un Ingeniero Supervisor responsable de la obra (selecciónalo en la lista o escribe su nombre).");
+    const supCatId = selSup?.value || null;
+    if (!supCatId) {
+      alert("Debes seleccionar al Ingeniero Supervisor responsable de la obra (o registrarlo con '+ Nuevo Supervisor').");
       selSup?.focus();
       return;
     }
+
+    const semVal = document.getElementById("newObraSemaforo").value || "GRIS";
+    const certVal = document.getElementById("newObraCertificado")?.value.trim() || "";
+    if (certVal && semVal === "GRIS") {
+      alert("Ingresaste un N° de Certificado de Etiqueta. Selecciona el color correspondiente (Roja, Amarilla, Verde o Blanca).");
+      document.getElementById("newObraSemaforo")?.focus();
+      return;
+    }
+
+    const muniSel = document.getElementById("newObraMunicipioSel")?.value.trim() || "";
+    const parroq = document.getElementById("newObraParroquia")?.value.trim() || "";
+    const muniParroq = parroq ? `${muniSel} / ${parroq}` : muniSel;
 
     const res = await crearNuevaObra({
       nro_seguimiento: document.getElementById("newObraNro").value,
       estado_geografico: document.getElementById("newObraEstado").value,
       nombre: document.getElementById("newObraNombre").value,
-      municipio_parroquia: document.getElementById("newObraMuni").value,
+      categoria_obra: document.getElementById("newObraCategoria")?.value || "Habitabilidad",
+      uso_edificacion: document.getElementById("newObraUso")?.value || "— Sin uso —",
+      municipio_parroquia: muniParroq,
       ubicacion_referencia: document.getElementById("newObraRef").value,
       objeto: document.getElementById("newObraObjeto").value,
       estado_obra: document.getElementById("newObraEstadoObra")?.value || null,
-      semaforo: document.getElementById("newObraSemaforo").value || "GRIS",
+      semaforo: semVal,
+      numero_certificado_etiqueta: certVal || null,
       evaluacion_texto: document.getElementById("newObraEvaluacion").value,
       fecha_inicio: document.getElementById("newObraInicio").value || null,
       fecha_culminacion: document.getElementById("newObraCulminacion").value || null,
       frentes_trabajo: document.getElementById("newObraFrentes").value,
       contratista_id: document.getElementById("newObraContratista").value || null,
       empresa_inspeccion_id: document.getElementById("newObraInspectora").value || null,
-      ingeniero_supervisor_id: supId,
-      ingeniero_supervisor_nombre: supNombre || null,
-      ingeniero_supervisor_telefono: supTlf,
+      supervisor_catalogo_id: supCatId,
+      ingeniero_supervisor_id: optSup?.getAttribute("data-profile") || null,
+      ingeniero_supervisor_nombre: optSup?.getAttribute("data-nombre") || optSup?.textContent || null,
+      ingeniero_supervisor_telefono: optSup?.getAttribute("data-tlf") || null,
       residente_nombre: document.getElementById("newObraResidente").value,
       residente_telefono: document.getElementById("newObraResidenteTlf").value,
       inspector_contacto: document.getElementById("newObraInspector").value,
@@ -1303,6 +1648,7 @@ function inicializarEventos() {
       }
     };
     guardarEstilos(estilos);
+    estilos = obtenerEstilos();
     aplicarEstilos();
   });
 
@@ -1346,6 +1692,7 @@ async function iniciarAplicacion() {
     document.getElementById("estadoConexion").textContent = "Error al conectar con Supabase";
   }
 
+  actualizarLabelsPorRol();
   const authIni = window.FVR_AUTH || {};
   ultimaFirmaAuth = `${authIni.rolEfectivo || ""}|${authIni.contratistaEfectivoId || ""}|${authIni.inspectoraEfectivaId || ""}`;
   aplicarFiltros();

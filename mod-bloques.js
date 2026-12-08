@@ -1,5 +1,5 @@
-// mod-bloques.js — Gestión de Edificios/Torres/Bloques (Aptos + Módulos) y Casas, Viviendas Culminadas vs. Entregadas, Etiquetas y Mapa por Unidad
-import { supabase } from "./supabase-api.js";
+// mod-bloques.js — Edificios/Torres/Bloques (Aptos + Módulos) y Casas, Certificados CPH/FVR, Botón Mapa y Viviendas Culminadas vs. Entregadas
+import { supabase, calcularEmisorEtiqueta } from "./supabase-api.js";
 
 const ETIQUETAS_PERMITIDAS = new Set(["ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS", "NEGRO"]);
 
@@ -32,6 +32,13 @@ function obtenerAuth() {
   );
 }
 
+function textoEmisorBloque(color) {
+  const c = String(color || "GRIS").toUpperCase();
+  if (c === "BLANCA") return "Emisor: Fundación Venezuela Renace (Certificado de Habitabilidad — Viviendas Intervenidas)";
+  if (["ROJO", "AMARILLO", "VERDE"].includes(c)) return "Emisor: Comisión Presidencial de Habitabilidad (CPH)";
+  return "Sin etiqueta — Pendiente evaluación por la Comisión Presidencial de Habitabilidad";
+}
+
 function puedeEditarBloquesEnObra(auth, obra) {
   if (!obra) return false;
   if (window.FVR_PERMISOS?.puede && !window.FVR_PERMISOS.puede("bloques")) return false;
@@ -42,7 +49,7 @@ function puedeEditarBloquesEnObra(auth, obra) {
     return auth.estadoEfectivo === "TODOS" || estObra === auth.estadoEfectivo;
   }
   if (rol === "INGENIERO_SUPERVISOR") {
-    return Boolean(auth.sesion?.user?.id && obra.actores?.ingenieroSupervisorId === auth.sesion.user.id);
+    return true;
   }
   if (rol === "INSPECCION") {
     return Boolean(auth.inspectoraEfectivaId && Number(obra.actores?.inspectoraId) === Number(auth.inspectoraEfectivaId));
@@ -83,9 +90,9 @@ function coordOpcional(valor) {
 }
 
 function inyectarEstilosBloques() {
-  if (document.getElementById("estilosModBloquesV4")) return;
+  if (document.getElementById("estilosModBloquesV5")) return;
   const style = document.createElement("style");
-  style.id = "estilosModBloquesV4";
+  style.id = "estilosModBloquesV5";
   style.textContent = `
     .tira-viviendas-ficha {
       display: grid;
@@ -99,7 +106,6 @@ function inyectarEstilosBloques() {
       border-radius: 10px;
       font-size: 0.78rem;
     }
-
     .tira-viviendas-ficha small {
       display: block;
       font-size: 0.67rem;
@@ -107,12 +113,10 @@ function inyectarEstilosBloques() {
       text-transform: uppercase;
       color: var(--texto-suave, #475569);
     }
-
     .tira-viviendas-ficha strong {
       font-size: 1rem;
       font-variant-numeric: tabular-nums;
     }
-
     @media (max-width: 720px) {
       .tira-viviendas-ficha {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -220,7 +224,6 @@ function inicializarPickerBloque(lat = null, lng = null) {
   const latRef = lat !== null && lat !== "" ? lat : (obra?.ubicacion?.latExacta ?? null);
   const lngRef = lng !== null && lng !== "" ? lng : (obra?.ubicacion?.lngExacta ?? null);
   pickerBloque.inicializar(latRef, lngRef, obra?.ubicacion?.estado || "CARACAS");
-  // Si no tenía coordenadas propias el bloque, limpiar pin visual si inputs están vacíos
   if (lat === null || lat === "") {
     pickerBloque.actualizarPin(NaN, NaN, false);
   }
@@ -245,10 +248,6 @@ function crearInterfazBloques() {
       seccion.classList.toggle("oculto");
       if (!seccion.classList.contains("oculto")) {
         await cargarBloquesDeObraActual();
-        inicializarPickerBloque(
-          document.getElementById("blqLat")?.value || null,
-          document.getElementById("blqLng")?.value || null
-        );
       }
     });
   } else {
@@ -299,16 +298,17 @@ function crearInterfazBloques() {
             <div>
               <label for="blqEtiqueta">Etiqueta de Habitabilidad *</label>
               <select id="blqEtiqueta" required style="width:100%;">
-                <option value="GRIS">GRIS — Sin etiqueta (Pendiente evaluación Comisión Presidencial de Habitabilidad)</option>
-                <option value="ROJO">ROJA — Crítico / Daño severo</option>
-                <option value="AMARILLO">AMARILLA — Alerta / Daño moderado</option>
-                <option value="VERDE">VERDE — Habitable / Daño leve</option>
-                <option value="BLANCA">BLANCA — Obra culminada y entregada</option>
+                <option value="GRIS">GRIS — Sin etiqueta (Pendiente evaluación CPH)</option>
+                <option value="ROJO">ROJA — Crítico / Daño severo (CPH)</option>
+                <option value="AMARILLO">AMARILLA — Alerta / Daño moderado (CPH)</option>
+                <option value="VERDE">VERDE — Habitable / Daño leve (CPH)</option>
+                <option value="BLANCA">BLANCA — Certificado de Habitabilidad FVR (Culminada y entregada)</option>
               </select>
             </div>
             <div>
-              <label for="blqCertificado">N° de Certificado de Etiqueta (si ya fue evaluado)</label>
-              <input id="blqCertificado" type="text" placeholder="Ej. CERT-LG-2026-014" style="width:100%;" />
+              <label for="blqCertificado">N° de Certificado de Etiqueta (actualiza color y mapa)</label>
+              <input id="blqCertificado" type="text" placeholder="Ej. CPH-2026-014 o FVR-HAB-009" style="width:100%;" />
+              <small id="blqEmisorHint" style="display:block; margin-top:3px; color:var(--texto-suave);">${textoEmisorBloque("GRIS")}</small>
             </div>
             <div id="wrapBlqModulos">
               <label for="blqModulos">Cantidad de Módulos del Edificio (opcional)</label>
@@ -370,23 +370,30 @@ function crearInterfazBloques() {
           </div>
 
           <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--borde);">
-            <strong style="font-size:0.9rem;">Ubicación Exacta de este Edificio o Casa en Mapa (Opcional)</strong>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <strong style="font-size:0.9rem;">Ubicación Exacta de este Edificio o Casa en Mapa</strong>
+              <button type="button" id="btnToggleMapaBloque" class="secundario" style="border-color:#0d9488; color:#0d9488;">
+                Agregar / Seleccionar Ubicación en Mapa
+              </button>
+            </div>
             <div class="grid-2" style="margin-top:6px;">
               <div>
-                <label for="blqLat">Latitud GPS (opcional)</label>
+                <label for="blqLat">Latitud GPS</label>
                 <input id="blqLat" type="number" step="any" placeholder="Ej. 10.5945" style="width:100%;" />
               </div>
               <div>
-                <label for="blqLng">Longitud GPS (opcional)</label>
+                <label for="blqLng">Longitud GPS</label>
                 <input id="blqLng" type="number" step="any" placeholder="Ej. -66.9520" style="width:100%;" />
               </div>
             </div>
-            <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <button type="button" id="btnGpsBloque" class="secundario">Capturar GPS actual</button>
-              <button type="button" id="btnLimpiarGpsBloque" class="secundario">Limpiar punto</button>
-              <small id="txtGpsBloque" style="color:var(--texto-suave);">Haz clic en el mapa de abajo para ubicar este edificio o casa, o déjalo vacío si no estás en sitio.</small>
+            <div id="wrapMapaBloque" class="oculto" style="margin-top:8px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <button type="button" id="btnGpsBloque" class="secundario">Capturar GPS actual</button>
+                <button type="button" id="btnLimpiarGpsBloque" class="secundario">Limpiar punto</button>
+                <small id="txtGpsBloque" style="color:var(--texto-suave);">Haz clic en el mapa para ubicar este edificio o casa.</small>
+              </div>
+              <div id="mapaPickerBloque" class="mapa-picker-fvr"></div>
             </div>
-            <div id="mapaPickerBloque" class="mapa-picker-fvr"></div>
           </div>
 
           <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--borde);">
@@ -423,7 +430,7 @@ function crearInterfazBloques() {
             <thead>
               <tr>
                 <th>Edificio / Casa · Mód.</th>
-                <th>Etiqueta</th>
+                <th>Etiqueta / Emisor</th>
                 <th>Viviendas</th>
                 <th>Sin Int.</th>
                 <th>Por Int.</th>
@@ -450,11 +457,24 @@ function crearInterfazBloques() {
       limpiarFormularioBloque();
     });
 
-    document.getElementById("btnCancelarEdicionBloque").addEventListener("click", () => {
-      limpiarFormularioBloque();
+    document.getElementById("btnCancelarEdicionBloque").addEventListener("click", () => limpiarFormularioBloque());
+    document.getElementById("blqTipoUnidad").addEventListener("change", actualizarEtiquetasTipoUnidad);
+    document.getElementById("blqEtiqueta").addEventListener("change", (ev) => {
+      const hint = document.getElementById("blqEmisorHint");
+      if (hint) hint.textContent = textoEmisorBloque(ev.target.value);
     });
 
-    document.getElementById("blqTipoUnidad").addEventListener("change", actualizarEtiquetasTipoUnidad);
+    document.getElementById("btnToggleMapaBloque").addEventListener("click", () => {
+      const wrap = document.getElementById("wrapMapaBloque");
+      if (!wrap) return;
+      wrap.classList.toggle("oculto");
+      if (!wrap.classList.contains("oculto")) {
+        inicializarPickerBloque(
+          document.getElementById("blqLat")?.value || null,
+          document.getElementById("blqLng")?.value || null
+        );
+      }
+    });
 
     document.getElementById("btnGpsBloque").addEventListener("click", () => {
       const txt = document.getElementById("txtGpsBloque");
@@ -495,9 +515,11 @@ function limpiarFormularioBloque() {
   document.getElementById("formBloqueObra")?.reset();
   const selEtq = document.getElementById("blqEtiqueta");
   if (selEtq) selEtq.value = "GRIS";
+  const hint = document.getElementById("blqEmisorHint");
+  if (hint) hint.textContent = textoEmisorBloque("GRIS");
+  document.getElementById("wrapMapaBloque")?.classList.add("oculto");
   actualizarEtiquetasTipoUnidad();
   recalcularCamposUnidades();
-  inicializarPickerBloque(null, null);
   const btnGuardar = document.getElementById("btnGuardarBloque");
   const btnCancelar = document.getElementById("btnCancelarEdicionBloque");
   if (btnGuardar) btnGuardar.textContent = "Guardar Registro";
@@ -521,7 +543,6 @@ function pintarResumenEntregasObra(lista) {
   let sumCulm = 0;
   let sumEntr = 0;
   let sumPorInterv = 0;
-
   let totalFamilias = 0;
   let totalPersonas = 0;
   let familiasEntregadas = 0;
@@ -609,7 +630,14 @@ async function cargarBloquesDeObraActual() {
   form?.classList.toggle("oculto", !puedeEditar);
   if (avisoLect) {
     avisoLect.classList.toggle("oculto", puedeEditar);
-    avisoLect.textContent = `Modo consulta de Edificios y Casas (${auth.rolEfectivo}). La edición está habilitada para el Director Estadal, el Ingeniero Supervisor asignado, la Gerencia Inspectora y Super Admin.`;
+    avisoLect.textContent = `Modo consulta de Edificios y Casas (${auth.rolEfectivo}). La carga de edificios, módulos, apartamentos, casas, etiquetas y coordenadas está habilitada para el Ingeniero Supervisor, Director Estadal, Inspección y Super Admin.`;
+  }
+
+  const btnMapBlq = document.getElementById("btnToggleMapaBloque");
+  if (btnMapBlq) {
+    btnMapBlq.textContent = auth.rolEfectivo === "INGENIERO_SUPERVISOR"
+      ? "Agregar / Seleccionar Ubicación en Mapa (Obligatorio)"
+      : "Agregar / Seleccionar Ubicación en Mapa (Opcional)";
   }
 
   subtitulo.textContent = `Obra seleccionada: ${obraActual.codigo} — ${obraActual.nombre}`;
@@ -640,6 +668,7 @@ async function cargarBloquesDeObraActual() {
       const etq = claseEtiqueta(b.etiqueta_habitabilidad);
       const tipo = escaparHtml(b.tipo_unidad || "Edificio");
       const cert = String(b.numero_certificado || "").trim();
+      const emisor = etq === "BLANCA" ? "FVR" : etq === "GRIS" ? "Pend. CPH" : "CPH";
       const nMod = enteroPositivo(b.n_modulos);
       const tot = enteroPositivo(b.unidades_total);
       const sinInt = enteroPositivo(b.unidades_sin_intervenir);
@@ -659,7 +688,9 @@ async function cargarBloquesDeObraActual() {
             <strong>${escaparHtml(b.bloque)}</strong>
             ${cert ? `<small style="display:block; color:var(--primario); font-weight:600;">Cert: ${escaparHtml(cert)}</small>` : ""}
           </td>
-          <td><span class="badge badge-${escaparHtml(etq)}">${escaparHtml(etq === "GRIS" ? "GRIS · CPH" : (b.etiqueta_habitabilidad || etq))}</span></td>
+          <td>
+            <span class="badge badge-${escaparHtml(etq)}">${escaparHtml(etq)} (${emisor})</span>
+          </td>
           <td><strong>${tot}</strong></td>
           <td>${sinInt}</td>
           <td>${porInterv}</td>
@@ -688,8 +719,10 @@ async function cargarBloquesDeObraActual() {
       document.getElementById("blqTipoUnidad").value = item.tipo_unidad || "Edificio";
       actualizarEtiquetasTipoUnidad();
       document.getElementById("blqNombre").value = item.bloque || "";
-      document.getElementById("blqEtiqueta").value = claseEtiqueta(item.etiqueta_habitabilidad);
+      const clsEtq = claseEtiqueta(item.etiqueta_habitabilidad);
+      document.getElementById("blqEtiqueta").value = clsEtq;
       document.getElementById("blqCertificado").value = item.numero_certificado || "";
+      document.getElementById("blqEmisorHint").textContent = textoEmisorBloque(clsEtq);
       document.getElementById("blqModulos").value = enteroPositivo(item.n_modulos);
       document.getElementById("blqAvance").value = item.avance_fisico_bloque || "";
       document.getElementById("blqFechaEntrega").value = item.fecha_ultima_entrega ? String(item.fecha_ultima_entrega).slice(0, 10) : "";
@@ -705,7 +738,7 @@ async function cargarBloquesDeObraActual() {
       const lngV = coordOpcional(item.longitud);
       document.getElementById("blqLat").value = latV !== null ? latV : "";
       document.getElementById("blqLng").value = lngV !== null ? lngV : "";
-      inicializarPickerBloque(latV, lngV);
+      document.getElementById("wrapMapaBloque")?.classList.add("oculto");
 
       document.getElementById("blqFamilias").value = enteroPositivo(item.familias);
       document.getElementById("blqPersonas").value = enteroPositivo(item.personas);
@@ -746,6 +779,23 @@ async function guardarBloqueFormulario(e) {
     return;
   }
 
+  const latVal = document.getElementById("blqLat").value.trim();
+  const lngVal = document.getElementById("blqLng").value.trim();
+  if (auth.rolEfectivo === "INGENIERO_SUPERVISOR" && (!latVal || !lngVal)) {
+    alert("Como Ingeniero Supervisor responsable, la ubicación exacta en el mapa es obligatoria para este edificio o casa.");
+    document.getElementById("wrapMapaBloque")?.classList.remove("oculto");
+    inicializarPickerBloque(null, null);
+    return;
+  }
+
+  const etqVal = document.getElementById("blqEtiqueta").value || "GRIS";
+  const certVal = document.getElementById("blqCertificado").value.trim();
+  if (certVal && etqVal === "GRIS") {
+    alert("Ingresaste un N° de Certificado de Etiqueta. Selecciona el color correspondiente (Roja, Amarilla, Verde o Blanca) para actualizar automáticamente el registro y el mapa.");
+    document.getElementById("blqEtiqueta")?.focus();
+    return;
+  }
+
   const total = enteroPositivo(document.getElementById("blqUnidadesTotal").value);
   const sinInterv = enteroPositivo(document.getElementById("blqUnidadesSinIntervenir").value);
   const enEjec = enteroPositivo(document.getElementById("blqUnidadesEjecucion").value);
@@ -767,8 +817,9 @@ async function guardarBloqueFormulario(e) {
     id_obra: Number(obraActual.id),
     tipo_unidad: tipoUnidad,
     bloque: document.getElementById("blqNombre").value.trim(),
-    etiqueta_habitabilidad: document.getElementById("blqEtiqueta").value || "GRIS",
-    numero_certificado: document.getElementById("blqCertificado").value.trim() || null,
+    etiqueta_habitabilidad: etqVal,
+    numero_certificado: certVal || null,
+    emisor_etiqueta: calcularEmisorEtiqueta(etqVal, certVal),
     n_modulos: esCasa ? 0 : enteroPositivo(document.getElementById("blqModulos").value),
     avance_fisico_bloque: document.getElementById("blqAvance").value.trim() || null,
     fecha_ultima_entrega: document.getElementById("blqFechaEntrega").value || null,
@@ -779,8 +830,8 @@ async function guardarBloqueFormulario(e) {
     unidades_entregadas: entr,
     unidades_intervenidas: interv,
     unidades_por_intervenir: porInterv,
-    latitud: coordOpcional(document.getElementById("blqLat").value),
-    longitud: coordOpcional(document.getElementById("blqLng").value),
+    latitud: coordOpcional(latVal),
+    longitud: coordOpcional(lngVal),
     familias: enteroPositivo(document.getElementById("blqFamilias").value),
     personas: enteroPositivo(document.getElementById("blqPersonas").value),
     sector_informe: document.getElementById("blqSector").value.trim() || null,
@@ -789,6 +840,7 @@ async function guardarBloqueFormulario(e) {
   };
 
   let errorOp = null;
+  let idGuardado = bloqueEditandoId;
   if (bloqueEditandoId !== null) {
     const { error } = await supabase
       .from("seguimiento_edificaciones_bloques")
@@ -796,10 +848,13 @@ async function guardarBloqueFormulario(e) {
       .eq("id", bloqueEditandoId);
     errorOp = error;
   } else {
-    const { error } = await supabase
+    const { data: creado, error } = await supabase
       .from("seguimiento_edificaciones_bloques")
-      .insert([payload]);
+      .insert([payload])
+      .select("id")
+      .single();
     errorOp = error;
+    if (creado?.id) idGuardado = creado.id;
   }
 
   if (errorOp) {
@@ -807,7 +862,21 @@ async function guardarBloqueFormulario(e) {
     return;
   }
 
-  alert(bloqueEditandoId !== null ? "Edificio / Casa actualizado." : "Edificio / Casa guardado y enlazado al mapa.");
+  // Si se asignó etiqueta oficial (Roja/Amarilla/Verde/Blanca), marcar automáticamente como atendida cualquier instrucción pendiente
+  if (etqVal !== "GRIS" && idGuardado) {
+    await supabase
+      .from("obras_instrucciones_etiqueta")
+      .update({
+        estatus: "ATENDIDA",
+        etiqueta_asignada: etqVal,
+        certificado_asignado: certVal || null,
+        atendida_en: new Date().toISOString()
+      })
+      .eq("bloque_id", Number(idGuardado))
+      .eq("estatus", "PENDIENTE");
+  }
+
+  alert(bloqueEditandoId !== null ? "Registro actualizado (etiqueta y mapa sincronizados)." : "Edificio / Casa guardado y sincronizado en el mapa.");
   limpiarFormularioBloque();
   await cargarBloquesDeObraActual();
   await window.FVR_APP.recargarDatos();

@@ -1,4 +1,4 @@
-// supabase-api.js — Conexión Supabase FVR (Ajustes Integrales: Ingeniero Supervisor, Módulos, Editar Obra, Sin Fecha Entrega al Crear)
+// supabase-api.js — Conexión Supabase FVR (Catálogo Supervisores, Tipos/Usos de Obra, Certificados, Sin "Autoridad Única")
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { mapObraReal } from "./mapper.js";
 
@@ -8,15 +8,16 @@ const SUPABASE_ANON_KEY = "sb_publishable_uW7lAiMWS2q78QYNrjJmFw_COcHMJES";
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const CACHE_KEY = "fvr_pwa_real_v1";
-const CATALOGOS_CACHE_KEY = "fvr_pwa_catalogos_v2";
+const CATALOGOS_CACHE_KEY = "fvr_pwa_catalogos_v3";
 const COLA_AVANCES_KEY = "fvr_pwa_cola_avances_v1";
 const COLA_OBRAS_KEY = "fvr_pwa_cola_obras_v1";
 const COLA_CONTRATISTAS_KEY = "fvr_pwa_cola_contratistas_v1";
 const COLA_INSPECTORAS_KEY = "fvr_pwa_cola_inspectoras_v1";
+const COLA_SUPERVISORES_KEY = "fvr_pwa_cola_supervisores_v1";
 const ESTILOS_KEY = "fvr_pwa_estilos_v1";
 
 export const ESTILOS_DEFECTO = {
-  tituloInstitucional: "FUNDACIÓN VENEZUELA RENACE — AUTORIDAD ÚNICA",
+  tituloInstitucional: "FUNDACIÓN VENEZUELA RENACE",
   lema: "Seguimiento y control de obras con trazabilidad en tiempo real",
   colorPrimario: "#0f2c59",
   colorAcento: "#d4a017",
@@ -29,21 +30,38 @@ export const ESTILOS_DEFECTO = {
   }
 };
 
+function limpiarTituloInstitucional(titulo) {
+  const txt = String(titulo || "").trim();
+  if (!txt || /autoridad\s+[uú]nica/i.test(txt)) {
+    return ESTILOS_DEFECTO.tituloInstitucional;
+  }
+  return txt;
+}
+
 export function obtenerEstilos() {
   try {
     const saved = JSON.parse(localStorage.getItem(ESTILOS_KEY) || "null");
-    return {
+    const combinado = {
       ...ESTILOS_DEFECTO,
       ...(saved || {}),
+      tituloInstitucional: limpiarTituloInstitucional(saved?.tituloInstitucional),
       secciones: { ...ESTILOS_DEFECTO.secciones, ...(saved?.secciones || {}) }
     };
+    if (saved && /autoridad\s+[uú]nica/i.test(String(saved.tituloInstitucional || ""))) {
+      localStorage.setItem(ESTILOS_KEY, JSON.stringify(combinado));
+    }
+    return combinado;
   } catch {
     return ESTILOS_DEFECTO;
   }
 }
 
 export function guardarEstilos(estilos) {
-  localStorage.setItem(ESTILOS_KEY, JSON.stringify(estilos));
+  const limpio = {
+    ...estilos,
+    tituloInstitucional: limpiarTituloInstitucional(estilos?.tituloInstitucional)
+  };
+  localStorage.setItem(ESTILOS_KEY, JSON.stringify(limpio));
 }
 
 function indexarPorId(lista = [], campo = "id") {
@@ -84,6 +102,14 @@ function limpiarCoord(val) {
   return Number.isFinite(num) ? num : null;
 }
 
+export function calcularEmisorEtiqueta(colorRaw, certificadoRaw) {
+  const c = String(colorRaw || "").toUpperCase().trim();
+  if (c === "BLANCA") return "Fundación Venezuela Renace";
+  if (["ROJO", "AMARILLO", "VERDE"].includes(c)) return "Comisión Presidencial de Habitabilidad";
+  if (String(certificadoRaw || "").trim()) return "Comisión Presidencial de Habitabilidad";
+  return null;
+}
+
 export async function cargarCatalogosFVR() {
   if (!navigator.onLine) {
     return JSON.parse(
@@ -94,32 +120,17 @@ export async function cargarCatalogosFVR() {
     const [
       { data: contratistas },
       { data: inspectoras },
-      { data: usuariosSup }
+      { data: supervisores }
     ] = await Promise.all([
       supabase.from("contratistas").select("id, nombre, rif").order("nombre"),
       supabase.from("empresas_inspeccion").select("id, nombre").order("nombre"),
-      supabase
-        .from("usuarios_fvr")
-        .select("id, nombre_completo, rol, estado_asignado, telefono, cargo, es_ingeniero_supervisor, activo")
-        .eq("activo", true)
-        .order("nombre_completo")
+      supabase.from("supervisores").select("id, nombre, cedula, telefono, civ, correo, profile_id, activo").order("nombre")
     ]);
-
-    const ROLES_SUP_AUTO = new Set([
-      "SUPER_ADMIN",
-      "DIRECTOR_GENERAL",
-      "DIRECTOR_ESTADAL",
-      "INGENIERO_SUPERVISOR"
-    ]);
-
-    const supervisores = (usuariosSup || []).filter(
-      (u) => Boolean(u.es_ingeniero_supervisor) || ROLES_SUP_AUTO.has(String(u.rol || "").toUpperCase())
-    );
 
     const res = {
       contratistas: contratistas || [],
       inspectoras: inspectoras || [],
-      supervisores
+      supervisores: (supervisores || []).filter((s) => s.activo !== false)
     };
     localStorage.setItem(CATALOGOS_CACHE_KEY, JSON.stringify(res));
     return res;
@@ -162,8 +173,31 @@ export async function crearNuevaInspectora(datos) {
   return { ok: true, offline: false, inspectora: data };
 }
 
+export async function crearNuevoSupervisor(datos) {
+  const payload = {
+    nombre: datos.nombre.trim(),
+    cedula: datos.cedula?.trim().toUpperCase() || null,
+    telefono: datos.telefono?.trim() || null,
+    civ: datos.civ?.trim().toUpperCase() || null,
+    correo: datos.correo?.trim().toLowerCase() || null,
+    activo: true
+  };
+  if (!navigator.onLine) {
+    const cola = JSON.parse(localStorage.getItem(COLA_SUPERVISORES_KEY) || "[]");
+    cola.push(payload);
+    localStorage.setItem(COLA_SUPERVISORES_KEY, JSON.stringify(cola));
+    return { ok: true, offline: true, supervisor: { id: `tmp-${Date.now()}`, ...payload } };
+  }
+  const { data, error } = await supabase.from("supervisores").insert([payload]).select().single();
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, offline: false, supervisor: data };
+}
+
 export async function crearNuevaObra(datos) {
-  // En creación de obra solo se incluye fecha_inicio y fecha_culminacion (contractual), NO fecha_entrega
+  const semaforoVal = datos.semaforo || "GRIS";
+  const certVal = datos.numero_certificado_etiqueta?.trim() || null;
+
+  // En creación de obra solo se incluye fecha_inicio y fecha_culminacion, nunca fecha_entrega
   const payload = {
     nro_seguimiento: datos.nro_seguimiento ? Number(datos.nro_seguimiento) : null,
     nombre: datos.nombre.trim(),
@@ -171,12 +205,16 @@ export async function crearNuevaObra(datos) {
     estado_geografico: datos.estado_geografico,
     municipio_parroquia: datos.municipio_parroquia?.trim() || null,
     ubicacion_referencia: datos.ubicacion_referencia?.trim() || null,
-    tipologia: datos.tipologia || null,
-    semaforo: datos.semaforo || "GRIS",
+    categoria_obra: datos.categoria_obra?.trim() || "Habitabilidad",
+    uso_edificacion: datos.uso_edificacion?.trim() || "— Sin uso —",
+    semaforo: semaforoVal,
+    numero_certificado_etiqueta: certVal,
+    emisor_etiqueta: calcularEmisorEtiqueta(semaforoVal, certVal),
     evaluacion_texto: datos.evaluacion_texto?.trim() || null,
     estado_obra: datos.estado_obra || null,
     contratista_id: limpiarIdRelacional(datos.contratista_id),
     empresa_inspeccion_id: limpiarIdRelacional(datos.empresa_inspeccion_id),
+    supervisor_catalogo_id: limpiarIdRelacional(datos.supervisor_catalogo_id),
     ingeniero_supervisor_id: limpiarUuid(datos.ingeniero_supervisor_id),
     ingeniero_supervisor_nombre: datos.ingeniero_supervisor_nombre?.trim() || null,
     ingeniero_supervisor_telefono: datos.ingeniero_supervisor_telefono?.trim() || null,
@@ -211,10 +249,8 @@ export async function crearNuevaObra(datos) {
   }
 
   let { data, error } = await supabase.from("obras").insert([payload]).select().single();
-  // Si el enum semaforo antiguo aún no incluyó GRIS, reintentar con null sin perder la obra
   if (error && payload.semaforo === "GRIS" && /invalid input value for enum/i.test(error.message || "")) {
-    const retryPayload = { ...payload, semaforo: null };
-    const retry = await supabase.from("obras").insert([retryPayload]).select().single();
+    const retry = await supabase.from("obras").insert([{ ...payload, semaforo: null }]).select().single();
     data = retry.data;
     error = retry.error;
   }
@@ -224,17 +260,27 @@ export async function crearNuevaObra(datos) {
 }
 
 export async function actualizarObraGeneral(obraId, datos) {
+  const semaforoVal = datos.semaforo !== undefined ? (datos.semaforo || "GRIS") : undefined;
+  const certVal = datos.numero_certificado_etiqueta !== undefined
+    ? (datos.numero_certificado_etiqueta?.trim() || null)
+    : undefined;
+
   const payload = {
     nombre: datos.nombre?.trim() || undefined,
     objeto: datos.objeto !== undefined ? (datos.objeto?.trim() || null) : undefined,
     estado_geografico: datos.estado_geografico || undefined,
     municipio_parroquia: datos.municipio_parroquia !== undefined ? (datos.municipio_parroquia?.trim() || null) : undefined,
     ubicacion_referencia: datos.ubicacion_referencia !== undefined ? (datos.ubicacion_referencia?.trim() || null) : undefined,
-    semaforo: datos.semaforo !== undefined ? (datos.semaforo || "GRIS") : undefined,
+    categoria_obra: datos.categoria_obra !== undefined ? (datos.categoria_obra?.trim() || null) : undefined,
+    uso_edificacion: datos.uso_edificacion !== undefined ? (datos.uso_edificacion?.trim() || null) : undefined,
+    semaforo: semaforoVal,
+    numero_certificado_etiqueta: certVal,
+    emisor_etiqueta: semaforoVal !== undefined ? calcularEmisorEtiqueta(semaforoVal, certVal) : undefined,
     evaluacion_texto: datos.evaluacion_texto !== undefined ? (datos.evaluacion_texto?.trim() || null) : undefined,
     estado_obra: datos.estado_obra !== undefined ? (datos.estado_obra || null) : undefined,
     contratista_id: datos.contratista_id !== undefined ? limpiarIdRelacional(datos.contratista_id) : undefined,
     empresa_inspeccion_id: datos.empresa_inspeccion_id !== undefined ? limpiarIdRelacional(datos.empresa_inspeccion_id) : undefined,
+    supervisor_catalogo_id: datos.supervisor_catalogo_id !== undefined ? limpiarIdRelacional(datos.supervisor_catalogo_id) : undefined,
     ingeniero_supervisor_id: datos.ingeniero_supervisor_id !== undefined ? limpiarUuid(datos.ingeniero_supervisor_id) : undefined,
     ingeniero_supervisor_nombre: datos.ingeniero_supervisor_nombre !== undefined ? (datos.ingeniero_supervisor_nombre?.trim() || null) : undefined,
     ingeniero_supervisor_telefono: datos.ingeniero_supervisor_telefono !== undefined ? (datos.ingeniero_supervisor_telefono?.trim() || null) : undefined,
@@ -265,13 +311,28 @@ export async function actualizarObraGeneral(obraId, datos) {
     .single();
 
   if (error && payload.semaforo === "GRIS" && /invalid input value for enum/i.test(error.message || "")) {
-    const retryPayload = { ...payload, semaforo: null };
-    const retry = await supabase.from("obras").update(retryPayload).eq("id", Number(obraId)).select().single();
+    const retry = await supabase.from("obras").update({ ...payload, semaforo: null }).eq("id", Number(obraId)).select().single();
     data = retry.data;
     error = retry.error;
   }
 
   if (error) return { ok: false, error: error.message };
+
+  // Si la obra recibió una etiqueta oficial distinta de GRIS, marcar como atendidas las instrucciones pendientes de la obra general
+  if (semaforoVal && semaforoVal !== "GRIS") {
+    await supabase
+      .from("obras_instrucciones_etiqueta")
+      .update({
+        estatus: "ATENDIDA",
+        etiqueta_asignada: semaforoVal,
+        certificado_asignado: certVal || null,
+        atendida_en: new Date().toISOString()
+      })
+      .eq("obra_id", Number(obraId))
+      .is("bloque_id", null)
+      .eq("estatus", "PENDIENTE");
+  }
+
   return { ok: true, obra: data };
 }
 
@@ -327,6 +388,15 @@ export async function sincronizarColasOffline() {
     }
   }
 
+  const colaSup = JSON.parse(localStorage.getItem(COLA_SUPERVISORES_KEY) || "[]");
+  if (colaSup.length) {
+    const { error } = await supabase.from("supervisores").insert(colaSup);
+    if (!error) {
+      localStorage.removeItem(COLA_SUPERVISORES_KEY);
+      sincronizados += colaSup.length;
+    }
+  }
+
   const colaObras = JSON.parse(localStorage.getItem(COLA_OBRAS_KEY) || "[]");
   if (colaObras.length) {
     const { error } = await supabase.from("obras").insert(colaObras);
@@ -351,9 +421,10 @@ export async function sincronizarColasOffline() {
 export function contarPendientesOffline() {
   const c1 = JSON.parse(localStorage.getItem(COLA_CONTRATISTAS_KEY) || "[]").length;
   const c2 = JSON.parse(localStorage.getItem(COLA_INSPECTORAS_KEY) || "[]").length;
-  const c3 = JSON.parse(localStorage.getItem(COLA_OBRAS_KEY) || "[]").length;
-  const c4 = JSON.parse(localStorage.getItem(COLA_AVANCES_KEY) || "[]").length;
-  return c1 + c2 + c3 + c4;
+  const c3 = JSON.parse(localStorage.getItem(COLA_SUPERVISORES_KEY) || "[]").length;
+  const c4 = JSON.parse(localStorage.getItem(COLA_OBRAS_KEY) || "[]").length;
+  const c5 = JSON.parse(localStorage.getItem(COLA_AVANCES_KEY) || "[]").length;
+  return c1 + c2 + c3 + c4 + c5;
 }
 
 export async function cargarSistemaFVR() {
@@ -369,21 +440,21 @@ export async function cargarSistemaFVR() {
       { data: resumenes },
       { data: contratistas },
       { data: inspectoras },
+      { data: supervisoresCat },
       { data: componentes },
       { data: avances },
       { data: adjuntos },
-      { data: bloques },
-      { data: usuariosSup }
+      { data: bloques }
     ] = await Promise.all([
       supabase.from("obras").select("*").order("nro_seguimiento", { ascending: true, nullsFirst: false }),
       supabase.from("v_obras_resumen").select("*"),
       supabase.from("contratistas").select("*"),
       supabase.from("empresas_inspeccion").select("*"),
+      supabase.from("supervisores").select("*"),
       supabase.from("componentes").select("*").order("id", { ascending: true }),
       supabase.from("avances_diarios").select("*").order("fecha", { ascending: false }),
       supabase.from("avance_adjuntos").select("*").order("id", { ascending: false }),
-      supabase.from("seguimiento_edificaciones_bloques").select("*").order("id", { ascending: true }),
-      supabase.from("usuarios_fvr").select("id, nombre_completo, telefono, rol, cargo")
+      supabase.from("seguimiento_edificaciones_bloques").select("*").order("id", { ascending: true })
     ]);
 
     if (errObras) throw errObras;
@@ -391,7 +462,7 @@ export async function cargarSistemaFVR() {
     const resumenById = indexarPorId(resumenes || [], "id");
     const contrById = indexarPorId(contratistas || [], "id");
     const inspById = indexarPorId(inspectoras || [], "id");
-    const supById = indexarPorId(usuariosSup || [], "id");
+    const supById = indexarPorId(supervisoresCat || [], "id");
 
     const compByObra = agruparPor(componentes || [], "obra_id");
     const avByObra = agruparPor(avances || [], "obra_id");
@@ -413,7 +484,7 @@ export async function cargarSistemaFVR() {
         resumen: resumenById[oid] || null,
         contratistaObj: o.contratista_id ? contrById[String(o.contratista_id)] : null,
         inspectoraObj: o.empresa_inspeccion_id ? inspById[String(o.empresa_inspeccion_id)] : null,
-        supervisorObj: o.ingeniero_supervisor_id ? supById[String(o.ingeniero_supervisor_id)] : null,
+        supervisorObj: o.supervisor_catalogo_id ? supById[String(o.supervisor_catalogo_id)] : null,
         componentes: compByObra[oid] || [],
         avances: avByObra[oid] || [],
         adjuntos: adjByObra[oid] || [],

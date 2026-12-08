@@ -1,20 +1,13 @@
-// mapper.js — Mapeador Unificado FVR (Viviendas = Aptos + Casas, Módulos, Ingeniero Supervisor, Coordenadas por Edificio/Casa, Etiquetas Roja/Amarilla/Verde/Blanca/Gris)
-const COORDENADAS_ESTADOS = {
-  "CARACAS": [10.4806, -66.9036],
-  "DISTRITO CAPITAL": [10.4806, -66.9036],
-  "LA GUAIRA": [10.5945, -66.9520],
-  "MIRANDA": [10.4950, -66.8250],
-  "CARABOBO": [10.1620, -68.0077],
-  "FALCON": [11.4045, -69.6734]
-};
+// mapper.js — Mapeador Unificado FVR (Viviendas = Aptos + Casas, 24 Estados VE, Certificados CPH/FVR, Tipo/Uso de Obra y Directorio Supervisores)
+import { VE_COORDENADAS_ESTADOS, normalizarEstadoVE } from "./ve-geo.js";
 
 export const DEFINICION_ETIQUETAS = {
-  ROJO: { nombre: "ROJA", desc: "Crítico / Daño severo", color: "#dc2626" },
-  AMARILLO: { nombre: "AMARILLA", desc: "Alerta / Daño moderado", color: "#eab308" },
-  VERDE: { nombre: "VERDE", desc: "Habitable / Daño leve", color: "#16a34a" },
-  BLANCA: { nombre: "BLANCA", desc: "Culminada y entregada", color: "#ffffff" },
-  GRIS: { nombre: "GRIS", desc: "Pendiente evaluación Comisión Presidencial de Habitabilidad", color: "#64748b" },
-  NEGRO: { nombre: "NEGRO", desc: "Colapso / Demolición (histórico)", color: "#0f172a" }
+  ROJO: { nombre: "ROJA", desc: "Crítico / Daño severo", emisor: "Comisión Presidencial de Habitabilidad", color: "#dc2626" },
+  AMARILLO: { nombre: "AMARILLA", desc: "Alerta / Daño moderado", emisor: "Comisión Presidencial de Habitabilidad", color: "#eab308" },
+  VERDE: { nombre: "VERDE", desc: "Habitable / Daño leve", emisor: "Comisión Presidencial de Habitabilidad", color: "#16a34a" },
+  BLANCA: { nombre: "BLANCA", desc: "Certificado de Habitabilidad FVR (Obra culminada y entregada)", emisor: "Fundación Venezuela Renace", color: "#ffffff" },
+  GRIS: { nombre: "GRIS", desc: "Sin etiqueta (Pendiente evaluación Comisión Presidencial de Habitabilidad)", emisor: "Pendiente CPH", color: "#64748b" },
+  NEGRO: { nombre: "NEGRO", desc: "Colapso / Demolición (histórico)", emisor: "Comisión Presidencial de Habitabilidad", color: "#0f172a" }
 };
 
 export function normalizarPorcentaje(valor) {
@@ -26,17 +19,35 @@ export function normalizarPorcentaje(valor) {
   return Number(Math.min(100, Math.max(0, pct)).toFixed(2));
 }
 
-export function detectarEtiqueta(textoRaw) {
+export function detectarEtiqueta(textoRaw, certificadoRaw = "") {
   const txt = String(textoRaw || "").toUpperCase().trim();
+  const cert = String(certificadoRaw || "").trim();
+  let clase = "GRIS";
+  let textoBase = "GRIS · Pendiente CPH";
+
   if (!txt || txt === "SIN ETIQUETA" || txt === "NEUTRO" || txt.includes("GRIS") || txt.includes("SIN EVALU")) {
-    return { texto: "GRIS · Pendiente CPH", clase: "GRIS" };
+    clase = "GRIS";
+    textoBase = "GRIS · Pendiente CPH";
+  } else if (txt.includes("ROJ")) {
+    clase = "ROJO";
+    textoBase = "ROJA (CPH)";
+  } else if (txt.includes("AMARILL")) {
+    clase = "AMARILLO";
+    textoBase = "AMARILLA (CPH)";
+  } else if (txt.includes("VERD")) {
+    clase = "VERDE";
+    textoBase = "VERDE (CPH)";
+  } else if (txt.includes("BLANC")) {
+    clase = "BLANCA";
+    textoBase = "BLANCA (Cert. FVR)";
+  } else if (txt.includes("NEGR")) {
+    clase = "NEGRO";
+    textoBase = "NEGRO";
   }
-  if (txt.includes("ROJ")) return { texto: txt, clase: "ROJO" };
-  if (txt.includes("AMARILL")) return { texto: txt, clase: "AMARILLO" };
-  if (txt.includes("VERD")) return { texto: txt, clase: "VERDE" };
-  if (txt.includes("BLANC")) return { texto: txt, clase: "BLANCA" };
-  if (txt.includes("NEGR")) return { texto: txt, clase: "NEGRO" };
-  return { texto: "GRIS · Pendiente CPH", clase: "GRIS" };
+
+  const texto = cert && clase !== "GRIS" ? `${textoBase} · N° ${cert}` : textoBase;
+  const emisor = DEFINICION_ETIQUETAS[clase]?.emisor || "Pendiente CPH";
+  return { texto, clase, emisor };
 }
 
 function enteroPos(v) {
@@ -113,7 +124,6 @@ function calcularConteoViviendas(bloques = [], aptosObra = 0, casasObra = 0) {
     porIntervenir += porInt;
   }
 
-  // Viviendas = sumatoria de apartamentos y casas
   const totalGeneral = aptosObra + casasObra;
   const totalReferencial = total > 0 ? total : totalGeneral;
   const pendientesEntregar = Math.max(0, culminadas - entregadas);
@@ -158,8 +168,7 @@ export function mapObraReal(
     bloques = []
   } = {}
 ) {
-  const estadoRaw = String(raw.estado_geografico || "CARACAS").toUpperCase().trim();
-  const estado = estadoRaw === "DISTRITO CAPITAL" ? "CARACAS" : estadoRaw;
+  const estado = normalizarEstadoVE(raw.estado_geografico || "CARACAS");
 
   const listaComponentes = componentes.map((c) => ({
     id: c.id,
@@ -252,9 +261,10 @@ export function mapObraReal(
     }
   }
 
-  const etq = detectarEtiqueta(raw.semaforo || raw.evaluacion_texto);
+  const certObra = String(raw.numero_certificado_etiqueta || "").trim();
+  const etq = detectarEtiqueta(raw.semaforo || raw.evaluacion_texto, certObra);
 
-  const [latDef, lngDef] = COORDENADAS_ESTADOS[estado] || [10.4806, -66.9036];
+  const [latDef, lngDef] = VE_COORDENADAS_ESTADOS[estado] || [10.4806, -66.9036];
   const latVal = numeroOpcional(raw.latitud) ?? numeroOpcional(ultimoAvanceCualquiera?.latitud);
   const lngVal = numeroOpcional(raw.longitud) ?? numeroOpcional(ultimoAvanceCualquiera?.longitud);
   const tieneGps = latVal !== null && lngVal !== null;
@@ -274,8 +284,8 @@ export function mapObraReal(
   const sumaPersonasBloques = bloques.reduce((acc, b) => acc + enteroPos(b.personas), 0);
 
   const listaBloques = bloques.map((b, idx) => {
-    const bEtq = detectarEtiqueta(b.etiqueta_habitabilidad);
     const cert = String(b.numero_certificado || "").trim();
+    const bEtq = detectarEtiqueta(b.etiqueta_habitabilidad, cert);
     const culm = enteroPos(b.unidades_culminadas);
     const entr = Math.min(culm, enteroPos(b.unidades_entregadas));
     const pendEnt = Math.max(0, culm - entr);
@@ -289,8 +299,9 @@ export function mapObraReal(
       id: b.id,
       tipoUnidad: b.tipo_unidad || "Edificio",
       bloque: b.bloque || `Edificación ${idx + 1}`,
-      etiqueta: cert ? `${bEtq.texto} · Cert. ${cert}` : bEtq.texto,
+      etiqueta: bEtq.texto,
       etiquetaClase: bEtq.clase,
+      emisorEtiqueta: bEtq.emisor,
       numeroCertificado: cert || "—",
       clasificacion: b.clasificacion_detallada || "—",
       sector: b.sector_informe || "—",
@@ -335,13 +346,17 @@ export function mapObraReal(
     : `OBR-${raw.id}`;
 
   const nombreSup =
-    supervisorObj?.nombre_completo ||
+    supervisorObj?.nombre ||
     raw.ingeniero_supervisor_nombre ||
     "Por asignar";
   const tlfSup =
     supervisorObj?.telefono ||
     raw.ingeniero_supervisor_telefono ||
     "—";
+  const civSup = supervisorObj?.civ || "—";
+
+  const categoriaObra = String(raw.categoria_obra || "Habitabilidad");
+  const usoEdificacion = String(raw.uso_edificacion || raw.tipologia || "— Sin uso —");
 
   return {
     id: raw.id,
@@ -349,9 +364,13 @@ export function mapObraReal(
     nombre: String(raw.nombre || "Obra sin nombre"),
     objeto: String(raw.objeto || "—"),
     estatus: String(raw.estado_obra || "SIN REPORTE"),
-    tipologia: String(raw.tipologia || "—"),
+    categoriaObra,
+    usoEdificacion,
+    tipologia: `${categoriaObra} · ${usoEdificacion}`,
     etiqueta: etq.texto,
     etiquetaClase: etq.clase,
+    emisorEtiqueta: raw.emisor_etiqueta || etq.emisor,
+    numeroCertificadoEtiqueta: certObra,
     evaluacionTexto: String(raw.evaluacion_texto || "—"),
     ubicacion: {
       estado,
@@ -366,9 +385,11 @@ export function mapObraReal(
     actores: {
       contratistaId: raw.contratista_id ?? null,
       inspectoraId: raw.empresa_inspeccion_id ?? null,
-      ingenieroSupervisorId: raw.ingeniero_supervisor_id ?? null,
+      supervisorCatalogoId: raw.supervisor_catalogo_id ?? null,
+      ingenieroSupervisorId: raw.ingeniero_supervisor_id ?? supervisorObj?.profile_id ?? null,
       ingenieroSupervisor: String(nombreSup),
       ingenieroSupervisorTelefono: String(tlfSup),
+      ingenieroSupervisorCiv: String(civSup),
       contratista: String(contratistaObj?.nombre || resumen?.contratista || "Por asignar"),
       rif: String(contratistaObj?.rif || "—"),
       representante: String(contratistaObj?.representante || "—"),
