@@ -1,9 +1,12 @@
-// mod-ajustes-permisos.js — Atributos por Rol (10 Roles editables) + Atributos Individuales por Usuario + Inicio Neutral
+// mod-ajustes-permisos.js — Control de Atributos por Rol y por Usuario (incluye Ficha Ejecutiva, Ficha Técnica Integral e Imprimir/PDF) + Pantalla Principal Mapa/Dashboard
 import { supabase } from "./supabase-api.js";
 
-const CACHE_ROLES_KEY = "fvr_plantillas_roles_v1";
+const CACHE_ROLES_KEY = "fvr_plantillas_roles_v2";
 
 const ATRIBUTOS_CATALOGO = [
+  { clave: "ficha_ejecutiva", nombre: "Ficha Ejecutiva", btnIds: ["btnVistaEjecutiva"] },
+  { clave: "ficha_tecnica", nombre: "Ficha Técnica Integral", btnIds: ["btnVistaTecnica"] },
+  { clave: "imprimir", nombre: "Imprimir / PDF", btnIds: ["btnImprimir"] },
   { clave: "dashboard", nombre: "Dashboard Estadal", btnIds: ["btnToggleDashboard"] },
   { clave: "crear_obra", nombre: "+ Nueva Obra", btnIds: ["btnToggleNuevaObra"] },
   { clave: "editar_obra", nombre: "Editar Obra / Mapa", btnIds: ["btnEditarObraGeneral"] },
@@ -14,8 +17,7 @@ const ATRIBUTOS_CATALOGO = [
   { clave: "cronograma", nombre: "Cronograma / Alertas", btnIds: ["btnToggleCronograma"] },
   { clave: "expedientes", nombre: "Expedientes", btnIds: ["btnToggleExpedientes"] },
   { clave: "directorio", nombre: "Directorio", btnIds: ["btnToggleDirectorio"] },
-  { clave: "personalizar", nombre: "Personalizar Diseño", btnIds: ["btnTogglePersonalizar"] },
-  { clave: "imprimir", nombre: "Imprimir / PDF", btnIds: ["btnImprimir"] }
+  { clave: "personalizar", nombre: "Personalizar Diseño", btnIds: ["btnTogglePersonalizar"] }
 ];
 
 const ROLES_INFO = [
@@ -38,68 +40,80 @@ const ROLES_SELECTOR_USUARIO = [
 
 const MATRIZ_POR_DEFECTO = {
   SUPER_ADMIN: {
+    ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: true, personalizar: true, imprimir: true
+    expedientes: true, directorio: true, personalizar: true
   },
   PRESIDENCIA: {
+    ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: false, fotos: false, cronograma: false,
-    expedientes: true, directorio: true, personalizar: false, imprimir: true
+    expedientes: true, directorio: true, personalizar: false
   },
   DIRECTOR_GENERAL: {
+    ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: true, fotos: false, cronograma: true,
-    expedientes: true, directorio: true, personalizar: false, imprimir: true
+    expedientes: true, directorio: true, personalizar: false
   },
   DIRECTORA_CONTRATACIONES: {
+    ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: false, fotos: false, cronograma: true,
-    expedientes: true, directorio: true, personalizar: false, imprimir: true
+    expedientes: true, directorio: true, personalizar: false
   },
   UNIDAD_CONTRATACIONES: {
+    ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: true, editar_obra: true, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
-    expedientes: true, directorio: true, personalizar: false, imprimir: true
+    expedientes: true, directorio: true, personalizar: false
   },
   DIRECTOR_ESTADAL: {
+    ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false, imprimir: true
+    expedientes: true, directorio: false, personalizar: false
   },
   INGENIERO_SUPERVISOR: {
+    ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false, imprimir: true
+    expedientes: true, directorio: false, personalizar: false
   },
   GESTION_SOCIAL: {
+    ficha_ejecutiva: true, ficha_tecnica: false, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false, imprimir: true
+    expedientes: true, directorio: false, personalizar: false
   },
   INSPECCION: {
+    ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: true,
     sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false, imprimir: true
+    expedientes: true, directorio: false, personalizar: false
   },
   CONTRATISTA: {
+    ficha_ejecutiva: false, ficha_tecnica: true, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false, imprimir: true
+    expedientes: true, directorio: false, personalizar: false
   },
   PENDIENTE: {
+    ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
-    expedientes: false, directorio: false, personalizar: false, imprimir: false
+    expedientes: false, directorio: false, personalizar: false
   },
   ANON: {
-    dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
+    ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
+    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
-    expedientes: false, directorio: false, personalizar: false, imprimir: true
+    expedientes: false, directorio: false, personalizar: false
   }
 };
 
-let tabPermActiva = "roles"; // "roles" | "usuarios"
+let tabPermActiva = "roles";
 let plantillasRolesGuardadas = leerCachePlantillas();
 let usuariosListaCache = [];
 let rolEditandoPlantilla = null;
@@ -118,7 +132,7 @@ function guardarCachePlantillas(obj) {
   try {
     localStorage.setItem(CACHE_ROLES_KEY, JSON.stringify(obj || {}));
   } catch {
-    // ignorar si el navegador bloquea storage
+    // ignorar
   }
 }
 
@@ -143,6 +157,21 @@ function obtenerAuth() {
   );
 }
 
+// Localizar el botón "Imprimir / PDF" aunque en index.html no tenga id="btnImprimir"
+function asegurarIdBotonImprimir() {
+  if (document.getElementById("btnImprimir")) return document.getElementById("btnImprimir");
+  const botones = document.querySelectorAll("#barraBotonesHeader button, header.topbar button");
+  for (const b of botones) {
+    const onclickAttr = String(b.getAttribute("onclick") || "").toLowerCase();
+    const txt = String(b.textContent || "").toLowerCase();
+    if (onclickAttr.includes("print") || (txt.includes("imprimir") && txt.includes("pdf")) || txt.trim() === "imprimir") {
+      b.id = "btnImprimir";
+      return b;
+    }
+  }
+  return null;
+}
+
 function obtenerPlantillaDeRol(rolClave) {
   const rol = String(rolClave || "ANON").toUpperCase();
   const base = { ...(MATRIZ_POR_DEFECTO[rol] || MATRIZ_POR_DEFECTO.ANON) };
@@ -162,12 +191,12 @@ function calcularPermisosEfectivos() {
   const rolEf = String(auth.rolEfectivo || "ANON").toUpperCase();
   const base = obtenerPlantillaDeRol(rolEf);
 
-  // Si Super Admin está simulando otro rol distinto al suyo, aplica la plantilla editable de ese rol
+  // Si Super Admin está simulando otro rol, aplica la plantilla de ese rol
   if (auth.esSuperAdmin && rolEf !== "SUPER_ADMIN") {
     return { mapa: base, overrides: {} };
   }
 
-  // Para el usuario activo (incluyendo Super Admin si personaliza sus propios botones)
+  // Para el usuario activo (incluyendo Super Admin si personaliza sus atributos)
   const custom =
     permisosUsuarioActual && typeof permisosUsuarioActual === "object"
       ? permisosUsuarioActual
@@ -188,11 +217,7 @@ window.FVR_PERMISOS = {
 };
 
 function aplicarPantallaInicioNeutral() {
-  const fichaEj = document.getElementById("fichaEjecutiva");
-  const fichaTec = document.getElementById("fichaTecnica");
-  if (fichaEj && fichaTec && fichaEj.classList.contains("oculto") && fichaTec.classList.contains("oculto")) {
-    fichaEj.classList.remove("oculto");
-  }
+  // Asegurar que la pantalla principal arranque limpia en Inicio / Mapa (sin fichas abiertas ni paneles operativos)
   [
     "panelDashboardEstadal",
     "panelGestionBloques",
@@ -210,10 +235,17 @@ function aplicarPantallaInicioNeutral() {
   ].forEach((id) => {
     document.getElementById(id)?.classList.add("oculto");
   });
+
+  if (window.FVR_APP?.mostrarVista) {
+    window.FVR_APP.mostrarVista("mapa");
+  } else {
+    document.getElementById("fichaEjecutiva")?.classList.add("oculto");
+    document.getElementById("fichaTecnica")?.classList.add("oculto");
+    document.getElementById("panelResumenMapaInicio")?.classList.remove("oculto");
+  }
 }
 
 function inyectarIngenieroSupervisorEnSimulador() {
-  // Buscar el selector de rol del simulador Super Admin e incluir INGENIERO_SUPERVISOR si falta
   document.querySelectorAll("select").forEach((sel) => {
     const vals = Array.from(sel.options).map((o) => o.value);
     if (vals.includes("DIRECTOR_ESTADAL") && vals.includes("CONTRATISTA") && !vals.includes("INGENIERO_SUPERVISOR")) {
@@ -246,6 +278,8 @@ function ajustarTextoFechaCulminacionPorPerfil() {
 }
 
 function aplicarVisibilidadDinamicaBotones() {
+  asegurarIdBotonImprimir();
+
   const auth = obtenerAuth();
   const { mapa } = calcularPermisosEfectivos();
 
@@ -259,7 +293,17 @@ function aplicarVisibilidadDinamicaBotones() {
     }
   }
 
-  // Protección: Super Admin siempre conserva acceso a "Atributos" y "Usuarios y Seguridad" para no bloquearse
+  // Si el usuario estaba viendo una ficha y se le desactivó ese atributo, volver automáticamente al Inicio / Mapa
+  const estApp = window.FVR_APP?.obtenerEstado?.();
+  if (estApp) {
+    if (estApp.vistaActual === "ejecutiva" && !mapa.ficha_ejecutiva) {
+      window.FVR_APP.mostrarVista("mapa");
+    } else if (estApp.vistaActual === "tecnica" && !mapa.ficha_tecnica) {
+      window.FVR_APP.mostrarVista("mapa");
+    }
+  }
+
+  // Protección: Super Admin siempre conserva acceso a "Atributos" y "Usuarios y Seguridad"
   const btnAtrib = document.getElementById("btnTogglePermisosAdmin");
   if (btnAtrib) {
     btnAtrib.style.display = auth.esSuperAdmin ? "" : "none";
@@ -279,6 +323,7 @@ function aplicarVisibilidadDinamicaBotones() {
 
   inyectarIngenieroSupervisorEnSimulador();
   ajustarTextoFechaCulminacionPorPerfil();
+  window.FVR_APP?.actualizarResumenMapa?.();
 }
 
 async function cargarPlantillasRolesDesdeSupabase() {
@@ -297,7 +342,7 @@ async function cargarPlantillasRolesDesdeSupabase() {
       guardarCachePlantillas(mapa);
     }
   } catch {
-    // si la tabla aún no existe, usa caché local / matriz por defecto
+    // usa caché / matriz por defecto
   }
 }
 
@@ -413,7 +458,7 @@ function crearInterfazPermisosAdmin() {
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
             <h3 style="margin:0;">Control de Atributos por Rol y por Usuario (Super Admin)</h3>
-            <small style="color:var(--texto-suave);">Define qué botones ve cada uno de los 10 roles (se refleja en el Simulador y en cada cuenta) o personaliza un usuario específico.</small>
+            <small style="color:var(--texto-suave);">Controla Ficha Ejecutiva, Ficha Técnica, Imprimir/PDF y todos los módulos por Rol o por Usuario específico.</small>
           </div>
           <button type="button" id="btnCerrarPermisosAdmin" class="secundario">Cerrar</button>
         </div>
@@ -447,7 +492,7 @@ function crearInterfazPermisosAdmin() {
               <button type="button" id="btnCerrarEditorRol" class="secundario" style="padding:4px 10px;">Cerrar editor</button>
             </div>
             <div style="margin-top:10px;">
-              <strong style="font-size:0.84rem;">Botones visibles para todos los usuarios con este Rol (y en el Simulador "Ver como"):</strong>
+              <strong style="font-size:0.84rem;">Botones, Fichas e Impresión visibles para todos los usuarios con este Rol:</strong>
               <div id="gridChecksRol" class="grid-atributos-perm"></div>
             </div>
             <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
@@ -460,7 +505,7 @@ function crearInterfazPermisosAdmin() {
         <!-- TAB 2: USUARIOS REGISTRADOS Y ATRIBUTOS A MEDIDA -->
         <div id="vistaPermUsuarios" class="oculto">
           <div style="margin-bottom:10px; padding:10px 12px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; font-size:0.82rem;">
-            <strong>¿Cómo se agregan nuevos usuarios?</strong> Cada persona ingresa por <em>Ingresar → Primer Acceso</em> con su Cédula, Teléfono y PIN (queda en estado <strong>PENDIENTE</strong> por seguridad). Luego aparece en <strong>Usuarios y Seguridad</strong> y en esta tabla para que tú le asignes su Rol y sus atributos.
+            <strong>¿Cómo se agregan nuevos usuarios?</strong> Cada persona ingresa por <em>Ingresar → Primer Acceso</em> con su Cédula, Teléfono y PIN (queda en estado <strong>PENDIENTE</strong>). Luego aparece en <strong>Usuarios y Seguridad</strong> y aquí para que le asignes Rol y atributos.
           </div>
 
           <div style="overflow-x:auto;">
@@ -494,7 +539,7 @@ function crearInterfazPermisosAdmin() {
             </div>
 
             <div style="margin-top:12px;">
-              <strong style="font-size:0.84rem;">Botones y Módulos Autorizados para este Usuario (se aplican al instante):</strong>
+              <strong style="font-size:0.84rem;">Botones, Fichas e Impresión autorizados para este Usuario (se aplican al instante):</strong>
               <div id="gridChecksAtributos" class="grid-atributos-perm"></div>
             </div>
 
@@ -543,6 +588,11 @@ function crearInterfazPermisosAdmin() {
         return;
       }
       pintarCheckboxesEn("gridChecksAtributos", obtenerPlantillaDeRol(rolSel));
+      const uidActual = obtenerAuth().sesion?.user?.id || null;
+      if (uidActual && uidActual === usuarioEditandoPerms.id) {
+        permisosUsuarioActual = {};
+        aplicarVisibilidadDinamicaBotones();
+      }
       alert("Se restablecieron los atributos por defecto del rol.");
       await cargarDatosPanelPermisos();
       await cargarPermisosPropiosUsuario();
@@ -583,7 +633,7 @@ function renderizarTablaRolesPlantilla() {
     const activos = ATRIBUTOS_CATALOGO.filter((a) => Boolean(perms[a.clave]));
     const resumen = activos.length
       ? activos.map((a) => a.nombre).join(" · ")
-      : "Solo vista de Ficha Ejecutiva y Ficha Técnica";
+      : "Solo Inicio / Mapa y Resumen Dashboard";
     const esCustom = Boolean(plantillasRolesGuardadas?.[r.clave]);
 
     return `
@@ -630,7 +680,6 @@ async function guardarPlantillaRolEditado() {
   const btn = document.getElementById("btnGuardarPlantillaRol");
   btn.disabled = true;
 
-  // Guardar en caché local y en Supabase (tabla configuracion_roles_fvr)
   plantillasRolesGuardadas[rolEditandoPlantilla] = permisosObj;
   guardarCachePlantillas(plantillasRolesGuardadas);
 
@@ -649,11 +698,11 @@ async function guardarPlantillaRolEditado() {
 
   if (error) {
     alert(
-      "Los atributos se aplicaron en este equipo, pero falta ejecutar el SQL corto de 'configuracion_roles_fvr' en Supabase para sincronizarlos a todos los usuarios.\nDetalle: " +
+      "Los atributos se aplicaron en este equipo, pero verifica que la tabla 'configuracion_roles_fvr' exista en Supabase.\nDetalle: " +
         error.message
     );
   } else {
-    alert(`Atributos guardados para el rol ${rolEditandoPlantilla.replace(/_/g, " ")}. Ya puedes probarlo en el Simulador "Ver como".`);
+    alert(`Atributos guardados para el rol ${rolEditandoPlantilla.replace(/_/g, " ")}. Ya puedes comprobarlos en el Simulador "Ver como".`);
   }
 
   document.getElementById("boxEditorPlantillaRol")?.classList.add("oculto");
@@ -687,7 +736,7 @@ async function cargarListaUsuariosPermisos() {
     .map((u) => {
       const custom = u.permisos_personalizados && typeof u.permisos_personalizados === "object" ? u.permisos_personalizados : {};
       const cantCustom = Object.keys(custom).length;
-      const activosCustom = cantCustom > 0 ? Object.values(custom).filter(Boolean).length : 0;
+      const activosCustom = cantCustom > 0 ? ATRIBUTOS_CATALOGO.filter((a) => custom[a.clave] === true).length : 0;
       return `
         <tr>
           <td>
@@ -754,7 +803,6 @@ async function guardarAtributosUsuarioEditado() {
     return;
   }
 
-  // Si editaste tu propio usuario, aplicarlo de inmediato en memoria y barra superior
   const uidActual = obtenerAuth().sesion?.user?.id || null;
   if (uidActual && uidActual === usuarioEditandoPerms.id) {
     permisosUsuarioActual = permisosObj;
