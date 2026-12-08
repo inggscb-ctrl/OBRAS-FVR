@@ -105,6 +105,7 @@ function pintarResumen() {
     esCarteraRestringida ||
     Boolean(document.getElementById("filtroEstado")?.value) ||
     Boolean(document.getElementById("filtroMunicipio")?.value) ||
+    Boolean(document.getElementById("filtroParroquia")?.value) ||
     Boolean(document.getElementById("filtroEtiqueta")?.value) ||
     Boolean(document.getElementById("filtroTexto")?.value.trim());
 
@@ -260,7 +261,7 @@ crearInterfazDashboard();
 window.addEventListener("fvr:datos-cargados", pintarResumen);
 window.addEventListener("fvr:obra-seleccionada", pintarResumen);
 window.addEventListener("fvr:auth-cambio", pintarResumen);
-["filtroEstado", "filtroMunicipio", "filtroEtiqueta"].forEach((id) => {
+["filtroEstado", "filtroMunicipio", "filtroParroquia", "filtroEtiqueta"].forEach((id) => {
   document.getElementById(id)?.addEventListener("change", () => setTimeout(pintarResumen, 50));
 });
 document.getElementById("filtroTexto")?.addEventListener("input", () => setTimeout(pintarResumen, 50));

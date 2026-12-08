@@ -1,4 +1,12 @@
-// ve-geo.js — Catálogo Oficial de los 24 Estados y 335 Municipios de Venezuela + Actualizador Universal de Desplegables
+// ve-geo.js — Catálogo Oficial de Venezuela en Cascada (24 Estados → 335 Municipios → 1.136+ Parroquias) + Caché Offline
+
+const CACHE_PARROQUIAS_KEY = "fvr_ve_parroquias_catalogo_v1";
+
+const FUENTES_PARROQUIAS_VE = [
+  "https://cdn.jsdelivr.net/gh/zokeber/venezuela-json@master/venezuela.json",
+  "https://cdn.jsdelivr.net/gh/CodersVenezuela/Venezuela-JSON@master/venezuela.json",
+  "https://raw.githubusercontent.com/zokeber/venezuela-json/master/venezuela.json"
+];
 
 export const VE_ESTADOS_ETIQUETAS = {
   "AMAZONAS": "Amazonas",
@@ -173,6 +181,70 @@ export const VE_MUNICIPIOS_POR_ESTADO = {
   ]
 };
 
+// Base integrada inmediata (funciona incluso 100% offline desde el primer segundo) para estados prioritarios;
+// el catálogo completo de los 24 estados (1.136+ parroquias) se descarga y cachea automáticamente en localStorage.
+const VE_PARROQUIAS_BASE_LOCAL = {
+  "CARACAS": {
+    "LIBERTADOR": [
+      "23 de Enero", "Altagracia", "Antímano", "Caricuao", "Catedral", "Coche",
+      "El Junquito", "El Paraíso", "El Recreo", "El Valle", "La Candelaria",
+      "La Pastora", "La Vega", "Macarao", "San Agustín", "San Bernardino",
+      "San José", "San Juan", "San Pedro", "Santa Rosalía", "Santa Teresa", "Sucre"
+    ]
+  },
+  "LA GUAIRA": {
+    "VARGAS": [
+      "Caraballeda", "Carayaca", "Carlos Soublette", "Caruao", "Catia La Mar",
+      "El Junko", "La Guaira", "Macuto", "Maiquetía", "Naiguatá", "Urimare"
+    ]
+  },
+  "MIRANDA": {
+    "ACEVEDO": ["Aragüita", "Arévalo González", "Capaya", "Caucagua", "El Café", "Marizapa", "Panaquire", "Ribas"],
+    "ANDRES BELLO": ["Cumbo", "San José de Barlovento"],
+    "BARUTA": ["El Cafetal", "Las Minas de Baruta", "Nuestra Señora del Rosario de Baruta"],
+    "BRION": ["Curiepe", "Higuerote", "Tacarigua de Brión"],
+    "BUROZ": ["Mamporal"],
+    "CARRIZAL": ["Carrizal"],
+    "CHACAO": ["Chacao"],
+    "CRISTOBAL ROJAS": ["Charallave", "Las Brisas"],
+    "EL HATILLO": ["El Hatillo"],
+    "GUAICAIPURO": ["Altagracia de la Montaña", "Cecilio Acosta", "El Jarillo", "Los Teques", "Paracotos", "San Pedro", "Tácata"],
+    "INDEPENDENCIA": ["El Cartanal", "Santa Teresa del Tuy"],
+    "LANDER": ["La Democracia", "Ocumare del Tuy", "Santa Bárbara"],
+    "LOS SALIAS": ["San Antonio de los Altos"],
+    "PAEZ": ["El Guapo", "Paparo", "Río Chico", "San Fernando del Guapo", "Tacarigua de la Laguna"],
+    "PAZ CASTILLO": ["Santa Lucía"],
+    "PEDRO GUAL": ["Cúpira", "Machurucuto"],
+    "PLAZA": ["Guarenas"],
+    "SIMON BOLIVAR": ["San Antonio de Yare", "San Francisco de Yare"],
+    "SUCRE": ["Caucagüita", "Fila de Mariches", "La Dolorita", "Leoncio Martínez", "Petare"],
+    "URDANETA": ["Cúa", "Nueva Cúa"],
+    "ZAMORA": ["Bolívar", "Guatire"]
+  },
+  "CARABOBO": {
+    "BEJUMA": ["Bejuma", "Canoabo", "Simón Bolívar"],
+    "CARLOS ARVELO": ["Belén", "Güigüe", "Tacarigua"],
+    "DIEGO IBARRA": ["Aguas Calientes", "Mariara"],
+    "GUACARA": ["Ciudad Alianza", "Guacara", "Yagua"],
+    "JUAN JOSE MORA": ["Morón", "Urama"],
+    "LIBERTADOR": ["Independencia", "Tocuyito"],
+    "LOS GUAYOS": ["Los Guayos"],
+    "MIRANDA": ["Miranda"],
+    "MONTALBAN": ["Montalbán"],
+    "NAGUANAGUA": ["Naguanagua"],
+    "PUERTO CABELLO": ["Bartolomé Salom", "Borburata", "Democracia", "Fraternidad", "Goaigoaza", "Juan José Flores", "Patanemo", "Unión"],
+    "SAN DIEGO": ["San Diego"],
+    "SAN JOAQUIN": ["San Joaquín"],
+    "VALENCIA": ["Candelaria", "Catedral", "El Socorro", "Miguel Peña", "Negro Primero", "Rafael Urdaneta", "San Blas", "San José", "Santa Rosa"]
+  },
+  "FALCON": {
+    "CARIRUBANA": ["Carirubana", "Norte", "Punta Cardón", "Santa Ana"],
+    "COLINA": ["Acurigua", "Guaibacoa", "La Vela de Coro", "Las Calderas", "Macoruca"],
+    "LOS TAQUES": ["Judibana", "Los Taques"],
+    "MIRANDA": ["Guzmán Guillermo", "Mitare", "Río Seco", "Sabaneta", "San Antonio", "San Gabriel", "Santa Ana"]
+  }
+};
+
 export const CATEGORIAS_TIPO_OBRA = [
   "Habitabilidad",
   "Servicios Públicos / Infraestructura",
@@ -217,10 +289,46 @@ const ESTADOS_DETECCION_SET = new Set([
   "MÉRIDA"
 ]);
 
+const ALIAS_MUNICIPIOS = {
+  "BOLIVAR|HERES": "ANGOSTURA DEL ORINOCO",
+  "BOLIVAR|RAUL LEONI": "BOLIVARIANO ANGOSTURA",
+  "BOLIVAR|ANGOSTURA": "BOLIVARIANO ANGOSTURA",
+  "GUARICO|LAS MERCEDES": "LAS MERCEDES (JUAN JOSE RONDON)",
+  "GUARICO|JUAN JOSE RONDON": "LAS MERCEDES (JUAN JOSE RONDON)",
+  "GUARICO|SAN JOSE DE GUARIBE": "SAN JOSE DE GUARIBE",
+  "GUARICO|MONAGAS": "JOSE TADEO MONAGAS",
+  "GUARICO|RIBAS": "JOSE FELIX RIBAS",
+  "GUARICO|ROSCIO": "JUAN GERMAN ROSCIO",
+  "GUARICO|MELLADO": "JULIAN MELLADO",
+  "GUARICO|MIRANDA": "FRANCISCO DE MIRANDA",
+  "GUARICO|INFANTE": "LEONARDO INFANTE",
+  "GUARICO|ZARAZA": "PEDRO ZARAZA",
+  "ZULIA|PAEZ": "GUAJIRA",
+  "ANZOATEGUI|CARVAJAL": "FRANCISCO DEL CARMEN CARVAJAL",
+  "ANZOATEGUI|CAJIGAL": "JUAN MANUEL CAJIGAL",
+  "ANZOATEGUI|SOTILLO": "JUAN ANTONIO SOTILLO",
+  "ANZOATEGUI|FREITES": "PEDRO MARIA FREITES",
+  "ANZOATEGUI|BRUZUAL": "MANUEL EZEQUIEL BRUZUAL",
+  "ANZOATEGUI|PEÑALVER": "FERNANDO DE PENALVER",
+  "ANZOATEGUI|PENALVER": "FERNANDO DE PENALVER",
+  "ANZOATEGUI|URBANEJA": "DIEGO BAUTISTA URBANEJA",
+  "ANZOATEGUI|GUANIPA": "SAN JOSE DE GUANIPA",
+  "ANZOATEGUI|MCGREGOR": "SIR ARTHUR MCGREGOR",
+  "ANZOATEGUI|MONAGAS": "JOSE GREGORIO MONAGAS",
+  "FALCON|SILVA": "JOSE LAURENCIO SILVA",
+  "PORTUGUESA|UNDA": "MONSENOR JOSE VICENTE DE UNDA",
+  "TRUJILLO|MARQUEZ CANIZALES": "JOSE FELIPE MARQUEZ CANIZALEZ",
+  "TRUJILLO|CAMPO ELIAS": "JUAN VICENTE CAMPO ELIAS",
+  "TRUJILLO|CARVAJAL": "SAN RAFAEL DE CARVAJAL",
+  "MIRANDA|TOMAS LANDER": "LANDER"
+};
+
 export function normalizarTextoGeo(str) {
   return String(str || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
+    .replace(/^MUNICIPIO\s+/i, "")
+    .replace(/^PARROQUIA\s+/i, "")
     .toUpperCase()
     .trim();
 }
@@ -233,11 +341,155 @@ export function normalizarEstadoVE(raw) {
   return VE_MUNICIPIOS_POR_ESTADO[txt] ? txt : (txt || "CARACAS");
 }
 
+function claveMunicipioCanonico(estadoNorm, municipioRaw) {
+  const munNorm = normalizarTextoGeo(municipioRaw);
+  const aliasKey = `${estadoNorm}|${munNorm}`;
+  if (ALIAS_MUNICIPIOS[aliasKey]) return ALIAS_MUNICIPIOS[aliasKey];
+
+  const listaOficial = VE_MUNICIPIOS_POR_ESTADO[estadoNorm] || [];
+  const exacto = listaOficial.find((m) => normalizarTextoGeo(m) === munNorm);
+  if (exacto) return normalizarTextoGeo(exacto);
+
+  const sinParentesis = munNorm.replace(/\s*\(.*?\)\s*/g, "").trim();
+  const parcial = listaOficial.find((m) => {
+    const mn = normalizarTextoGeo(m);
+    return mn.includes(sinParentesis) || sinParentesis.includes(mn);
+  });
+  return parcial ? normalizarTextoGeo(parcial) : munNorm;
+}
+
+let mapaParroquiasVivo = clonarParroquiasBase();
+let promesaCargaParroquias = null;
+let parroquiasCompletasCargadas = false;
+
+function clonarParroquiasBase() {
+  const out = {};
+  for (const [est, munObj] of Object.entries(VE_PARROQUIAS_BASE_LOCAL)) {
+    out[est] = {};
+    for (const [mun, pars] of Object.entries(munObj)) {
+      out[est][mun] = [...pars];
+    }
+  }
+  return out;
+}
+
+function mezclarMapaParroquias(fuenteObj) {
+  if (!fuenteObj || typeof fuenteObj !== "object") return;
+  for (const [estRaw, munObj] of Object.entries(fuenteObj)) {
+    const est = normalizarEstadoVE(estRaw);
+    if (!est || !VE_MUNICIPIOS_POR_ESTADO[est] || !munObj || typeof munObj !== "object") continue;
+    if (!mapaParroquiasVivo[est]) mapaParroquiasVivo[est] = {};
+    for (const [munRaw, pars] of Object.entries(munObj)) {
+      if (!Array.isArray(pars) || !pars.length) continue;
+      const munKey = claveMunicipioCanonico(est, munRaw);
+      const limpias = Array.from(
+        new Set(
+          pars
+            .map((p) => String(p || "").replace(/^Parroquia\s+/i, "").trim())
+            .filter(Boolean)
+        )
+      ).sort((a, b) => a.localeCompare(b, "es"));
+      if (limpias.length) {
+        const prev = mapaParroquiasVivo[est][munKey] || [];
+        if (limpias.length >= prev.length) {
+          mapaParroquiasVivo[est][munKey] = limpias;
+        }
+      }
+    }
+  }
+}
+
+function cargarParroquiasDesdeCacheLocal() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CACHE_PARROQUIAS_KEY) || "null");
+    if (raw && typeof raw === "object" && Object.keys(raw).length >= 20) {
+      mezclarMapaParroquias(raw);
+      parroquiasCompletasCargadas = true;
+      return true;
+    }
+  } catch {
+    // ignorar error de storage
+  }
+  return false;
+}
+
+function convertirJsonVenezuelaAMapa(jsonArray) {
+  const res = {};
+  if (!Array.isArray(jsonArray)) return res;
+  for (const itemEst of jsonArray) {
+    const est = normalizarEstadoVE(itemEst?.estado || itemEst?.nombre || "");
+    if (!est || !VE_MUNICIPIOS_POR_ESTADO[est]) continue;
+    if (!res[est]) res[est] = {};
+    const listaMun = Array.isArray(itemEst?.municipios) ? itemEst.municipios : [];
+    for (const itemMun of listaMun) {
+      const munRaw = itemMun?.municipio || itemMun?.nombre || "";
+      const pars = Array.isArray(itemMun?.parroquias) ? itemMun.parroquias : [];
+      if (!munRaw || !pars.length) continue;
+      const munKey = claveMunicipioCanonico(est, munRaw);
+      res[est][munKey] = pars
+        .map((p) => (typeof p === "string" ? p : p?.parroquia || p?.nombre || ""))
+        .map((p) => p.replace(/^Parroquia\s+/i, "").trim())
+        .filter(Boolean);
+    }
+  }
+  return res;
+}
+
+export async function cargarCatalogoParroquiasVE() {
+  if (parroquiasCompletasCargadas) return mapaParroquiasVivo;
+  if (promesaCargaParroquias) return promesaCargaParroquias;
+
+  promesaCargaParroquias = (async () => {
+    if (cargarParroquiasDesdeCacheLocal()) return mapaParroquiasVivo;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return mapaParroquiasVivo;
+
+    for (const url of FUENTES_PARROQUIAS_VE) {
+      try {
+        const resp = await fetch(url, { mode: "cors" });
+        if (!resp.ok) continue;
+        const data = await resp.json();
+        const convertido = convertirJsonVenezuelaAMapa(data);
+        if (Object.keys(convertido).length >= 20) {
+          mezclarMapaParroquias(convertido);
+          parroquiasCompletasCargadas = true;
+          try {
+            localStorage.setItem(CACHE_PARROQUIAS_KEY, JSON.stringify(mapaParroquiasVivo));
+          } catch {
+            // ignorar cuota llena
+          }
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("fvr:geo-parroquias-listas"));
+          }
+          return mapaParroquiasVivo;
+        }
+      } catch {
+        // intentar siguiente fuente CDN
+      }
+    }
+    return mapaParroquiasVivo;
+  })();
+
+  return promesaCargaParroquias;
+}
+
+export function obtenerParroquiasVE(estadoRaw, municipioRaw) {
+  const est = normalizarEstadoVE(estadoRaw);
+  const mun = String(municipioRaw || "").trim();
+  if (!est || est === "TODOS" || !mun || mun.toUpperCase() === "TODOS") return [];
+
+  const soloMun = mun.includes("::") ? mun.split("::").slice(1).join("::") : mun;
+  const munKey = claveMunicipioCanonico(est, soloMun);
+  const lista = mapaParroquiasVivo?.[est]?.[munKey];
+  if (Array.isArray(lista) && lista.length > 0) return lista;
+
+  // Respaldo inmediato si aún está descargando el JSON nacional
+  return [soloMun];
+}
+
 export function coincideMunicipioObra(municipioParroquiaObra, municipioFiltro, estadoObra = "") {
   const filtroRaw = String(municipioFiltro || "").trim();
   if (!filtroRaw || filtroRaw.toUpperCase() === "TODOS") return true;
 
-  // Soporta valor compuesto "ESTADO::Municipio" o simple "Municipio"
   let estEsperado = "";
   let muniEsperado = filtroRaw;
   if (filtroRaw.includes("::")) {
@@ -258,6 +510,23 @@ export function coincideMunicipioObra(municipioParroquiaObra, municipioFiltro, e
   return (
     primerTramo === targetNorm ||
     primerTramo.includes(targetNorm) ||
+    obraNorm.includes(targetNorm)
+  );
+}
+
+export function coincideParroquiaObra(municipioParroquiaObra, parroquiaFiltro) {
+  const filtroRaw = String(parroquiaFiltro || "").trim();
+  if (!filtroRaw || filtroRaw.toUpperCase() === "TODOS") return true;
+
+  const targetNorm = normalizarTextoGeo(filtroRaw).replace(/\s*\(.*?\)\s*/g, "").trim();
+  const obraNorm = normalizarTextoGeo(municipioParroquiaObra);
+  if (!obraNorm || obraNorm === "—") return false;
+
+  const partes = obraNorm.split("/");
+  const tramoParroquia = partes.length > 1 ? partes.slice(1).join("/").trim() : obraNorm;
+  return (
+    tramoParroquia === targetNorm ||
+    tramoParroquia.includes(targetNorm) ||
     obraNorm.includes(targetNorm)
   );
 }
@@ -307,7 +576,8 @@ export function poblarSelectMunicipiosVE(
     incluirTodos = false,
     valorTodos = "",
     etiquetaTodos = "Todos los Municipios",
-    mostrarTodosConOptgroupSiSinEstado = false
+    etiquetaSinEstado = null,
+    deshabilitarSinEstado = true
   } = {}
 ) {
   if (!selectEl) return;
@@ -315,33 +585,16 @@ export function poblarSelectMunicipiosVE(
   const tieneEstado = Boolean(estNorm && estNorm !== "TODOS" && VE_MUNICIPIOS_POR_ESTADO[estNorm]);
 
   if (!tieneEstado) {
-    if (mostrarTodosConOptgroupSiSinEstado) {
-      const estadosOrdenados = Object.keys(VE_ESTADOS_ETIQUETAS).sort((a, b) =>
-        VE_ESTADOS_ETIQUETAS[a].localeCompare(VE_ESTADOS_ETIQUETAS[b], "es")
-      );
-      const grupos = estadosOrdenados
-        .map((est) => {
-          const munis = VE_MUNICIPIOS_POR_ESTADO[est] || [];
-          const opts = munis
-            .map((m) => `<option value="${est}::${m}">${m}</option>`)
-            .join("");
-          return `<optgroup label="${VE_ESTADOS_ETIQUETAS[est]}">${opts}</optgroup>`;
-        })
-        .join("");
-      selectEl.innerHTML = `<option value="${valorTodos}">${etiquetaTodos}</option>${grupos}`;
-    } else {
-      const placeholder = incluirTodos ? etiquetaTodos : "— Selecciona Municipio —";
-      selectEl.innerHTML = `<option value="${valorTodos}">${placeholder}</option>`;
-    }
-
-    if (municipioActual && Array.from(selectEl.options).some((o) => o.value === municipioActual)) {
-      selectEl.value = municipioActual;
-    } else {
-      selectEl.value = valorTodos;
-    }
+    const textoVacio =
+      etiquetaSinEstado ||
+      (incluirTodos ? `${etiquetaTodos} (elige un estado)` : "— Selecciona primero un Estado —");
+    selectEl.innerHTML = `<option value="${valorTodos}">${textoVacio}</option>`;
+    selectEl.value = valorTodos;
+    selectEl.disabled = Boolean(deshabilitarSinEstado);
     return;
   }
 
+  selectEl.disabled = false;
   const munis = VE_MUNICIPIOS_POR_ESTADO[estNorm] || [];
   const primeraOpcion = incluirTodos
     ? `<option value="${valorTodos}">${etiquetaTodos}</option>`
@@ -367,10 +620,75 @@ export function poblarSelectMunicipiosVE(
     }
   } else if (incluirTodos) {
     selectEl.value = valorTodos;
+  } else if (munis.length === 1) {
+    // Ej. Caracas (Libertador) o La Guaira (Vargas): autoselecciona el único municipio para habilitar Parroquias de inmediato
+    selectEl.value = munis[0];
   }
 }
 
-// Actualiza automáticamente CUALQUIER <select> de entidad federal en el DOM (incluyendo mod-seguridad.js, simulador, tabla de usuarios y demás módulos)
+export function poblarSelectParroquiasVE(
+  selectEl,
+  estadoRaw,
+  municipioRaw,
+  parroquiaActual = "",
+  {
+    incluirTodos = false,
+    valorTodos = "",
+    etiquetaTodos = "Todas las Parroquias",
+    etiquetaSinMunicipio = null,
+    deshabilitarSinMunicipio = true,
+    opcional = true
+  } = {}
+) {
+  if (!selectEl) return;
+  const estNorm = normalizarEstadoVE(estadoRaw);
+  const munStr = String(municipioRaw || "").trim();
+  const tieneMun = Boolean(
+    estNorm &&
+      estNorm !== "TODOS" &&
+      VE_MUNICIPIOS_POR_ESTADO[estNorm] &&
+      munStr &&
+      munStr.toUpperCase() !== "TODOS"
+  );
+
+  if (!tieneMun) {
+    const textoVacio =
+      etiquetaSinMunicipio ||
+      (incluirTodos ? `${etiquetaTodos} (elige un municipio)` : "— Selecciona primero un Municipio —");
+    selectEl.innerHTML = `<option value="${valorTodos}">${textoVacio}</option>`;
+    selectEl.value = valorTodos;
+    selectEl.disabled = Boolean(deshabilitarSinMunicipio);
+    return;
+  }
+
+  selectEl.disabled = false;
+  const parroquias = obtenerParroquiasVE(estNorm, munStr);
+  const primeraOpcion = incluirTodos
+    ? `<option value="${valorTodos}">${etiquetaTodos}</option>`
+    : `<option value="">${opcional ? "— Selecciona Parroquia (opcional) —" : "— Selecciona Parroquia —"}</option>`;
+
+  selectEl.innerHTML =
+    primeraOpcion + parroquias.map((p) => `<option value="${p}">${p}</option>`).join("");
+
+  if (parroquiaActual && parroquiaActual !== valorTodos) {
+    const limpio = normalizarTextoGeo(parroquiaActual);
+    const match = parroquias.find((p) => normalizarTextoGeo(p) === limpio);
+    if (match) {
+      selectEl.value = match;
+    } else if (limpio && limpio !== "TODOS") {
+      const opt = document.createElement("option");
+      opt.value = parroquiaActual;
+      opt.textContent = parroquiaActual;
+      selectEl.appendChild(opt);
+      selectEl.value = parroquiaActual;
+    }
+  } else if (incluirTodos) {
+    selectEl.value = valorTodos;
+  } else {
+    selectEl.value = "";
+  }
+}
+
 export function actualizarTodosSelectsEstadosEnDOM(raiz = document) {
   if (!raiz || !raiz.querySelectorAll) return 0;
   let actualizados = 0;
@@ -414,15 +732,21 @@ export function actualizarTodosSelectsEstadosEnDOM(raiz = document) {
   return actualizados;
 }
 
+cargarParroquiasDesdeCacheLocal();
 if (typeof window !== "undefined") {
+  cargarCatalogoParroquiasVE();
   window.FVR_GEO = {
     ESTADOS: VE_ESTADOS_ETIQUETAS,
     MUNICIPIOS_POR_ESTADO: VE_MUNICIPIOS_POR_ESTADO,
     COORDENADAS: VE_COORDENADAS_ESTADOS,
+    cargarCatalogoParroquiasVE,
+    obtenerParroquiasVE,
     poblarSelectEstadosVE,
     poblarSelectMunicipiosVE,
+    poblarSelectParroquiasVE,
     actualizarTodosSelectsEstadosEnDOM,
     coincideMunicipioObra,
+    coincideParroquiaObra,
     normalizarEstadoVE
   };
 }

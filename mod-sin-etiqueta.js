@@ -3,7 +3,9 @@ import { supabase } from "./supabase-api.js";
 import {
   poblarSelectEstadosVE,
   poblarSelectMunicipiosVE,
+  poblarSelectParroquiasVE,
   coincideMunicipioObra,
+  coincideParroquiaObra,
   normalizarEstadoVE
 } from "./ve-geo.js";
 
@@ -120,9 +122,10 @@ function crearInterfazSinEtiqueta() {
               <option value="OBRAS">Solo Obras Generales en Gris</option>
               <option value="BLOQUES">Solo Edificios y Casas en Gris</option>
             </select>
-            <select id="grisFiltroEstado" style="min-width:175px;"></select>
-            <select id="grisFiltroMunicipio" style="min-width:185px;"></select>
-            <input id="grisBuscarTexto" type="search" placeholder="Buscar obra, edificio o casa..." style="flex:1; min-width:180px;" />
+            <select id="grisFiltroEstado" style="min-width:165px;"></select>
+            <select id="grisFiltroMunicipio" style="min-width:175px;"></select>
+            <select id="grisFiltroParroquia" style="min-width:175px;"></select>
+            <input id="grisBuscarTexto" type="search" placeholder="Buscar obra, edificio o casa..." style="flex:1; min-width:170px;" />
           </div>
           <div style="overflow-x:auto;">
             <table>
@@ -173,38 +176,54 @@ function crearInterfazSinEtiqueta() {
 
     const selGEst = document.getElementById("grisFiltroEstado");
     const selGMun = document.getElementById("grisFiltroMunicipio");
-    poblarSelectEstadosVE(selGEst, { incluirTodos: true, valorTodos: "", etiquetaTodos: "Todos los Estados" });
-    poblarSelectMunicipiosVE(selGMun, "", "", {
-      incluirTodos: true,
-      valorTodos: "",
-      etiquetaTodos: "Todos los Municipios",
-      mostrarTodosConOptgroupSiSinEstado: true
-    });
+    const selGPar = document.getElementById("grisFiltroParroquia");
 
-    selGEst?.addEventListener("change", () => {
-      poblarSelectMunicipiosVE(selGMun, selGEst.value, "", {
+    const refrescarCascadaGris = (mantenerMun = false, mantenerPar = false) => {
+      poblarSelectMunicipiosVE(selGMun, selGEst?.value || "", mantenerMun ? selGMun?.value || "" : "", {
         incluirTodos: true,
         valorTodos: "",
         etiquetaTodos: "Todos los Municipios",
-        mostrarTodosConOptgroupSiSinEstado: true
+        etiquetaSinEstado: "Municipio (elige un estado)",
+        deshabilitarSinEstado: true
+      });
+      poblarSelectParroquiasVE(selGPar, selGEst?.value || "", selGMun?.value || "", mantenerPar ? selGPar?.value || "" : "", {
+        incluirTodos: true,
+        valorTodos: "",
+        etiquetaTodos: "Todas las Parroquias",
+        etiquetaSinMunicipio: "Parroquia (elige un municipio)",
+        deshabilitarSinMunicipio: true
+      });
+    };
+
+    poblarSelectEstadosVE(selGEst, { incluirTodos: true, valorTodos: "", etiquetaTodos: "Todos los Estados" });
+    refrescarCascadaGris(false, false);
+
+    selGEst?.addEventListener("change", () => {
+      refrescarCascadaGris(false, false);
+      renderizarListadoGris();
+    });
+
+    selGMun?.addEventListener("change", () => {
+      poblarSelectParroquiasVE(selGPar, selGEst?.value || "", selGMun?.value || "", "", {
+        incluirTodos: true,
+        valorTodos: "",
+        etiquetaTodos: "Todas las Parroquias",
+        etiquetaSinMunicipio: "Parroquia (elige un municipio)",
+        deshabilitarSinMunicipio: true
       });
       renderizarListadoGris();
     });
 
-    selGMun?.addEventListener("change", (ev) => {
-      const val = ev.target.value || "";
-      if (val.includes("::")) {
-        const [est, mun] = val.split("::");
-        if (selGEst && est) {
-          selGEst.value = est;
-          poblarSelectMunicipiosVE(selGMun, est, mun, {
-            incluirTodos: true,
-            valorTodos: "",
-            etiquetaTodos: "Todos los Municipios"
-          });
-        }
-      }
-      renderizarListadoGris();
+    selGPar?.addEventListener("change", () => renderizarListadoGris());
+
+    window.addEventListener("fvr:geo-parroquias-listas", () => {
+      poblarSelectParroquiasVE(selGPar, selGEst?.value || "", selGMun?.value || "", selGPar?.value || "", {
+        incluirTodos: true,
+        valorTodos: "",
+        etiquetaTodos: "Todas las Parroquias",
+        etiquetaSinMunicipio: "Parroquia (elige un municipio)",
+        deshabilitarSinMunicipio: true
+      });
     });
 
     document.getElementById("btnCerrarSinEtiqueta").addEventListener("click", () => sec.classList.add("oculto"));
@@ -284,6 +303,7 @@ function renderizarListadoGris() {
   const nivelFiltro = document.getElementById("grisFiltroNivel")?.value || "TODOS";
   const estFiltro = document.getElementById("grisFiltroEstado")?.value || "";
   const munFiltro = document.getElementById("grisFiltroMunicipio")?.value || "";
+  const parFiltro = document.getElementById("grisFiltroParroquia")?.value || "";
   const q = (document.getElementById("grisBuscarTexto")?.value || "").toLowerCase().trim();
   const { catalogos = {} } = window.FVR_APP?.obtenerEstado?.() || {};
   const supervisores = catalogos.supervisores || [];
@@ -297,6 +317,7 @@ function renderizarListadoGris() {
     if (nivelFiltro === "BLOQUES" && it.nivel !== "BLOQUE") return false;
     if (estFiltro && normalizarEstadoVE(it.estado) !== normalizarEstadoVE(estFiltro)) return false;
     if (munFiltro && !coincideMunicipioObra(it.ubicacion, munFiltro, it.estado)) return false;
+    if (parFiltro && !coincideParroquiaObra(it.ubicacion, parFiltro)) return false;
     if (q && !`${it.codigo} ${it.obraNombre} ${it.elementoNombre} ${it.estado} ${it.ubicacion}`.toLowerCase().includes(q)) {
       return false;
     }

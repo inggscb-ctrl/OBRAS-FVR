@@ -1,4 +1,4 @@
-// app.js — Controlador Principal FVR (Inicio: Mapa + Resumen Dashboard por Rol, 4 Capas Desplegables Esri Ejecutiva/Híbrido/Satélite/OSM sin API Key + Zoom 16, 24 Estados y 335 Municipios, Supervisores, Certificados CPH/FVR)
+// app.js — Controlador Principal FVR (Inicio: Mapa + Resumen Dashboard por Rol, 4 Capas Desplegables Esri Street/Híbrido/Satélite/OSM sin API Key + Zoom 16, Cascada 24 Estados → 335 Municipios → Parroquias, Supervisores, Certificados CPH/FVR)
 import {
   cargarSistemaFVR,
   cargarCatalogosFVR,
@@ -19,8 +19,10 @@ import {
   USOS_OBRA_CATALOGO,
   normalizarEstadoVE,
   coincideMunicipioObra,
+  coincideParroquiaObra,
   poblarSelectEstadosVE,
   poblarSelectMunicipiosVE,
+  poblarSelectParroquiasVE,
   actualizarTodosSelectsEstadosEnDOM
 } from "./ve-geo.js";
 
@@ -163,7 +165,7 @@ function refrescarTamanoMapa() {
   }
 }
 
-// Capas cartográficas: Vista Sencilla Limpia (Esri Topo, sin API Key) por defecto + Híbrido/Satélite (Esri) + Vial Detallado (OSM), desplegable
+// Capas cartográficas: Vista Sencilla Limpia (Esri Street, sin API Key) por defecto + Híbrido/Satélite (Esri) + Vial Detallado (OSM), desplegable
 function agregarCapasBaseMapa(instanciaMapa, { collapsed = true } = {}) {
   const capaEjecutiva = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
     attribution: "Tiles &copy; Esri",
@@ -423,6 +425,21 @@ function actualizarLabelsPorRol() {
   }
 }
 
+function poblarFiltroParroquiaPrincipal(mantenerValor = false) {
+  const selEst = document.getElementById("filtroEstado");
+  const selMun = document.getElementById("filtroMunicipio");
+  const selPar = document.getElementById("filtroParroquia");
+  if (!selPar) return;
+  const prev = mantenerValor ? selPar.value : "";
+  poblarSelectParroquiasVE(selPar, selEst?.value || "", selMun?.value || "", prev, {
+    incluirTodos: true,
+    valorTodos: "",
+    etiquetaTodos: "Todas las Parroquias",
+    etiquetaSinMunicipio: "Parroquia (elige un municipio)",
+    deshabilitarSinMunicipio: true
+  });
+}
+
 function poblarFiltroMunicipioPrincipal(mantenerValor = false) {
   const selEst = document.getElementById("filtroEstado");
   const selMun = document.getElementById("filtroMunicipio");
@@ -432,8 +449,10 @@ function poblarFiltroMunicipioPrincipal(mantenerValor = false) {
     incluirTodos: true,
     valorTodos: "",
     etiquetaTodos: "Todos los Municipios",
-    mostrarTodosConOptgroupSiSinEstado: true
+    etiquetaSinEstado: "Municipio (elige un estado)",
+    deshabilitarSinEstado: true
   });
+  poblarFiltroParroquiaPrincipal(mantenerValor);
 }
 
 function inyectarEstiloBarraConMunicipio() {
@@ -442,9 +461,12 @@ function inyectarEstiloBarraConMunicipio() {
   st.id = "estiloBarraFiltroMuniFVR";
   st.textContent = `
     .controles-barra.con-filtro-municipio {
-      grid-template-columns: minmax(140px, 175px) minmax(150px, 195px) minmax(150px, 190px) minmax(155px, 210px) minmax(0, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    @media (max-width: 1120px) {
+    .controles-barra.con-filtro-municipio #selectorObra {
+      grid-column: 1 / -1;
+    }
+    @media (max-width: 900px) {
       .controles-barra.con-filtro-municipio {
         grid-template-columns: 1fr 1fr;
       }
@@ -530,7 +552,7 @@ function adaptarInterfazAjustesIntegrales() {
     }
   }
 
-  // 1. Filtro superior: 24 Estados + desplegable en cascada de los 335 Municipios
+  // 1. Filtro superior: Cascada automática Estado → Municipio → Parroquia
   const selFiltroEstado = document.getElementById("filtroEstado");
   poblarSelectEstadosVE(selFiltroEstado, { incluirTodos: true, valorTodos: "", etiquetaTodos: "Todos los Estados" });
   poblarSelectEstadosVE(document.getElementById("newObraEstado"), { incluirTodos: false, valorActual: "CARACAS" });
@@ -540,11 +562,17 @@ function adaptarInterfazAjustesIntegrales() {
     selFiltroMuni.id = "filtroMunicipio";
     selFiltroMuni.setAttribute("aria-label", "Filtrar por Municipio");
     selFiltroEstado.insertAdjacentElement("afterend", selFiltroMuni);
+
+    const selFiltroPar = document.createElement("select");
+    selFiltroPar.id = "filtroParroquia";
+    selFiltroPar.setAttribute("aria-label", "Filtrar por Parroquia");
+    selFiltroMuni.insertAdjacentElement("afterend", selFiltroPar);
+
     selFiltroEstado.closest(".controles-barra")?.classList.add("con-filtro-municipio");
     poblarFiltroMunicipioPrincipal(false);
   }
 
-  // 2. Municipio / Parroquia en + Nueva Obra (335 municipios en cascada)
+  // 2. Cascada Estado → Municipio → Parroquia (opcional) en + Nueva Obra
   const inpMuniOld = document.getElementById("newObraMuni");
   if (inpMuniOld && !document.getElementById("newObraMunicipioSel")) {
     const wrapMuni = inpMuniOld.closest("div");
@@ -552,12 +580,28 @@ function adaptarInterfazAjustesIntegrales() {
       wrapMuni.innerHTML = `
         <label for="newObraMunicipioSel">Municipio *</label>
         <select id="newObraMunicipioSel" required style="width:100%;"></select>
-        <input id="newObraParroquia" type="text" placeholder="Parroquia / Sector (opcional)" style="width:100%; margin-top:6px;" />
+        <label for="newObraParroquiaSel" style="margin-top:8px;">Parroquia (opcional)</label>
+        <select id="newObraParroquiaSel" style="width:100%;"></select>
       `;
       const selEst = document.getElementById("newObraEstado");
       const selMun = document.getElementById("newObraMunicipioSel");
-      poblarSelectMunicipiosVE(selMun, selEst?.value || "CARACAS");
-      selEst?.addEventListener("change", () => poblarSelectMunicipiosVE(selMun, selEst.value));
+      const selPar = document.getElementById("newObraParroquiaSel");
+
+      const sincronizarNuevaCascada = (mantenerMun = false, mantenerPar = false) => {
+        const estV = selEst?.value || "";
+        poblarSelectMunicipiosVE(selMun, estV, mantenerMun ? selMun.value : "");
+        poblarSelectParroquiasVE(selPar, estV, selMun?.value || "", mantenerPar ? selPar.value : "", { opcional: true });
+      };
+
+      sincronizarNuevaCascada(false, false);
+
+      selEst?.addEventListener("change", () => sincronizarNuevaCascada(false, false));
+      selMun?.addEventListener("change", () => {
+        poblarSelectParroquiasVE(selPar, selEst?.value || "", selMun.value, "", { opcional: true });
+      });
+      window.addEventListener("fvr:geo-parroquias-listas", () => {
+        poblarSelectParroquiasVE(selPar, selEst?.value || "", selMun?.value || "", selPar?.value || "", { opcional: true });
+      });
     }
   }
 
@@ -914,8 +958,8 @@ function adaptarInterfazAjustesIntegrales() {
               <select id="editObraMunicipioSel" required style="width:100%;"></select>
             </div>
             <div>
-              <label for="editObraParroquia">Parroquia / Sector</label>
-              <input id="editObraParroquia" type="text" style="width:100%;" />
+              <label for="editObraParroquiaSel">Parroquia (opcional)</label>
+              <select id="editObraParroquiaSel" style="width:100%;"></select>
             </div>
             <div>
               <label for="editObraRef">Ubicación de Referencia</label>
@@ -1031,7 +1075,24 @@ function adaptarInterfazAjustesIntegrales() {
     actualizarSelectEtiquetas("editObraSemaforo", false);
 
     document.getElementById("editObraEstado")?.addEventListener("change", (ev) => {
-      poblarSelectMunicipiosVE(document.getElementById("editObraMunicipioSel"), ev.target.value);
+      const selMunEd = document.getElementById("editObraMunicipioSel");
+      const selParEd = document.getElementById("editObraParroquiaSel");
+      poblarSelectMunicipiosVE(selMunEd, ev.target.value, "");
+      poblarSelectParroquiasVE(selParEd, ev.target.value, selMunEd?.value || "", "", { opcional: true });
+    });
+
+    document.getElementById("editObraMunicipioSel")?.addEventListener("change", (ev) => {
+      const estEd = document.getElementById("editObraEstado")?.value || "";
+      poblarSelectParroquiasVE(document.getElementById("editObraParroquiaSel"), estEd, ev.target.value, "", { opcional: true });
+    });
+
+    window.addEventListener("fvr:geo-parroquias-listas", () => {
+      const estEd = document.getElementById("editObraEstado")?.value || "";
+      const munEd = document.getElementById("editObraMunicipioSel")?.value || "";
+      const selParEd = document.getElementById("editObraParroquiaSel");
+      if (selParEd && estEd && munEd) {
+        poblarSelectParroquiasVE(selParEd, estEd, munEd, selParEd.value || "", { opcional: true });
+      }
     });
 
     document.getElementById("editObraSemaforo")?.addEventListener("change", (ev) => {
@@ -1115,7 +1176,7 @@ function adaptarInterfazAjustesIntegrales() {
       }
 
       const muniSel = document.getElementById("editObraMunicipioSel").value.trim();
-      const parroq = document.getElementById("editObraParroquia").value.trim();
+      const parroq = (document.getElementById("editObraParroquiaSel")?.value || "").trim();
       const muniParroq = parroq ? `${muniSel} / ${parroq}` : muniSel;
 
       const cambios = {
@@ -1183,8 +1244,10 @@ function poblarFormularioEditarObra(o) {
   const est = normalizarEstadoVE(o.ubicacion?.estado || "CARACAS");
   poblarSelectEstadosVE(document.getElementById("editObraEstado"), { incluirTodos: false, valorActual: est });
   const { municipio, parroquia } = separarMunicipioParroquia(o.ubicacion?.municipioParroquia);
-  poblarSelectMunicipiosVE(document.getElementById("editObraMunicipioSel"), est, municipio);
-  document.getElementById("editObraParroquia").value = parroquia;
+  const selMunEd = document.getElementById("editObraMunicipioSel");
+  const selParEd = document.getElementById("editObraParroquiaSel");
+  poblarSelectMunicipiosVE(selMunEd, est, municipio);
+  poblarSelectParroquiasVE(selParEd, est, selMunEd?.value || municipio, parroquia, { opcional: true });
   document.getElementById("editObraRef").value = o.ubicacion?.referencia === "—" ? "" : (o.ubicacion?.referencia || "");
 
   const clsSem = claseEtiquetaSegura(o.etiquetaClase);
@@ -1510,12 +1573,14 @@ function renderizarResumenMapaInicio() {
     const fEst = document.getElementById("filtroEstado")?.value;
     const fMunRaw = document.getElementById("filtroMunicipio")?.value || "";
     const fMun = fMunRaw.includes("::") ? fMunRaw.split("::").slice(1).join("::") : fMunRaw;
+    const fPar = document.getElementById("filtroParroquia")?.value || "";
     const fEtq = document.getElementById("filtroEtiqueta")?.value;
     const partesFiltro = [
       `Perfil: ${rolLabel}`,
       `${lista.length} obra(s) en mapa`,
       fEst ? `Estado: ${fEst}` : null,
       fMun ? `Municipio: ${fMun}` : null,
+      fPar ? `Parroquia: ${fPar}` : null,
       fEtq ? `Etiqueta: ${fEtq}` : null
     ].filter(Boolean);
     alcanceTxt.textContent = partesFiltro.join(" · ");
@@ -1822,6 +1887,7 @@ function renderizar(o, { enfocarEnMapa = false } = {}) {
 function aplicarFiltros(mantenerId = null) {
   const fEstado = document.getElementById("filtroEstado")?.value || "";
   const fMuni = document.getElementById("filtroMunicipio")?.value || "";
+  const fParroq = document.getElementById("filtroParroquia")?.value || "";
   const fEtq = document.getElementById("filtroEtiqueta")?.value || "";
   const q = (document.getElementById("filtroTexto")?.value || "").toLowerCase().trim();
 
@@ -1841,6 +1907,7 @@ function aplicarFiltros(mantenerId = null) {
 
     if (fEstado && normalizarEstadoVE(o.ubicacion.estado) !== normalizarEstadoVE(fEstado)) return false;
     if (fMuni && !coincideMunicipioObra(o.ubicacion.municipioParroquia, fMuni, o.ubicacion.estado)) return false;
+    if (fParroq && !coincideParroquiaObra(o.ubicacion.municipioParroquia, fParroq)) return false;
     if (fEtq && claseEtiquetaSegura(o.etiquetaClase) !== fEtq) return false;
     if (
       q &&
@@ -1917,23 +1984,19 @@ function inicializarEventos() {
     aplicarFiltros();
   });
 
-  document.getElementById("filtroMunicipio")?.addEventListener("change", (ev) => {
-    const val = ev.target.value || "";
-    // Si seleccionó un municipio desde la vista nacional ("ESTADO::Municipio"), sincronizar también el Estado
-    if (val.includes("::")) {
-      const [est, mun] = val.split("::");
-      const selEst = document.getElementById("filtroEstado");
-      if (selEst && est) {
-        selEst.value = est;
-        poblarSelectMunicipiosVE(ev.target, est, mun, {
-          incluirTodos: true,
-          valorTodos: "",
-          etiquetaTodos: "Todos los Municipios"
-        });
-      }
-    }
+  document.getElementById("filtroMunicipio")?.addEventListener("change", () => {
+    poblarFiltroParroquiaPrincipal(false);
     if (vistaActual === "mapa") modoMapa = "todas";
     aplicarFiltros();
+  });
+
+  document.getElementById("filtroParroquia")?.addEventListener("change", () => {
+    if (vistaActual === "mapa") modoMapa = "todas";
+    aplicarFiltros();
+  });
+
+  window.addEventListener("fvr:geo-parroquias-listas", () => {
+    poblarFiltroParroquiaPrincipal(true);
   });
 
   document.getElementById("filtroEtiqueta")?.addEventListener("change", () => {
@@ -1992,11 +2055,11 @@ function inicializarEventos() {
       document.getElementById("newObraNro").value = maxNro + 1;
       const sem = document.getElementById("newObraSemaforo");
       if (sem && !sem.value) sem.value = "GRIS";
-      poblarSelectMunicipiosVE(
-        document.getElementById("newObraMunicipioSel"),
-        document.getElementById("newObraEstado")?.value || "CARACAS",
-        document.getElementById("newObraMunicipioSel")?.value || ""
-      );
+      const estN = document.getElementById("newObraEstado")?.value || "CARACAS";
+      const selMunN = document.getElementById("newObraMunicipioSel");
+      const selParN = document.getElementById("newObraParroquiaSel");
+      poblarSelectMunicipiosVE(selMunN, estN, selMunN?.value || "");
+      poblarSelectParroquiasVE(selParN, estN, selMunN?.value || "", selParN?.value || "", { opcional: true });
       document.getElementById("wrapMapaNuevaObra")?.classList.add("oculto");
       actualizarLabelsPorRol();
     }
@@ -2107,7 +2170,7 @@ function inicializarEventos() {
     }
 
     const muniSel = document.getElementById("newObraMunicipioSel")?.value.trim() || "";
-    const parroq = document.getElementById("newObraParroquia")?.value.trim() || "";
+    const parroq = (document.getElementById("newObraParroquiaSel")?.value || "").trim();
     const muniParroq = parroq ? `${muniSel} / ${parroq}` : muniSel;
 
     const res = await crearNuevaObra({
@@ -2164,7 +2227,9 @@ function inicializarEventos() {
 
     e.target.reset();
     poblarSelectEstadosVE(document.getElementById("newObraEstado"), { incluirTodos: false, valorActual: "CARACAS" });
-    poblarSelectMunicipiosVE(document.getElementById("newObraMunicipioSel"), "CARACAS");
+    const selMunR = document.getElementById("newObraMunicipioSel");
+    poblarSelectMunicipiosVE(selMunR, "CARACAS");
+    poblarSelectParroquiasVE(document.getElementById("newObraParroquiaSel"), "CARACAS", selMunR?.value || "", "", { opcional: true });
     panelNuevaObra.classList.add("oculto");
     refrescarTamanoMapa();
 

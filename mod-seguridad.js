@@ -1,6 +1,7 @@
-// mod-seguridad.js — Bloque 1 (v2): Acceso Limpio en 2 Pasos (Cédula+Tel -> PIN -> 2FA), 9 Roles, Simulador y Log Público
+// mod-seguridad.js — Bloque 1 (v3): Acceso en 2 Pasos (Cédula+Tel -> PIN -> 2FA), 10 Roles (incl. Ingeniero Supervisor), 24 Estados VE, Simulador y Log Público
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { supabase } from "./supabase-api.js";
+import { VE_ESTADOS_ETIQUETAS, normalizarEstadoVE } from "./ve-geo.js";
 
 const DOMINIO_INTERNO = "fvr-sistema.org";
 
@@ -35,6 +36,11 @@ const ROLES_CATALOGO = {
     badge: "badge-VERDE",
     desc: "Visualiza todos los estados; modifica obras, bloques, fotos y alertas solo de su estado."
   },
+  INGENIERO_SUPERVISOR: {
+    etiqueta: "Ingeniero Supervisor",
+    badge: "badge-VERDE",
+    desc: "Responsable técnico de obra: ubicación obligatoria en mapa, edificios/casas y seguimiento."
+  },
   GESTION_SOCIAL: {
     etiqueta: "Dirección de Gestión Social",
     badge: "badge-VERDE",
@@ -57,7 +63,15 @@ const ROLES_CATALOGO = {
   }
 };
 
-const ESTADOS_FVR = ["TODOS", "CARACAS", "LA GUAIRA", "MIRANDA", "CARABOBO", "FALCON"];
+const CLAVES_24_ESTADOS = Object.keys(VE_ESTADOS_ETIQUETAS).sort((a, b) =>
+  VE_ESTADOS_ETIQUETAS[a].localeCompare(VE_ESTADOS_ETIQUETAS[b], "es")
+);
+const ESTADOS_FVR = ["TODOS", ...CLAVES_24_ESTADOS];
+
+function etiquetaEstadoSeg(clave) {
+  if (clave === "TODOS") return "TODOS (Alcance Nacional)";
+  return VE_ESTADOS_ETIQUETAS[clave] || clave;
+}
 
 let sesionActual = null;
 let perfilReal = null;
@@ -489,9 +503,9 @@ function crearInterfazSeguridad() {
             .map(([k, v]) => `<option value="${k}">${escaparHtml(v.etiqueta)}</option>`)
             .join("")}
         </select>
-        <select id="simEstadoSelect" class="oculto">
-          ${ESTADOS_FVR.filter((e) => e !== "TODOS")
-            .map((e) => `<option value="${e}">Estado: ${e}</option>`)
+        <select id="simEstadoSelect" class="oculto" data-ve-estados-ok="24">
+          ${CLAVES_24_ESTADOS
+            .map((e) => `<option value="${e}" ${e === estadoSimulado ? "selected" : ""}>Estado: ${escaparHtml(etiquetaEstadoSeg(e))}</option>`)
             .join("")}
         </select>
         <select id="simEmpresaSelect" class="oculto"></select>
@@ -748,7 +762,7 @@ function crearInterfazSeguridad() {
       <div class="card" style="border-top: 5px solid #dc2626;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h3 style="margin:0;">Centro de Seguridad, Usuarios, 9 Roles y 2FA (Super Admin)</h3>
+            <h3 style="margin:0;">Centro de Seguridad, Usuarios, 10 Roles y 2FA (Super Admin)</h3>
             <small style="color:var(--texto-suave);">Alta controlada por Cédula/Teléfono/PIN, vinculación territorial/empresarial y política de acceso</small>
           </div>
           <button type="button" id="btnCerrarPanelAdmin" class="secundario">Cerrar</button>
@@ -804,9 +818,9 @@ function crearInterfazSeguridad() {
               </select>
             </div>
             <div>
-              <label for="admNuevoEstado">Estado Asignado (Director Estadal / Social)</label>
-              <select id="admNuevoEstado" style="width:100%;">
-                ${ESTADOS_FVR.map((e) => `<option value="${e}">${e}</option>`).join("")}
+              <label for="admNuevoEstado">Entidad Federal Asignada (24 Estados)</label>
+              <select id="admNuevoEstado" data-ve-estados-ok="24" style="width:100%;">
+                ${ESTADOS_FVR.map((e) => `<option value="${e}">${escaparHtml(etiquetaEstadoSeg(e))}</option>`).join("")}
               </select>
             </div>
             <div>
@@ -1408,7 +1422,7 @@ function aplicarPermisosInterfaz() {
       mensajeAviso = "Obra fuera de tu gerencia inspectora: solo puedes validar avances y cargar informes técnicos en obras asignadas a tu inspectora.";
     }
   } else {
-    puedeEditarObraActual = ["SUPER_ADMIN", "UNIDAD_CONTRATACIONES", "DIRECTORA_CONTRATACIONES"].includes(rolEfectivo);
+    puedeEditarObraActual = ["SUPER_ADMIN", "UNIDAD_CONTRATACIONES", "DIRECTORA_CONTRATACIONES", "INGENIERO_SUPERVISOR"].includes(rolEfectivo);
   }
 
   if (aviso) {
@@ -1483,7 +1497,7 @@ function pintarKpisSeguridad() {
   const total = usuariosCache.length;
   const directivos = usuariosCache.filter((u) => ["SUPER_ADMIN", "PRESIDENCIA", "DIRECTOR_GENERAL", "DIRECTORA_CONTRATACIONES", "DIRECTOR_ESTADAL"].includes(u.rol)).length;
   const operativos = usuariosCache.filter((u) => ["UNIDAD_CONTRATACIONES", "GESTION_SOCIAL"].includes(u.rol)).length;
-  const campo = usuariosCache.filter((u) => ["INSPECCION", "CONTRATISTA"].includes(u.rol)).length;
+  const campo = usuariosCache.filter((u) => ["INGENIERO_SUPERVISOR", "INSPECCION", "CONTRATISTA"].includes(u.rol)).length;
   const pendientes = usuariosCache.filter((u) => u.rol === "PENDIENTE").length;
   const con2fa = usuariosCache.filter((u) => u.requiere_2fa).length;
 
@@ -1491,7 +1505,7 @@ function pintarKpisSeguridad() {
     <div class="kpi-box"><small>Total Usuarios</small><div><strong>${total}</strong></div></div>
     <div class="kpi-box"><small>Nivel Directivo</small><div><strong>${directivos}</strong></div></div>
     <div class="kpi-box"><small>Contratac. / Social</small><div><strong>${operativos}</strong></div></div>
-    <div class="kpi-box"><small>Inspección / Contratistas</small><div><strong>${campo}</strong></div></div>
+    <div class="kpi-box"><small>Supervisores / Insp. / Contr.</small><div><strong>${campo}</strong></div></div>
     <div class="kpi-box"><small>Con 2FA Obligatorio</small><div><strong>${con2fa}</strong></div></div>
     <div class="kpi-box" style="${pendientes > 0 ? "border-top-color:#d97706;" : ""}"><small>Pendientes Activar</small><div><strong>${pendientes}</strong></div></div>
   `;
@@ -1603,8 +1617,11 @@ function renderizarTablaUsuarios() {
             </select>
           </td>
           <td>
-            <select class="sel-estado-usr" style="padding:4px 6px; font-size:0.78rem; display:block; margin-bottom:4px;">
-              ${ESTADOS_FVR.map((e) => `<option value="${e}" ${(u.estado_asignado || "TODOS") === e ? "selected" : ""}>${e}</option>`).join("")}
+            <select class="sel-estado-usr" data-ve-estados-ok="24" style="padding:4px 6px; font-size:0.78rem; display:block; margin-bottom:4px; max-width:165px;">
+              ${ESTADOS_FVR.map((e) => {
+                const estUserNorm = normalizarEstadoVE(u.estado_asignado || "TODOS") || "TODOS";
+                return `<option value="${e}" ${estUserNorm === e ? "selected" : ""}>${escaparHtml(etiquetaEstadoSeg(e))}</option>`;
+              }).join("")}
             </select>
             <select class="sel-emp-usr" style="padding:4px 6px; font-size:0.75rem; max-width:165px;">
               <option value="">Sin empresa vinculada</option>

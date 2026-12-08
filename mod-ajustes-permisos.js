@@ -3,6 +3,7 @@ import { supabase } from "./supabase-api.js";
 import {
   poblarSelectEstadosVE,
   poblarSelectMunicipiosVE,
+  poblarSelectParroquiasVE,
   actualizarTodosSelectsEstadosEnDOM,
   normalizarEstadoVE
 } from "./ve-geo.js";
@@ -544,9 +545,13 @@ function crearInterfazPermisosAdmin() {
                 <label for="permEditEstado">Entidad Federal Asignada (24 Estados)</label>
                 <select id="permEditEstado" style="width:100%;"></select>
               </div>
-              <div style="grid-column: 1 / -1;">
-                <label for="permEditMunicipio">Municipio Asignado (Opcional — 335 Municipios)</label>
+              <div>
+                <label for="permEditMunicipio">Municipio Asignado (Opcional)</label>
                 <select id="permEditMunicipio" style="width:100%;"></select>
+              </div>
+              <div>
+                <label for="permEditParroquia">Parroquia Asignada (Opcional)</label>
+                <select id="permEditParroquia" style="width:100%;"></select>
               </div>
             </div>
 
@@ -573,15 +578,61 @@ function crearInterfazPermisosAdmin() {
     poblarSelectMunicipiosVE(document.getElementById("permEditMunicipio"), "TODOS", "TODOS", {
       incluirTodos: true,
       valorTodos: "TODOS",
-      etiquetaTodos: "Todos los Municipios"
+      etiquetaTodos: "Todos los Municipios",
+      etiquetaSinEstado: "Todos los Municipios (elige un estado)",
+      deshabilitarSinEstado: true
+    });
+    poblarSelectParroquiasVE(document.getElementById("permEditParroquia"), "TODOS", "TODOS", "TODOS", {
+      incluirTodos: true,
+      valorTodos: "TODOS",
+      etiquetaTodos: "Todas las Parroquias",
+      etiquetaSinMunicipio: "Todas las Parroquias (elige un municipio)",
+      deshabilitarSinMunicipio: true
     });
 
     document.getElementById("permEditEstado")?.addEventListener("change", (ev) => {
-      poblarSelectMunicipiosVE(document.getElementById("permEditMunicipio"), ev.target.value, "TODOS", {
+      const selM = document.getElementById("permEditMunicipio");
+      const selP = document.getElementById("permEditParroquia");
+      poblarSelectMunicipiosVE(selM, ev.target.value, "TODOS", {
         incluirTodos: true,
         valorTodos: "TODOS",
-        etiquetaTodos: "Todos los Municipios"
+        etiquetaTodos: "Todos los Municipios",
+        etiquetaSinEstado: "Todos los Municipios (elige un estado)",
+        deshabilitarSinEstado: true
       });
+      poblarSelectParroquiasVE(selP, ev.target.value, selM?.value || "TODOS", "TODOS", {
+        incluirTodos: true,
+        valorTodos: "TODOS",
+        etiquetaTodos: "Todas las Parroquias",
+        etiquetaSinMunicipio: "Todas las Parroquias (elige un municipio)",
+        deshabilitarSinMunicipio: true
+      });
+    });
+
+    document.getElementById("permEditMunicipio")?.addEventListener("change", (ev) => {
+      const estV = document.getElementById("permEditEstado")?.value || "TODOS";
+      poblarSelectParroquiasVE(document.getElementById("permEditParroquia"), estV, ev.target.value, "TODOS", {
+        incluirTodos: true,
+        valorTodos: "TODOS",
+        etiquetaTodos: "Todas las Parroquias",
+        etiquetaSinMunicipio: "Todas las Parroquias (elige un municipio)",
+        deshabilitarSinMunicipio: true
+      });
+    });
+
+    window.addEventListener("fvr:geo-parroquias-listas", () => {
+      const estV = document.getElementById("permEditEstado")?.value || "TODOS";
+      const munV = document.getElementById("permEditMunicipio")?.value || "TODOS";
+      const selP = document.getElementById("permEditParroquia");
+      if (selP && estV !== "TODOS" && munV !== "TODOS") {
+        poblarSelectParroquiasVE(selP, estV, munV, selP.value || "TODOS", {
+          incluirTodos: true,
+          valorTodos: "TODOS",
+          etiquetaTodos: "Todas las Parroquias",
+          etiquetaSinMunicipio: "Todas las Parroquias (elige un municipio)",
+          deshabilitarSinMunicipio: true
+        });
+      }
     });
 
     document.getElementById("btnCerrarPermisosAdmin").addEventListener("click", () => sec.classList.add("oculto"));
@@ -749,11 +800,11 @@ async function cargarListaUsuariosPermisos() {
 
   let { data, error } = await supabase
     .from("usuarios_fvr")
-    .select("id, nombre_completo, cedula, telefono, rol, estado_asignado, municipio_asignado, cargo, permisos_personalizados, activo")
+    .select("id, nombre_completo, cedula, telefono, rol, estado_asignado, municipio_asignado, parroquia_asignada, cargo, permisos_personalizados, activo")
     .order("nombre_completo");
 
-  // Compatibilidad si aún no se ejecutó el ALTER TABLE para municipio_asignado
-  if (error && /municipio_asignado/i.test(error.message || "")) {
+  // Compatibilidad si aún no se ejecutó el ALTER TABLE para municipio_asignado o parroquia_asignada
+  if (error && /(municipio_asignado|parroquia_asignada)/i.test(error.message || "")) {
     const retry = await supabase
       .from("usuarios_fvr")
       .select("id, nombre_completo, cedula, telefono, rol, estado_asignado, cargo, permisos_personalizados, activo")
@@ -779,6 +830,7 @@ async function cargarListaUsuariosPermisos() {
       const cantCustom = Object.keys(custom).length;
       const activosCustom = cantCustom > 0 ? ATRIBUTOS_CATALOGO.filter((a) => custom[a.clave] === true).length : 0;
       const muniTxt = u.municipio_asignado && u.municipio_asignado !== "TODOS" ? ` · Mun. ${u.municipio_asignado}` : "";
+      const parrTxt = u.parroquia_asignada && u.parroquia_asignada !== "TODOS" ? ` · Pq. ${u.parroquia_asignada}` : "";
       return `
         <tr>
           <td>
@@ -787,7 +839,7 @@ async function cargarListaUsuariosPermisos() {
           </td>
           <td><span class="badge badge-NEUTRO">${escaparHtml(String(u.rol || "").replace(/_/g, " "))}</span></td>
           <td style="font-size:0.8rem;">
-            <strong>${escaparHtml(u.estado_asignado || "TODOS")}</strong>${escaparHtml(muniTxt)}
+            <strong>${escaparHtml(u.estado_asignado || "TODOS")}</strong>${escaparHtml(muniTxt)}${escaparHtml(parrTxt)}
             ${u.cargo ? `<small style="display:block;color:var(--texto-suave);">${escaparHtml(u.cargo)}</small>` : ""}
           </td>
           <td style="font-size:0.79rem;">${cantCustom > 0 ? `<strong>${activosCustom} / ${ATRIBUTOS_CATALOGO.length} activos (a medida)</strong>` : `<span style="color:var(--texto-suave);">Usa plantilla del rol</span>`}</td>
@@ -816,16 +868,22 @@ async function cargarListaUsuariosPermisos() {
         etiquetaTodos: "TODOS (Alcance Nacional)",
         valorActual: estAsignado
       });
-      poblarSelectMunicipiosVE(
-        document.getElementById("permEditMunicipio"),
-        estAsignado,
-        u.municipio_asignado || "TODOS",
-        {
-          incluirTodos: true,
-          valorTodos: "TODOS",
-          etiquetaTodos: "Todos los Municipios"
-        }
-      );
+      const selMunU = document.getElementById("permEditMunicipio");
+      const selParU = document.getElementById("permEditParroquia");
+      poblarSelectMunicipiosVE(selMunU, estAsignado, u.municipio_asignado || "TODOS", {
+        incluirTodos: true,
+        valorTodos: "TODOS",
+        etiquetaTodos: "Todos los Municipios",
+        etiquetaSinEstado: "Todos los Municipios (elige un estado)",
+        deshabilitarSinEstado: true
+      });
+      poblarSelectParroquiasVE(selParU, estAsignado, selMunU?.value || "TODOS", u.parroquia_asignada || "TODOS", {
+        incluirTodos: true,
+        valorTodos: "TODOS",
+        etiquetaTodos: "Todas las Parroquias",
+        etiquetaSinMunicipio: "Todas las Parroquias (elige un municipio)",
+        deshabilitarSinMunicipio: true
+      });
 
       const base = obtenerPlantillaDeRol(u.rol);
       const custom = u.permisos_personalizados && typeof u.permisos_personalizados === "object" ? u.permisos_personalizados : {};
@@ -844,6 +902,7 @@ async function guardarAtributosUsuarioEditado() {
   const nuevoRol = document.getElementById("permEditRol").value;
   const nuevoEstado = document.getElementById("permEditEstado")?.value || "TODOS";
   const nuevoMunicipio = document.getElementById("permEditMunicipio")?.value || "TODOS";
+  const nuevaParroquia = document.getElementById("permEditParroquia")?.value || "TODOS";
 
   const permisosObj = {};
   document.querySelectorAll("#gridChecksAtributos .chk-attr-fvr").forEach((chk) => {
@@ -860,12 +919,13 @@ async function guardarAtributosUsuarioEditado() {
       rol: nuevoRol,
       estado_asignado: nuevoEstado,
       municipio_asignado: nuevoMunicipio,
+      parroquia_asignada: nuevaParroquia,
       permisos_personalizados: permisosObj,
       updated_at: new Date().toISOString()
     })
     .eq("id", usuarioEditandoPerms.id);
 
-  if (error && /municipio_asignado/i.test(error.message || "")) {
+  if (error && /(municipio_asignado|parroquia_asignada)/i.test(error.message || "")) {
     const retry = await supabase
       .from("usuarios_fvr")
       .update({
