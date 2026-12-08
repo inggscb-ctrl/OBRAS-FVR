@@ -1,4 +1,4 @@
-// app.js — Controlador Principal FVR (Inicio: Mapa + Resumen Dashboard por Rol, Capas Vial/Híbrido/Satélite Esri, 24 Estados y 335 Municipios, Supervisores, Certificados CPH/FVR)
+// app.js — Controlador Principal FVR (Inicio: Mapa + Resumen Dashboard por Rol, 4 Capas Desplegables CARTO Voyager/Híbrido/Satélite/OSM + Zoom 16, 24 Estados y 335 Municipios, Supervisores, Certificados CPH/FVR)
 import {
   cargarSistemaFVR,
   cargarCatalogosFVR,
@@ -163,10 +163,11 @@ function refrescarTamanoMapa() {
   }
 }
 
-// Capas cartográficas: Vista Sencilla (OSM) por defecto + Híbrido y Satélite Puro (Esri) opcionales
-function agregarCapasBaseMapa(instanciaMapa, { collapsed = false } = {}) {
-  const capaSencilla = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap",
+// Capas cartográficas: Vista Sencilla Limpia (CARTO Voyager) por defecto + Híbrido/Satélite (Esri) + Vial Detallado (OSM), desplegable
+function agregarCapasBaseMapa(instanciaMapa, { collapsed = true } = {}) {
+  const capaEjecutiva = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    attribution: "&copy; OpenStreetMap &copy; CARTO",
+    subdomains: "abcd",
     maxNativeZoom: 19,
     maxZoom: 20
   });
@@ -196,12 +197,19 @@ function agregarCapasBaseMapa(instanciaMapa, { collapsed = false } = {}) {
     maxZoom: 20
   });
 
-  capaSencilla.addTo(instanciaMapa);
+  const capaOSMDetallado = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap",
+    maxNativeZoom: 19,
+    maxZoom: 20
+  });
+
+  capaEjecutiva.addTo(instanciaMapa);
   L.control.layers(
     {
-      "Vista Sencilla (Vial)": capaSencilla,
+      "Vista Sencilla (Ejecutiva)": capaEjecutiva,
       "Híbrido (Satélite + Calles)": capaHibrida,
-      "Satélite Puro": capaSatelitePuro
+      "Satélite Puro": capaSatelitePuro,
+      "Mapa Vial Detallado (OSM)": capaOSMDetallado
     },
     null,
     { position: "topright", collapsed }
@@ -212,7 +220,7 @@ function crearControlMapaPicker({ mapElId, latInputId, lngInputId, estadoElId, l
   let mapInst = null;
   let markerInst = null;
 
-  function actualizarPin(lat, lng, centrar = false, zoom = 15) {
+  function actualizarPin(lat, lng, centrar = false, zoom = 16) {
     const latNum = Number(lat);
     const lngNum = Number(lng);
     if (!mapInst) return;
@@ -254,7 +262,7 @@ function crearControlMapaPicker({ mapElId, latInputId, lngInputId, estadoElId, l
       lngIni !== "";
 
     if (!mapInst) {
-      mapInst = L.map(mapElId, { maxZoom: 20 }).setView(tiene ? [Number(latIni), Number(lngIni)] : [dLat, dLng], tiene ? 15 : 10);
+      mapInst = L.map(mapElId, { maxZoom: 20 }).setView(tiene ? [Number(latIni), Number(lngIni)] : [dLat, dLng], tiene ? 16 : 12);
       agregarCapasBaseMapa(mapInst, { collapsed: true });
 
       mapInst.on("click", (e) => {
@@ -268,7 +276,7 @@ function crearControlMapaPicker({ mapElId, latInputId, lngInputId, estadoElId, l
       const onInputCoord = () => {
         const vLat = document.getElementById(latInputId)?.value;
         const vLng = document.getElementById(lngInputId)?.value;
-        if (vLat !== "" && vLng !== "") actualizarPin(vLat, vLng, true, 15);
+        if (vLat !== "" && vLng !== "") actualizarPin(vLat, vLng, true, 16);
       };
       document.getElementById(latInputId)?.addEventListener("change", onInputCoord);
       document.getElementById(lngInputId)?.addEventListener("change", onInputCoord);
@@ -296,7 +304,7 @@ function crearControlMapaPicker({ mapElId, latInputId, lngInputId, estadoElId, l
     }
 
     if (tiene) {
-      actualizarPin(latIni, lngIni, true, 15);
+      actualizarPin(latIni, lngIni, true, 16);
     } else {
       actualizarPin(NaN, NaN, false);
       mapInst.setView([dLat, dLng], 10);
@@ -1296,7 +1304,7 @@ function actualizarMapa() {
 
   if (!mapa) {
     mapa = L.map("mapa", { maxZoom: 20 }).setView([10.4806, -66.9036], 7);
-    agregarCapasBaseMapa(mapa, { collapsed: false });
+    agregarCapasBaseMapa(mapa, { collapsed: true });
     capaMarcadores = L.layerGroup().addTo(mapa);
   }
   capaMarcadores.clearLayers();
@@ -1352,9 +1360,9 @@ function actualizarMapa() {
     }
 
     if (puntosBounds.length > 1) {
-      mapa.fitBounds(puntosBounds, { padding: [32, 32], maxZoom: 14 });
+      mapa.fitBounds(puntosBounds, { padding: [32, 32], maxZoom: 16 });
     } else if (puntosBounds.length === 1) {
-      mapa.setView(puntosBounds[0], listaMapa[0].ubicacion?.esCoordenadaExacta ? 15 : 11);
+      mapa.setView(puntosBounds[0], 16);
     }
 
     document.getElementById("infoCoordenada").textContent =
@@ -1404,7 +1412,7 @@ function actualizarMapa() {
   if (puntosBounds.length > 1) {
     mapa.fitBounds(puntosBounds, { padding: [36, 36], maxZoom: 17 });
   } else {
-    mapa.setView([lat, lng], o.ubicacion.esCoordenadaExacta ? 15 : 11);
+    mapa.setView([lat, lng], 16);
     markerObra.openPopup();
   }
   refrescarTamanoMapa();
