@@ -1,5 +1,7 @@
-// mod-ajustes-permisos.js — Inicio Neutral, Visibilidad Dinámica de Botones, Atributos Personalizados y Regla de Fecha de Culminación por Rol
+// mod-ajustes-permisos.js — Atributos por Rol (10 Roles editables) + Atributos Individuales por Usuario + Inicio Neutral
 import { supabase } from "./supabase-api.js";
+
+const CACHE_ROLES_KEY = "fvr_plantillas_roles_v1";
 
 const ATRIBUTOS_CATALOGO = [
   { clave: "dashboard", nombre: "Dashboard Estadal", btnIds: ["btnToggleDashboard"] },
@@ -14,6 +16,24 @@ const ATRIBUTOS_CATALOGO = [
   { clave: "directorio", nombre: "Directorio", btnIds: ["btnToggleDirectorio"] },
   { clave: "personalizar", nombre: "Personalizar Diseño", btnIds: ["btnTogglePersonalizar"] },
   { clave: "imprimir", nombre: "Imprimir / PDF", btnIds: ["btnImprimir"] }
+];
+
+const ROLES_INFO = [
+  { clave: "SUPER_ADMIN", nombre: "Super Admin", desc: "Control total nacional y gestión de seguridad/atributos." },
+  { clave: "PRESIDENCIA", nombre: "Presidencia FVR", desc: "Ing. Jacquelin Farías — Vista estratégica nacional y asignación de supervisores." },
+  { clave: "DIRECTOR_GENERAL", nombre: "Director de Seguimiento y Control (DG)", desc: "Ing. Osmel Mejías — Validación suprema, fecha de entrega e instrucciones CPH." },
+  { clave: "DIRECTORA_CONTRATACIONES", nombre: "Directora de Contrataciones", desc: "Ing. Siboney Tineo — Expedientes, directorio, obras y aprobación contractual." },
+  { clave: "UNIDAD_CONTRATACIONES", nombre: "Unidad de Contrataciones", desc: "Creación de obras, directorio, supervisores y checklist de expedientes." },
+  { clave: "DIRECTOR_ESTADAL", nombre: "Director Estadal", desc: "Gestión física y validación en su estado asignado." },
+  { clave: "INGENIERO_SUPERVISOR", nombre: "Ingeniero Supervisor", desc: "Responsable técnico de obra: ubicación obligatoria, edificios/casas y seguimiento." },
+  { clave: "GESTION_SOCIAL", nombre: "Dirección de Gestión Social", desc: "Atención comunitaria, casos sociales y alertas." },
+  { clave: "INSPECCION", nombre: "Inspección (Gerencia Inspectora)", desc: "Primera validación de avances, bloques y evidencias en sus obras." },
+  { clave: "CONTRATISTA", nombre: "Contratista (Empresa Ejecutora)", desc: "Carga semanal de avances, evidencias fotográficas y alertas en sus obras." }
+];
+
+const ROLES_SELECTOR_USUARIO = [
+  ...ROLES_INFO.map((r) => r.clave),
+  "PENDIENTE"
 ];
 
 const MATRIZ_POR_DEFECTO = {
@@ -79,23 +99,28 @@ const MATRIZ_POR_DEFECTO = {
   }
 };
 
-const ROLES_DISPONIBLES = [
-  "SUPER_ADMIN",
-  "PRESIDENCIA",
-  "DIRECTOR_GENERAL",
-  "DIRECTORA_CONTRATACIONES",
-  "UNIDAD_CONTRATACIONES",
-  "DIRECTOR_ESTADAL",
-  "INGENIERO_SUPERVISOR",
-  "GESTION_SOCIAL",
-  "INSPECCION",
-  "CONTRATISTA",
-  "PENDIENTE"
-];
-
+let tabPermActiva = "roles"; // "roles" | "usuarios"
+let plantillasRolesGuardadas = leerCachePlantillas();
 let usuariosListaCache = [];
+let rolEditandoPlantilla = null;
 let usuarioEditandoPerms = null;
 let permisosUsuarioActual = {};
+
+function leerCachePlantillas() {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_ROLES_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+function guardarCachePlantillas(obj) {
+  try {
+    localStorage.setItem(CACHE_ROLES_KEY, JSON.stringify(obj || {}));
+  } catch {
+    // ignorar si el navegador bloquea storage
+  }
+}
 
 function escaparHtml(valor) {
   return String(valor ?? "")
@@ -118,22 +143,31 @@ function obtenerAuth() {
   );
 }
 
+function obtenerPlantillaDeRol(rolClave) {
+  const rol = String(rolClave || "ANON").toUpperCase();
+  const base = { ...(MATRIZ_POR_DEFECTO[rol] || MATRIZ_POR_DEFECTO.ANON) };
+  const guardada = plantillasRolesGuardadas?.[rol];
+  if (guardada && typeof guardada === "object") {
+    for (const a of ATRIBUTOS_CATALOGO) {
+      if (typeof guardada[a.clave] === "boolean") {
+        base[a.clave] = guardada[a.clave];
+      }
+    }
+  }
+  return base;
+}
+
 function calcularPermisosEfectivos() {
   const auth = obtenerAuth();
   const rolEf = String(auth.rolEfectivo || "ANON").toUpperCase();
-  const base = { ...(MATRIZ_POR_DEFECTO[rolEf] || MATRIZ_POR_DEFECTO.ANON) };
+  const base = obtenerPlantillaDeRol(rolEf);
 
-  if (auth.esSuperAdmin && rolEf === "SUPER_ADMIN") {
-    ATRIBUTOS_CATALOGO.forEach((a) => {
-      base[a.clave] = true;
-    });
-    return { mapa: base, overrides: {} };
-  }
-
+  // Si Super Admin está simulando otro rol distinto al suyo, aplica la plantilla editable de ese rol
   if (auth.esSuperAdmin && rolEf !== "SUPER_ADMIN") {
     return { mapa: base, overrides: {} };
   }
 
+  // Para el usuario activo (incluyendo Super Admin si personaliza sus propios botones)
   const custom =
     permisosUsuarioActual && typeof permisosUsuarioActual === "object"
       ? permisosUsuarioActual
@@ -178,10 +212,27 @@ function aplicarPantallaInicioNeutral() {
   });
 }
 
+function inyectarIngenieroSupervisorEnSimulador() {
+  // Buscar el selector de rol del simulador Super Admin e incluir INGENIERO_SUPERVISOR si falta
+  document.querySelectorAll("select").forEach((sel) => {
+    const vals = Array.from(sel.options).map((o) => o.value);
+    if (vals.includes("DIRECTOR_ESTADAL") && vals.includes("CONTRATISTA") && !vals.includes("INGENIERO_SUPERVISOR")) {
+      const opt = document.createElement("option");
+      opt.value = "INGENIERO_SUPERVISOR";
+      opt.textContent = "Ingeniero Supervisor";
+      const optEstadal = Array.from(sel.options).find((o) => o.value === "DIRECTOR_ESTADAL");
+      if (optEstadal && optEstadal.nextSibling) {
+        sel.insertBefore(opt, optEstadal.nextSibling);
+      } else {
+        sel.appendChild(opt);
+      }
+    }
+  });
+}
+
 function ajustarTextoFechaCulminacionPorPerfil() {
   const rol = String(obtenerAuth().rolEfectivo || "").toUpperCase();
   const esContrataciones = rol === "UNIDAD_CONTRATACIONES" || rol === "DIRECTORA_CONTRATACIONES";
-  // En la tira de 3 fechas de Ficha Ejecutiva y en pestaña Las 3 Fechas
   document.querySelectorAll("#ejTiraTresFechas small, #vistaAvFechas small").forEach((el) => {
     const t = el.textContent || "";
     if (esContrataciones && /Culminación Contractual/i.test(t)) {
@@ -208,6 +259,7 @@ function aplicarVisibilidadDinamicaBotones() {
     }
   }
 
+  // Protección: Super Admin siempre conserva acceso a "Atributos" y "Usuarios y Seguridad" para no bloquearse
   const btnAtrib = document.getElementById("btnTogglePermisosAdmin");
   if (btnAtrib) {
     btnAtrib.style.display = auth.esSuperAdmin ? "" : "none";
@@ -218,7 +270,6 @@ function aplicarVisibilidadDinamicaBotones() {
     btnOldRep.style.display = "none";
   }
 
-  // Asegurar limpieza del texto "Autoridad Única" en los títulos visibles
   ["topTitulo", "ejTituloInst"].forEach((id) => {
     const el = document.getElementById(id);
     if (el && /autoridad\s+[uú]nica/i.test(el.textContent || "")) {
@@ -226,10 +277,33 @@ function aplicarVisibilidadDinamicaBotones() {
     }
   });
 
+  inyectarIngenieroSupervisorEnSimulador();
   ajustarTextoFechaCulminacionPorPerfil();
 }
 
+async function cargarPlantillasRolesDesdeSupabase() {
+  try {
+    const { data, error } = await supabase
+      .from("configuracion_roles_fvr")
+      .select("rol, permisos");
+    if (!error && Array.isArray(data)) {
+      const mapa = {};
+      for (const row of data) {
+        if (row.rol && row.permisos && typeof row.permisos === "object") {
+          mapa[String(row.rol).toUpperCase()] = row.permisos;
+        }
+      }
+      plantillasRolesGuardadas = mapa;
+      guardarCachePlantillas(mapa);
+    }
+  } catch {
+    // si la tabla aún no existe, usa caché local / matriz por defecto
+  }
+}
+
 async function cargarPermisosPropiosUsuario() {
+  await cargarPlantillasRolesDesdeSupabase();
+
   const auth = obtenerAuth();
   const uid = auth.sesion?.user?.id || null;
   if (!uid) {
@@ -240,7 +314,7 @@ async function cargarPermisosPropiosUsuario() {
 
   const { data } = await supabase
     .from("usuarios_fvr")
-    .select("permisos_personalizados, es_ingeniero_supervisor")
+    .select("permisos_personalizados")
     .eq("id", uid)
     .maybeSingle();
 
@@ -256,6 +330,27 @@ function inyectarEstilosPermisos() {
     #btnTogglePermisosAdmin {
       border-bottom: 2.5px solid #f43f5e !important;
       font-weight: 700 !important;
+    }
+    .tabs-perm-fvr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 12px 0;
+    }
+    .tab-perm-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--borde, #dbe3ee);
+      background: var(--superficie-suave, #f8fafc);
+      color: var(--texto, #0f172a);
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-perm-btn.activa {
+      background: #e11d48;
+      color: #ffffff;
+      border-color: #e11d48;
     }
     .grid-atributos-perm {
       display: grid;
@@ -304,7 +399,7 @@ function crearInterfazPermisosAdmin() {
       if (!panel) return;
       panel.classList.toggle("oculto");
       if (!panel.classList.contains("oculto")) {
-        await cargarListaUsuariosPermisos();
+        await cargarDatosPanelPermisos();
       }
     });
   }
@@ -317,50 +412,96 @@ function crearInterfazPermisosAdmin() {
       <div class="card" style="border-top: 5px solid #e11d48;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h3 style="margin:0;">Control de Atributos por Usuario (Super Admin)</h3>
-            <small style="color:var(--texto-suave);">Decide exactamente qué botones y módulos puede ver y editar cada usuario.</small>
+            <h3 style="margin:0;">Control de Atributos por Rol y por Usuario (Super Admin)</h3>
+            <small style="color:var(--texto-suave);">Define qué botones ve cada uno de los 10 roles (se refleja en el Simulador y en cada cuenta) o personaliza un usuario específico.</small>
           </div>
           <button type="button" id="btnCerrarPermisosAdmin" class="secundario">Cerrar</button>
         </div>
 
-        <div style="margin-top:14px; overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Usuario / Cédula</th>
-                <th>Rol Actual</th>
-                <th>Estado / Cargo</th>
-                <th>Atributos Personalizados</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyUsuariosPermisos">
-              <tr><td colspan="5">Cargando usuarios...</td></tr>
-            </tbody>
-          </table>
+        <div class="tabs-perm-fvr">
+          <button type="button" id="tabPermRoles" class="tab-perm-btn activa">Atributos por Rol (Todos los Roles)</button>
+          <button type="button" id="tabPermUsuarios" class="tab-perm-btn">Atributos por Usuario Registrado</button>
         </div>
 
-        <div id="boxEditorAtributosUsuario" class="oculto" style="margin-top:16px; padding:14px; border:1px solid var(--primario); border-radius:10px; background:var(--superficie-suave);">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <strong id="titEditorAtributos" style="font-size:0.95rem; color:var(--primario);">Editar Atributos</strong>
-            <button type="button" id="btnCerrarEditorAtrib" class="secundario" style="padding:4px 10px;">Cerrar editor</button>
+        <!-- TAB 1: PLANTILLA GLOBAL DE LOS 10 ROLES -->
+        <div id="vistaPermRoles">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rol del Sistema</th>
+                  <th>Función Principal</th>
+                  <th>Botones Habilitados</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRolesPlantilla">
+                <tr><td colspan="4">Cargando roles...</td></tr>
+              </tbody>
+            </table>
           </div>
 
-          <div style="margin-top:10px; max-width:340px;">
-            <label for="permEditRol">Rol del Usuario</label>
-            <select id="permEditRol" style="width:100%;">
-              ${ROLES_DISPONIBLES.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")}
-            </select>
+          <div id="boxEditorPlantillaRol" class="oculto" style="margin-top:16px; padding:14px; border:1px solid #e11d48; border-radius:10px; background:var(--superficie-suave);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <strong id="titEditorPlantillaRol" style="font-size:0.95rem; color:var(--primario);">Editar Rol</strong>
+              <button type="button" id="btnCerrarEditorRol" class="secundario" style="padding:4px 10px;">Cerrar editor</button>
+            </div>
+            <div style="margin-top:10px;">
+              <strong style="font-size:0.84rem;">Botones visibles para todos los usuarios con este Rol (y en el Simulador "Ver como"):</strong>
+              <div id="gridChecksRol" class="grid-atributos-perm"></div>
+            </div>
+            <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="btnGuardarPlantillaRol" style="background:#e11d48;">Guardar Atributos del Rol</button>
+              <button type="button" id="btnRestablecerPlantillaRol" class="secundario">Restablecer Valores Originales</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: USUARIOS REGISTRADOS Y ATRIBUTOS A MEDIDA -->
+        <div id="vistaPermUsuarios" class="oculto">
+          <div style="margin-bottom:10px; padding:10px 12px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; font-size:0.82rem;">
+            <strong>¿Cómo se agregan nuevos usuarios?</strong> Cada persona ingresa por <em>Ingresar → Primer Acceso</em> con su Cédula, Teléfono y PIN (queda en estado <strong>PENDIENTE</strong> por seguridad). Luego aparece en <strong>Usuarios y Seguridad</strong> y en esta tabla para que tú le asignes su Rol y sus atributos.
           </div>
 
-          <div style="margin-top:12px;">
-            <strong style="font-size:0.84rem;">Botones y Módulos Autorizados para este Usuario:</strong>
-            <div id="gridChecksAtributos" class="grid-atributos-perm"></div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Usuario / Cédula</th>
+                  <th>Rol Actual</th>
+                  <th>Estado / Cargo</th>
+                  <th>Atributos Personalizados</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyUsuariosPermisos">
+                <tr><td colspan="5">Cargando usuarios...</td></tr>
+              </tbody>
+            </table>
           </div>
 
-          <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" id="btnGuardarAtributosUser" style="background:#0f2c59;">Guardar Atributos del Usuario</button>
-            <button type="button" id="btnRestablecerRolDefecto" class="secundario">Restablecer Atributos por Defecto del Rol</button>
+          <div id="boxEditorAtributosUsuario" class="oculto" style="margin-top:16px; padding:14px; border:1px solid var(--primario); border-radius:10px; background:var(--superficie-suave);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <strong id="titEditorAtributos" style="font-size:0.95rem; color:var(--primario);">Editar Atributos</strong>
+              <button type="button" id="btnCerrarEditorAtrib" class="secundario" style="padding:4px 10px;">Cerrar editor</button>
+            </div>
+
+            <div style="margin-top:10px; max-width:340px;">
+              <label for="permEditRol">Rol del Usuario</label>
+              <select id="permEditRol" style="width:100%;">
+                ${ROLES_SELECTOR_USUARIO.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")}
+              </select>
+            </div>
+
+            <div style="margin-top:12px;">
+              <strong style="font-size:0.84rem;">Botones y Módulos Autorizados para este Usuario (se aplican al instante):</strong>
+              <div id="gridChecksAtributos" class="grid-atributos-perm"></div>
+            </div>
+
+            <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="btnGuardarAtributosUser" style="background:#0f2c59;">Guardar Atributos del Usuario</button>
+              <button type="button" id="btnRestablecerRolDefecto" class="secundario">Usar Atributos del Rol (Quitar Personalización)</button>
+            </div>
           </div>
         </div>
       </div>
@@ -368,26 +509,59 @@ function crearInterfazPermisosAdmin() {
     contExtra.appendChild(sec);
 
     document.getElementById("btnCerrarPermisosAdmin").addEventListener("click", () => sec.classList.add("oculto"));
+    document.getElementById("tabPermRoles").addEventListener("click", () => cambiarTabPermisos("roles"));
+    document.getElementById("tabPermUsuarios").addEventListener("click", () => cambiarTabPermisos("usuarios"));
+
+    document.getElementById("btnCerrarEditorRol").addEventListener("click", () => {
+      document.getElementById("boxEditorPlantillaRol")?.classList.add("oculto");
+      rolEditandoPlantilla = null;
+    });
+    document.getElementById("btnRestablecerPlantillaRol").addEventListener("click", () => {
+      if (!rolEditandoPlantilla) return;
+      pintarCheckboxesEn("gridChecksRol", MATRIZ_POR_DEFECTO[rolEditandoPlantilla] || MATRIZ_POR_DEFECTO.ANON);
+    });
+    document.getElementById("btnGuardarPlantillaRol").addEventListener("click", guardarPlantillaRolEditado);
+
     document.getElementById("btnCerrarEditorAtrib").addEventListener("click", () => {
       document.getElementById("boxEditorAtributosUsuario")?.classList.add("oculto");
       usuarioEditandoPerms = null;
     });
 
     document.getElementById("permEditRol").addEventListener("change", (e) => {
-      pintarCheckboxesAtributos(MATRIZ_POR_DEFECTO[e.target.value] || MATRIZ_POR_DEFECTO.ANON);
+      pintarCheckboxesEn("gridChecksAtributos", obtenerPlantillaDeRol(e.target.value));
     });
 
-    document.getElementById("btnRestablecerRolDefecto").addEventListener("click", () => {
+    document.getElementById("btnRestablecerRolDefecto").addEventListener("click", async () => {
+      if (!usuarioEditandoPerms) return;
       const rolSel = document.getElementById("permEditRol").value;
-      pintarCheckboxesAtributos(MATRIZ_POR_DEFECTO[rolSel] || MATRIZ_POR_DEFECTO.ANON);
+      const { error } = await supabase
+        .from("usuarios_fvr")
+        .update({ rol: rolSel, permisos_personalizados: {}, updated_at: new Date().toISOString() })
+        .eq("id", usuarioEditandoPerms.id);
+      if (error) {
+        alert("Error restableciendo: " + error.message);
+        return;
+      }
+      pintarCheckboxesEn("gridChecksAtributos", obtenerPlantillaDeRol(rolSel));
+      alert("Se restablecieron los atributos por defecto del rol.");
+      await cargarDatosPanelPermisos();
+      await cargarPermisosPropiosUsuario();
     });
 
     document.getElementById("btnGuardarAtributosUser").addEventListener("click", guardarAtributosUsuarioEditado);
   }
 }
 
-function pintarCheckboxesAtributos(valores) {
-  const grid = document.getElementById("gridChecksAtributos");
+function cambiarTabPermisos(tab) {
+  tabPermActiva = tab;
+  document.getElementById("tabPermRoles")?.classList.toggle("activa", tab === "roles");
+  document.getElementById("tabPermUsuarios")?.classList.toggle("activa", tab === "usuarios");
+  document.getElementById("vistaPermRoles")?.classList.toggle("oculto", tab !== "roles");
+  document.getElementById("vistaPermUsuarios")?.classList.toggle("oculto", tab !== "usuarios");
+}
+
+function pintarCheckboxesEn(gridId, valores) {
+  const grid = document.getElementById(gridId);
   if (!grid) return;
   grid.innerHTML = ATRIBUTOS_CATALOGO.map((a) => {
     const checked = Boolean(valores[a.clave]);
@@ -398,6 +572,94 @@ function pintarCheckboxesAtributos(valores) {
       </label>
     `;
   }).join("");
+}
+
+function renderizarTablaRolesPlantilla() {
+  const tbody = document.getElementById("tbodyRolesPlantilla");
+  if (!tbody) return;
+
+  tbody.innerHTML = ROLES_INFO.map((r) => {
+    const perms = obtenerPlantillaDeRol(r.clave);
+    const activos = ATRIBUTOS_CATALOGO.filter((a) => Boolean(perms[a.clave]));
+    const resumen = activos.length
+      ? activos.map((a) => a.nombre).join(" · ")
+      : "Solo vista de Ficha Ejecutiva y Ficha Técnica";
+    const esCustom = Boolean(plantillasRolesGuardadas?.[r.clave]);
+
+    return `
+      <tr>
+        <td>
+          <strong>${escaparHtml(r.nombre)}</strong>
+          ${esCustom ? `<span class="badge badge-VERDE" style="margin-left:6px; font-size:0.65rem;">Personalizado</span>` : ""}
+        </td>
+        <td style="font-size:0.8rem; color:var(--texto-suave);">${escaparHtml(r.desc)}</td>
+        <td style="font-size:0.78rem;">
+          <strong>${activos.length} / ${ATRIBUTOS_CATALOGO.length}</strong>
+          <small style="display:block; color:var(--texto-suave); margin-top:2px;">${escaparHtml(resumen)}</small>
+        </td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="btn-editar-rol-plantilla" data-rol="${escaparHtml(r.clave)}" style="padding:5px 10px; font-size:0.77rem;">Editar Rol</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  tbody.querySelectorAll(".btn-editar-rol-plantilla").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const rol = btn.getAttribute("data-rol");
+      const info = ROLES_INFO.find((x) => x.clave === rol);
+      if (!info) return;
+      rolEditandoPlantilla = rol;
+      document.getElementById("titEditorPlantillaRol").textContent = `Editando Atributos del Rol: ${info.nombre}`;
+      pintarCheckboxesEn("gridChecksRol", obtenerPlantillaDeRol(rol));
+      const box = document.getElementById("boxEditorPlantillaRol");
+      box?.classList.remove("oculto");
+      box?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  });
+}
+
+async function guardarPlantillaRolEditado() {
+  if (!rolEditandoPlantilla) return;
+  const permisosObj = {};
+  document.querySelectorAll("#gridChecksRol .chk-attr-fvr").forEach((chk) => {
+    const clave = chk.getAttribute("data-clave");
+    if (clave) permisosObj[clave] = Boolean(chk.checked);
+  });
+
+  const btn = document.getElementById("btnGuardarPlantillaRol");
+  btn.disabled = true;
+
+  // Guardar en caché local y en Supabase (tabla configuracion_roles_fvr)
+  plantillasRolesGuardadas[rolEditandoPlantilla] = permisosObj;
+  guardarCachePlantillas(plantillasRolesGuardadas);
+
+  const { error } = await supabase
+    .from("configuracion_roles_fvr")
+    .upsert(
+      {
+        rol: rolEditandoPlantilla,
+        permisos: permisosObj,
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: "rol" }
+    );
+
+  btn.disabled = false;
+
+  if (error) {
+    alert(
+      "Los atributos se aplicaron en este equipo, pero falta ejecutar el SQL corto de 'configuracion_roles_fvr' en Supabase para sincronizarlos a todos los usuarios.\nDetalle: " +
+        error.message
+    );
+  } else {
+    alert(`Atributos guardados para el rol ${rolEditandoPlantilla.replace(/_/g, " ")}. Ya puedes probarlo en el Simulador "Ver como".`);
+  }
+
+  document.getElementById("boxEditorPlantillaRol")?.classList.add("oculto");
+  rolEditandoPlantilla = null;
+  renderizarTablaRolesPlantilla();
+  aplicarVisibilidadDinamicaBotones();
 }
 
 async function cargarListaUsuariosPermisos() {
@@ -425,6 +687,7 @@ async function cargarListaUsuariosPermisos() {
     .map((u) => {
       const custom = u.permisos_personalizados && typeof u.permisos_personalizados === "object" ? u.permisos_personalizados : {};
       const cantCustom = Object.keys(custom).length;
+      const activosCustom = cantCustom > 0 ? Object.values(custom).filter(Boolean).length : 0;
       return `
         <tr>
           <td>
@@ -433,7 +696,7 @@ async function cargarListaUsuariosPermisos() {
           </td>
           <td><span class="badge badge-NEUTRO">${escaparHtml(String(u.rol || "").replace(/_/g, " "))}</span></td>
           <td style="font-size:0.8rem;">${escaparHtml(u.estado_asignado || "TODOS")}${u.cargo ? `<small style="display:block;color:var(--texto-suave);">${escaparHtml(u.cargo)}</small>` : ""}</td>
-          <td style="font-size:0.79rem;">${cantCustom > 0 ? `<strong>${cantCustom} atributo(s) a medida</strong>` : `<span style="color:var(--texto-suave);">Por defecto del rol</span>`}</td>
+          <td style="font-size:0.79rem;">${cantCustom > 0 ? `<strong>${activosCustom} / ${ATRIBUTOS_CATALOGO.length} activos (a medida)</strong>` : `<span style="color:var(--texto-suave);">Usa plantilla del rol</span>`}</td>
           <td>
             <button type="button" class="btn-abrir-edit-perm" data-id="${escaparHtml(u.id)}" style="padding:4px 9px; font-size:0.76rem;">Configurar Atributos</button>
           </td>
@@ -452,12 +715,12 @@ async function cargarListaUsuariosPermisos() {
       document.getElementById("titEditorAtributos").textContent = `Atributos de: ${u.nombre_completo} (${u.cedula || "sin cédula"})`;
       document.getElementById("permEditRol").value = u.rol || "PENDIENTE";
 
-      const base = { ...(MATRIZ_POR_DEFECTO[u.rol] || MATRIZ_POR_DEFECTO.ANON) };
+      const base = obtenerPlantillaDeRol(u.rol);
       const custom = u.permisos_personalizados && typeof u.permisos_personalizados === "object" ? u.permisos_personalizados : {};
       for (const a of ATRIBUTOS_CATALOGO) {
         if (typeof custom[a.clave] === "boolean") base[a.clave] = custom[a.clave];
       }
-      pintarCheckboxesAtributos(base);
+      pintarCheckboxesEn("gridChecksAtributos", base);
       document.getElementById("boxEditorAtributosUsuario").classList.remove("oculto");
       document.getElementById("boxEditorAtributosUsuario").scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
@@ -491,11 +754,24 @@ async function guardarAtributosUsuarioEditado() {
     return;
   }
 
-  alert(`Atributos guardados para ${usuarioEditandoPerms.nombre_completo}.`);
+  // Si editaste tu propio usuario, aplicarlo de inmediato en memoria y barra superior
+  const uidActual = obtenerAuth().sesion?.user?.id || null;
+  if (uidActual && uidActual === usuarioEditandoPerms.id) {
+    permisosUsuarioActual = permisosObj;
+    aplicarVisibilidadDinamicaBotones();
+  }
+
+  alert(`Atributos actualizados para ${usuarioEditandoPerms.nombre_completo}.`);
   document.getElementById("boxEditorAtributosUsuario")?.classList.add("oculto");
   usuarioEditandoPerms = null;
-  await cargarListaUsuariosPermisos();
+  await cargarDatosPanelPermisos();
   await cargarPermisosPropiosUsuario();
+}
+
+async function cargarDatosPanelPermisos() {
+  await cargarPlantillasRolesDesdeSupabase();
+  renderizarTablaRolesPlantilla();
+  await cargarListaUsuariosPermisos();
 }
 
 inyectarEstilosPermisos();
