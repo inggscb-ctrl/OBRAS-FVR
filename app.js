@@ -1135,7 +1135,7 @@ function actualizarMapa(o) {
 
   if (!mapa) {
     mapa = L.map("mapa", { maxZoom: 20 }).setView([lat, lng], 12);
-    agregarCapasBaseMapa(mapa, { collapsed: false });
+    agregarCapasBaseMapa(mapa, { collapsed: true});
     capaMarcadores = L.layerGroup().addTo(mapa);
   }
   capaMarcadores.clearLayers();
