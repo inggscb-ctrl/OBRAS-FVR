@@ -133,7 +133,7 @@ function refrescarTamanoMapa() {
 }
 
 // Capas cartográficas: Vista Ejecutiva Limpia (Esri Street) por defecto + Satélite/Híbrido (Esri) y Vial Detallado (OSM)
-function agregarCapasBaseMapa(instanciaMapa, { collapsed = false } = {}) {
+function agregarCapasBaseMapa(instanciaMapa, { collapsed = true} = {}) {
   const capaEjecutiva = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
     attribution: "Tiles &copy; Esri",
     maxNativeZoom: 18,
