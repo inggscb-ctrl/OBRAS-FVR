@@ -1,4 +1,4 @@
-// mod-dashboard.js — Módulo 1: Tablero Estadístico Estadal con parámetros completos
+// mod-dashboard.js — Módulo 1 (Bloque 3): Tablero Estadístico Estadal + Consolidado de Viviendas Culminadas vs. Entregadas
 function escaparHtml(valor) {
   return String(valor ?? "")
     .replace(/&/g, "&amp;")
@@ -53,13 +53,14 @@ function crearInterfazDashboard() {
       <div class="card" style="border-top: 5px solid #7c3aed;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h3 style="margin:0;">Resumen Estadístico Estadal</h3>
+            <h3 style="margin:0;">Resumen Estadístico Estadal y Control de Viviendas</h3>
             <small id="dashSubtituloFiltro" style="color:var(--texto-suave);">Mostrando todas las obras cargadas</small>
           </div>
           <button type="button" id="btnCerrarDashboard" class="secundario">Cerrar</button>
         </div>
 
         <div id="dashKpisGenerales" class="kpis-fila" style="margin-top:12px;"></div>
+        <div id="dashKpisViviendas" class="kpis-fila" style="margin-top:10px;"></div>
         <div id="dashKpisMetas" class="kpis-fila" style="margin-top:10px;"></div>
 
         <div class="grid-2" style="margin-top:14px;">
@@ -89,6 +90,7 @@ function crearInterfazDashboard() {
 
 function pintarResumen() {
   const destinoKpis = document.getElementById("dashKpisGenerales");
+  const destinoViv = document.getElementById("dashKpisViviendas");
   const destinoMetas = document.getElementById("dashKpisMetas");
   const destinoEstados = document.getElementById("dashPorEstado");
   const destinoEstatus = document.getElementById("dashPorEstatus");
@@ -97,7 +99,10 @@ function pintarResumen() {
   if (!destinoKpis || !destinoEstados || !destinoEtiquetas || !window.FVR_APP) return;
 
   const { filtradas, todas } = window.FVR_APP.obtenerEstado();
+  const auth = window.FVR_AUTH || {};
+  const esCarteraRestringida = ["CONTRATISTA", "INSPECCION"].includes(auth.rolEfectivo);
   const hayFiltroActivo =
+    esCarteraRestringida ||
     Boolean(document.getElementById("filtroEstado")?.value) ||
     Boolean(document.getElementById("filtroEtiqueta")?.value) ||
     Boolean(document.getElementById("filtroTexto")?.value.trim());
@@ -106,7 +111,7 @@ function pintarResumen() {
 
   if (subtitulo) {
     subtitulo.textContent = hayFiltroActivo
-      ? `Filtro activo: ${lista.length} de ${(todas || []).length} obras`
+      ? `Filtro / cartera activa: ${lista.length} de ${(todas || []).length} obras`
       : `Consolidado general: ${lista.length} obras registradas`;
   }
 
@@ -122,6 +127,11 @@ function pintarResumen() {
   let totalCasas = 0;
   let totalEdif = 0;
   let totalAulas = 0;
+
+  let vivEnEjec = 0;
+  let vivCulminadas = 0;
+  let vivEntregadas = 0;
+  let vivPendEntregar = 0;
 
   const porEstado = {};
   const porEstatus = {};
@@ -143,6 +153,14 @@ function pintarResumen() {
     totalCasas += Number(o.metricas?.casas) || 0;
     totalEdif += Number(o.metricas?.edificios) || 0;
     totalAulas += Number(o.metricas?.aulas) || 0;
+
+    const v = o.metricas?.viviendas;
+    if (v) {
+      vivEnEjec += Number(v.enEjecucion) || 0;
+      vivCulminadas += Number(v.culminadas) || 0;
+      vivEntregadas += Number(v.entregadas) || 0;
+      vivPendEntregar += Number(v.pendientesEntregar) || 0;
+    }
 
     const est = String(o.ubicacion?.estado || "SIN ESTADO").toUpperCase();
     if (!porEstado[est]) porEstado[est] = { count: 0, sumaPct: 0 };
@@ -166,10 +184,20 @@ function pintarResumen() {
     <div class="kpi-box"><small>Familias / Habitantes</small><div><strong>${totalFamilias.toLocaleString("es-VE")} / ${totalHabitantes.toLocaleString("es-VE")}</strong></div></div>
   `;
 
+  if (destinoViv) {
+    const pctEntr = vivCulminadas > 0 ? Math.round((vivEntregadas / vivCulminadas) * 100) : 0;
+    destinoViv.innerHTML = `
+      <div class="kpi-box" style="border-top-color:#0369a1;"><small>Viviendas En Ejecución (Bloques)</small><div><strong>${vivEnEjec.toLocaleString("es-VE")}</strong></div></div>
+      <div class="kpi-box" style="border-top-color:#0d9488;"><small>Viviendas Culminadas</small><div><strong style="color:#0d9488;">${vivCulminadas.toLocaleString("es-VE")}</strong></div></div>
+      <div class="kpi-box" style="border-top-color:#15803d;"><small>Viviendas Entregadas (${pctEntr}%)</small><div><strong style="color:#15803d;">${vivEntregadas.toLocaleString("es-VE")}</strong></div></div>
+      <div class="kpi-box" style="border-top-color:${vivPendEntregar > 0 ? "#d97706" : "#15803d"};"><small>Culminadas Pend. por Entregar</small><div><strong style="color:${vivPendEntregar > 0 ? "#b45309" : "#15803d"};">${vivPendEntregar.toLocaleString("es-VE")}</strong></div></div>
+    `;
+  }
+
   if (destinoMetas) {
     destinoMetas.innerHTML = `
-      <div class="kpi-box"><small>Apartamentos</small><div><strong>${totalAptos.toLocaleString("es-VE")}</strong></div></div>
-      <div class="kpi-box"><small>Casas</small><div><strong>${totalCasas.toLocaleString("es-VE")}</strong></div></div>
+      <div class="kpi-box"><small>Apartamentos (Meta)</small><div><strong>${totalAptos.toLocaleString("es-VE")}</strong></div></div>
+      <div class="kpi-box"><small>Casas (Meta)</small><div><strong>${totalCasas.toLocaleString("es-VE")}</strong></div></div>
       <div class="kpi-box"><small>Edificios / Torres</small><div><strong>${totalEdif.toLocaleString("es-VE")}</strong></div></div>
       <div class="kpi-box"><small>Aulas / Personal</small><div><strong>${totalAulas.toLocaleString("es-VE")} / ${totalPersonal.toLocaleString("es-VE")}</strong></div></div>
     `;
@@ -229,6 +257,7 @@ function pintarResumen() {
 crearInterfazDashboard();
 window.addEventListener("fvr:datos-cargados", pintarResumen);
 window.addEventListener("fvr:obra-seleccionada", pintarResumen);
+window.addEventListener("fvr:auth-cambio", pintarResumen);
 ["filtroEstado", "filtroEtiqueta"].forEach((id) => {
   document.getElementById(id)?.addEventListener("change", () => setTimeout(pintarResumen, 50));
 });

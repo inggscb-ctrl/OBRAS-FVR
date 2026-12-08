@@ -1,4 +1,4 @@
-// mapper.js — Mapeador Unificado FVR (Bloque 2: Validación Jerárquica, Delta Semanal y 3 Fechas)
+// mapper.js — Mapeador Unificado FVR (Bloque 3: Validación Jerárquica, 3 Fechas y Viviendas Culminadas vs. Entregadas)
 const COORDENADAS_ESTADOS = {
   "CARACAS": [10.4806, -66.9036],
   "DISTRITO CAPITAL": [10.4806, -66.9036],
@@ -25,13 +25,18 @@ export function detectarEtiqueta(textoRaw) {
   return { texto: txt, clase: "NEUTRO" };
 }
 
+function enteroPos(v) {
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 function calcularAvanceDesdeBloques(bloques = []) {
   if (!Array.isArray(bloques) || bloques.length === 0) return 0;
 
   const items = bloques.map((b) => {
-    const tot = Number(b.unidades_total) || 0;
-    const sinInt = Number(b.unidades_sin_intervenir) || 0;
-    const culm = Number(b.unidades_culminadas) || 0;
+    const tot = enteroPos(b.unidades_total);
+    const sinInt = enteroPos(b.unidades_sin_intervenir);
+    const culm = enteroPos(b.unidades_culminadas);
     const aIntervenir = Math.max(0, tot - sinInt);
 
     let pctB = normalizarPorcentaje(b.avance_fisico_bloque);
@@ -50,6 +55,50 @@ function calcularAvanceDesdeBloques(bloques = []) {
 
   const sumaSimple = items.reduce((acc, x) => acc + x.pctB, 0);
   return Number((sumaSimple / items.length).toFixed(2));
+}
+
+function calcularConteoViviendas(bloques = [], aptosObra = 0, casasObra = 0) {
+  let total = 0;
+  let sinIntervenir = 0;
+  let enEjecucion = 0;
+  let culminadas = 0;
+  let entregadas = 0;
+  let intervenidas = 0;
+  let porIntervenir = 0;
+
+  for (const b of bloques || []) {
+    const tot = enteroPos(b.unidades_total);
+    const sinInt = enteroPos(b.unidades_sin_intervenir);
+    const ejec = enteroPos(b.unidades_en_ejecucion);
+    const culm = enteroPos(b.unidades_culminadas);
+    const entr = Math.min(culm, enteroPos(b.unidades_entregadas));
+    const interv = ejec + culm;
+    const porInt = Math.max(0, tot - sinInt - interv);
+
+    total += tot;
+    sinIntervenir += sinInt;
+    enEjecucion += ejec;
+    culminadas += culm;
+    entregadas += entr;
+    intervenidas += interv;
+    porIntervenir += porInt;
+  }
+
+  const totalReferencial = total > 0 ? total : (aptosObra + casasObra);
+  const pendientesEntregar = Math.max(0, culminadas - entregadas);
+
+  return {
+    tieneDetalleBloques: total > 0,
+    total: totalReferencial,
+    totalBloques: total,
+    sinIntervenir,
+    porIntervenir,
+    intervenidas,
+    enEjecucion,
+    culminadas,
+    entregadas,
+    pendientesEntregar
+  };
 }
 
 function ordenarAvancesDesc(lista = []) {
@@ -84,7 +133,6 @@ export function mapObraReal(
     porcentaje: normalizarPorcentaje(c.avance_pct)
   }));
 
-  // Filtrar reportes reales (excluir anclas usadas solo para adjuntar fotos)
   const avancesReales = ordenarAvancesDesc(
     (avances || []).filter(
       (a) =>
@@ -107,7 +155,6 @@ export function mapObraReal(
   const pctBloques = calcularAvanceDesdeBloques(bloques);
   const pctUltimoValidado = ultimoValidado ? normalizarPorcentaje(ultimoValidado.avance_acumulado_pct) : null;
 
-  // Regla de prioridad: 1) Avance validado jerárquicamente (DG > Estadal > Inspección), 2) Bloques, 3) Resumen/Legacy
   let pct = 0;
   let fuenteAvance = "SIN_REPORTE";
 
@@ -183,12 +230,19 @@ export function mapObraReal(
   const aulas = Number(raw.n_aulas) || 0;
   const personal = Number(raw.cantidad_personal) || 0;
 
-  const sumaFamiliasBloques = bloques.reduce((acc, b) => acc + (Number(b.familias) || 0), 0);
-  const sumaPersonasBloques = bloques.reduce((acc, b) => acc + (Number(b.personas) || 0), 0);
+  const viviendas = calcularConteoViviendas(bloques, aptos, casas);
+
+  const sumaFamiliasBloques = bloques.reduce((acc, b) => acc + enteroPos(b.familias), 0);
+  const sumaPersonasBloques = bloques.reduce((acc, b) => acc + enteroPos(b.personas), 0);
 
   const listaBloques = bloques.map((b, idx) => {
     const bEtq = detectarEtiqueta(b.etiqueta_habitabilidad);
     const cert = String(b.numero_certificado || "").trim();
+    const culm = enteroPos(b.unidades_culminadas);
+    const entr = Math.min(culm, enteroPos(b.unidades_entregadas));
+    const pendEnt = Math.max(0, culm - entr);
+    const resumenEntrega = culm > 0 ? ` · Culm: ${culm} / Entr: ${entr} (Pend: ${pendEnt})` : "";
+
     return {
       bloque: b.bloque || `Edificación ${idx + 1}`,
       etiqueta: cert ? `${bEtq.texto} · Cert. ${cert}` : bEtq.texto,
@@ -197,7 +251,10 @@ export function mapObraReal(
       clasificacion: b.clasificacion_detallada || "—",
       sector: b.sector_informe || "—",
       avanceTexto: b.avance_fisico_bloque || "—",
-      hallazgos: b.hallazgos_tecnicos || "Sin hallazgos registrados."
+      culminadas: culm,
+      entregadas: entr,
+      pendientesEntregar: pendEnt,
+      hallazgos: `${b.hallazgos_tecnicos || "Sin hallazgos registrados."}${resumenEntrega}`
     };
   });
 
@@ -285,6 +342,7 @@ export function mapObraReal(
       instituciones,
       aulas,
       personal,
+      viviendas,
       nComponentes: Number(resumen?.n_componentes ?? componentes.length),
       familias: sumaFamiliasBloques > 0 ? sumaFamiliasBloques : (Number(raw.familias_beneficiadas) || (aptos + casas)),
       habitantes: sumaPersonasBloques > 0 ? sumaPersonasBloques : (Number(raw.habitantes_beneficiados) || ((aptos + casas) * 4))
