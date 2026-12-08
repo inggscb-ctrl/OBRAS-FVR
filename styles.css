@@ -624,3 +624,11 @@ tbody tr:last-child td { border-bottom: none; }
     page-break-before: auto;
   }
 }
+/* Selector de capas del mapa Leaflet */
+.leaflet-control-layers {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 12px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+}
