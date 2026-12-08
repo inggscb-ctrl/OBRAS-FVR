@@ -1,5 +1,11 @@
-// mod-sin-etiqueta.js — Control de Obras, Edificios y Casas Sin Etiqueta (Gris) e Instrucciones de Inspección CPH a Supervisores
+// mod-sin-etiqueta.js — Obras, Edificios y Casas Sin Etiqueta (Gris) + Filtros de 24 Estados y 335 Municipios + Instrucciones CPH
 import { supabase } from "./supabase-api.js";
+import {
+  poblarSelectEstadosVE,
+  poblarSelectMunicipiosVE,
+  coincideMunicipioObra,
+  normalizarEstadoVE
+} from "./ve-geo.js";
 
 const ROLES_EMITIR_INSTRUCCION = new Set([
   "SUPER_ADMIN",
@@ -9,7 +15,7 @@ const ROLES_EMITIR_INSTRUCCION = new Set([
   "DIRECTORA_CONTRATACIONES"
 ]);
 
-let tabGrisActiva = "pendientes"; // "pendientes" | "instrucciones"
+let tabGrisActiva = "pendientes";
 let instruccionesCache = [];
 
 function escaparHtml(valor) {
@@ -109,12 +115,14 @@ function crearInterfazSinEtiqueta() {
         <!-- TAB 1: LISTADO EN GRIS -->
         <div id="vistaGrisPendientes">
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-            <select id="grisFiltroNivel" style="min-width:190px;">
+            <select id="grisFiltroNivel" style="min-width:170px;">
               <option value="TODOS">Obras + Edificios y Casas</option>
               <option value="OBRAS">Solo Obras Generales en Gris</option>
               <option value="BLOQUES">Solo Edificios y Casas en Gris</option>
             </select>
-            <input id="grisBuscarTexto" type="search" placeholder="Filtrar por estado, obra, edificio o casa..." style="flex:1; min-width:200px;" />
+            <select id="grisFiltroEstado" style="min-width:175px;"></select>
+            <select id="grisFiltroMunicipio" style="min-width:185px;"></select>
+            <input id="grisBuscarTexto" type="search" placeholder="Buscar obra, edificio o casa..." style="flex:1; min-width:180px;" />
           </div>
           <div style="overflow-x:auto;">
             <table>
@@ -122,7 +130,7 @@ function crearInterfazSinEtiqueta() {
                 <tr>
                   <th>Tipo / Obra</th>
                   <th>Elemento Sin Etiqueta</th>
-                  <th>Estado / Ubicación</th>
+                  <th>Estado / Municipio</th>
                   <th>Asignar Instrucción a Supervisor (CPH)</th>
                 </tr>
               </thead>
@@ -162,6 +170,42 @@ function crearInterfazSinEtiqueta() {
       </div>
     `;
     contExtra.appendChild(sec);
+
+    const selGEst = document.getElementById("grisFiltroEstado");
+    const selGMun = document.getElementById("grisFiltroMunicipio");
+    poblarSelectEstadosVE(selGEst, { incluirTodos: true, valorTodos: "", etiquetaTodos: "Todos los Estados" });
+    poblarSelectMunicipiosVE(selGMun, "", "", {
+      incluirTodos: true,
+      valorTodos: "",
+      etiquetaTodos: "Todos los Municipios",
+      mostrarTodosConOptgroupSiSinEstado: true
+    });
+
+    selGEst?.addEventListener("change", () => {
+      poblarSelectMunicipiosVE(selGMun, selGEst.value, "", {
+        incluirTodos: true,
+        valorTodos: "",
+        etiquetaTodos: "Todos los Municipios",
+        mostrarTodosConOptgroupSiSinEstado: true
+      });
+      renderizarListadoGris();
+    });
+
+    selGMun?.addEventListener("change", (ev) => {
+      const val = ev.target.value || "";
+      if (val.includes("::")) {
+        const [est, mun] = val.split("::");
+        if (selGEst && est) {
+          selGEst.value = est;
+          poblarSelectMunicipiosVE(selGMun, est, mun, {
+            incluirTodos: true,
+            valorTodos: "",
+            etiquetaTodos: "Todos los Municipios"
+          });
+        }
+      }
+      renderizarListadoGris();
+    });
 
     document.getElementById("btnCerrarSinEtiqueta").addEventListener("click", () => sec.classList.add("oculto"));
     document.getElementById("tabGrisPendientes").addEventListener("click", () => cambiarTabGris("pendientes"));
@@ -238,6 +282,8 @@ function renderizarListadoGris() {
   if (!tbody) return;
 
   const nivelFiltro = document.getElementById("grisFiltroNivel")?.value || "TODOS";
+  const estFiltro = document.getElementById("grisFiltroEstado")?.value || "";
+  const munFiltro = document.getElementById("grisFiltroMunicipio")?.value || "";
   const q = (document.getElementById("grisBuscarTexto")?.value || "").toLowerCase().trim();
   const { catalogos = {} } = window.FVR_APP?.obtenerEstado?.() || {};
   const supervisores = catalogos.supervisores || [];
@@ -249,6 +295,8 @@ function renderizarListadoGris() {
   const filtrados = todosGris.filter((it) => {
     if (nivelFiltro === "OBRAS" && it.nivel !== "OBRA") return false;
     if (nivelFiltro === "BLOQUES" && it.nivel !== "BLOQUE") return false;
+    if (estFiltro && normalizarEstadoVE(it.estado) !== normalizarEstadoVE(estFiltro)) return false;
+    if (munFiltro && !coincideMunicipioObra(it.ubicacion, munFiltro, it.estado)) return false;
     if (q && !`${it.codigo} ${it.obraNombre} ${it.elementoNombre} ${it.estado} ${it.ubicacion}`.toLowerCase().includes(q)) {
       return false;
     }
@@ -260,7 +308,6 @@ function renderizarListadoGris() {
     return;
   }
 
-  // Solo el nombre en el desplegable de supervisores
   const opcionesSup =
     `<option value="">— Selecciona Supervisor —</option>` +
     supervisores.map((s) => `<option value="${escaparHtml(s.id)}">${escaparHtml(s.nombre)}</option>`).join("");
@@ -316,7 +363,6 @@ function renderizarListadoGris() {
     })
     .join("");
 
-  // Preseleccionar el supervisor que ya tenga asignada la obra
   filtrados.slice(0, 100).forEach((it, idx) => {
     if (it.supervisorActualId) {
       const claveFila = `g_${it.obraId}_${it.bloqueId || "0"}_${idx}`;

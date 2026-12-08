@@ -1,4 +1,4 @@
-// mod-dashboard.js — Módulo 1 (Bloque 3): Tablero Estadístico Estadal + Consolidado de Viviendas Culminadas vs. Entregadas
+// mod-dashboard.js — Tablero Estadístico Estadal + Consolidado de Viviendas (sincronizado con 24 Estados y 335 Municipios)
 function escaparHtml(valor) {
   return String(valor ?? "")
     .replace(/&/g, "&amp;")
@@ -104,6 +104,7 @@ function pintarResumen() {
   const hayFiltroActivo =
     esCarteraRestringida ||
     Boolean(document.getElementById("filtroEstado")?.value) ||
+    Boolean(document.getElementById("filtroMunicipio")?.value) ||
     Boolean(document.getElementById("filtroEtiqueta")?.value) ||
     Boolean(document.getElementById("filtroTexto")?.value.trim());
 
@@ -170,7 +171,7 @@ function pintarResumen() {
     const st = formatearEstatus(o.estatus);
     porEstatus[st] = (porEstatus[st] || 0) + 1;
 
-    const etq = String(o.etiquetaClase || "NEUTRO").toUpperCase();
+    const etq = String(o.etiquetaClase || "GRIS").toUpperCase();
     porEtiqueta[etq] = (porEtiqueta[etq] || 0) + 1;
   }
 
@@ -195,11 +196,12 @@ function pintarResumen() {
   }
 
   if (destinoMetas) {
+    const totVivMeta = totalAptos + totalCasas;
     destinoMetas.innerHTML = `
-      <div class="kpi-box"><small>Apartamentos (Meta)</small><div><strong>${totalAptos.toLocaleString("es-VE")}</strong></div></div>
-      <div class="kpi-box"><small>Casas (Meta)</small><div><strong>${totalCasas.toLocaleString("es-VE")}</strong></div></div>
-      <div class="kpi-box"><small>Edificios / Torres</small><div><strong>${totalEdif.toLocaleString("es-VE")}</strong></div></div>
-      <div class="kpi-box"><small>Aulas / Personal</small><div><strong>${totalAulas.toLocaleString("es-VE")} / ${totalPersonal.toLocaleString("es-VE")}</strong></div></div>
+      <div class="kpi-box"><small>Viviendas (Aptos + Casas)</small><div><strong>${totVivMeta.toLocaleString("es-VE")}</strong><small style="text-transform:none;">${totalAptos.toLocaleString("es-VE")} Aptos · ${totalCasas.toLocaleString("es-VE")} Casas</small></div></div>
+      <div class="kpi-box"><small>Edificios / Torres / Bloques</small><div><strong>${totalEdif.toLocaleString("es-VE")}</strong></div></div>
+      <div class="kpi-box"><small>Aulas</small><div><strong>${totalAulas.toLocaleString("es-VE")}</strong></div></div>
+      <div class="kpi-box"><small>Personal en Obra</small><div><strong>${totalPersonal.toLocaleString("es-VE")}</strong></div></div>
     `;
   }
 
@@ -258,7 +260,7 @@ crearInterfazDashboard();
 window.addEventListener("fvr:datos-cargados", pintarResumen);
 window.addEventListener("fvr:obra-seleccionada", pintarResumen);
 window.addEventListener("fvr:auth-cambio", pintarResumen);
-["filtroEstado", "filtroEtiqueta"].forEach((id) => {
+["filtroEstado", "filtroMunicipio", "filtroEtiqueta"].forEach((id) => {
   document.getElementById(id)?.addEventListener("change", () => setTimeout(pintarResumen, 50));
 });
 document.getElementById("filtroTexto")?.addEventListener("input", () => setTimeout(pintarResumen, 50));

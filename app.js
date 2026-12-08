@@ -1,4 +1,4 @@
-// app.js — Controlador Principal FVR (Inicio: Solo Mapa de Obras + Resumen Dashboard por Rol, Fichas bajo demanda, 24 Estados/335 Municipios, Supervisores, Certificados CPH/FVR)
+// app.js — Controlador Principal FVR (Inicio: Mapa + Resumen Dashboard por Rol, 24 Estados y 335 Municipios en todos los filtros y formularios, Supervisores, Certificados CPH/FVR)
 import {
   cargarSistemaFVR,
   cargarCatalogosFVR,
@@ -18,13 +18,14 @@ import {
   CATEGORIAS_TIPO_OBRA,
   USOS_OBRA_CATALOGO,
   normalizarEstadoVE,
+  coincideMunicipioObra,
   poblarSelectEstadosVE,
-  poblarSelectMunicipiosVE
+  poblarSelectMunicipiosVE,
+  actualizarTodosSelectsEstadosEnDOM
 } from "./ve-geo.js";
 
 const ETIQUETAS_VALIDAS = new Set(["ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS", "NEGRO", "NEUTRO"]);
 
-// Solo estos 5 perfiles pueden asignar o cambiar al Ingeniero Supervisor
 const ROLES_ASIGNAR_SUPERVISOR = new Set([
   "SUPER_ADMIN",
   "PRESIDENCIA",
@@ -54,8 +55,8 @@ const NOMBRES_ESTATUS_MAPA = {
 let todas = [];
 let filtradas = [];
 let obraActual = null;
-let vistaActual = "mapa"; // "mapa" | "ejecutiva" | "tecnica"
-let modoMapa = "todas"; // "todas" | "obra"
+let vistaActual = "mapa";
+let modoMapa = "todas";
 let estilos = obtenerEstilos();
 let mapa = null;
 let capaMarcadores = null;
@@ -372,7 +373,44 @@ function actualizarLabelsPorRol() {
   }
 }
 
+function poblarFiltroMunicipioPrincipal(mantenerValor = false) {
+  const selEst = document.getElementById("filtroEstado");
+  const selMun = document.getElementById("filtroMunicipio");
+  if (!selMun) return;
+  const prev = mantenerValor ? selMun.value : "";
+  poblarSelectMunicipiosVE(selMun, selEst?.value || "", prev, {
+    incluirTodos: true,
+    valorTodos: "",
+    etiquetaTodos: "Todos los Municipios",
+    mostrarTodosConOptgroupSiSinEstado: true
+  });
+}
+
+function inyectarEstiloBarraConMunicipio() {
+  if (document.getElementById("estiloBarraFiltroMuniFVR")) return;
+  const st = document.createElement("style");
+  st.id = "estiloBarraFiltroMuniFVR";
+  st.textContent = `
+    .controles-barra.con-filtro-municipio {
+      grid-template-columns: minmax(140px, 175px) minmax(150px, 195px) minmax(150px, 190px) minmax(155px, 210px) minmax(0, 1fr);
+    }
+    @media (max-width: 1120px) {
+      .controles-barra.con-filtro-municipio {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    @media (max-width: 600px) {
+      .controles-barra.con-filtro-municipio {
+        grid-template-columns: 1fr;
+      }
+    }
+  `;
+  document.head.appendChild(st);
+}
+
 function adaptarInterfazAjustesIntegrales() {
+  inyectarEstiloBarraConMunicipio();
+
   // 0. Botón "Inicio / Mapa" al inicio de la barra superior y controles de modo en #seccionMapa
   const barra = document.getElementById("barraBotonesHeader");
   if (barra && !document.getElementById("btnVistaMapaInicio")) {
@@ -388,7 +426,6 @@ function adaptarInterfazAjustesIntegrales() {
     });
   }
 
-  // Controles de modo en la cabecera del Mapa + Contenedor de Resumen Dashboard del Mapa
   const seccionMapa = document.getElementById("seccionMapa");
   if (seccionMapa && !document.getElementById("btnMapaVerTodas")) {
     const headerMapa = seccionMapa.querySelector("div");
@@ -422,7 +459,6 @@ function adaptarInterfazAjustesIntegrales() {
       });
     }
 
-    // Card de Resumen tipo Dashboard de lo visible en el mapa (según rol y atributos)
     if (!document.getElementById("panelResumenMapaInicio")) {
       const secRes = document.createElement("section");
       secRes.id = "panelResumenMapaInicio";
@@ -444,11 +480,21 @@ function adaptarInterfazAjustesIntegrales() {
     }
   }
 
-  // 1. Actualizar filtro superior de estados y selects de estados con los 24 estados de Venezuela
-  poblarSelectEstadosVE(document.getElementById("filtroEstado"), { incluirTodos: true });
+  // 1. Filtro superior: 24 Estados + desplegable en cascada de los 335 Municipios
+  const selFiltroEstado = document.getElementById("filtroEstado");
+  poblarSelectEstadosVE(selFiltroEstado, { incluirTodos: true, valorTodos: "", etiquetaTodos: "Todos los Estados" });
   poblarSelectEstadosVE(document.getElementById("newObraEstado"), { incluirTodos: false, valorActual: "CARACAS" });
 
-  // 2. Convertir Municipio / Parroquia de + Nueva Obra en Desplegable de Municipios (335) + Parroquia opcional
+  if (selFiltroEstado && !document.getElementById("filtroMunicipio")) {
+    const selFiltroMuni = document.createElement("select");
+    selFiltroMuni.id = "filtroMunicipio";
+    selFiltroMuni.setAttribute("aria-label", "Filtrar por Municipio");
+    selFiltroEstado.insertAdjacentElement("afterend", selFiltroMuni);
+    selFiltroEstado.closest(".controles-barra")?.classList.add("con-filtro-municipio");
+    poblarFiltroMunicipioPrincipal(false);
+  }
+
+  // 2. Municipio / Parroquia en + Nueva Obra (335 municipios en cascada)
   const inpMuniOld = document.getElementById("newObraMuni");
   if (inpMuniOld && !document.getElementById("newObraMunicipioSel")) {
     const wrapMuni = inpMuniOld.closest("div");
@@ -465,7 +511,7 @@ function adaptarInterfazAjustesIntegrales() {
     }
   }
 
-  // 3. Actualizar etiquetas y agregar N° de Certificado en + Nueva Obra
+  // 3. Etiquetas y N° de Certificado en + Nueva Obra
   actualizarSelectEtiquetas("filtroEtiqueta", true);
   actualizarSelectEtiquetas("newObraSemaforo", false);
 
@@ -1152,7 +1198,6 @@ function aplicarEstilos() {
   refrescarTamanoMapa();
 }
 
-// Construir líneas del popup del mapa reflejando SOLO lo que aplica (> 0, nunca ceros)
 function construirLineasMetasPopup(o) {
   const m = o.metricas || {};
   const edif = Number(m.edificios) || 0;
@@ -1202,9 +1247,6 @@ function construirPopupObraHtml(o) {
   );
 }
 
-// ============================================================================
-// MAPA PRINCIPAL (Modo "todas" las obras visibles por defecto + Modo "obra" enfocada)
-// ============================================================================
 function actualizarMapa() {
   if (!window.L) return;
   const listaMapa = filtradas || [];
@@ -1228,7 +1270,6 @@ function actualizarMapa() {
     btnEnfocar.classList.toggle("activo", modoMapa === "obra");
   }
 
-  // Modo "todas": dibuja TODAS las obras visibles para el rol y filtros activos
   if (modoMapa === "todas") {
     if (!listaMapa.length) {
       mapa.setView([8.5, -66.5], 6);
@@ -1249,7 +1290,6 @@ function actualizarMapa() {
       if (o.ubicacion?.esCoordenadaExacta) {
         conGpsExacto += 1;
       } else {
-        // Pequeña dispersión en espiral para obras sin GPS exacto en el mismo estado (evita apilamiento oculto)
         const claveEst = o.ubicacion.estado || "VE";
         const idxEsp = conteoCentroide[claveEst] || 0;
         conteoCentroide[claveEst] = idxEsp + 1;
@@ -1282,7 +1322,6 @@ function actualizarMapa() {
     return;
   }
 
-  // Modo "obra": enfoca la obra seleccionada y sus edificios / casas geolocalizados
   const o = obraActual;
   if (!o?.ubicacion) return;
   const lat = Number(o.ubicacion.lat);
@@ -1335,9 +1374,6 @@ function actualizarMapa() {
     : `Centro referencial (${o.ubicacion.estado})${extraBloques}`;
 }
 
-// ============================================================================
-// RESUMEN TIPO DASHBOARD DE LO QUE SE APRECIA EN EL MAPA (ADAPTADO AL ROL Y ATRIBUTOS)
-// ============================================================================
 function renderizarResumenMapaInicio() {
   const sec = document.getElementById("panelResumenMapaInicio");
   const kpisPrin = document.getElementById("resMapaKpisPrincipales");
@@ -1424,17 +1460,19 @@ function renderizarResumenMapaInicio() {
 
   if (alcanceTxt) {
     const fEst = document.getElementById("filtroEstado")?.value;
+    const fMunRaw = document.getElementById("filtroMunicipio")?.value || "";
+    const fMun = fMunRaw.includes("::") ? fMunRaw.split("::").slice(1).join("::") : fMunRaw;
     const fEtq = document.getElementById("filtroEtiqueta")?.value;
     const partesFiltro = [
       `Perfil: ${rolLabel}`,
       `${lista.length} obra(s) en mapa`,
       fEst ? `Estado: ${fEst}` : null,
+      fMun ? `Municipio: ${fMun}` : null,
       fEtq ? `Etiqueta: ${fEtq}` : null
     ].filter(Boolean);
     alcanceTxt.textContent = partesFiltro.join(" · ");
   }
 
-  // Accesos rápidos contextuales solo a lo permitido por sus atributos
   if (accRapidas) {
     const btns = [];
     if (tienePermiso("ficha_ejecutiva") && obraActual) {
@@ -1448,7 +1486,6 @@ function renderizarResumenMapaInicio() {
     document.getElementById("btnResAbrirTecnica")?.addEventListener("click", () => mostrarVistaPrincipal("tecnica"));
   }
 
-  // Fila 1: KPIs esenciales de lo que se ve en el mapa (ocultando conteos en cero dentro del desglose)
   const desgloseViv = [
     totEdif > 0 ? `${totEdif.toLocaleString("es-VE")} Edif.` : null,
     totAptos > 0 ? `${totAptos.toLocaleString("es-VE")} Aptos` : null,
@@ -1474,7 +1511,6 @@ function renderizarResumenMapaInicio() {
     </div>
   `;
 
-  // Fila 2: Indicadores condicionales según los atributos/permisos del rol activo
   const tarjetasRol = [];
 
   if (tienePermiso("bloques") || tienePermiso("dashboard")) {
@@ -1519,7 +1555,6 @@ function renderizarResumenMapaInicio() {
   kpisRol.innerHTML = tarjetasRol.join("");
   kpisRol.classList.toggle("oculto", tarjetasRol.length === 0);
 
-  // Bloques inferiores: Semáforo de Habitabilidad (clicable para filtrar el mapa) + Distribución por Estado / Estatus
   const semHtml = ["ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS"]
     .map((clave) => {
       const cnt = porEtiqueta[clave] || 0;
@@ -1551,7 +1586,6 @@ function renderizarResumenMapaInicio() {
     })
     .join("");
 
-  // Si el usuario ve múltiples estados (alcance nacional / directivo / contrataciones), mostrar desglose por Estado clicable
   if (estadosLista.length > 1) {
     bloqueDerechoTitulo = "Obras Visibles por Estado (clic para filtrar mapa)";
     bloqueDerechoHtml = estadosLista
@@ -1595,6 +1629,7 @@ function renderizarResumenMapaInicio() {
       if (!selEst) return;
       const val = el.getAttribute("data-est");
       selEst.value = selEst.value === val ? "" : val;
+      poblarFiltroMunicipioPrincipal(false);
       modoMapa = "todas";
       aplicarFiltros();
     });
@@ -1737,9 +1772,10 @@ function renderizar(o, { enfocarEnMapa = false } = {}) {
 }
 
 function aplicarFiltros(mantenerId = null) {
-  const fEstado = document.getElementById("filtroEstado").value;
-  const fEtq = document.getElementById("filtroEtiqueta").value;
-  const q = document.getElementById("filtroTexto").value.toLowerCase().trim();
+  const fEstado = document.getElementById("filtroEstado")?.value || "";
+  const fMuni = document.getElementById("filtroMunicipio")?.value || "";
+  const fEtq = document.getElementById("filtroEtiqueta")?.value || "";
+  const q = (document.getElementById("filtroTexto")?.value || "").toLowerCase().trim();
 
   const auth = window.FVR_AUTH || {};
   const rolEf = auth.rolEfectivo || "";
@@ -1755,7 +1791,8 @@ function aplicarFiltros(mantenerId = null) {
       }
     }
 
-    if (fEstado && o.ubicacion.estado !== fEstado) return false;
+    if (fEstado && normalizarEstadoVE(o.ubicacion.estado) !== normalizarEstadoVE(fEstado)) return false;
+    if (fMuni && !coincideMunicipioObra(o.ubicacion.municipioParroquia, fMuni, o.ubicacion.estado)) return false;
     if (fEtq && claseEtiquetaSegura(o.etiquetaClase) !== fEtq) return false;
     if (
       q &&
@@ -1826,17 +1863,42 @@ export function mostrarVistaPrincipal(vista) {
 }
 
 function inicializarEventos() {
-  ["filtroEstado", "filtroEtiqueta"].forEach((id) =>
-    document.getElementById(id).addEventListener("change", () => {
-      if (vistaActual === "mapa") modoMapa = "todas";
-      aplicarFiltros();
-    })
-  );
-  document.getElementById("filtroTexto").addEventListener("input", () => {
+  document.getElementById("filtroEstado")?.addEventListener("change", () => {
+    poblarFiltroMunicipioPrincipal(false);
     if (vistaActual === "mapa") modoMapa = "todas";
     aplicarFiltros();
   });
-  document.getElementById("selectorObra").addEventListener("change", (e) => {
+
+  document.getElementById("filtroMunicipio")?.addEventListener("change", (ev) => {
+    const val = ev.target.value || "";
+    // Si seleccionó un municipio desde la vista nacional ("ESTADO::Municipio"), sincronizar también el Estado
+    if (val.includes("::")) {
+      const [est, mun] = val.split("::");
+      const selEst = document.getElementById("filtroEstado");
+      if (selEst && est) {
+        selEst.value = est;
+        poblarSelectMunicipiosVE(ev.target, est, mun, {
+          incluirTodos: true,
+          valorTodos: "",
+          etiquetaTodos: "Todos los Municipios"
+        });
+      }
+    }
+    if (vistaActual === "mapa") modoMapa = "todas";
+    aplicarFiltros();
+  });
+
+  document.getElementById("filtroEtiqueta")?.addEventListener("change", () => {
+    if (vistaActual === "mapa") modoMapa = "todas";
+    aplicarFiltros();
+  });
+
+  document.getElementById("filtroTexto")?.addEventListener("input", () => {
+    if (vistaActual === "mapa") modoMapa = "todas";
+    aplicarFiltros();
+  });
+
+  document.getElementById("selectorObra")?.addEventListener("change", (e) => {
     const idx = Number(e.target.value);
     if (!Number.isNaN(idx) && filtradas[idx]) {
       renderizar(filtradas[idx], { enfocarEnMapa: true });
@@ -1882,6 +1944,11 @@ function inicializarEventos() {
       document.getElementById("newObraNro").value = maxNro + 1;
       const sem = document.getElementById("newObraSemaforo");
       if (sem && !sem.value) sem.value = "GRIS";
+      poblarSelectMunicipiosVE(
+        document.getElementById("newObraMunicipioSel"),
+        document.getElementById("newObraEstado")?.value || "CARACAS",
+        document.getElementById("newObraMunicipioSel")?.value || ""
+      );
       document.getElementById("wrapMapaNuevaObra")?.classList.add("oculto");
       actualizarLabelsPorRol();
     }
@@ -2048,6 +2115,8 @@ function inicializarEventos() {
     );
 
     e.target.reset();
+    poblarSelectEstadosVE(document.getElementById("newObraEstado"), { incluirTodos: false, valorActual: "CARACAS" });
+    poblarSelectMunicipiosVE(document.getElementById("newObraMunicipioSel"), "CARACAS");
     panelNuevaObra.classList.add("oculto");
     refrescarTamanoMapa();
 
@@ -2148,8 +2217,8 @@ async function iniciarAplicacion() {
   adaptarInterfazAjustesIntegrales();
   aplicarEstilos();
   inicializarEventos();
+  actualizarTodosSelectsEstadosEnDOM(document);
 
-  // Pantalla de inicio limpia desde el primer instante: solo Mapa + Resumen Dashboard
   mostrarVistaPrincipal("mapa");
 
   try {

@@ -1,4 +1,4 @@
-// ve-geo.js — Catálogo Oficial de los 24 Estados y 335 Municipios de Venezuela + Tipos de Obra / Uso FVR
+// ve-geo.js — Catálogo Oficial de los 24 Estados y 335 Municipios de Venezuela + Actualizador Universal de Desplegables
 
 export const VE_ESTADOS_ETIQUETAS = {
   "AMAZONAS": "Amazonas",
@@ -196,66 +196,233 @@ export const USOS_OBRA_CATALOGO = [
   "— Sin uso —"
 ];
 
-export function normalizarEstadoVE(raw) {
-  const txt = String(raw || "")
+const ESTADOS_DETECCION_SET = new Set([
+  "CARACAS",
+  "DISTRITO CAPITAL",
+  "LA GUAIRA",
+  "MIRANDA",
+  "CARABOBO",
+  "FALCON",
+  "FALCÓN",
+  "ZULIA",
+  "ARAGUA",
+  "LARA",
+  "ANZOATEGUI",
+  "ANZOÁTEGUI",
+  "BOLIVAR",
+  "BOLÍVAR",
+  "TACHIRA",
+  "TÁCHIRA",
+  "MERIDA",
+  "MÉRIDA"
+]);
+
+export function normalizarTextoGeo(str) {
+  return String(str || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toUpperCase()
     .trim();
+}
+
+export function normalizarEstadoVE(raw) {
+  const txt = normalizarTextoGeo(raw);
+  if (txt === "TODOS" || txt === "NACIONAL" || txt === "") return txt;
   if (txt === "DISTRITO CAPITAL" || txt === "CARACAS (DISTRITO CAPITAL)") return "CARACAS";
   if (txt === "VARGAS") return "LA GUAIRA";
   return VE_MUNICIPIOS_POR_ESTADO[txt] ? txt : (txt || "CARACAS");
 }
 
-export function poblarSelectEstadosVE(selectEl, { incluirTodos = false, valorActual = "" } = {}) {
+export function coincideMunicipioObra(municipioParroquiaObra, municipioFiltro, estadoObra = "") {
+  const filtroRaw = String(municipioFiltro || "").trim();
+  if (!filtroRaw || filtroRaw.toUpperCase() === "TODOS") return true;
+
+  // Soporta valor compuesto "ESTADO::Municipio" o simple "Municipio"
+  let estEsperado = "";
+  let muniEsperado = filtroRaw;
+  if (filtroRaw.includes("::")) {
+    const partes = filtroRaw.split("::");
+    estEsperado = normalizarEstadoVE(partes[0]);
+    muniEsperado = partes.slice(1).join("::");
+  }
+
+  if (estEsperado && estadoObra && normalizarEstadoVE(estadoObra) !== estEsperado) {
+    return false;
+  }
+
+  const targetNorm = normalizarTextoGeo(muniEsperado).replace(/\s*\(.*?\)\s*/g, "").trim();
+  const obraNorm = normalizarTextoGeo(municipioParroquiaObra);
+  if (!obraNorm || obraNorm === "—") return false;
+
+  const primerTramo = obraNorm.split("/")[0].trim();
+  return (
+    primerTramo === targetNorm ||
+    primerTramo.includes(targetNorm) ||
+    obraNorm.includes(targetNorm)
+  );
+}
+
+export function poblarSelectEstadosVE(
+  selectEl,
+  {
+    incluirTodos = false,
+    valorTodos = "",
+    etiquetaTodos = "Todos los Estados",
+    valorActual = ""
+  } = {}
+) {
   if (!selectEl) return;
   const claves = Object.keys(VE_ESTADOS_ETIQUETAS).sort((a, b) =>
     VE_ESTADOS_ETIQUETAS[a].localeCompare(VE_ESTADOS_ETIQUETAS[b], "es")
   );
   selectEl.innerHTML =
-    (incluirTodos ? `<option value="">Todos los Estados</option>` : "") +
+    (incluirTodos ? `<option value="${valorTodos}">${etiquetaTodos}</option>` : "") +
     claves
       .map((k) => `<option value="${k}">${VE_ESTADOS_ETIQUETAS[k]}</option>`)
       .join("");
-  if (valorActual) {
+
+  selectEl.dataset.veEstadosOk = "24";
+
+  if (valorActual !== undefined && valorActual !== null && valorActual !== "") {
     const norm = normalizarEstadoVE(valorActual);
-    if (Array.from(selectEl.options).some((o) => o.value === norm)) {
+    if (norm === "TODOS" && incluirTodos) {
+      selectEl.value = valorTodos;
+    } else if (Array.from(selectEl.options).some((o) => o.value === norm)) {
       selectEl.value = norm;
+    } else if (Array.from(selectEl.options).some((o) => o.value === valorActual)) {
+      selectEl.value = valorActual;
     }
-  } else if (!incluirTodos) {
+  } else if (incluirTodos) {
+    selectEl.value = valorTodos;
+  } else {
     selectEl.value = "CARACAS";
   }
 }
 
-export function poblarSelectMunicipiosVE(selectEl, estadoRaw, municipioActual = "") {
+export function poblarSelectMunicipiosVE(
+  selectEl,
+  estadoRaw,
+  municipioActual = "",
+  {
+    incluirTodos = false,
+    valorTodos = "",
+    etiquetaTodos = "Todos los Municipios",
+    mostrarTodosConOptgroupSiSinEstado = false
+  } = {}
+) {
   if (!selectEl) return;
-  const estado = normalizarEstadoVE(estadoRaw);
-  const munis = VE_MUNICIPIOS_POR_ESTADO[estado] || [];
-  selectEl.innerHTML =
-    `<option value="">— Selecciona Municipio —</option>` +
-    munis.map((m) => `<option value="${m}">${m}</option>`).join("");
+  const estNorm = normalizarEstadoVE(estadoRaw);
+  const tieneEstado = Boolean(estNorm && estNorm !== "TODOS" && VE_MUNICIPIOS_POR_ESTADO[estNorm]);
 
-  if (municipioActual) {
-    const limpio = String(municipioActual)
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim();
-    const match = munis.find(
-      (m) =>
-        m
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toLowerCase() === limpio
-    );
+  if (!tieneEstado) {
+    if (mostrarTodosConOptgroupSiSinEstado) {
+      const estadosOrdenados = Object.keys(VE_ESTADOS_ETIQUETAS).sort((a, b) =>
+        VE_ESTADOS_ETIQUETAS[a].localeCompare(VE_ESTADOS_ETIQUETAS[b], "es")
+      );
+      const grupos = estadosOrdenados
+        .map((est) => {
+          const munis = VE_MUNICIPIOS_POR_ESTADO[est] || [];
+          const opts = munis
+            .map((m) => `<option value="${est}::${m}">${m}</option>`)
+            .join("");
+          return `<optgroup label="${VE_ESTADOS_ETIQUETAS[est]}">${opts}</optgroup>`;
+        })
+        .join("");
+      selectEl.innerHTML = `<option value="${valorTodos}">${etiquetaTodos}</option>${grupos}`;
+    } else {
+      const placeholder = incluirTodos ? etiquetaTodos : "— Selecciona Municipio —";
+      selectEl.innerHTML = `<option value="${valorTodos}">${placeholder}</option>`;
+    }
+
+    if (municipioActual && Array.from(selectEl.options).some((o) => o.value === municipioActual)) {
+      selectEl.value = municipioActual;
+    } else {
+      selectEl.value = valorTodos;
+    }
+    return;
+  }
+
+  const munis = VE_MUNICIPIOS_POR_ESTADO[estNorm] || [];
+  const primeraOpcion = incluirTodos
+    ? `<option value="${valorTodos}">${etiquetaTodos}</option>`
+    : `<option value="">— Selecciona Municipio —</option>`;
+
+  selectEl.innerHTML =
+    primeraOpcion + munis.map((m) => `<option value="${m}">${m}</option>`).join("");
+
+  if (municipioActual && municipioActual !== valorTodos) {
+    const soloNombre = String(municipioActual).includes("::")
+      ? String(municipioActual).split("::").slice(1).join("::")
+      : String(municipioActual);
+    const limpio = normalizarTextoGeo(soloNombre);
+    const match = munis.find((m) => normalizarTextoGeo(m) === limpio);
     if (match) {
       selectEl.value = match;
-    } else if (limpio) {
+    } else if (limpio && limpio !== "TODOS") {
       const opt = document.createElement("option");
-      opt.value = municipioActual;
-      opt.textContent = municipioActual;
+      opt.value = soloNombre;
+      opt.textContent = soloNombre;
       selectEl.appendChild(opt);
-      selectEl.value = municipioActual;
+      selectEl.value = soloNombre;
     }
+  } else if (incluirTodos) {
+    selectEl.value = valorTodos;
   }
+}
+
+// Actualiza automáticamente CUALQUIER <select> de entidad federal en el DOM (incluyendo mod-seguridad.js, simulador, tabla de usuarios y demás módulos)
+export function actualizarTodosSelectsEstadosEnDOM(raiz = document) {
+  if (!raiz || !raiz.querySelectorAll) return 0;
+  let actualizados = 0;
+
+  raiz.querySelectorAll("select").forEach((sel) => {
+    if (sel.dataset.veEstadosOk === "24") return;
+    const opts = Array.from(sel.options || []);
+    if (opts.length < 3 || opts.length >= 24) return;
+
+    let coincidenciasEstado = 0;
+    for (const o of opts) {
+      const valNorm = normalizarTextoGeo(o.value);
+      const txtNorm = normalizarTextoGeo(o.textContent);
+      if (ESTADOS_DETECCION_SET.has(valNorm) || ESTADOS_DETECCION_SET.has(txtNorm)) {
+        coincidenciasEstado += 1;
+      }
+    }
+    if (coincidenciasEstado < 2) return;
+
+    const valorPrevio = sel.value;
+    const primera = opts[0];
+    const primeraValNorm = normalizarTextoGeo(primera?.value);
+    const primeraTxtNorm = normalizarTextoGeo(primera?.textContent);
+    const tieneOpcionTodos =
+      primera &&
+      (primera.value === "" ||
+        primeraValNorm === "TODOS" ||
+        primeraValNorm === "NACIONAL" ||
+        primeraTxtNorm.includes("TODOS") ||
+        primeraTxtNorm.includes("NACIONAL"));
+
+    poblarSelectEstadosVE(sel, {
+      incluirTodos: Boolean(tieneOpcionTodos),
+      valorTodos: tieneOpcionTodos ? primera.value : "",
+      etiquetaTodos: tieneOpcionTodos ? primera.textContent : "Todos los Estados",
+      valorActual: valorPrevio
+    });
+    actualizados += 1;
+  });
+
+  return actualizados;
+}
+
+if (typeof window !== "undefined") {
+  window.FVR_GEO = {
+    ESTADOS: VE_ESTADOS_ETIQUETAS,
+    MUNICIPIOS_POR_ESTADO: VE_MUNICIPIOS_POR_ESTADO,
+    COORDENADAS: VE_COORDENADAS_ESTADOS,
+    poblarSelectEstadosVE,
+    poblarSelectMunicipiosVE,
+    actualizarTodosSelectsEstadosEnDOM,
+    coincideMunicipioObra,
+    normalizarEstadoVE
+  };
 }

@@ -1,5 +1,11 @@
-// mod-ajustes-permisos.js — Control de Atributos por Rol y por Usuario (incluye Ficha Ejecutiva, Ficha Técnica Integral e Imprimir/PDF) + Pantalla Principal Mapa/Dashboard
+// mod-ajustes-permisos.js — Atributos por Rol y Usuario + 24 Estados y 335 Municipios en Todos los Módulos, Simulador y Usuarios
 import { supabase } from "./supabase-api.js";
+import {
+  poblarSelectEstadosVE,
+  poblarSelectMunicipiosVE,
+  actualizarTodosSelectsEstadosEnDOM,
+  normalizarEstadoVE
+} from "./ve-geo.js";
 
 const CACHE_ROLES_KEY = "fvr_plantillas_roles_v2";
 
@@ -119,6 +125,7 @@ let usuariosListaCache = [];
 let rolEditandoPlantilla = null;
 let usuarioEditandoPerms = null;
 let permisosUsuarioActual = {};
+let timerScanGeoDom = null;
 
 function leerCachePlantillas() {
   try {
@@ -157,7 +164,6 @@ function obtenerAuth() {
   );
 }
 
-// Localizar el botón "Imprimir / PDF" aunque en index.html no tenga id="btnImprimir"
 function asegurarIdBotonImprimir() {
   if (document.getElementById("btnImprimir")) return document.getElementById("btnImprimir");
   const botones = document.querySelectorAll("#barraBotonesHeader button, header.topbar button");
@@ -191,12 +197,10 @@ function calcularPermisosEfectivos() {
   const rolEf = String(auth.rolEfectivo || "ANON").toUpperCase();
   const base = obtenerPlantillaDeRol(rolEf);
 
-  // Si Super Admin está simulando otro rol, aplica la plantilla de ese rol
   if (auth.esSuperAdmin && rolEf !== "SUPER_ADMIN") {
     return { mapa: base, overrides: {} };
   }
 
-  // Para el usuario activo (incluyendo Super Admin si personaliza sus atributos)
   const custom =
     permisosUsuarioActual && typeof permisosUsuarioActual === "object"
       ? permisosUsuarioActual
@@ -217,7 +221,6 @@ window.FVR_PERMISOS = {
 };
 
 function aplicarPantallaInicioNeutral() {
-  // Asegurar que la pantalla principal arranque limpia en Inicio / Mapa (sin fichas abiertas ni paneles operativos)
   [
     "panelDashboardEstadal",
     "panelGestionBloques",
@@ -293,7 +296,6 @@ function aplicarVisibilidadDinamicaBotones() {
     }
   }
 
-  // Si el usuario estaba viendo una ficha y se le desactivó ese atributo, volver automáticamente al Inicio / Mapa
   const estApp = window.FVR_APP?.obtenerEstado?.();
   if (estApp) {
     if (estApp.vistaActual === "ejecutiva" && !mapa.ficha_ejecutiva) {
@@ -303,7 +305,6 @@ function aplicarVisibilidadDinamicaBotones() {
     }
   }
 
-  // Protección: Super Admin siempre conserva acceso a "Atributos" y "Usuarios y Seguridad"
   const btnAtrib = document.getElementById("btnTogglePermisosAdmin");
   if (btnAtrib) {
     btnAtrib.style.display = auth.esSuperAdmin ? "" : "none";
@@ -322,6 +323,7 @@ function aplicarVisibilidadDinamicaBotones() {
   });
 
   inyectarIngenieroSupervisorEnSimulador();
+  actualizarTodosSelectsEstadosEnDOM(document);
   ajustarTextoFechaCulminacionPorPerfil();
   window.FVR_APP?.actualizarResumenMapa?.();
 }
@@ -458,7 +460,7 @@ function crearInterfazPermisosAdmin() {
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
             <h3 style="margin:0;">Control de Atributos por Rol y por Usuario (Super Admin)</h3>
-            <small style="color:var(--texto-suave);">Controla Ficha Ejecutiva, Ficha Técnica, Imprimir/PDF y todos los módulos por Rol o por Usuario específico.</small>
+            <small style="color:var(--texto-suave);">Controla Ficha Ejecutiva, Ficha Técnica, Imprimir/PDF, alcance geográfico (24 Estados / 335 Municipios) y todos los módulos.</small>
           </div>
           <button type="button" id="btnCerrarPermisosAdmin" class="secundario">Cerrar</button>
         </div>
@@ -505,7 +507,7 @@ function crearInterfazPermisosAdmin() {
         <!-- TAB 2: USUARIOS REGISTRADOS Y ATRIBUTOS A MEDIDA -->
         <div id="vistaPermUsuarios" class="oculto">
           <div style="margin-bottom:10px; padding:10px 12px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; font-size:0.82rem;">
-            <strong>¿Cómo se agregan nuevos usuarios?</strong> Cada persona ingresa por <em>Ingresar → Primer Acceso</em> con su Cédula, Teléfono y PIN (queda en estado <strong>PENDIENTE</strong>). Luego aparece en <strong>Usuarios y Seguridad</strong> y aquí para que le asignes Rol y atributos.
+            <strong>¿Cómo se agregan nuevos usuarios?</strong> Cada persona ingresa por <em>Ingresar → Primer Acceso</em> con su Cédula, Teléfono y PIN (queda en estado <strong>PENDIENTE</strong>). Luego aparece en <strong>Usuarios y Seguridad</strong> y aquí para que le asignes su Rol, Entidad Federal, Municipio y atributos.
           </div>
 
           <div style="overflow-x:auto;">
@@ -514,7 +516,7 @@ function crearInterfazPermisosAdmin() {
                 <tr>
                   <th>Usuario / Cédula</th>
                   <th>Rol Actual</th>
-                  <th>Estado / Cargo</th>
+                  <th>Entidad Federal / Municipio</th>
                   <th>Atributos Personalizados</th>
                   <th>Acciones</th>
                 </tr>
@@ -531,11 +533,21 @@ function crearInterfazPermisosAdmin() {
               <button type="button" id="btnCerrarEditorAtrib" class="secundario" style="padding:4px 10px;">Cerrar editor</button>
             </div>
 
-            <div style="margin-top:10px; max-width:340px;">
-              <label for="permEditRol">Rol del Usuario</label>
-              <select id="permEditRol" style="width:100%;">
-                ${ROLES_SELECTOR_USUARIO.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")}
-              </select>
+            <div class="grid-2" style="margin-top:10px;">
+              <div>
+                <label for="permEditRol">Rol del Usuario</label>
+                <select id="permEditRol" style="width:100%;">
+                  ${ROLES_SELECTOR_USUARIO.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label for="permEditEstado">Entidad Federal Asignada (24 Estados)</label>
+                <select id="permEditEstado" style="width:100%;"></select>
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <label for="permEditMunicipio">Municipio Asignado (Opcional — 335 Municipios)</label>
+                <select id="permEditMunicipio" style="width:100%;"></select>
+              </div>
             </div>
 
             <div style="margin-top:12px;">
@@ -552,6 +564,25 @@ function crearInterfazPermisosAdmin() {
       </div>
     `;
     contExtra.appendChild(sec);
+
+    poblarSelectEstadosVE(document.getElementById("permEditEstado"), {
+      incluirTodos: true,
+      valorTodos: "TODOS",
+      etiquetaTodos: "TODOS (Alcance Nacional)"
+    });
+    poblarSelectMunicipiosVE(document.getElementById("permEditMunicipio"), "TODOS", "TODOS", {
+      incluirTodos: true,
+      valorTodos: "TODOS",
+      etiquetaTodos: "Todos los Municipios"
+    });
+
+    document.getElementById("permEditEstado")?.addEventListener("change", (ev) => {
+      poblarSelectMunicipiosVE(document.getElementById("permEditMunicipio"), ev.target.value, "TODOS", {
+        incluirTodos: true,
+        valorTodos: "TODOS",
+        etiquetaTodos: "Todos los Municipios"
+      });
+    });
 
     document.getElementById("btnCerrarPermisosAdmin").addEventListener("click", () => sec.classList.add("oculto"));
     document.getElementById("tabPermRoles").addEventListener("click", () => cambiarTabPermisos("roles"));
@@ -716,10 +747,20 @@ async function cargarListaUsuariosPermisos() {
   if (!tbody) return;
   tbody.innerHTML = `<tr><td colspan="5">Cargando usuarios registrados...</td></tr>`;
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("usuarios_fvr")
-    .select("id, nombre_completo, cedula, telefono, rol, estado_asignado, cargo, permisos_personalizados, activo")
+    .select("id, nombre_completo, cedula, telefono, rol, estado_asignado, municipio_asignado, cargo, permisos_personalizados, activo")
     .order("nombre_completo");
+
+  // Compatibilidad si aún no se ejecutó el ALTER TABLE para municipio_asignado
+  if (error && /municipio_asignado/i.test(error.message || "")) {
+    const retry = await supabase
+      .from("usuarios_fvr")
+      .select("id, nombre_completo, cedula, telefono, rol, estado_asignado, cargo, permisos_personalizados, activo")
+      .order("nombre_completo");
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     tbody.innerHTML = `<tr><td colspan="5">Error cargando usuarios: ${escaparHtml(error.message)}</td></tr>`;
@@ -737,6 +778,7 @@ async function cargarListaUsuariosPermisos() {
       const custom = u.permisos_personalizados && typeof u.permisos_personalizados === "object" ? u.permisos_personalizados : {};
       const cantCustom = Object.keys(custom).length;
       const activosCustom = cantCustom > 0 ? ATRIBUTOS_CATALOGO.filter((a) => custom[a.clave] === true).length : 0;
+      const muniTxt = u.municipio_asignado && u.municipio_asignado !== "TODOS" ? ` · Mun. ${u.municipio_asignado}` : "";
       return `
         <tr>
           <td>
@@ -744,7 +786,10 @@ async function cargarListaUsuariosPermisos() {
             <small style="display:block; color:var(--texto-suave);">${escaparHtml(u.cedula || "—")} · ${escaparHtml(u.telefono || "—")}</small>
           </td>
           <td><span class="badge badge-NEUTRO">${escaparHtml(String(u.rol || "").replace(/_/g, " "))}</span></td>
-          <td style="font-size:0.8rem;">${escaparHtml(u.estado_asignado || "TODOS")}${u.cargo ? `<small style="display:block;color:var(--texto-suave);">${escaparHtml(u.cargo)}</small>` : ""}</td>
+          <td style="font-size:0.8rem;">
+            <strong>${escaparHtml(u.estado_asignado || "TODOS")}</strong>${escaparHtml(muniTxt)}
+            ${u.cargo ? `<small style="display:block;color:var(--texto-suave);">${escaparHtml(u.cargo)}</small>` : ""}
+          </td>
           <td style="font-size:0.79rem;">${cantCustom > 0 ? `<strong>${activosCustom} / ${ATRIBUTOS_CATALOGO.length} activos (a medida)</strong>` : `<span style="color:var(--texto-suave);">Usa plantilla del rol</span>`}</td>
           <td>
             <button type="button" class="btn-abrir-edit-perm" data-id="${escaparHtml(u.id)}" style="padding:4px 9px; font-size:0.76rem;">Configurar Atributos</button>
@@ -764,6 +809,24 @@ async function cargarListaUsuariosPermisos() {
       document.getElementById("titEditorAtributos").textContent = `Atributos de: ${u.nombre_completo} (${u.cedula || "sin cédula"})`;
       document.getElementById("permEditRol").value = u.rol || "PENDIENTE";
 
+      const estAsignado = normalizarEstadoVE(u.estado_asignado || "TODOS") || "TODOS";
+      poblarSelectEstadosVE(document.getElementById("permEditEstado"), {
+        incluirTodos: true,
+        valorTodos: "TODOS",
+        etiquetaTodos: "TODOS (Alcance Nacional)",
+        valorActual: estAsignado
+      });
+      poblarSelectMunicipiosVE(
+        document.getElementById("permEditMunicipio"),
+        estAsignado,
+        u.municipio_asignado || "TODOS",
+        {
+          incluirTodos: true,
+          valorTodos: "TODOS",
+          etiquetaTodos: "Todos los Municipios"
+        }
+      );
+
       const base = obtenerPlantillaDeRol(u.rol);
       const custom = u.permisos_personalizados && typeof u.permisos_personalizados === "object" ? u.permisos_personalizados : {};
       for (const a of ATRIBUTOS_CATALOGO) {
@@ -779,6 +842,8 @@ async function cargarListaUsuariosPermisos() {
 async function guardarAtributosUsuarioEditado() {
   if (!usuarioEditandoPerms) return;
   const nuevoRol = document.getElementById("permEditRol").value;
+  const nuevoEstado = document.getElementById("permEditEstado")?.value || "TODOS";
+  const nuevoMunicipio = document.getElementById("permEditMunicipio")?.value || "TODOS";
 
   const permisosObj = {};
   document.querySelectorAll("#gridChecksAtributos .chk-attr-fvr").forEach((chk) => {
@@ -788,14 +853,31 @@ async function guardarAtributosUsuarioEditado() {
 
   const btn = document.getElementById("btnGuardarAtributosUser");
   btn.disabled = true;
-  const { error } = await supabase
+
+  let { error } = await supabase
     .from("usuarios_fvr")
     .update({
       rol: nuevoRol,
+      estado_asignado: nuevoEstado,
+      municipio_asignado: nuevoMunicipio,
       permisos_personalizados: permisosObj,
       updated_at: new Date().toISOString()
     })
     .eq("id", usuarioEditandoPerms.id);
+
+  if (error && /municipio_asignado/i.test(error.message || "")) {
+    const retry = await supabase
+      .from("usuarios_fvr")
+      .update({
+        rol: nuevoRol,
+        estado_asignado: nuevoEstado,
+        permisos_personalizados: permisosObj,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", usuarioEditandoPerms.id);
+    error = retry.error;
+  }
+
   btn.disabled = false;
 
   if (error) {
@@ -809,7 +891,7 @@ async function guardarAtributosUsuarioEditado() {
     aplicarVisibilidadDinamicaBotones();
   }
 
-  alert(`Atributos actualizados para ${usuarioEditandoPerms.nombre_completo}.`);
+  alert(`Atributos y alcance geográfico actualizados para ${usuarioEditandoPerms.nombre_completo}.`);
   document.getElementById("boxEditorAtributosUsuario")?.classList.add("oculto");
   usuarioEditandoPerms = null;
   await cargarDatosPanelPermisos();
@@ -830,6 +912,18 @@ const barraObs = document.getElementById("barraBotonesHeader");
 if (barraObs && typeof MutationObserver !== "undefined") {
   const obs = new MutationObserver(() => aplicarVisibilidadDinamicaBotones());
   obs.observe(barraObs, { childList: true });
+}
+
+// Observador global ligero para actualizar automáticamente cualquier desplegable de Estado en TODOS los módulos (Usuarios y Seguridad, Simulador, etc.)
+if (typeof MutationObserver !== "undefined" && document.body) {
+  const geoObs = new MutationObserver(() => {
+    if (timerScanGeoDom) clearTimeout(timerScanGeoDom);
+    timerScanGeoDom = setTimeout(() => {
+      actualizarTodosSelectsEstadosEnDOM(document);
+      inyectarIngenieroSupervisorEnSimulador();
+    }, 120);
+  });
+  geoObs.observe(document.body, { childList: true, subtree: true });
 }
 
 window.addEventListener("fvr:auth-cambio", async () => {
