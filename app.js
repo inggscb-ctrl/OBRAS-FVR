@@ -1,4 +1,4 @@
-// app.js — Controlador Principal FVR (24 Estados/335 Municipios, Supervisores restringidos, Tipo/Uso de Obra, Certificados CPH/FVR, Botón Mapa, Popups sin ceros, Sin "Autoridad Única")
+// app.js — Controlador Principal FVR (24 Estados/335 Municipios, Supervisores restringidos, Tipo/Uso de Obra, Certificados CPH/FVR, Botón Mapa, Popups sin ceros, Sin "Autoridad Única", Capas Satélite/Híbrido Esri opcionales)
 import {
   cargarSistemaFVR,
   cargarCatalogosFVR,
@@ -132,6 +132,51 @@ function refrescarTamanoMapa() {
   }
 }
 
+// Capas cartográficas: Vista Sencilla (OSM) por defecto + Híbrido y Satélite Puro (Esri) opcionales
+function agregarCapasBaseMapa(instanciaMapa, { collapsed = false } = {}) {
+  const capaSencilla = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap",
+    maxNativeZoom: 19,
+    maxZoom: 20
+  });
+
+  const capaHibrida = L.layerGroup([
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "&copy; Esri, Maxar, Earthstar Geographics",
+      maxNativeZoom: 18,
+      maxZoom: 20,
+      zIndex: 1
+    }),
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", {
+      maxNativeZoom: 18,
+      maxZoom: 20,
+      zIndex: 2
+    }),
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+      maxNativeZoom: 18,
+      maxZoom: 20,
+      zIndex: 3
+    })
+  ]);
+
+  const capaSatelitePuro = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    attribution: "&copy; Esri, Maxar, Earthstar Geographics",
+    maxNativeZoom: 18,
+    maxZoom: 20
+  });
+
+  capaSencilla.addTo(instanciaMapa);
+  L.control.layers(
+    {
+      "Vista Sencilla (Vial)": capaSencilla,
+      "Híbrido (Satélite + Calles)": capaHibrida,
+      "Satélite Puro": capaSatelitePuro
+    },
+    null,
+    { position: "topright", collapsed }
+  ).addTo(instanciaMapa);
+}
+
 function crearControlMapaPicker({ mapElId, latInputId, lngInputId, estadoElId, limpiarBtnId }) {
   let mapInst = null;
   let markerInst = null;
@@ -178,10 +223,8 @@ function crearControlMapaPicker({ mapElId, latInputId, lngInputId, estadoElId, l
       lngIni !== "";
 
     if (!mapInst) {
-      mapInst = L.map(mapElId).setView(tiene ? [Number(latIni), Number(lngIni)] : [dLat, dLng], tiene ? 15 : 10);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap"
-      }).addTo(mapInst);
+      mapInst = L.map(mapElId, { maxZoom: 20 }).setView(tiene ? [Number(latIni), Number(lngIni)] : [dLat, dLng], tiene ? 15 : 10);
+      agregarCapasBaseMapa(mapInst, { collapsed: true });
 
       mapInst.on("click", (e) => {
         const iLat = document.getElementById(latInputId);
@@ -387,7 +430,7 @@ function adaptarInterfazAjustesIntegrales() {
     });
   }
 
-  // 4. Agregar Tipo de Obra (Habitabilidad / Servicios / etc.) y Uso de Edificación (lista de tu captura) en + Nueva Obra
+  // 4. Agregar Tipo de Obra (Habitabilidad / Servicios / etc.) y Uso de Edificación en + Nueva Obra
   const inpNombreNueva = document.getElementById("newObraNombre");
   if (inpNombreNueva && !document.getElementById("newObraCategoria")) {
     const divTipo = document.createElement("div");
@@ -1084,10 +1127,8 @@ function actualizarMapa(o) {
   if (Number.isNaN(lat) || Number.isNaN(lng)) return;
 
   if (!mapa) {
-    mapa = L.map("mapa").setView([lat, lng], 12);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(mapa);
+    mapa = L.map("mapa", { maxZoom: 20 }).setView([lat, lng], 12);
+    agregarCapasBaseMapa(mapa, { collapsed: false });
     capaMarcadores = L.layerGroup().addTo(mapa);
   }
   capaMarcadores.clearLayers();
