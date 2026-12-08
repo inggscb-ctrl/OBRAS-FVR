@@ -1,4 +1,4 @@
-// app.js — Controlador Principal FVR (Inicio: Mapa + Resumen Dashboard por Rol, 24 Estados y 335 Municipios en todos los filtros y formularios, Supervisores, Certificados CPH/FVR)
+// app.js — Controlador Principal FVR (Inicio: Mapa + Resumen Dashboard por Rol, Capas Vial/Híbrido/Satélite Esri, 24 Estados y 335 Municipios, Supervisores, Certificados CPH/FVR)
 import {
   cargarSistemaFVR,
   cargarCatalogosFVR,
@@ -163,6 +163,51 @@ function refrescarTamanoMapa() {
   }
 }
 
+// Capas cartográficas: Vista Sencilla (OSM) por defecto + Híbrido y Satélite Puro (Esri) opcionales
+function agregarCapasBaseMapa(instanciaMapa, { collapsed = false } = {}) {
+  const capaSencilla = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap",
+    maxNativeZoom: 19,
+    maxZoom: 20
+  });
+
+  const capaHibrida = L.layerGroup([
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "&copy; Esri, Maxar, Earthstar Geographics",
+      maxNativeZoom: 18,
+      maxZoom: 20,
+      zIndex: 1
+    }),
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", {
+      maxNativeZoom: 18,
+      maxZoom: 20,
+      zIndex: 2
+    }),
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+      maxNativeZoom: 18,
+      maxZoom: 20,
+      zIndex: 3
+    })
+  ]);
+
+  const capaSatelitePuro = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    attribution: "&copy; Esri, Maxar, Earthstar Geographics",
+    maxNativeZoom: 18,
+    maxZoom: 20
+  });
+
+  capaSencilla.addTo(instanciaMapa);
+  L.control.layers(
+    {
+      "Vista Sencilla (Vial)": capaSencilla,
+      "Híbrido (Satélite + Calles)": capaHibrida,
+      "Satélite Puro": capaSatelitePuro
+    },
+    null,
+    { position: "topright", collapsed }
+  ).addTo(instanciaMapa);
+}
+
 function crearControlMapaPicker({ mapElId, latInputId, lngInputId, estadoElId, limpiarBtnId }) {
   let mapInst = null;
   let markerInst = null;
@@ -209,10 +254,8 @@ function crearControlMapaPicker({ mapElId, latInputId, lngInputId, estadoElId, l
       lngIni !== "";
 
     if (!mapInst) {
-      mapInst = L.map(mapElId).setView(tiene ? [Number(latIni), Number(lngIni)] : [dLat, dLng], tiene ? 15 : 10);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap"
-      }).addTo(mapInst);
+      mapInst = L.map(mapElId, { maxZoom: 20 }).setView(tiene ? [Number(latIni), Number(lngIni)] : [dLat, dLng], tiene ? 15 : 10);
+      agregarCapasBaseMapa(mapInst, { collapsed: true });
 
       mapInst.on("click", (e) => {
         const iLat = document.getElementById(latInputId);
@@ -1252,10 +1295,8 @@ function actualizarMapa() {
   const listaMapa = filtradas || [];
 
   if (!mapa) {
-    mapa = L.map("mapa").setView([10.4806, -66.9036], 7);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(mapa);
+    mapa = L.map("mapa", { maxZoom: 20 }).setView([10.4806, -66.9036], 7);
+    agregarCapasBaseMapa(mapa, { collapsed: false });
     capaMarcadores = L.layerGroup().addTo(mapa);
   }
   capaMarcadores.clearLayers();
