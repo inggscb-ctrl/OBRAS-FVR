@@ -1,4 +1,4 @@
-// app.js — Controlador Principal FVR (24 Estados/335 Municipios, Supervisores restringidos, Tipo/Uso de Obra, Certificados CPH/FVR, Botón Mapa, Popups sin ceros, Sin "Autoridad Única", Vista Ejecutiva CARTO + Satélite/Híbrido Esri + OSM opcionales)
+// app.js — Controlador Principal FVR (24 Estados/335 Municipios, Supervisores restringidos, Tipo/Uso de Obra, Certificados CPH/FVR, Botón Mapa, Popups sin ceros, Sin "Autoridad Única", Vista Ejecutiva Esri Street + Satélite/Híbrido Esri + OSM opcionales)
 import {
   cargarSistemaFVR,
   cargarCatalogosFVR,
@@ -132,12 +132,11 @@ function refrescarTamanoMapa() {
   }
 }
 
-// Capas cartográficas: Vista Ejecutiva Limpia (CARTO) por defecto + Satélite/Híbrido (Esri) y Vial Detallado (OSM)
+// Capas cartográficas: Vista Ejecutiva Limpia (Esri Street) por defecto + Satélite/Híbrido (Esri) y Vial Detallado (OSM)
 function agregarCapasBaseMapa(instanciaMapa, { collapsed = false } = {}) {
-  const capaEjecutiva = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    attribution: "&copy; OpenStreetMap &copy; CARTO",
-    subdomains: "abcd",
-    maxNativeZoom: 19,
+  const capaEjecutiva = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+    attribution: "Tiles &copy; Esri",
+    maxNativeZoom: 18,
     maxZoom: 20
   });
 
