@@ -1,32 +1,11 @@
-// mod-portada.js — Portada Pública FVR (Paso 2): Barra Oficial de Cuentas de Instagram
+// mod-portada.js — Portada Pública FVR: Acceso Oficial al Instagram de Plan Venezuela Renace
 // Módulo liviano, 100% público, sin consultas a Supabase; se oculta automáticamente al iniciar sesión.
 
-const CUENTAS_INSTAGRAM_FVR = [
-  {
-    nombre: "Plan Venezuela Renace",
-    usuario: "@venezuelarenace_",
-    url: "https://www.instagram.com/venezuelarenace_/",
-    destacado: true
-  },
-  {
-    nombre: "Despacho de la Presidencia",
-    usuario: "@mindespachopresidencia_ve",
-    url: "https://www.instagram.com/mindespachopresidencia_ve/",
-    destacado: false
-  },
-  {
-    nombre: "Delcy Rodríguez",
-    usuario: "@delcyrodriguezv",
-    url: "https://www.instagram.com/delcyrodriguezv/",
-    destacado: false
-  },
-  {
-    nombre: "Jacquelin Farías",
-    usuario: "@jackiepsuv",
-    url: "https://www.instagram.com/jackiepsuv/",
-    destacado: false
-  }
-];
+const CUENTA_INSTAGRAM_FVR = {
+  nombre: "Plan Venezuela Renace",
+  usuario: "@venezuelarenace_",
+  url: "https://www.instagram.com/venezuelarenace_/"
+};
 
 function escaparHtml(valor) {
   return String(valor ?? "")
@@ -63,8 +42,8 @@ function inyectarEstilosPortadaInstagram() {
   st.textContent = `
     #portadaBloqueInteractivo {
       width: 100%;
-      max-width: 780px;
-      margin: 6px auto 4px;
+      max-width: 420px;
+      margin: 4px auto 2px;
     }
 
     .portada-redes-wrap {
@@ -72,7 +51,7 @@ function inyectarEstilosPortadaInstagram() {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       animation: portadaFadeUp 0.75s ease-out both;
     }
 
@@ -90,27 +69,28 @@ function inyectarEstilosPortadaInstagram() {
     .portada-redes-encabezado::before,
     .portada-redes-encabezado::after {
       content: "";
-      width: 26px;
+      width: 24px;
       height: 1px;
       background: rgba(250, 204, 21, 0.45);
       display: inline-block;
     }
 
-    .portada-ig-grid {
+    .portada-ig-unico {
       width: 100%;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+      display: flex;
+      justify-content: center;
     }
 
     .portada-ig-card {
+      width: 100%;
+      max-width: 330px;
       display: flex;
       align-items: center;
-      gap: 11px;
-      padding: 11px 14px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(250, 204, 21, 0.1);
+      border: 1px solid rgba(250, 204, 21, 0.45);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       color: #ffffff;
@@ -120,25 +100,20 @@ function inyectarEstilosPortadaInstagram() {
       min-width: 0;
     }
 
-    .portada-ig-card.destacado {
-      border-color: rgba(250, 204, 21, 0.45);
-      background: rgba(250, 204, 21, 0.09);
-    }
-
     .portada-ig-card:hover,
     .portada-ig-card:focus-visible {
       transform: translateY(-2px);
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.16);
       border-color: #facc15;
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
       outline: none;
     }
 
     .portada-ig-ico {
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.13);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -152,7 +127,7 @@ function inyectarEstilosPortadaInstagram() {
 
     .portada-ig-nombre {
       display: block;
-      font-size: 0.88rem;
+      font-size: 0.92rem;
       font-weight: 700;
       color: #ffffff;
       line-height: 1.2;
@@ -163,9 +138,9 @@ function inyectarEstilosPortadaInstagram() {
 
     .portada-ig-handle {
       display: block;
-      font-size: 0.77rem;
-      font-weight: 500;
-      color: rgba(250, 204, 21, 0.92);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: rgba(250, 204, 21, 0.94);
       margin-top: 2px;
       white-space: nowrap;
       overflow: hidden;
@@ -173,9 +148,9 @@ function inyectarEstilosPortadaInstagram() {
     }
 
     .portada-ig-flecha {
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       font-weight: 700;
-      color: rgba(255, 255, 255, 0.72);
+      color: rgba(255, 255, 255, 0.78);
       flex-shrink: 0;
       transition: transform 0.16s ease, color 0.16s ease;
     }
@@ -186,18 +161,15 @@ function inyectarEstilosPortadaInstagram() {
     }
 
     @media (max-width: 640px) {
-      .portada-ig-grid {
-        grid-template-columns: 1fr;
-        gap: 8px;
-      }
       .portada-ig-card {
-        padding: 10px 12px;
+        max-width: 300px;
+        padding: 10px 14px;
       }
       .portada-ig-nombre {
-        font-size: 0.85rem;
+        font-size: 0.88rem;
       }
       .portada-ig-handle {
-        font-size: 0.75rem;
+        font-size: 0.76rem;
       }
     }
   `;
@@ -208,29 +180,26 @@ function renderizarCuentasInstagramPortada() {
   const cont = document.getElementById("portadaBloqueInteractivo");
   if (!cont) return;
 
-  const tarjetasHtml = CUENTAS_INSTAGRAM_FVR.map(
-    (c) => `
-      <a
-        class="portada-ig-card ${c.destacado ? "destacado" : ""}"
-        href="${escaparHtml(c.url)}"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Seguir a ${escaparHtml(c.nombre)} (${escaparHtml(c.usuario)}) en Instagram"
-      >
-        <span class="portada-ig-ico">${iconoInstagramSvg()}</span>
-        <span class="portada-ig-info">
-          <span class="portada-ig-nombre">${escaparHtml(c.nombre)}</span>
-          <span class="portada-ig-handle">${escaparHtml(c.usuario)}</span>
-        </span>
-        <span class="portada-ig-flecha" aria-hidden="true">↗</span>
-      </a>
-    `
-  ).join("");
-
+  const c = CUENTA_INSTAGRAM_FVR;
   cont.innerHTML = `
-    <div class="portada-redes-wrap" role="region" aria-label="Cuentas oficiales de Instagram">
+    <div class="portada-redes-wrap" role="region" aria-label="Instagram oficial de Plan Venezuela Renace">
       <div class="portada-redes-encabezado">Síguenos en Instagram</div>
-      <div class="portada-ig-grid">${tarjetasHtml}</div>
+      <div class="portada-ig-unico">
+        <a
+          class="portada-ig-card"
+          href="${escaparHtml(c.url)}"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Seguir a ${escaparHtml(c.nombre)} (${escaparHtml(c.usuario)}) en Instagram"
+        >
+          <span class="portada-ig-ico">${iconoInstagramSvg()}</span>
+          <span class="portada-ig-info">
+            <span class="portada-ig-nombre">${escaparHtml(c.nombre)}</span>
+            <span class="portada-ig-handle">${escaparHtml(c.usuario)}</span>
+          </span>
+          <span class="portada-ig-flecha" aria-hidden="true">↗</span>
+        </a>
+      </div>
     </div>
   `;
 }
