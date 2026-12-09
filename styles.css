@@ -746,18 +746,13 @@ body:not(.sin-sesion) #pantallaBienvenidaPublica {
   gap: 24px;
 }
 
-.portada-emblema-superior {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding-top: 4px;
-}
-
-.portada-logo-presidencia {
-  max-width: min(360px, 84vw);
+.portada-logo-presidencia-pie {
+  display: none;
+  max-width: min(230px, 66vw);
   height: auto;
-  display: block;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35));
+  margin: 0 auto 10px;
+  opacity: 0.94;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.32));
 }
 
 .portada-hero-central {
@@ -855,11 +850,15 @@ body:not(.sin-sesion) #pantallaBienvenidaPublica {
 
 .portada-pie {
   font-size: 0.78rem;
-  color: rgba(203, 213, 225, 0.72);
+  color: rgba(203, 213, 225, 0.76);
   text-align: center;
-  padding-top: 8px;
+  padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
 }
 
 @keyframes portadaPulsoSol {
@@ -881,10 +880,13 @@ body:not(.sin-sesion) #pantallaBienvenidaPublica {
     height: 38px;
   }
   .portada-contenido {
-    padding: 20px 14px 26px;
+    padding: 20px 14px 24px;
   }
   .portada-logo-principal {
     width: min(255px, 74vw);
+  }
+  .portada-logo-presidencia-pie {
+    display: block;
   }
 }
 
