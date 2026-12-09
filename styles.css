@@ -1079,3 +1079,134 @@ body:not(.sin-sesion) .controles-barra {
     height: 29px;
   }
 }
+
+
+/* =========================================================
+   13. NAVEGACIÓN VISTA ÚNICA + MULTIVISTA Y ESTADO ACTIVO
+   ========================================================= */
+body.sin-sesion #barraControlMultivista {
+  display: none !important;
+}
+
+.barra-control-multivista {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+#barraBotonesHeader .barra-control-multivista button {
+  width: auto !important;
+  min-height: 32px !important;
+  padding: 5px 11px !important;
+  font-size: 0.77rem !important;
+  white-space: nowrap !important;
+}
+
+#barraBotonesHeader .btn-multivista-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(15, 23, 42, 0.45) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+}
+
+#barraBotonesHeader .btn-multivista-toggle .mv-indicador {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #94a3b8;
+  display: inline-block;
+  transition: background 0.16s ease, box-shadow 0.16s ease;
+}
+
+#barraBotonesHeader .btn-multivista-toggle.activa {
+  background: linear-gradient(135deg, #facc15 0%, #d4a017 100%) !important;
+  color: #091d3c !important;
+  border-color: #fde047 !important;
+}
+
+#barraBotonesHeader .btn-multivista-toggle.activa .mv-indicador {
+  background: #15803d;
+  box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.28);
+}
+
+.mv-estado-txt {
+  font-size: 0.76rem;
+  color: rgba(226, 232, 240, 0.88);
+  flex: 1;
+  min-width: 140px;
+}
+
+#barraBotonesHeader .btn-solo-inicio-menu {
+  background: rgba(250, 204, 21, 0.16) !important;
+  color: #fef08a !important;
+  border: 1px solid rgba(250, 204, 21, 0.55) !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+}
+
+#barraBotonesHeader .btn-solo-inicio-menu:hover {
+  background: rgba(250, 204, 21, 0.28) !important;
+}
+
+/* Indicador nítido de módulo/vista activa en el menú */
+body:not(.sin-sesion) #barraBotonesHeader > button.activo,
+body:not(.sin-sesion) #barraBotonesHeader > button.activo:hover {
+  background: #ffffff !important;
+  color: var(--primario) !important;
+  border: 2px solid var(--acento) !important;
+  font-weight: 800 !important;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.32), 0 4px 12px rgba(0, 0, 0, 0.24) !important;
+}
+
+body:not(.sin-sesion) #barraBotonesHeader > button.activo::before {
+  content: "✓";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.btn-menu-desplegable .menu-contador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #091d3c;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .barra-control-multivista {
+    padding: 7px 8px;
+    gap: 6px;
+  }
+  .mv-estado-txt {
+    font-size: 0.71rem;
+    min-width: 110px;
+  }
+}
