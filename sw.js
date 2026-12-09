@@ -1,12 +1,15 @@
 // sw.js — Service Worker Network-First (Actualización inmediata online + Respaldo Offline)
-const CACHE_NAME = "fvr-pwa-v3";
+const CACHE_NAME = "fvr-pwa-v4";
 const ASSETS_BASE = [
   "./",
   "./index.html",
   "./styles.css",
   "./mapper.js",
   "./supabase-api.js",
+  "./ve-geo.js",
   "./app.js",
+  "./logo-fvr-blanco.png",
+  "./logo-presidencia-blanco.png",
   "./manifest.json"
 ];
 

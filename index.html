@@ -10,19 +10,29 @@
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
-<body>
+<body class="sin-sesion">
   <header class="topbar">
-    <div style="display:flex; align-items:center; gap:10px;">
-      <img
-        id="topLogo"
-        src="./Logo%20Vzla%20Renace.png"
-        alt="Logo Plan Venezuela Renace"
-        style="height:40px; width:auto; border-radius:6px; background:#fff; padding:2px;"
-        onerror="this.style.display='none'"
-      />
-      <div>
+    <div class="topbar-marca">
+      <div class="topbar-logos-wrap">
+        <img
+          id="topLogoPresidencia"
+          class="top-logo-presidencia"
+          src="./logo-presidencia-blanco.png"
+          alt="Ministerio del Poder Popular del Despacho de la Presidencia"
+          onerror="this.style.display='none'"
+        />
+        <span class="top-logo-sep" aria-hidden="true"></span>
+        <img
+          id="topLogo"
+          class="top-logo-blanco"
+          src="./logo-fvr-blanco.png"
+          alt="Logo Plan Venezuela Renace"
+          onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png'; this.style.background='#fff'; this.style.padding='2px'; this.style.borderRadius='6px';"
+        />
+      </div>
+      <div class="topbar-texto">
         <strong id="topTitulo">FUNDACIÓN VENEZUELA RENACE</strong>
-        <div id="estadoConexion" style="font-size: 0.82rem; opacity: 0.92;">Conectando a Supabase...</div>
+        <div id="estadoConexion" style="font-size: 0.82rem; opacity: 0.92;">Acceso Privado · Plataforma Institucional</div>
       </div>
     </div>
     <div id="barraBotonesHeader" style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -34,6 +44,56 @@
       <button type="button" onclick="window.print()" class="secundario">Imprimir / PDF</button>
     </div>
   </header>
+
+  <!-- Pantalla de Acceso Privado (visible únicamente cuando no hay sesión activa) -->
+  <section id="pantallaBienvenidaPublica" class="portada-privada-fvr" aria-label="Bienvenida Fundación Venezuela Renace">
+    <div class="portada-cintillo-tricolor"></div>
+    <div class="portada-malla-bg" aria-hidden="true"></div>
+    <div class="portada-contenido">
+      <div class="portada-emblema-superior">
+        <img
+          src="./logo-presidencia-blanco.png"
+          alt="Ministerio del Poder Popular del Despacho de la Presidencia"
+          class="portada-logo-presidencia"
+          onerror="this.style.display='none'"
+        />
+      </div>
+
+      <div class="portada-hero-central">
+        <div class="portada-logo-stage">
+          <div class="portada-aura-dorada" aria-hidden="true"></div>
+          <img
+            src="./logo-fvr-blanco.png"
+            alt="Plan Venezuela Renace"
+            class="portada-logo-principal"
+            onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';"
+          />
+        </div>
+
+        <h1 class="portada-titulo">Sistema de Ejecución, Seguimiento y Control de Obras</h1>
+        <p class="portada-subtitulo">
+          Plataforma institucional de la <strong>Fundación Venezuela Renace</strong>. La información operativa de obras es de uso privado y está protegida por credenciales verificadas.
+        </p>
+
+        <div id="portadaAvisoPendiente" class="portada-aviso-pendiente oculto">
+          Tu cuenta fue registrada correctamente y está <strong>pendiente de activación</strong> por el Administrador del Sistema.
+        </div>
+
+        <div class="portada-acciones">
+          <button type="button" id="btnIngresarPortada" class="btn-portada-ingresar">
+            Ingresar al Sistema
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenedor listo para el Paso 2 (Tarjetas Interactivas, Videos y Redes Sociales) -->
+      <div id="portadaBloqueInteractivo"></div>
+
+      <footer class="portada-pie">
+        <span>Fundación Venezuela Renace · Plan Venezuela Renace</span>
+      </footer>
+    </div>
+  </section>
 
   <!-- Barra de filtros y selección -->
   <div class="controles-barra">

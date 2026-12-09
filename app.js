@@ -67,6 +67,14 @@ let pickerEditarObra = null;
 let coordsGpsActuales = { lat: null, lng: null };
 let catalogos = { contratistas: [], inspectoras: [], supervisores: [] };
 let ultimaFirmaAuth = "";
+let datosCargadosParaSesion = false;
+let cargandoDatosEnCurso = false;
+
+function tieneSesionOperativa(authObj = window.FVR_AUTH) {
+  const a = authObj || {};
+  const rol = String(a.rolEfectivo || "ANON").toUpperCase();
+  return Boolean(a.sesion && rol !== "ANON" && rol !== "PENDIENTE");
+}
 
 window.FVR_APP = {
   obtenerEstado: () => ({ todas, filtradas, obraActual, catalogos, vistaActual, modoMapa }),
@@ -85,6 +93,7 @@ window.FVR_APP = {
     return ROLES_ASIGNAR_SUPERVISOR.has(rol);
   },
   recargarCatalogos: async () => {
+    if (!tieneSesionOperativa()) return catalogos;
     catalogos = await cargarCatalogosFVR();
     renderizarSelectContratistas(catalogos.contratistas);
     renderizarSelectInspectoras(catalogos.inspectoras);
@@ -92,6 +101,7 @@ window.FVR_APP = {
     return catalogos;
   },
   recargarDatos: async () => {
+    if (!tieneSesionOperativa()) return [];
     const res = await cargarSistemaFVR();
     todas = res.obras || [];
     aplicarFiltros(obraActual?.id ?? null);
@@ -2016,10 +2026,23 @@ function inicializarEventos() {
     }
   });
 
-  window.addEventListener("fvr:auth-cambio", (e) => {
+  window.addEventListener("fvr:auth-cambio", async (e) => {
     actualizarLabelsPorRol();
     const a = e.detail || window.FVR_AUTH || {};
     const firma = `${a.rolEfectivo || ""}|${a.contratistaEfectivoId || ""}|${a.inspectoraEfectivaId || ""}`;
+
+    if (!tieneSesionOperativa(a)) {
+      ultimaFirmaAuth = firma;
+      limpiarDatosPrivadosYPaneles(a);
+      return;
+    }
+
+    if (!datosCargadosParaSesion) {
+      ultimaFirmaAuth = firma;
+      await cargarDatosPrivadosSistema();
+      return;
+    }
+
     if (firma !== ultimaFirmaAuth) {
       ultimaFirmaAuth = firma;
       if (todas.length > 0) {
@@ -2320,6 +2343,97 @@ function inicializarEventos() {
   });
 }
 
+function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
+  todas = [];
+  filtradas = [];
+  obraActual = null;
+  catalogos = { contratistas: [], inspectoras: [], supervisores: [] };
+  datosCargadosParaSesion = false;
+
+  document.body.classList.add("sin-sesion");
+
+  [
+    "panelCronogramaAlertas",
+    "panelDashboardEstadal",
+    "panelGestionBloques",
+    "panelGestionFotos",
+    "panelDirectorioFVR",
+    "panelAvancesSemanales",
+    "panelExpedientesFVR",
+    "panelSinEtiquetaGris",
+    "panelPermisosSuperAdmin",
+    "panelSeguridadAdmin",
+    "panelNuevaObra",
+    "panelEditarObraGeneral",
+    "panelPersonalizar",
+    "panelReporteCampo",
+    "bannerReporteEspecialObra",
+    "avisoAlcanceRol"
+  ].forEach((id) => {
+    document.getElementById(id)?.classList.add("oculto");
+  });
+
+  const sel = document.getElementById("selectorObra");
+  if (sel) sel.innerHTML = "";
+  if (capaMarcadores) capaMarcadores.clearLayers();
+
+  const estEl = document.getElementById("estadoConexion");
+  if (estEl) {
+    const esPend = String(authObj?.rolEfectivo || "").toUpperCase() === "PENDIENTE";
+    estEl.textContent = esPend
+      ? "Cuenta pendiente de activación por el Administrador"
+      : "Acceso Privado · Plataforma Institucional";
+  }
+}
+
+async function cargarDatosPrivadosSistema() {
+  if (cargandoDatosEnCurso || !tieneSesionOperativa()) return;
+  cargandoDatosEnCurso = true;
+
+  const estEl = document.getElementById("estadoConexion");
+  if (estEl) estEl.textContent = "Cargando cartera autorizada...";
+
+  try {
+    try {
+      catalogos = await cargarCatalogosFVR();
+      renderizarSelectContratistas(catalogos.contratistas);
+      renderizarSelectInspectoras(catalogos.inspectoras);
+      renderizarSelectSupervisores(catalogos.supervisores);
+    } catch (err) {
+      console.warn("Error cargando catálogos:", err);
+    }
+
+    try {
+      const { obras, desdeCache } = await cargarSistemaFVR();
+      todas = obras || [];
+      const pendientes = contarPendientesOffline();
+      if (estEl) {
+        estEl.textContent = desdeCache
+          ? `Modo offline (${todas.length} obras en caché · ${pendientes} pendientes por sincronizar)`
+          : `Conectado a Supabase (${todas.length} obras cargadas)`;
+      }
+    } catch (err) {
+      console.warn("Error cargando obras:", err);
+      todas = [];
+      if (estEl) estEl.textContent = "Error al conectar con Supabase";
+    }
+
+    datosCargadosParaSesion = true;
+    document.body.classList.remove("sin-sesion");
+
+    actualizarLabelsPorRol();
+    const authIni = window.FVR_AUTH || {};
+    ultimaFirmaAuth = `${authIni.rolEfectivo || ""}|${authIni.contratistaEfectivoId || ""}|${authIni.inspectoraEfectivaId || ""}`;
+    modoMapa = "todas";
+    aplicarFiltros();
+    mostrarVistaPrincipal("mapa");
+    setTimeout(() => refrescarTamanoMapa(), 260);
+    emitirEvento("fvr:datos-cargados", { todas, filtradas, obraActual, catalogos });
+  } finally {
+    cargandoDatosEnCurso = false;
+  }
+}
+
 async function iniciarAplicacion() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch((err) => {
@@ -2332,37 +2446,24 @@ async function iniciarAplicacion() {
   inicializarEventos();
   actualizarTodosSelectsEstadosEnDOM(document);
 
-  mostrarVistaPrincipal("mapa");
+  // Botón principal de la Portada Privada
+  document.getElementById("btnIngresarPortada")?.addEventListener("click", () => {
+    if (window.FVR_AUTH?.sesion) {
+      if (window.FVR_SEGURIDAD?.abrirPerfil) window.FVR_SEGURIDAD.abrirPerfil();
+      else document.getElementById("btnAccesoSeguridad")?.click();
+    } else if (window.FVR_SEGURIDAD?.abrirLogin) {
+      window.FVR_SEGURIDAD.abrirLogin();
+    } else {
+      document.getElementById("btnAccesoSeguridad")?.click();
+    }
+  });
 
-  try {
-    catalogos = await cargarCatalogosFVR();
-    renderizarSelectContratistas(catalogos.contratistas);
-    renderizarSelectInspectoras(catalogos.inspectoras);
-    renderizarSelectSupervisores(catalogos.supervisores);
-  } catch (err) {
-    console.warn("Error cargando catálogos:", err);
+  // Privacidad estricta: NO descargar ni mostrar obras hasta que mod-seguridad.js valide una sesión activa (incluyendo 2FA)
+  if (tieneSesionOperativa(window.FVR_AUTH)) {
+    await cargarDatosPrivadosSistema();
+  } else {
+    limpiarDatosPrivadosYPaneles(window.FVR_AUTH);
   }
-
-  try {
-    const { obras, desdeCache } = await cargarSistemaFVR();
-    todas = obras || [];
-    const pendientes = contarPendientesOffline();
-    document.getElementById("estadoConexion").textContent = desdeCache
-      ? `Modo offline (${todas.length} obras en caché · ${pendientes} pendientes por sincronizar)`
-      : `Conectado a Supabase (${todas.length} obras cargadas)`;
-  } catch (err) {
-    console.warn("Error cargando obras:", err);
-    todas = [];
-    document.getElementById("estadoConexion").textContent = "Error al conectar con Supabase";
-  }
-
-  actualizarLabelsPorRol();
-  const authIni = window.FVR_AUTH || {};
-  ultimaFirmaAuth = `${authIni.rolEfectivo || ""}|${authIni.contratistaEfectivoId || ""}|${authIni.inspectoraEfectivaId || ""}`;
-  modoMapa = "todas";
-  aplicarFiltros();
-  mostrarVistaPrincipal("mapa");
-  emitirEvento("fvr:datos-cargados", { todas, filtradas, obraActual, catalogos });
 }
 
 iniciarAplicacion();

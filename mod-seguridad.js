@@ -448,8 +448,7 @@ function inyectarEstilosSeguridad() {
 }
 
 function obtenerLogoInstitucionalSrc() {
-  const imgHeader = document.querySelector(".topbar img");
-  return imgHeader?.src || "";
+  return "./Logo%20Vzla%20Renace.png";
 }
 
 function crearInterfazSeguridad() {
@@ -710,7 +709,6 @@ function crearInterfazSeguridad() {
     document.body.appendChild(modal);
 
     document.getElementById("btnCerrarModalAuth").addEventListener("click", () => {
-      if (configSeguridad.exigir_login && !sesionActual) return;
       if (modoModalAuth === "mfa_verify") return;
       modal.classList.add("oculto");
     });
@@ -978,7 +976,7 @@ function abrirModalAuth(modo = "login_p1") {
   if (!modal) return;
   document.getElementById("authModalTitulo").textContent = "CONTROL DE OBRAS FVR";
   cambiarModoAuth(modo === "registro" && !configSeguridad.permitir_autoregistro ? "login_p1" : modo);
-  document.getElementById("btnCerrarModalAuth")?.classList.toggle("oculto", Boolean(configSeguridad.exigir_login && !sesionActual));
+  document.getElementById("btnCerrarModalAuth")?.classList.remove("oculto");
   modal.classList.remove("oculto");
 }
 
@@ -1339,17 +1337,19 @@ function aplicarPermisosInterfaz() {
   const barraSim = document.getElementById("barraSimuladorRoles");
   const aviso = document.getElementById("avisoAlcanceRol");
 
+  const btnPortada = document.getElementById("btnIngresarPortada");
+  const avisoPendPortada = document.getElementById("portadaAvisoPendiente");
+
   if (!sesionActual || !perfilReal) {
+    document.body.classList.add("sin-sesion");
     if (btnAuth) btnAuth.textContent = "Ingresar";
+    if (btnPortada) btnPortada.textContent = "Ingresar al Sistema";
+    avisoPendPortada?.classList.add("oculto");
     btnAdmin?.classList.add("oculto");
     panelAdmin?.classList.add("oculto");
     barraSim?.classList.add("oculto");
     aviso?.classList.add("oculto");
 
-    if (configSeguridad.exigir_login) {
-      document.body.classList.add("rol-pendiente");
-      abrirModalAuth("login_p1");
-    }
     window.FVR_AUTH = { sesion: null, perfil: null, rolReal: "ANON", rolEfectivo: "ANON", esSuperAdmin: false };
     window.dispatchEvent(new CustomEvent("fvr:auth-cambio", { detail: window.FVR_AUTH }));
     return;
@@ -1373,6 +1373,15 @@ function aplicarPermisosInterfaz() {
       : perfilReal.empresa_inspeccion_id;
 
   document.body.classList.add(`rol-${rolEfectivo.toLowerCase()}`);
+  if (rolEfectivo === "PENDIENTE") {
+    document.body.classList.add("sin-sesion");
+    avisoPendPortada?.classList.remove("oculto");
+    if (btnPortada) btnPortada.textContent = "Ver Estado de Mi Cuenta";
+  } else {
+    document.body.classList.remove("sin-sesion");
+    avisoPendPortada?.classList.add("oculto");
+    if (btnPortada) btnPortada.textContent = "Ingresar al Sistema";
+  }
 
   const primerNombre = String(perfilReal.nombre_completo || "Usuario").split(" ")[0];
   const etqCorta = ROLES_CATALOGO[rolEfectivo]?.etiqueta?.split(" ")[0] || rolEfectivo;
@@ -1732,6 +1741,12 @@ async function cargarLogPublicoObraActual() {
   const btnToggle = document.getElementById("btnToggleTablaLogs");
   if (!resumenEl || !tbody) return;
 
+  if (!sesionActual || !perfilReal || perfilReal.rol === "PENDIENTE") {
+    resumenEl.textContent = "";
+    tbody.innerHTML = "";
+    return;
+  }
+
   const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
   if (!obraActual) {
     resumenEl.textContent = "Selecciona una obra para ver su bitácora pública de auditoría.";
@@ -1788,6 +1803,11 @@ async function cargarLogPublicoObraActual() {
     })
     .join("");
 }
+
+window.FVR_SEGURIDAD = {
+  abrirLogin: () => abrirModalAuth("login_p1"),
+  abrirPerfil: () => abrirModalPerfilSesion()
+};
 
 async function inicializarBloque1() {
   inyectarEstilosSeguridad();
