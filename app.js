@@ -493,8 +493,63 @@ function inyectarEstiloBarraConMunicipio() {
 function adaptarInterfazAjustesIntegrales() {
   inyectarEstiloBarraConMunicipio();
 
-  // 0. Botón "Inicio / Mapa" al inicio de la barra superior y controles de modo en #seccionMapa
+  // 0. Menú desplegable compacto en la barra superior + botón "Inicio / Mapa"
   const barra = document.getElementById("barraBotonesHeader");
+  const topbarEl = document.querySelector("header.topbar");
+
+  function cerrarMenuHeader() {
+    const b = document.getElementById("barraBotonesHeader");
+    const t = document.getElementById("btnToggleMenuHeader");
+    b?.classList.remove("menu-abierto");
+    if (t) {
+      t.classList.remove("abierto");
+      t.setAttribute("aria-expanded", "false");
+      t.innerHTML = `<span class="menu-ico" aria-hidden="true">☰</span><span>Menú</span><span class="menu-flecha" aria-hidden="true">▾</span>`;
+    }
+  }
+  window.FVR_CERRAR_MENU = cerrarMenuHeader;
+
+  if (topbarEl && barra && !document.getElementById("btnToggleMenuHeader")) {
+    const btnMenu = document.createElement("button");
+    btnMenu.type = "button";
+    btnMenu.id = "btnToggleMenuHeader";
+    btnMenu.className = "btn-menu-desplegable";
+    btnMenu.setAttribute("aria-expanded", "false");
+    btnMenu.setAttribute("aria-controls", "barraBotonesHeader");
+    btnMenu.innerHTML = `<span class="menu-ico" aria-hidden="true">☰</span><span>Menú</span><span class="menu-flecha" aria-hidden="true">▾</span>`;
+    topbarEl.insertBefore(btnMenu, barra);
+
+    btnMenu.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const abierto = barra.classList.toggle("menu-abierto");
+      btnMenu.classList.toggle("abierto", abierto);
+      btnMenu.setAttribute("aria-expanded", abierto ? "true" : "false");
+      btnMenu.innerHTML = abierto
+        ? `<span class="menu-ico" aria-hidden="true">✕</span><span>Cerrar</span><span class="menu-flecha" aria-hidden="true">▴</span>`
+        : `<span class="menu-ico" aria-hidden="true">☰</span><span>Menú</span><span class="menu-flecha" aria-hidden="true">▾</span>`;
+    });
+
+    // Cerrar automáticamente el menú al tocar cualquier opción dentro de #barraBotonesHeader
+    barra.addEventListener("click", (ev) => {
+      if (ev.target.closest("button")) {
+        setTimeout(cerrarMenuHeader, 40);
+      }
+    });
+
+    // Cerrar al hacer clic fuera de la barra superior o presionar Escape
+    document.addEventListener("click", (ev) => {
+      if (!barra.classList.contains("menu-abierto")) return;
+      if (!ev.target.closest("header.topbar")) {
+        cerrarMenuHeader();
+      }
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && barra.classList.contains("menu-abierto")) {
+        cerrarMenuHeader();
+      }
+    });
+  }
+
   if (barra && !document.getElementById("btnVistaMapaInicio")) {
     const btnInicio = document.createElement("button");
     btnInicio.type = "button";
@@ -2351,6 +2406,7 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
   datosCargadosParaSesion = false;
 
   document.body.classList.add("sin-sesion");
+  window.FVR_CERRAR_MENU?.();
 
   [
     "panelCronogramaAlertas",
