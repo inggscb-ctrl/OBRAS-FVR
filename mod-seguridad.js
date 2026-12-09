@@ -1418,6 +1418,39 @@ function aplicarPermisosInterfaz() {
     }
   }
 
+  window.FVR_AUTH = {
+    sesion: sesionActual,
+    perfil: perfilReal,
+    rolReal: perfilReal.rol,
+    rolEfectivo,
+    estadoEfectivo,
+    contratistaEfectivoId,
+    inspectoraEfectivaId,
+    supervisorEfectivoId,
+    esSuperAdmin,
+    puedeEditarObraActual: rolEfectivo === "SUPER_ADMIN"
+  };
+
+  actualizarAlcanceObraActual();
+  window.dispatchEvent(new CustomEvent("fvr:auth-cambio", { detail: window.FVR_AUTH }));
+}
+
+function actualizarAlcanceObraActual() {
+  const aviso = document.getElementById("avisoAlcanceRol");
+  document.body.classList.remove("obra-fuera-alcance");
+
+  if (!sesionActual || !perfilReal || !window.FVR_AUTH) {
+    aviso?.classList.add("oculto");
+    return;
+  }
+
+  const {
+    rolEfectivo,
+    estadoEfectivo,
+    contratistaEfectivoId,
+    inspectoraEfectivaId
+  } = window.FVR_AUTH;
+
   const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
   const relObra = obraActual ? mapaRelacionObras[String(obraActual.id)] : null;
   let puedeEditarObraActual = rolEfectivo === "SUPER_ADMIN";
@@ -1430,7 +1463,7 @@ function aplicarPermisosInterfaz() {
     puedeEditarObraActual = esSuEstado;
     if (!esSuEstado && obraActual) {
       document.body.classList.add("obra-fuera-alcance");
-      mensajeAviso = `Modo Consulta Inter-Estadal: visualizas una obra de ${estadoObra}. Tus permisos de modificación aplican exclusivamente a obras del estado ${estadoEfectivo}.`;
+      mensajeAviso = `Alcance territorial: tus permisos aplican exclusivamente a obras del estado ${estadoEfectivo}.`;
     }
   } else if (rolEfectivo === "CONTRATISTA") {
     const coincide = Boolean(contratistaEfectivoId && relObra && Number(relObra.contratista_id) === Number(contratistaEfectivoId));
@@ -1452,6 +1485,8 @@ function aplicarPermisosInterfaz() {
     puedeEditarObraActual = ["SUPER_ADMIN", "UNIDAD_CONTRATACIONES", "DIRECTORA_CONTRATACIONES", "INGENIERO_SUPERVISOR"].includes(rolEfectivo);
   }
 
+  window.FVR_AUTH.puedeEditarObraActual = puedeEditarObraActual;
+
   if (aviso) {
     if (mensajeAviso) {
       aviso.textContent = mensajeAviso;
@@ -1461,20 +1496,6 @@ function aplicarPermisosInterfaz() {
       aviso.classList.add("oculto");
     }
   }
-
-  window.FVR_AUTH = {
-    sesion: sesionActual,
-    perfil: perfilReal,
-    rolReal: perfilReal.rol,
-    rolEfectivo,
-    estadoEfectivo,
-    contratistaEfectivoId,
-    inspectoraEfectivaId,
-    supervisorEfectivoId,
-    esSuperAdmin,
-    puedeEditarObraActual
-  };
-  window.dispatchEvent(new CustomEvent("fvr:auth-cambio", { detail: window.FVR_AUTH }));
 }
 
 function actualizarSelectorEmpresaNuevo() {
@@ -1847,7 +1868,7 @@ async function inicializarBloque1() {
 }
 
 window.addEventListener("fvr:obra-seleccionada", () => {
-  aplicarPermisosInterfaz();
+  actualizarAlcanceObraActual();
   cargarLogPublicoObraActual();
 });
 

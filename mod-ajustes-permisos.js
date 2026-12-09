@@ -140,6 +140,8 @@ let rolEditandoPlantilla = null;
 let usuarioEditandoPerms = null;
 let permisosUsuarioActual = {};
 let timerScanGeoDom = null;
+let ultimoPermisoVerObras = null;
+let ultimoUidPermsCargado = null;
 
 function leerCachePlantillas() {
   try {
@@ -339,8 +341,17 @@ function aplicarVisibilidadDinamicaBotones() {
   inyectarIngenieroSupervisorEnSimulador();
   actualizarTodosSelectsEstadosEnDOM(document);
   ajustarTextoFechaCulminacionPorPerfil();
+
+  const verObrasAhora = Boolean(mapa.ver_obras);
+  const cambioVerObras = ultimoPermisoVerObras !== null && ultimoPermisoVerObras !== verObrasAhora;
+  ultimoPermisoVerObras = verObrasAhora;
+
   if (!document.body.classList.contains("sin-sesion")) {
-    window.FVR_APP?.reaplicarCartera?.();
+    if (cambioVerObras) {
+      window.FVR_APP?.reaplicarCartera?.();
+    } else {
+      window.FVR_APP?.actualizarResumenMapa?.();
+    }
   }
 }
 
@@ -364,16 +375,22 @@ async function cargarPlantillasRolesDesdeSupabase() {
   }
 }
 
-async function cargarPermisosPropiosUsuario() {
-  await cargarPlantillasRolesDesdeSupabase();
-
+async function cargarPermisosPropiosUsuario(forzar = false) {
   const auth = obtenerAuth();
   const uid = auth.sesion?.user?.id || null;
   if (!uid) {
+    ultimoUidPermsCargado = null;
     permisosUsuarioActual = {};
     aplicarVisibilidadDinamicaBotones();
     return;
   }
+
+  if (!forzar && ultimoUidPermsCargado === uid) {
+    aplicarVisibilidadDinamicaBotones();
+    return;
+  }
+
+  await cargarPlantillasRolesDesdeSupabase();
 
   const { data } = await supabase
     .from("usuarios_fvr")
@@ -381,6 +398,7 @@ async function cargarPermisosPropiosUsuario() {
     .eq("id", uid)
     .maybeSingle();
 
+  ultimoUidPermsCargado = uid;
   permisosUsuarioActual = data?.permisos_personalizados || {};
   aplicarVisibilidadDinamicaBotones();
 }
@@ -692,7 +710,7 @@ function crearInterfazPermisosAdmin() {
       }
       alert("Se restablecieron los atributos por defecto del rol.");
       await cargarDatosPanelPermisos();
-      await cargarPermisosPropiosUsuario();
+      await cargarPermisosPropiosUsuario(true);
     });
 
     document.getElementById("btnGuardarAtributosUser").addEventListener("click", guardarAtributosUsuarioEditado);
@@ -970,7 +988,7 @@ async function guardarAtributosUsuarioEditado() {
   document.getElementById("boxEditorAtributosUsuario")?.classList.add("oculto");
   usuarioEditandoPerms = null;
   await cargarDatosPanelPermisos();
-  await cargarPermisosPropiosUsuario();
+  await cargarPermisosPropiosUsuario(true);
 }
 
 async function cargarDatosPanelPermisos() {
@@ -1002,7 +1020,7 @@ if (typeof MutationObserver !== "undefined" && document.body) {
 }
 
 window.addEventListener("fvr:auth-cambio", async () => {
-  await cargarPermisosPropiosUsuario();
+  await cargarPermisosPropiosUsuario(false);
 });
 
 window.addEventListener("fvr:obra-seleccionada", () => {
@@ -1010,7 +1028,7 @@ window.addEventListener("fvr:obra-seleccionada", () => {
 });
 
 window.addEventListener("fvr:datos-cargados", async () => {
-  await cargarPermisosPropiosUsuario();
+  await cargarPermisosPropiosUsuario(false);
 });
 
 setTimeout(cargarPermisosPropiosUsuario, 400);

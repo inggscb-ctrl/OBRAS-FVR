@@ -1036,3 +1036,33 @@ body:not(.sin-sesion) #barraBotonesHeader.menu-abierto button {
     display: none;
   }
 }
+
+
+/* =========================================================
+   12. FILTROS SIEMPRE VISIBLES Y COMPACTOS EN MÓVIL
+   ========================================================= */
+body:not(.sin-sesion) .controles-barra {
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+@media (max-width: 640px) {
+  body:not(.sin-sesion) .controles-barra {
+    width: calc(100% - 16px) !important;
+    margin: 10px auto 0 !important;
+    padding: 10px !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 7px !important;
+  }
+  body:not(.sin-sesion) .controles-barra #filtroTexto,
+  body:not(.sin-sesion) .controles-barra #selectorObra,
+  body:not(.sin-sesion) .controles-barra #btnLimpiarFiltrosBarra {
+    grid-column: 1 / -1 !important;
+  }
+  body:not(.sin-sesion) .controles-barra select,
+  body:not(.sin-sesion) .controles-barra input {
+    font-size: 0.81rem !important;
+    padding: 7px 8px !important;
+  }
+}
