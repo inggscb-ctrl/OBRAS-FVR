@@ -209,15 +209,7 @@ window.FVR_APP = {
   seleccionarObraPorId: (id, abrirVista = null) => {
     const idx = filtradas.findIndex((x) => Number(x.id) === Number(id));
     if (idx < 0) return;
-    const btnLimF = document.getElementById("btnLimpiarFiltrosBarra");
-  if (btnLimF) {
-    const selEstEl = document.getElementById("filtroEstado");
-    const hayFiltroManual =
-      Boolean((selEstEl && !selEstEl.disabled && fEstado) || fMuni || fParroq || fEtq || q);
-    btnLimF.classList.toggle("oculto", !hayFiltroManual);
-  }
-
-  const sel = document.getElementById("selectorObra");
+    const sel = document.getElementById("selectorObra");
     if (sel) sel.value = String(idx);
     renderizar(filtradas[idx], { enfocarEnMapa: true });
     if (abrirVista) mostrarVistaPrincipal(abrirVista);
@@ -1598,6 +1590,33 @@ function construirPopupObraHtml(o) {
   );
 }
 
+const ZOOM_POR_ESTADO_VE = {
+  CARACAS: 11,
+  "LA GUAIRA": 11,
+  "NUEVA ESPARTA": 11,
+  ARAGUA: 10,
+  CARABOBO: 10,
+  MIRANDA: 10,
+  YARACUY: 10,
+  TACHIRA: 10,
+  TRUJILLO: 10,
+  MERIDA: 10,
+  COJEDES: 10,
+  LARA: 9,
+  FALCON: 9,
+  PORTUGUESA: 9,
+  SUCRE: 9,
+  MONAGAS: 9,
+  BARINAS: 9,
+  ANZOATEGUI: 9,
+  "DELTA AMACURO": 9,
+  ZULIA: 8,
+  GUARICO: 8,
+  APURE: 8,
+  BOLIVAR: 7,
+  AMAZONAS: 7
+};
+
 function esCoordenadaVenezuelaValida(lat, lng) {
   return Number.isFinite(lat) && Number.isFinite(lng) && lat >= 0.5 && lat <= 13.0 && lng >= -74.0 && lng <= -59.0;
 }
@@ -1642,15 +1661,28 @@ function actualizarMapa({ reencuadrar = true } = {}) {
   }
 
   if (modoMapa === "todas") {
-    // Regla clara: si NO hay obras registradas con estos filtros, NO movemos el mapa de forma errática:
-    // se mantiene en la última vista donde sí había obras (y si nunca hubo, queda en el mapa de Venezuela).
+    // Si NO hay obras en el municipio o parroquia filtrada, devolver el mapa limpiamente al zoom del Estado seleccionado
+    // (y si no hay ningún estado seleccionado, mostrar el mapa general de Venezuela).
     if (!listaMapa.length) {
-      const zonaTxt = [fParroq, fMuni, fEstado ? (VE_ESTADOS_ETIQUETAS[normalizarEstadoVE(fEstado)] || fEstado) : ""].filter(Boolean).join(", ");
-      document.getElementById("infoCoordenada").textContent = zonaTxt
-        ? `Sin obras registradas para ${zonaTxt}${mapaTieneVistaValidaConObras ? " (se mantiene la vista anterior)" : ""}.`
-        : "Sin obras visibles para tu cartera / filtro actual.";
-      if (!mapaTieneVistaValidaConObras && reencuadrar) {
-        mapa.setView([8.2, -66.2], 6);
+      const estNorm = normalizarEstadoVE(fEstado);
+      const tieneEstado = Boolean(estNorm && estNorm !== "TODOS" && VE_COORDENADAS_ESTADOS[estNorm]);
+      const nombreEst = tieneEstado ? (VE_ESTADOS_ETIQUETAS[estNorm] || estNorm) : "";
+      const subZonaTxt = [fParroq, fMuni].filter(Boolean).join(", ");
+
+      if (tieneEstado) {
+        if (reencuadrar) {
+          const zoomEst = ZOOM_POR_ESTADO_VE[estNorm] || 9;
+          mapa.setView(VE_COORDENADAS_ESTADOS[estNorm], zoomEst);
+        }
+        document.getElementById("infoCoordenada").textContent = subZonaTxt
+          ? `Sin obras registradas en ${subZonaTxt} — mostrando vista del estado ${nombreEst}.`
+          : `Sin obras registradas en ${nombreEst} con los filtros actuales.`;
+      } else {
+        if (reencuadrar) {
+          mapa.setView([8.2, -66.2], 6);
+        }
+        document.getElementById("infoCoordenada").textContent =
+          "Sin obras visibles para tu cartera / filtro actual.";
       }
       return;
     }
@@ -2195,6 +2227,14 @@ function aplicarFiltros(mantenerId = null) {
     }
     return true;
   });
+
+  const btnLimF = document.getElementById("btnLimpiarFiltrosBarra");
+  if (btnLimF) {
+    const selEstEl = document.getElementById("filtroEstado");
+    const hayFiltroManual =
+      Boolean((selEstEl && !selEstEl.disabled && fEstado) || fMuni || fParroq || fEtq || q);
+    btnLimF.classList.toggle("oculto", !hayFiltroManual);
+  }
 
   const sel = document.getElementById("selectorObra");
   sel.innerHTML = filtradas.length
