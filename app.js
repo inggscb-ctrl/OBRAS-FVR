@@ -721,7 +721,7 @@ function adaptarInterfazAjustesIntegrales() {
           <span class="mv-indicador" aria-hidden="true"></span>
           <span class="mv-texto">Multivista: OFF</span>
         </button>
-        <span id="lblEstadoVistasMenu" class="mv-estado-txt">Vista única · Inicio / Mapa fijo</span>
+        <span id="lblEstadoVistasMenu" class="mv-estado-txt">Vista única · Inicio / Mapa activo</span>
         <button type="button" id="btnSoloInicioMenu" class="btn-solo-inicio-menu oculto" title="Cerrar módulos abiertos y dejar solo Inicio / Mapa">
           Solo Inicio
         </button>
@@ -741,8 +741,8 @@ function adaptarInterfazAjustesIntegrales() {
       });
     }
 
-    // Fase de captura: en Vista única (Multivista OFF), al abrir un módulo se cierran los demás módulos secundarios
-    // respetando siempre el estado manual de Inicio / Mapa
+    // Fase de captura: en Vista única (Multivista OFF), al abrir cualquier otro módulo se desactiva
+    // automáticamente Inicio / Mapa y se cierran los demás módulos no seleccionados.
     barra.addEventListener(
       "click",
       (ev) => {
@@ -771,12 +771,16 @@ function adaptarInterfazAjustesIntegrales() {
         if (panelesDestino) {
           const yaAbierto = esBotonPanelAbierto(id);
           if (!yaAbierto && !multivistaActiva) {
+            inicioMapaActivo = false;
+            aplicarVisibilidadInicioMapa();
             cerrarPanelesSecundarios(panelesDestino);
           }
           setTimeout(() => sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true }), 45);
         } else {
           // Soporte automático para futuros módulos (Bloques 4, 5 y 6) aún no listados
           if (!multivistaActiva) {
+            inicioMapaActivo = false;
+            aplicarVisibilidadInicioMapa();
             cerrarPanelesSecundarios();
           }
           setTimeout(() => sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true }), 45);
@@ -2528,12 +2532,9 @@ function actualizarEtiquetaBotonMenu() {
     if (multivistaActiva) {
       lblEst.textContent = `Multivista activa · ${totalAbiertos} sección(es) abierta(s)`;
     } else if (inicioVis) {
-      lblEst.textContent =
-        secundariosAbiertos > 0
-          ? "Vista única · Inicio / Mapa activo"
-          : "Vista única · Inicio / Mapa predeterminado";
+      lblEst.textContent = "Vista única · Inicio / Mapa activo";
     } else {
-      lblEst.textContent = "Vista única · Inicio / Mapa oculto manualmente";
+      lblEst.textContent = "Vista única · Solo módulo seleccionado";
     }
   }
 
@@ -2604,6 +2605,8 @@ export function mostrarVistaPrincipal(vista, { soloInicio = false } = {}) {
     renderizarResumenMapaInicio();
   } else if (destino === "ejecutiva") {
     if (!multivistaActiva) {
+      inicioMapaActivo = false;
+      aplicarVisibilidadInicioMapa();
       cerrarPanelesSecundarios(["fichaEjecutiva"]);
     }
     document.getElementById("fichaEjecutiva")?.classList.remove("oculto");
@@ -2613,6 +2616,8 @@ export function mostrarVistaPrincipal(vista, { soloInicio = false } = {}) {
     }
   } else if (destino === "tecnica") {
     if (!multivistaActiva) {
+      inicioMapaActivo = false;
+      aplicarVisibilidadInicioMapa();
       cerrarPanelesSecundarios(["fichaTecnica"]);
     }
     document.getElementById("fichaTecnica")?.classList.remove("oculto");
