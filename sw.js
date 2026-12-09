@@ -1,5 +1,5 @@
-// sw.js — Service Worker Network-First (Actualización inmediata online + Respaldo Offline)
-const CACHE_NAME = "fvr-pwa-v5";
+// sw.js — Service Worker Network-First con revalidación inmediata (cache: "no-cache") + Respaldo Offline
+const CACHE_NAME = "fvr-pwa-v6";
 const ASSETS_BASE = [
   "./",
   "./index.html",
@@ -9,14 +9,40 @@ const ASSETS_BASE = [
   "./ve-geo.js",
   "./app.js",
   "./mod-portada.js",
+  "./mod-seguridad.js",
+  "./mod-ajustes-permisos.js",
   "./logo-fvr-blanco.png",
   "./logo-presidencia-blanco.png",
   "./manifest.json"
 ];
 
+function requiereRevalidacionEstricta(request, url) {
+  if (request.mode === "navigate") return true;
+  const p = url.pathname.toLowerCase();
+  return (
+    p.endsWith("/") ||
+    p.endsWith(".html") ||
+    p.endsWith(".js") ||
+    p.endsWith(".css") ||
+    p.endsWith(".json")
+  );
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_BASE).catch(() => {}))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        ASSETS_BASE.map((asset) =>
+          fetch(new Request(asset, { cache: "no-cache" }))
+            .then((resp) => {
+              if (resp && resp.status === 200) {
+                return cache.put(asset, resp);
+              }
+            })
+            .catch(() => {})
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -35,8 +61,12 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  const solicitudRed = requiereRevalidacionEstricta(event.request, url)
+    ? new Request(event.request, { cache: "no-cache" })
+    : event.request;
+
   event.respondWith(
-    fetch(event.request)
+    fetch(solicitudRed)
       .then((resp) => {
         if (resp && resp.status === 200 && resp.type === "basic") {
           const copia = resp.clone();
@@ -44,6 +74,14 @@ self.addEventListener("fetch", (event) => {
         }
         return resp;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() =>
+        caches.match(event.request).then((hit) => {
+          if (hit) return hit;
+          if (event.request.mode === "navigate") {
+            return caches.match("./index.html");
+          }
+          return undefined;
+        })
+      )
   );
 });
