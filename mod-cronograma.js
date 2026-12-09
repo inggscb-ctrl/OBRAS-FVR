@@ -910,8 +910,10 @@ async function cargarDatosCronograma() {
     return;
   }
 
-  listaObrasDb = obras || [];
-  listaAlertasDb = alertas || [];
+  const autorizadasApp = window.FVR_APP?.obtenerEstado?.()?.todas || [];
+  const idsAutorizados = new Set(autorizadasApp.map((o) => String(o.id)));
+  listaObrasDb = (obras || []).filter((o) => idsAutorizados.has(String(o.id)));
+  listaAlertasDb = (alertas || []).filter((a) => idsAutorizados.has(String(a.obra_id)));
 
   poblarSelectoresObras();
   if (alertaEditandoId === null) {
@@ -1022,5 +1024,12 @@ window.addEventListener("fvr:obra-seleccionada", () => {
     if (document.getElementById("alertaFiltroAlcance")?.value === "ACTUAL") {
       renderizarTablaAlertas();
     }
+  }
+});
+
+window.addEventListener("fvr:auth-cambio", () => {
+  const seccion = document.getElementById("panelCronogramaAlertas");
+  if (seccion && !seccion.classList.contains("oculto")) {
+    cargarDatosCronograma();
   }
 });

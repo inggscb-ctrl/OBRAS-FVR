@@ -11,6 +11,7 @@ import {
 const CACHE_ROLES_KEY = "fvr_plantillas_roles_v2";
 
 const ATRIBUTOS_CATALOGO = [
+  { clave: "ver_obras", nombre: "Ver Obras y Mapa", btnIds: ["btnVistaMapaInicio"] },
   { clave: "ficha_ejecutiva", nombre: "Ficha Ejecutiva", btnIds: ["btnVistaEjecutiva"] },
   { clave: "ficha_tecnica", nombre: "Ficha Técnica Integral", btnIds: ["btnVistaTecnica"] },
   { clave: "imprimir", nombre: "Imprimir / PDF", btnIds: ["btnImprimir"] },
@@ -33,7 +34,7 @@ const ROLES_INFO = [
   { clave: "DIRECTOR_GENERAL", nombre: "Director de Seguimiento y Control (DG)", desc: "Ing. Osmel Mejías — Validación suprema, fecha de entrega e instrucciones CPH." },
   { clave: "DIRECTORA_CONTRATACIONES", nombre: "Directora de Contrataciones", desc: "Ing. Siboney Tineo — Expedientes, directorio, obras y aprobación contractual." },
   { clave: "UNIDAD_CONTRATACIONES", nombre: "Unidad de Contrataciones", desc: "Creación de obras, directorio, supervisores y checklist de expedientes." },
-  { clave: "DIRECTOR_ESTADAL", nombre: "Director Estadal", desc: "Gestión física y validación en su estado asignado." },
+  { clave: "DIRECTOR_ESTADAL", nombre: "Director Estadal", desc: "Visualiza y gestiona exclusivamente las obras de su estado asignado." },
   { clave: "INGENIERO_SUPERVISOR", nombre: "Ingeniero Supervisor", desc: "Responsable técnico de obra: ubicación obligatoria, edificios/casas y seguimiento." },
   { clave: "GESTION_SOCIAL", nombre: "Dirección de Gestión Social", desc: "Atención comunitaria, casos sociales y alertas." },
   { clave: "INSPECCION", nombre: "Inspección (Gerencia Inspectora)", desc: "Primera validación de avances, bloques y evidencias en sus obras." },
@@ -47,72 +48,84 @@ const ROLES_SELECTOR_USUARIO = [
 
 const MATRIZ_POR_DEFECTO = {
   SUPER_ADMIN: {
+    ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
     expedientes: true, directorio: true, personalizar: true
   },
   PRESIDENCIA: {
+    ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: false, fotos: false, cronograma: false,
     expedientes: true, directorio: true, personalizar: false
   },
   DIRECTOR_GENERAL: {
+    ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: true, fotos: false, cronograma: true,
     expedientes: true, directorio: true, personalizar: false
   },
   DIRECTORA_CONTRATACIONES: {
+    ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: false, fotos: false, cronograma: true,
     expedientes: true, directorio: true, personalizar: false
   },
   UNIDAD_CONTRATACIONES: {
+    ver_obras: true,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: true, editar_obra: true, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
     expedientes: true, directorio: true, personalizar: false
   },
   DIRECTOR_ESTADAL: {
+    ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
     expedientes: true, directorio: false, personalizar: false
   },
   INGENIERO_SUPERVISOR: {
+    ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
     expedientes: true, directorio: false, personalizar: false
   },
   GESTION_SOCIAL: {
+    ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: false, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
     expedientes: true, directorio: false, personalizar: false
   },
   INSPECCION: {
+    ver_obras: true,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: true,
     sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
     expedientes: true, directorio: false, personalizar: false
   },
   CONTRATISTA: {
+    ver_obras: true,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
     expedientes: true, directorio: false, personalizar: false
   },
   PENDIENTE: {
+    ver_obras: false,
     ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
     expedientes: false, directorio: false, personalizar: false
   },
   ANON: {
+    ver_obras: false,
     ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
@@ -240,7 +253,7 @@ function aplicarPantallaInicioNeutral() {
     document.getElementById(id)?.classList.add("oculto");
   });
 
-  if (window.FVR_APP?.mostrarVista) {
+  if (!document.body.classList.contains("sin-sesion") && window.FVR_APP?.mostrarVista) {
     window.FVR_APP.mostrarVista("mapa");
   } else {
     document.getElementById("fichaEjecutiva")?.classList.add("oculto");
@@ -326,7 +339,9 @@ function aplicarVisibilidadDinamicaBotones() {
   inyectarIngenieroSupervisorEnSimulador();
   actualizarTodosSelectsEstadosEnDOM(document);
   ajustarTextoFechaCulminacionPorPerfil();
-  window.FVR_APP?.actualizarResumenMapa?.();
+  if (!document.body.classList.contains("sin-sesion")) {
+    window.FVR_APP?.reaplicarCartera?.();
+  }
 }
 
 async function cargarPlantillasRolesDesdeSupabase() {

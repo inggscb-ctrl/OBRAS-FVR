@@ -14,9 +14,11 @@ import {
   ESTILOS_DEFECTO
 } from "./supabase-api.js";
 import {
+  VE_ESTADOS_ETIQUETAS,
   VE_COORDENADAS_ESTADOS,
   CATEGORIAS_TIPO_OBRA,
   USOS_OBRA_CATALOGO,
+  normalizarTextoGeo,
   normalizarEstadoVE,
   coincideMunicipioObra,
   coincideParroquiaObra,
@@ -54,7 +56,10 @@ const NOMBRES_ESTATUS_MAPA = {
   "SIN REPORTE": "Sin reporte"
 };
 
-let todas = [];
+const CACHE_ZONA_GEO_KEY = "fvr_geocache_zonas_v1";
+
+let todas = [];        // Todas las obras crudas en memoria (uso interno de app.js)
+let autorizadas = [];  // Cartera estrictamente autorizada por Rol y Atributos (expuesta a todos los módulos)
 let filtradas = [];
 let obraActual = null;
 let vistaActual = "mapa";
@@ -69,6 +74,8 @@ let catalogos = { contratistas: [], inspectoras: [], supervisores: [] };
 let ultimaFirmaAuth = "";
 let datosCargadosParaSesion = false;
 let cargandoDatosEnCurso = false;
+let ultimosDatosDesdeCache = false;
+let zoomZonaToken = 0;
 
 function tieneSesionOperativa(authObj = window.FVR_AUTH) {
   const a = authObj || {};
@@ -76,8 +83,126 @@ function tieneSesionOperativa(authObj = window.FVR_AUTH) {
   return Boolean(a.sesion && rol !== "ANON" && rol !== "PENDIENTE");
 }
 
+function normalizarCedulaBasica(str) {
+  return String(str || "").toUpperCase().replace(/[^VEJPG0-9]/g, "");
+}
+
+function esObraVisibleParaUsuario(o, authObj = window.FVR_AUTH) {
+  if (!o) return false;
+  const auth = authObj || {};
+  const rolEf = String(auth.rolEfectivo || "ANON").toUpperCase();
+  if (!auth.sesion || rolEf === "ANON" || rolEf === "PENDIENTE") return false;
+
+  // Atributo maestro "Ver Obras y Mapa"
+  if (window.FVR_PERMISOS?.puede && !window.FVR_PERMISOS.puede("ver_obras")) {
+    return false;
+  }
+
+  // Alcance Nacional: Super Admin, Presidencia, Director General, Directora y Unidad de Contrataciones
+  if (
+    ["SUPER_ADMIN", "PRESIDENCIA", "DIRECTOR_GENERAL", "DIRECTORA_CONTRATACIONES", "UNIDAD_CONTRATACIONES"].includes(rolEf)
+  ) {
+    return true;
+  }
+
+  // Responsable de Estado (Director Estadal): solo las obras de su estado asignado
+  if (rolEf === "DIRECTOR_ESTADAL") {
+    const estEf = normalizarEstadoVE(auth.estadoEfectivo || "TODOS");
+    if (!estEf || estEf === "TODOS") return true;
+    return normalizarEstadoVE(o.ubicacion?.estado) === estEf;
+  }
+
+  // Gestión Social: nacional si tiene TODOS, o filtrado a su estado asignado
+  if (rolEf === "GESTION_SOCIAL") {
+    const estEf = normalizarEstadoVE(auth.estadoEfectivo || "TODOS");
+    if (!estEf || estEf === "TODOS") return true;
+    return normalizarEstadoVE(o.ubicacion?.estado) === estEf;
+  }
+
+  // Empresa Contratista: solo sus obras asignadas
+  if (rolEf === "CONTRATISTA") {
+    return Boolean(auth.contratistaEfectivoId && Number(o.actores?.contratistaId) === Number(auth.contratistaEfectivoId));
+  }
+
+  // Gerencia Inspectora: solo sus obras asignadas
+  if (rolEf === "INSPECCION") {
+    return Boolean(auth.inspectoraEfectivaId && Number(o.actores?.inspectoraId) === Number(auth.inspectoraEfectivaId));
+  }
+
+  // Ingeniero Supervisor: solo las obras asignadas a él/ella
+  if (rolEf === "INGENIERO_SUPERVISOR") {
+    if (auth.supervisorEfectivoId) {
+      return Number(o.actores?.supervisorCatalogoId) === Number(auth.supervisorEfectivoId);
+    }
+    const uid = auth.perfil?.id || auth.sesion?.user?.id || null;
+    if (uid && o.actores?.ingenieroSupervisorId && String(o.actores.ingenieroSupervisorId) === String(uid)) {
+      return true;
+    }
+    const cedPerf = normalizarCedulaBasica(auth.perfil?.cedula);
+    const nomPerf = normalizarTextoGeo(auth.perfil?.nombre_completo);
+    const supMatch = (catalogos.supervisores || []).find((s) => {
+      if (uid && s.profile_id && String(s.profile_id) === String(uid)) return true;
+      if (cedPerf && s.cedula && normalizarCedulaBasica(s.cedula) === cedPerf) return true;
+      if (nomPerf && s.nombre && normalizarTextoGeo(s.nombre) === nomPerf) return true;
+      return false;
+    });
+    if (supMatch && Number(o.actores?.supervisorCatalogoId) === Number(supMatch.id)) {
+      return true;
+    }
+    const supObraNom = normalizarTextoGeo(o.actores?.ingenieroSupervisor);
+    if (nomPerf && supObraNom && supObraNom !== "POR ASIGNAR" && supObraNom === nomPerf) {
+      return true;
+    }
+    return false;
+  }
+
+  return false;
+}
+
+function recalcularCarteraAutorizada(authObj = window.FVR_AUTH) {
+  autorizadas = (todas || []).filter((o) => esObraVisibleParaUsuario(o, authObj));
+  const estEl = document.getElementById("estadoConexion");
+  if (estEl && tieneSesionOperativa(authObj) && datosCargadosParaSesion) {
+    const pendientes = contarPendientesOffline();
+    const nAut = autorizadas.length;
+    estEl.textContent = ultimosDatosDesdeCache
+      ? `Modo offline (${nAut} obra(s) autorizadas en caché · ${pendientes} pendientes)`
+      : `Conectado a Supabase (${nAut} obra(s) autorizadas)`;
+  }
+  return autorizadas;
+}
+
+function sincronizarBloqueoEstadoPorRol(authObj = window.FVR_AUTH) {
+  const selEst = document.getElementById("filtroEstado");
+  if (!selEst) return;
+  const auth = authObj || {};
+  const rolEf = String(auth.rolEfectivo || "").toUpperCase();
+  const estEf = normalizarEstadoVE(auth.estadoEfectivo || "TODOS");
+
+  if ((rolEf === "DIRECTOR_ESTADAL" || rolEf === "GESTION_SOCIAL") && estEf && estEf !== "TODOS") {
+    if (selEst.value !== estEf) {
+      selEst.value = estEf;
+      poblarFiltroMunicipioPrincipal(false);
+    }
+    selEst.disabled = true;
+    selEst.title = `Alcance territorial asignado: ${VE_ESTADOS_ETIQUETAS[estEf] || estEf}`;
+  } else {
+    if (selEst.disabled) {
+      selEst.disabled = false;
+      selEst.title = "";
+      selEst.value = "";
+      poblarFiltroMunicipioPrincipal(false);
+    }
+  }
+}
+
 window.FVR_APP = {
-  obtenerEstado: () => ({ todas, filtradas, obraActual, catalogos, vistaActual, modoMapa }),
+  obtenerEstado: () => ({ todas: autorizadas, filtradas, obraActual, catalogos, vistaActual, modoMapa }),
+  reaplicarCartera: () => {
+    if (!tieneSesionOperativa() || !datosCargadosParaSesion) return;
+    sincronizarBloqueoEstadoPorRol();
+    aplicarFiltros(obraActual?.id ?? null);
+  },
   mostrarVista: (vista) => mostrarVistaPrincipal(vista),
   seleccionarObraPorId: (id, abrirVista = null) => {
     const idx = filtradas.findIndex((x) => Number(x.id) === Number(id));
@@ -1425,15 +1550,94 @@ function construirPopupObraHtml(o) {
   );
 }
 
+function esCoordenadaVenezuelaValida(lat, lng) {
+  return Number.isFinite(lat) && Number.isFinite(lng) && lat >= 0.5 && lat <= 13.0 && lng >= -74.0 && lng <= -59.0;
+}
+
+function leerGeocacheZonas() {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_ZONA_GEO_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+function guardarGeocacheZona(clave, coords) {
+  try {
+    const cache = leerGeocacheZonas();
+    cache[clave] = coords;
+    localStorage.setItem(CACHE_ZONA_GEO_KEY, JSON.stringify(cache));
+  } catch {
+    // ignorar cuota
+  }
+}
+
+async function enfocarZonaFiltradaEnMapa(estRaw, munRaw, parRaw) {
+  if (!mapa) return;
+  const estNorm = normalizarEstadoVE(estRaw);
+  const tokenLocal = ++zoomZonaToken;
+
+  if (!estNorm || estNorm === "TODOS") {
+    mapa.setView([8.2, -66.2], 6);
+    return;
+  }
+
+  // 1. Acercamiento inmediato al centroide del Estado seleccionado
+  const centroEst = VE_COORDENADAS_ESTADOS[estNorm] || [8.2, -66.2];
+  const zoomBase = parRaw ? 12 : munRaw ? 11 : 10;
+  mapa.setView(centroEst, zoomBase);
+
+  if (!munRaw && !parRaw) return;
+
+  // 2. Si además eligió Municipio o Parroquia, refinar la ubicación (con caché local)
+  const nombreEst = VE_ESTADOS_ETIQUETAS[estNorm] || estNorm;
+  const clave = `${estNorm}|${normalizarTextoGeo(munRaw)}|${normalizarTextoGeo(parRaw)}`;
+  const cache = leerGeocacheZonas();
+  if (Array.isArray(cache[clave]) && cache[clave].length === 2) {
+    mapa.setView(cache[clave], parRaw ? 14 : 12);
+    return;
+  }
+
+  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+  try {
+    const partes = [parRaw, munRaw, nombreEst, "Venezuela"].filter(Boolean);
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ve&q=${encodeURIComponent(partes.join(", "))}`;
+    const resp = await fetch(url, { headers: { Accept: "application/json" } });
+    if (!resp.ok || tokenLocal !== zoomZonaToken) return;
+    const arr = await resp.json();
+    const hit = Array.isArray(arr) ? arr[0] : null;
+    const gLat = Number(hit?.lat);
+    const gLng = Number(hit?.lon);
+    if (tokenLocal === zoomZonaToken && esCoordenadaVenezuelaValida(gLat, gLng)) {
+      guardarGeocacheZona(clave, [gLat, gLng]);
+      mapa.setView([gLat, gLng], parRaw ? 14 : 12);
+    }
+  } catch {
+    // mantiene el zoom inmediato sobre el Estado
+  }
+}
+
 function actualizarMapa() {
-  if (!window.L) return;
+  const mapaEl = document.getElementById("mapa");
+  if (!window.L || !mapaEl) return;
+  // Evitar inicializar o calcular fitBounds cuando el mapa aún está oculto (0x0 px)
+  if (document.body.classList.contains("sin-sesion") || mapaEl.offsetWidth === 0 || mapaEl.offsetHeight === 0) {
+    return;
+  }
+
   const listaMapa = filtradas || [];
+  const fEstado = document.getElementById("filtroEstado")?.value || "";
+  const fMuni = document.getElementById("filtroMunicipio")?.value || "";
+  const fParroq = document.getElementById("filtroParroquia")?.value || "";
 
   if (!mapa) {
-    mapa = L.map("mapa", { maxZoom: 20 }).setView([10.4806, -66.9036], 7);
+    mapa = L.map("mapa", { maxZoom: 20 }).setView([8.2, -66.2], 6);
     agregarCapasBaseMapa(mapa, { collapsed: true });
     capaMarcadores = L.layerGroup().addTo(mapa);
   }
+
+  // Recalcular dimensiones reales del contenedor ANTES de centrar o hacer fitBounds
+  mapa.invalidateSize(false);
   capaMarcadores.clearLayers();
 
   const btnTodas = document.getElementById("btnMapaVerTodas");
@@ -1446,14 +1650,23 @@ function actualizarMapa() {
     btnEnfocar.classList.toggle("activo", modoMapa === "obra");
   }
 
+  if (!tienePermiso("ver_obras")) {
+    mapa.setView([8.2, -66.2], 6);
+    document.getElementById("infoCoordenada").textContent = "Tu perfil no tiene habilitado el atributo 'Ver Obras y Mapa'.";
+    return;
+  }
+
   if (modoMapa === "todas") {
     if (!listaMapa.length) {
-      mapa.setView([8.5, -66.5], 6);
-      document.getElementById("infoCoordenada").textContent = "Sin obras visibles para el filtro / cartera actual.";
-      refrescarTamanoMapa();
+      const zonaTxt = [fParroq, fMuni, fEstado ? (VE_ESTADOS_ETIQUETAS[normalizarEstadoVE(fEstado)] || fEstado) : ""].filter(Boolean).join(", ");
+      document.getElementById("infoCoordenada").textContent = zonaTxt
+        ? `Sin obras registradas en tu cartera para ${zonaTxt}.`
+        : "Sin obras visibles para el filtro / cartera actual.";
+      enfocarZonaFiltradaEnMapa(fEstado, fMuni, fParroq);
       return;
     }
 
+    zoomZonaToken += 1;
     const puntosBounds = [];
     const conteoCentroide = {};
     let conGpsExacto = 0;
@@ -1461,14 +1674,20 @@ function actualizarMapa() {
     for (const o of listaMapa) {
       let lat = Number(o.ubicacion?.lat);
       let lng = Number(o.ubicacion?.lng);
-      if (Number.isNaN(lat) || Number.isNaN(lng)) continue;
+      const estNorm = normalizarEstadoVE(o.ubicacion?.estado || "CARACAS");
+      const [cLat, cLng] = VE_COORDENADAS_ESTADOS[estNorm] || [10.4806, -66.9036];
 
-      if (o.ubicacion?.esCoordenadaExacta) {
+      const coordExactaValida = Boolean(o.ubicacion?.esCoordenadaExacta && esCoordenadaVenezuelaValida(lat, lng));
+      if (!esCoordenadaVenezuelaValida(lat, lng)) {
+        lat = cLat;
+        lng = cLng;
+      }
+
+      if (coordExactaValida) {
         conGpsExacto += 1;
       } else {
-        const claveEst = o.ubicacion.estado || "VE";
-        const idxEsp = conteoCentroide[claveEst] || 0;
-        conteoCentroide[claveEst] = idxEsp + 1;
+        const idxEsp = conteoCentroide[estNorm] || 0;
+        conteoCentroide[estNorm] = idxEsp + 1;
         if (idxEsp > 0) {
           const ang = idxEsp * 2.39996;
           const radio = 0.0045 * Math.sqrt(idxEsp);
@@ -1487,23 +1706,30 @@ function actualizarMapa() {
     }
 
     if (puntosBounds.length > 1) {
-      mapa.fitBounds(puntosBounds, { padding: [32, 32], maxZoom: 16 });
+      const maxZoomFiltro = fParroq ? 15 : fMuni ? 13 : fEstado ? (conGpsExacto > 0 ? 14 : 12) : 12;
+      mapa.fitBounds(puntosBounds, { padding: [36, 36], maxZoom: maxZoomFiltro });
     } else if (puntosBounds.length === 1) {
-      mapa.setView(puntosBounds[0], 16);
+      const zoomUno = listaMapa[0].ubicacion?.esCoordenadaExacta ? 16 : (fParroq ? 13 : 12);
+      mapa.setView(puntosBounds[0], zoomUno);
     }
 
     document.getElementById("infoCoordenada").textContent =
       `Mostrando ${listaMapa.length} obra(s) en mapa (${conGpsExacto} con GPS exacto · ${listaMapa.length - conGpsExacto} referenciales)`;
-    refrescarTamanoMapa();
     return;
   }
 
   const o = obraActual;
   if (!o?.ubicacion) return;
-  const lat = Number(o.ubicacion.lat);
-  const lng = Number(o.ubicacion.lng);
-  if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+  const estNorm = normalizarEstadoVE(o.ubicacion.estado || "CARACAS");
+  const [cLat, cLng] = VE_COORDENADAS_ESTADOS[estNorm] || [10.4806, -66.9036];
+  let lat = Number(o.ubicacion.lat);
+  let lng = Number(o.ubicacion.lng);
+  if (!esCoordenadaVenezuelaValida(lat, lng)) {
+    lat = cLat;
+    lng = cLng;
+  }
 
+  zoomZonaToken += 1;
   const puntosBounds = [[lat, lng]];
   const markerObra = L.marker([lat, lng], {
     icon: crearIconoPinEtiqueta(o.etiquetaClase, true, true)
@@ -1513,7 +1739,7 @@ function actualizarMapa() {
 
   let bloquesConGps = 0;
   for (const b of o.bloques || []) {
-    if (b.tieneGps && Number.isFinite(b.lat) && Number.isFinite(b.lng)) {
+    if (b.tieneGps && esCoordenadaVenezuelaValida(b.lat, b.lng)) {
       bloquesConGps += 1;
       puntosBounds.push([b.lat, b.lng]);
       const esCasa = String(b.tipoUnidad || "").toLowerCase().includes("casa");
@@ -1542,7 +1768,6 @@ function actualizarMapa() {
     mapa.setView([lat, lng], 16);
     markerObra.openPopup();
   }
-  refrescarTamanoMapa();
 
   const extraBloques = bloquesConGps > 0 ? ` · +${bloquesConGps} edificio(s)/casa(s) geolocalizados` : "";
   document.getElementById("infoCoordenada").textContent = o.ubicacion.esCoordenadaExacta
@@ -1946,30 +2171,23 @@ function renderizar(o, { enfocarEnMapa = false } = {}) {
   if (enfocarEnMapa) modoMapa = "obra";
   actualizarMapa();
   renderizarResumenMapaInicio();
-  emitirEvento("fvr:obra-seleccionada", { obraActual, filtradas, todas });
+  emitirEvento("fvr:obra-seleccionada", { obraActual, filtradas, todas: autorizadas });
 }
 
 function aplicarFiltros(mantenerId = null) {
+  const auth = window.FVR_AUTH || {};
+  const rolEf = String(auth.rolEfectivo || "").toUpperCase();
+
+  sincronizarBloqueoEstadoPorRol(auth);
+  const baseAutorizada = recalcularCarteraAutorizada(auth);
+
   const fEstado = document.getElementById("filtroEstado")?.value || "";
   const fMuni = document.getElementById("filtroMunicipio")?.value || "";
   const fParroq = document.getElementById("filtroParroquia")?.value || "";
   const fEtq = document.getElementById("filtroEtiqueta")?.value || "";
   const q = (document.getElementById("filtroTexto")?.value || "").toLowerCase().trim();
 
-  const auth = window.FVR_AUTH || {};
-  const rolEf = auth.rolEfectivo || "";
-
-  filtradas = todas.filter((o) => {
-    if (rolEf === "CONTRATISTA") {
-      if (!auth.contratistaEfectivoId || Number(o.actores?.contratistaId) !== Number(auth.contratistaEfectivoId)) {
-        return false;
-      }
-    } else if (rolEf === "INSPECCION") {
-      if (!auth.inspectoraEfectivaId || Number(o.actores?.inspectoraId) !== Number(auth.inspectoraEfectivaId)) {
-        return false;
-      }
-    }
-
+  filtradas = baseAutorizada.filter((o) => {
     if (fEstado && normalizarEstadoVE(o.ubicacion.estado) !== normalizarEstadoVE(fEstado)) return false;
     if (fMuni && !coincideMunicipioObra(o.ubicacion.municipioParroquia, fMuni, o.ubicacion.estado)) return false;
     if (fParroq && !coincideParroquiaObra(o.ubicacion.municipioParroquia, fParroq)) return false;
@@ -2005,15 +2223,18 @@ function aplicarFiltros(mantenerId = null) {
     renderizar(filtradas[idxSeleccion], { enfocarEnMapa: vistaActual !== "mapa" });
   } else {
     obraActual = null;
-    const msgVacio =
-      rolEf === "CONTRATISTA" || rolEf === "INSPECCION"
-        ? "Sin obras asignadas a tu empresa para el filtro actual"
-        : "Sin resultados para el filtro actual";
+    const msgVacio = !tienePermiso("ver_obras")
+      ? "Tu perfil no tiene habilitado el atributo para visualizar obras"
+      : ["CONTRATISTA", "INSPECCION", "INGENIERO_SUPERVISOR"].includes(rolEf)
+      ? "Sin obras asignadas en tu cartera para el filtro actual"
+      : rolEf === "DIRECTOR_ESTADAL"
+      ? "Sin obras registradas en tu estado para el filtro actual"
+      : "Sin resultados para el filtro actual";
     document.getElementById("ejNombreObra").textContent = msgVacio;
     document.getElementById("tecNombre").textContent = msgVacio;
     actualizarMapa();
     renderizarResumenMapaInicio();
-    emitirEvento("fvr:obra-seleccionada", { obraActual: null, filtradas: [], todas });
+    emitirEvento("fvr:obra-seleccionada", { obraActual: null, filtradas: [], todas: autorizadas });
   }
 }
 
@@ -2045,18 +2266,18 @@ export function mostrarVistaPrincipal(vista) {
 function inicializarEventos() {
   document.getElementById("filtroEstado")?.addEventListener("change", () => {
     poblarFiltroMunicipioPrincipal(false);
-    if (vistaActual === "mapa") modoMapa = "todas";
+    modoMapa = "todas";
     aplicarFiltros();
   });
 
   document.getElementById("filtroMunicipio")?.addEventListener("change", () => {
     poblarFiltroParroquiaPrincipal(false);
-    if (vistaActual === "mapa") modoMapa = "todas";
+    modoMapa = "todas";
     aplicarFiltros();
   });
 
   document.getElementById("filtroParroquia")?.addEventListener("change", () => {
-    if (vistaActual === "mapa") modoMapa = "todas";
+    modoMapa = "todas";
     aplicarFiltros();
   });
 
@@ -2084,7 +2305,7 @@ function inicializarEventos() {
   window.addEventListener("fvr:auth-cambio", async (e) => {
     actualizarLabelsPorRol();
     const a = e.detail || window.FVR_AUTH || {};
-    const firma = `${a.rolEfectivo || ""}|${a.contratistaEfectivoId || ""}|${a.inspectoraEfectivaId || ""}`;
+    const firma = `${a.rolEfectivo || ""}|${a.estadoEfectivo || ""}|${a.contratistaEfectivoId || ""}|${a.inspectoraEfectivaId || ""}|${a.supervisorEfectivoId || ""}|${tienePermiso("ver_obras") ? "1" : "0"}`;
 
     if (!tieneSesionOperativa(a)) {
       ultimaFirmaAuth = firma;
@@ -2400,6 +2621,7 @@ function inicializarEventos() {
 
 function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
   todas = [];
+  autorizadas = [];
   filtradas = [];
   obraActual = null;
   catalogos = { contratistas: [], inspectoras: [], supervisores: [] };
@@ -2462,15 +2684,11 @@ async function cargarDatosPrivadosSistema() {
     try {
       const { obras, desdeCache } = await cargarSistemaFVR();
       todas = obras || [];
-      const pendientes = contarPendientesOffline();
-      if (estEl) {
-        estEl.textContent = desdeCache
-          ? `Modo offline (${todas.length} obras en caché · ${pendientes} pendientes por sincronizar)`
-          : `Conectado a Supabase (${todas.length} obras cargadas)`;
-      }
+      ultimosDatosDesdeCache = Boolean(desdeCache);
     } catch (err) {
       console.warn("Error cargando obras:", err);
       todas = [];
+      ultimosDatosDesdeCache = false;
       if (estEl) estEl.textContent = "Error al conectar con Supabase";
     }
 
@@ -2479,12 +2697,19 @@ async function cargarDatosPrivadosSistema() {
 
     actualizarLabelsPorRol();
     const authIni = window.FVR_AUTH || {};
-    ultimaFirmaAuth = `${authIni.rolEfectivo || ""}|${authIni.contratistaEfectivoId || ""}|${authIni.inspectoraEfectivaId || ""}`;
+    ultimaFirmaAuth = `${authIni.rolEfectivo || ""}|${authIni.estadoEfectivo || ""}|${authIni.contratistaEfectivoId || ""}|${authIni.inspectoraEfectivaId || ""}|${authIni.supervisorEfectivoId || ""}|${tienePermiso("ver_obras") ? "1" : "0"}`;
     modoMapa = "todas";
     aplicarFiltros();
     mostrarVistaPrincipal("mapa");
-    setTimeout(() => refrescarTamanoMapa(), 260);
-    emitirEvento("fvr:datos-cargados", { todas, filtradas, obraActual, catalogos });
+
+    // Garantizar que el mapa se dibuje y encuadre tras el pintado real del DOM en móvil y PC
+    requestAnimationFrame(() => {
+      actualizarMapa();
+      setTimeout(() => actualizarMapa(), 220);
+      setTimeout(() => actualizarMapa(), 550);
+    });
+
+    emitirEvento("fvr:datos-cargados", { todas: autorizadas, filtradas, obraActual, catalogos });
   } finally {
     cargandoDatosEnCurso = false;
   }

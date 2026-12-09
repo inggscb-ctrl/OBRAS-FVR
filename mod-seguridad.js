@@ -34,7 +34,7 @@ const ROLES_CATALOGO = {
   DIRECTOR_ESTADAL: {
     etiqueta: "Director Estadal",
     badge: "badge-VERDE",
-    desc: "Visualiza todos los estados; modifica obras, bloques, fotos y alertas solo de su estado."
+    desc: "Visualiza y gestiona exclusivamente las obras del estado asignado."
   },
   INGENIERO_SUPERVISOR: {
     etiqueta: "Ingeniero Supervisor",
@@ -91,6 +91,7 @@ let modoModalAuth = "login_p1"; // "login_p1" | "login_p2" | "registro" | "mfa_v
 let usuariosCache = [];
 let contratistasCat = [];
 let inspectorasCat = [];
+let supervisoresCat = [];
 let mapaRelacionObras = {};
 
 function escaparHtml(valor) {
@@ -1237,14 +1238,16 @@ async function procesarVerificacion2FA(e) {
 
 async function cargarRelacionesObrasYCatalogos() {
   try {
-    const [{ data: rel }, { data: contr }, { data: insp }] = await Promise.all([
-      supabase.from("obras").select("id, contratista_id, empresa_inspeccion_id"),
+    const [{ data: rel }, { data: contr }, { data: insp }, { data: sups }] = await Promise.all([
+      supabase.from("obras").select("id, contratista_id, empresa_inspeccion_id, supervisor_catalogo_id"),
       supabase.from("contratistas").select("id, nombre").order("nombre"),
-      supabase.from("empresas_inspeccion").select("id, nombre").order("nombre")
+      supabase.from("empresas_inspeccion").select("id, nombre").order("nombre"),
+      supabase.from("supervisores").select("id, nombre, activo").order("nombre")
     ]);
     if (rel) mapaRelacionObras = Object.fromEntries(rel.map((r) => [String(r.id), r]));
     if (contr) contratistasCat = contr;
     if (insp) inspectorasCat = insp;
+    if (sups) supervisoresCat = sups.filter((s) => s.activo !== false);
   } catch {
     // Offline
   }
@@ -1254,17 +1257,27 @@ async function poblarSelectorEmpresaSimulador() {
   const sel = document.getElementById("simEmpresaSelect");
   if (!sel) return;
 
-  if (rolSimulado !== "CONTRATISTA" && rolSimulado !== "INSPECCION") {
+  if (!["CONTRATISTA", "INSPECCION", "INGENIERO_SUPERVISOR"].includes(rolSimulado)) {
     sel.classList.add("oculto");
     return;
   }
 
-  if (!contratistasCat.length && !inspectorasCat.length) {
+  if (!contratistasCat.length && !inspectorasCat.length && !supervisoresCat.length) {
     await cargarRelacionesObrasYCatalogos();
   }
 
-  const lista = rolSimulado === "CONTRATISTA" ? contratistasCat : inspectorasCat;
-  const etiqueta = rolSimulado === "CONTRATISTA" ? "Contratista" : "Inspectora";
+  const lista =
+    rolSimulado === "CONTRATISTA"
+      ? contratistasCat
+      : rolSimulado === "INSPECCION"
+      ? inspectorasCat
+      : supervisoresCat;
+  const etiqueta =
+    rolSimulado === "CONTRATISTA"
+      ? "Contratista"
+      : rolSimulado === "INSPECCION"
+      ? "Inspectora"
+      : "Ingeniero Supervisor";
   sel.innerHTML =
     `<option value="">— Elige ${etiqueta} a simular —</option>` +
     lista.map((x) => `<option value="${x.id}">${escaparHtml(x.nombre.slice(0, 42))}</option>`).join("");
@@ -1372,6 +1385,11 @@ function aplicarPermisosInterfaz() {
       ? empresaSimuladaId
       : perfilReal.empresa_inspeccion_id;
 
+  const supervisorEfectivoId =
+    esSuperAdmin && rolSimulado === "INGENIERO_SUPERVISOR"
+      ? empresaSimuladaId
+      : null;
+
   document.body.classList.add(`rol-${rolEfectivo.toLowerCase()}`);
   if (rolEfectivo === "PENDIENTE") {
     document.body.classList.add("sin-sesion");
@@ -1394,7 +1412,7 @@ function aplicarPermisosInterfaz() {
     barraSim.classList.toggle("oculto", !esSuperAdmin);
     if (esSuperAdmin) {
       document.getElementById("simEstadoSelect")?.classList.toggle("oculto", rolEfectivo !== "DIRECTOR_ESTADAL");
-      document.getElementById("simEmpresaSelect")?.classList.toggle("oculto", !["CONTRATISTA", "INSPECCION"].includes(rolEfectivo));
+      document.getElementById("simEmpresaSelect")?.classList.toggle("oculto", !["CONTRATISTA", "INSPECCION", "INGENIERO_SUPERVISOR"].includes(rolEfectivo));
       document.getElementById("btnRestaurarSuperAdmin")?.classList.toggle("oculto", !rolSimulado);
       document.getElementById("simDescripcionRol").textContent = ROLES_CATALOGO[rolEfectivo]?.desc || "";
     }
@@ -1452,6 +1470,7 @@ function aplicarPermisosInterfaz() {
     estadoEfectivo,
     contratistaEfectivoId,
     inspectoraEfectivaId,
+    supervisorEfectivoId,
     esSuperAdmin,
     puedeEditarObraActual
   };

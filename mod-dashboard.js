@@ -100,7 +100,7 @@ function pintarResumen() {
 
   const { filtradas, todas } = window.FVR_APP.obtenerEstado();
   const auth = window.FVR_AUTH || {};
-  const esCarteraRestringida = ["CONTRATISTA", "INSPECCION"].includes(auth.rolEfectivo);
+  const esCarteraRestringida = ["CONTRATISTA", "INSPECCION", "INGENIERO_SUPERVISOR", "DIRECTOR_ESTADAL"].includes(auth.rolEfectivo);
   const hayFiltroActivo =
     esCarteraRestringida ||
     Boolean(document.getElementById("filtroEstado")?.value) ||

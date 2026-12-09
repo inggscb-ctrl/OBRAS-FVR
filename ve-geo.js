@@ -503,6 +503,14 @@ export function coincideMunicipioObra(municipioParroquiaObra, municipioFiltro, e
   }
 
   const targetNorm = normalizarTextoGeo(muniEsperado).replace(/\s*\(.*?\)\s*/g, "").trim();
+  const estObraNorm = normalizarEstadoVE(estadoObra);
+  const listaMunEst = estObraNorm ? VE_MUNICIPIOS_POR_ESTADO[estObraNorm] : null;
+  // Estados con un único municipio (Caracas -> Libertador, La Guaira -> Vargas):
+  // toda obra de ese estado pertenece a ese municipio aunque municipio_parroquia solo indique la parroquia
+  if (Array.isArray(listaMunEst) && listaMunEst.length === 1 && normalizarTextoGeo(listaMunEst[0]) === targetNorm) {
+    return true;
+  }
+
   const obraNorm = normalizarTextoGeo(municipioParroquiaObra);
   if (!obraNorm || obraNorm === "—") return false;
 
