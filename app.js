@@ -73,6 +73,7 @@ let ultimaFirmaAuth = "";
 let datosCargadosParaSesion = false;
 let cargandoDatosEnCurso = false;
 let ultimosDatosDesdeCache = false;
+let errorConexionObras = false;
 let mapaTieneVistaValidaConObras = false;
 
 function tieneSesionOperativa(authObj = window.FVR_AUTH) {
@@ -161,11 +162,16 @@ function recalcularCarteraAutorizada(authObj = window.FVR_AUTH) {
   autorizadas = (todas || []).filter((o) => esObraVisibleParaUsuario(o, authObj));
   const estEl = document.getElementById("estadoConexion");
   if (estEl && tieneSesionOperativa(authObj) && datosCargadosParaSesion) {
-    const pendientes = contarPendientesOffline();
-    const nAut = autorizadas.length;
-    estEl.textContent = ultimosDatosDesdeCache
-      ? `Modo offline (${nAut} obra(s) autorizadas en caché · ${pendientes} pendientes)`
-      : `Conectado a Supabase (${nAut} obra(s) autorizadas)`;
+    if (errorConexionObras) {
+      estEl.textContent = "Sin conexión con el servidor";
+    } else {
+      const pendientes = contarPendientesOffline();
+      const nAut = autorizadas.length;
+      const textoObras = nAut === 1 ? "1 obra registrada" : `${nAut} obras registradas`;
+      estEl.textContent = ultimosDatosDesdeCache
+        ? `Modo offline (${textoObras} · ${pendientes} pendientes)`
+        : `Conectado (${textoObras})`;
+    }
   }
   return autorizadas;
 }
@@ -2719,11 +2725,13 @@ async function cargarDatosPrivadosSistema() {
       const { obras, desdeCache } = await cargarSistemaFVR();
       todas = obras || [];
       ultimosDatosDesdeCache = Boolean(desdeCache);
+      errorConexionObras = false;
     } catch (err) {
       console.warn("Error cargando obras:", err);
       todas = [];
       ultimosDatosDesdeCache = false;
-      if (estEl) estEl.textContent = "Error al conectar con Supabase";
+      errorConexionObras = true;
+      if (estEl) estEl.textContent = "Sin conexión con el servidor";
     }
 
     datosCargadosParaSesion = true;
