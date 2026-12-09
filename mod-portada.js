@@ -2,7 +2,7 @@
 // Módulo liviano, 100% público, sin consultas a Supabase; se oculta automáticamente al iniciar sesión.
 
 const CUENTA_INSTAGRAM_FVR = {
-  nombre: "Plan Venezuela Renace",
+  nombre: "Venezuela Renace",
   usuario: "@venezuelarenace_",
   url: "https://www.instagram.com/venezuelarenace_/"
 };
