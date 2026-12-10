@@ -824,6 +824,7 @@ function adaptarInterfazAjustesIntegrales() {
 
       document.getElementById("btnSoloInicioMenu")?.addEventListener("click", (ev) => {
         ev.stopPropagation();
+        multivistaActiva = false;
         mostrarVistaPrincipal("mapa", { soloInicio: true });
         setTimeout(cerrarMenuHeader, 40);
       });
@@ -2629,7 +2630,7 @@ function actualizarEtiquetaBotonMenu() {
 
   const btnSolo = document.getElementById("btnSoloInicioMenu");
   if (btnSolo) {
-    btnSolo.classList.toggle("oculto", secundariosAbiertos === 0 && inicioVis);
+    btnSolo.classList.toggle("oculto", secundariosAbiertos === 0 && inicioVis && !multivistaActiva);
   }
 }
 
@@ -2686,6 +2687,9 @@ export function mostrarVistaPrincipal(vista, { soloInicio = false } = {}) {
 
   if (destino === "mapa") {
     inicioMapaActivo = true;
+    if (soloInicio) {
+      multivistaActiva = false;
+    }
     if (soloInicio || !multivistaActiva) {
       cerrarPanelesSecundarios();
     }
