@@ -24,6 +24,7 @@ const ATRIBUTOS_CATALOGO = [
   { clave: "fotos", nombre: "Evidencias Fotográficas", btnIds: ["btnToggleFotos"] },
   { clave: "cronograma", nombre: "Cronograma / Alertas", btnIds: ["btnToggleCronograma"] },
   { clave: "expedientes", nombre: "Expedientes", btnIds: ["btnToggleExpedientes"] },
+  { clave: "partidas", nombre: "Partidas / Obras Extras", btnIds: ["btnTogglePartidas"] },
   { clave: "directorio", nombre: "Directorio", btnIds: ["btnToggleDirectorio"] },
   { clave: "personalizar", nombre: "Personalizar Diseño", btnIds: ["btnTogglePersonalizar"] },
   {
@@ -36,16 +37,18 @@ const ATRIBUTOS_CATALOGO = [
 ];
 
 const ROLES_INFO = [
-  { clave: "SUPER_ADMIN", nombre: "Super Admin", desc: "Control total nacional y gestión de seguridad/atributos." },
-  { clave: "PRESIDENCIA", nombre: "Presidencia FVR", desc: "Ing. Jacquelin Farías — Vista estratégica nacional y asignación de supervisores." },
-  { clave: "DIRECTOR_GENERAL", nombre: "Director de Seguimiento y Control (DG)", desc: "Ing. Osmel Mejías — Validación suprema, fecha de entrega e instrucciones CPH." },
-  { clave: "DIRECTORA_CONTRATACIONES", nombre: "Directora de Contrataciones", desc: "Ing. Siboney Tineo — Expedientes, directorio, obras y aprobación contractual." },
-  { clave: "UNIDAD_CONTRATACIONES", nombre: "Unidad de Contrataciones", desc: "Creación de obras, directorio, supervisores y checklist de expedientes." },
-  { clave: "DIRECTOR_ESTADAL", nombre: "Director Estadal", desc: "Visualiza y gestiona exclusivamente las obras de su estado asignado." },
-  { clave: "INGENIERO_SUPERVISOR", nombre: "Ingeniero Supervisor", desc: "Responsable técnico de obra: ubicación obligatoria, edificios/casas y seguimiento." },
-  { clave: "GESTION_SOCIAL", nombre: "Dirección de Gestión Social", desc: "Atención comunitaria, casos sociales y alertas." },
-  { clave: "INSPECCION", nombre: "Inspección (Gerencia Inspectora)", desc: "Primera validación de avances, bloques y evidencias en sus obras." },
-  { clave: "CONTRATISTA", nombre: "Contratista (Empresa Ejecutora)", desc: "Carga semanal de avances, evidencias fotográficas y alertas en sus obras." }
+  { clave: "SUPER_ADMIN", nivel: "Nivel 3 · Estratégico (Admin)", nombre: "Super Admin", desc: "Control total nacional y gestión de seguridad, soporte y atributos." },
+  { clave: "PRESIDENCIA", nivel: "Nivel 4 · Político", nombre: "Presidencia FVR", desc: "Ing. Jacquelin Farías — Comando superior, Sala Situacional y consolidado nacional." },
+  { clave: "DIRECTOR_GENERAL", nivel: "Nivel 3 · Estratégico", nombre: "Dir. Ejecución de Seguimiento y Control (DG)", desc: "Ing. Osmel Mejías — Validación suprema, fecha de entrega, reasignación de supervisores y criterio en partidas." },
+  { clave: "DIRECTORA_CONTRATACIONES", nivel: "Nivel 3 · Estratégico", nombre: "Directora de Ejecución de Obras", desc: "Ing. Siboney Tineo — Autoridad única de aprobación definitiva de nuevas partidas/obras extras y expedientes." },
+  { clave: "DIRECTOR_MATERIALES", nivel: "Nivel 3 · Estratégico", nombre: "Dir. Procura y Logística de Materiales", desc: "Ramón Narváez — Procura, logística de materiales, nóminas y catálogo de Entes Adscritos." },
+  { clave: "GESTION_SOCIAL", nivel: "Nivel 3 · Estratégico", nombre: "Oficina de Atención al Ciudadano (OAC)", desc: "Atención ciudadana, casos sociales y solicitudes levantadas en urbanismos." },
+  { clave: "DIRECTOR_ESTADAL", nivel: "Nivel 2 · Operacional", nombre: "Director Estadal", desc: "Ingeniero Supervisor con responsabilidad territorial estadal (+ obras asignadas directamente)." },
+  { clave: "INGENIERO_SUPERVISOR", nivel: "Nivel 2 · Operacional", nombre: "Ingeniero Supervisor", desc: "Apoyo técnico de Seguimiento y Control: supervisión de obras contratadas y entes adscritos." },
+  { clave: "UNIDAD_CONTRATACIONES", nivel: "Nivel 2 · Operacional", nombre: "Unidad de Apoyo de Ejecución de Obras", desc: "Alta de obras nuevas, asignación inicial de supervisor, directorio, expedientes y carga de adendums." },
+  { clave: "UNIDAD_MATERIALES", nivel: "Nivel 2 · Operacional", nombre: "Unidad de Apoyo / Ingenieros de Materiales", desc: "Apoyo técnico-logístico de Procura y Logística de Materiales para Entes Adscritos." },
+  { clave: "INSPECCION", nivel: "Nivel 1 · Operativo", nombre: "Inspección (Gerencia Inspectora)", desc: "Primera validación técnica de avances, bloques, evidencias y criterio técnico en partidas." },
+  { clave: "CONTRATISTA", nivel: "Nivel 1 · Operativo", nombre: "Contratista (Empresa Ejecutora)", desc: "Carga semanal de avances, evidencias fotográficas, alertas y solicitud de nuevas partidas." }
 ];
 
 const ROLES_SELECTOR_USUARIO = [
@@ -59,84 +62,98 @@ const MATRIZ_POR_DEFECTO = {
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: true, personalizar: true, sesion_unica: false
+    expedientes: true, partidas: true, directorio: true, personalizar: true, sesion_unica: false
   },
   PRESIDENCIA: {
     ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: false, fotos: false, cronograma: false,
-    expedientes: true, directorio: true, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_GENERAL: {
     ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: true, fotos: false, cronograma: true,
-    expedientes: true, directorio: true, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTORA_CONTRATACIONES: {
     ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: false, fotos: false, cronograma: true,
-    expedientes: true, directorio: true, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, directorio: true, personalizar: false, sesion_unica: false
+  },
+  DIRECTOR_MATERIALES: {
+    ver_obras: true,
+    ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
+    dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
+    sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
+    expedientes: true, partidas: false, directorio: true, personalizar: false, sesion_unica: false
   },
   UNIDAD_CONTRATACIONES: {
     ver_obras: true,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: true, editar_obra: true, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
-    expedientes: true, directorio: true, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, directorio: true, personalizar: false, sesion_unica: false
+  },
+  UNIDAD_MATERIALES: {
+    ver_obras: true,
+    ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
+    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
+    sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
+    expedientes: true, partidas: false, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_ESTADAL: {
     ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, directorio: false, personalizar: false, sesion_unica: false
   },
   INGENIERO_SUPERVISOR: {
     ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, directorio: false, personalizar: false, sesion_unica: false
   },
   GESTION_SOCIAL: {
     ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: false, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: false, directorio: false, personalizar: false, sesion_unica: false
   },
   INSPECCION: {
     ver_obras: true,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: true,
     sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, directorio: false, personalizar: false, sesion_unica: false
   },
   CONTRATISTA: {
     ver_obras: true,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, directorio: false, personalizar: false, sesion_unica: false
   },
   PENDIENTE: {
     ver_obras: false,
     ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
-    expedientes: false, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: false, partidas: false, directorio: false, personalizar: false, sesion_unica: false
   },
   ANON: {
     ver_obras: false,
     ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
-    expedientes: false, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: false, partidas: false, directorio: false, personalizar: false, sesion_unica: false
   }
 };
 
@@ -765,6 +782,7 @@ function renderizarTablaRolesPlantilla() {
     return `
       <tr>
         <td>
+          <span class="badge badge-NEUTRO" style="font-size:0.64rem; margin-bottom:3px; display:inline-block;">${escaparHtml(r.nivel || "")}</span><br/>
           <strong>${escaparHtml(r.nombre)}</strong>
           ${esCustom ? `<span class="badge badge-VERDE" style="margin-left:6px; font-size:0.65rem;">Personalizado</span>` : ""}
           ${perms.sesion_unica ? `<span class="badge badge-AMARILLO" style="margin-left:4px; font-size:0.65rem;">Sesión única</span>` : ""}

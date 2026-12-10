@@ -7,59 +7,82 @@ const DOMINIO_INTERNO = "fvr-sistema.org";
 
 const ROLES_CATALOGO = {
   SUPER_ADMIN: {
+    nivel: "Nivel 3 · Estratégico (Admin)",
     etiqueta: "Super Admin",
     badge: "badge-ROJO",
-    desc: "Control absoluto nacional, gestión de usuarios/2FA y simulador de roles."
+    desc: "Control absoluto nacional, gestión de usuarios/2FA, soporte técnico y simulador de roles."
   },
   PRESIDENCIA: {
+    nivel: "Nivel 4 · Político",
     etiqueta: "Presidencia FVR (Ing. Jacquelin Farías)",
     badge: "badge-AMARILLO",
-    desc: "Vista ejecutiva estratégica consolidada (solo lectura)."
+    desc: "Comando superior, Sala Situacional y consolidado nacional."
   },
   DIRECTOR_GENERAL: {
-    etiqueta: "Director General",
+    nivel: "Nivel 3 · Estratégico",
+    etiqueta: "Dir. Ejecución de Seguimiento y Control (DG)",
     badge: "badge-AMARILLO",
-    desc: "Seguimiento integral nacional, validación suprema de avances y fecha de entrega."
+    desc: "Ing. Osmel Mejías — Seguimiento integral nacional, validación suprema de avances y fecha de entrega."
   },
   DIRECTORA_CONTRATACIONES: {
-    etiqueta: "Directora de Contrataciones",
+    nivel: "Nivel 3 · Estratégico",
+    etiqueta: "Directora de Ejecución de Obras",
     badge: "badge-ROJO",
-    desc: "Autoridad única de aprobación definitiva de nuevas partidas/obras extras y expedientes."
+    desc: "Ing. Siboney Tineo — Autoridad única de aprobación definitiva de nuevas partidas/obras extras y expedientes."
   },
-  UNIDAD_CONTRATACIONES: {
-    etiqueta: "Unidad de Contrataciones",
-    badge: "badge-VERDE",
-    desc: "Alta de obras, directorio de empresas y control documental de expedientes."
-  },
-  DIRECTOR_ESTADAL: {
-    etiqueta: "Director Estadal",
-    badge: "badge-VERDE",
-    desc: "Visualiza y gestiona exclusivamente las obras del estado asignado."
-  },
-  INGENIERO_SUPERVISOR: {
-    etiqueta: "Ingeniero Supervisor",
-    badge: "badge-VERDE",
-    desc: "Responsable técnico de obra: ubicación obligatoria en mapa, edificios/casas y seguimiento."
+  DIRECTOR_MATERIALES: {
+    nivel: "Nivel 3 · Estratégico",
+    etiqueta: "Dir. Procura y Logística de Materiales",
+    badge: "badge-AMARILLO",
+    desc: "Ramón Narváez — Procura, logística de materiales, nóminas y catálogo de Entes Adscritos."
   },
   GESTION_SOCIAL: {
-    etiqueta: "Dirección de Gestión Social",
+    nivel: "Nivel 3 · Estratégico",
+    etiqueta: "Oficina de Atención al Ciudadano (OAC)",
     badge: "badge-VERDE",
-    desc: "Registro y gestión de actividades comunitarias, casos sociales y ayudas entregadas."
+    desc: "Atención ciudadana, casos sociales, solicitudes desde campo y atención psicosocial."
+  },
+  DIRECTOR_ESTADAL: {
+    nivel: "Nivel 2 · Operacional",
+    etiqueta: "Director Estadal",
+    badge: "badge-VERDE",
+    desc: "Ingeniero Supervisor con responsabilidad territorial estadal (+ obras asignadas directamente)."
+  },
+  INGENIERO_SUPERVISOR: {
+    nivel: "Nivel 2 · Operacional",
+    etiqueta: "Ingeniero Supervisor",
+    badge: "badge-VERDE",
+    desc: "Apoyo técnico de Seguimiento y Control: supervisión de obras contratadas y entes adscritos."
+  },
+  UNIDAD_CONTRATACIONES: {
+    nivel: "Nivel 2 · Operacional",
+    etiqueta: "Unidad de Apoyo de Ejecución de Obras",
+    badge: "badge-VERDE",
+    desc: "Alta de obras nuevas, asignación inicial de supervisor, directorio, expedientes y cierre de adendums."
+  },
+  UNIDAD_MATERIALES: {
+    nivel: "Nivel 2 · Operacional",
+    etiqueta: "Unidad de Apoyo / Ingenieros de Materiales",
+    badge: "badge-VERDE",
+    desc: "Apoyo técnico-logístico de la Dirección de Procura y Logística de Materiales."
   },
   INSPECCION: {
+    nivel: "Nivel 1 · Operativo",
     etiqueta: "Inspección (Gerencia Inspectora)",
     badge: "badge-NEUTRO",
-    desc: "Primera validación técnica de avances, hallazgos patológicos e informes en sus obras."
+    desc: "Primera validación técnica de avances, hallazgos patológicos y criterio técnico en partidas."
   },
   CONTRATISTA: {
+    nivel: "Nivel 1 · Operativo",
     etiqueta: "Contratista (Empresa Ejecutora)",
     badge: "badge-NEUTRO",
-    desc: "Carga de avances semanales, evidencias fotográficas y alertas en sus obras asignadas."
+    desc: "Carga de avances semanales, evidencias fotográficas, alertas y solicitud de nuevas partidas."
   },
   PENDIENTE: {
+    nivel: "En espera de aprobación",
     etiqueta: "Pendiente de Activación",
     badge: "badge-NEUTRO",
-    desc: "Cuenta registrada esperando asignación de rol por el Super Admin."
+    desc: "Cuenta registrada esperando aprobación y asignación de rol por el Super Admin."
   }
 };
 
@@ -90,10 +113,25 @@ let aplicarSesionUnicaTrasLogin = false;
 
 // Cachés ligeras
 let usuariosCache = [];
+let resetsPinCache = [];
+let ticketsSoporteCache = [];
+let tabBandejaAdmin = "registros"; // "registros" | "resets" | "soporte"
 let contratistasCat = [];
 let inspectorasCat = [];
 let supervisoresCat = [];
 let mapaRelacionObras = {};
+
+function construirUrlWhatsAppVE(telefono, mensaje) {
+  let tel = String(telefono || "").replace(/\D/g, "");
+  if (!tel) return "";
+  if (tel.startsWith("0")) tel = "58" + tel.slice(1);
+  else if (!tel.startsWith("58") && tel.length === 10) tel = "58" + tel;
+  return `https://wa.me/${tel}?text=${encodeURIComponent(mensaje || "")}`;
+}
+
+function generarPinTemporal6() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
 
 function escaparHtml(valor) {
   return String(valor ?? "")
@@ -139,6 +177,11 @@ function inyectarEstilosSeguridad() {
   const style = document.createElement("style");
   style.id = "estilosModSeguridadFVR";
   style.textContent = `
+    /* En la portada (sin sesión), solo queda visible el botón amarillo central */
+    body.sin-sesion #btnAccesoSeguridad {
+      display: none !important;
+    }
+
     #btnAccesoSeguridad {
       border-bottom: 2.5px solid #38bdf8 !important;
       font-weight: 700 !important;
@@ -146,6 +189,89 @@ function inyectarEstilosSeguridad() {
 
     #btnPanelUsuariosAdmin {
       border-bottom: 2.5px solid #ef4444 !important;
+      position: relative;
+    }
+
+    .badge-alerta-admin-fvr {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      margin-left: 6px;
+      border-radius: 999px;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    .pin-eye-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .pin-eye-wrap input {
+      width: 100% !important;
+      padding-right: 42px !important;
+    }
+
+    .btn-toggle-pin-eye {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent !important;
+      border: none !important;
+      color: #475569 !important;
+      padding: 4px 7px !important;
+      font-size: 1rem !important;
+      cursor: pointer;
+      line-height: 1;
+      box-shadow: none !important;
+    }
+
+    .btn-toggle-pin-eye:hover {
+      color: #0f2c59 !important;
+    }
+
+    .btn-link-olvide-pin {
+      background: transparent !important;
+      border: none !important;
+      color: #0369a1 !important;
+      text-decoration: underline;
+      font-size: 0.8rem !important;
+      font-weight: 600 !important;
+      padding: 4px 0 !important;
+      cursor: pointer;
+      display: inline-block;
+      box-shadow: none !important;
+    }
+
+    .bandeja-admin-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .bandeja-admin-tab {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--borde);
+      background: var(--superficie);
+      color: var(--texto);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .bandeja-admin-tab.activa {
+      background: var(--primario);
+      color: #ffffff;
+      border-color: var(--primario);
     }
 
     /* Corrección global para inputs de contraseña/PIN */
@@ -580,7 +706,7 @@ function crearInterfazSeguridad() {
 
         <div class="auth-tabs" id="authTabsWrap">
           <button type="button" id="tabAuthLogin" class="auth-tab-btn activa">Iniciar Sesión</button>
-          <button type="button" id="tabAuthRegistro" class="auth-tab-btn">Primer Acceso</button>
+          <button type="button" id="tabAuthRegistro" class="auth-tab-btn">Registrar</button>
         </div>
 
         <!-- PASO 1 DE INICIO DE SESIÓN: CÉDULA + TELÉFONO -->
@@ -608,15 +734,22 @@ function crearInterfazSeguridad() {
             <button type="button" id="btnVolverPaso1" class="secundario" style="padding:4px 8px; font-size:0.76rem;">← Cambiar</button>
           </div>
 
-          <div style="margin-bottom:16px;">
+          <div style="margin-bottom:10px;">
             <label for="loginPinInput" style="color:#0f2c59; font-weight:700;">PIN Privado</label>
-            <input id="loginPinInput" type="password" required minlength="6" placeholder="Ingresa tu PIN privado" style="width:100%;" />
+            <div class="pin-eye-wrap">
+              <input id="loginPinInput" type="password" required minlength="6" placeholder="Ingresa tu PIN privado" />
+              <button type="button" class="btn-toggle-pin-eye" data-target="loginPinInput" title="Mostrar / ocultar PIN" aria-label="Mostrar u ocultar PIN">👁</button>
+            </div>
+          </div>
+
+          <div style="text-align:right; margin-bottom:14px;">
+            <button type="button" id="btnOlvidePin" class="btn-link-olvide-pin">¿Olvidaste tu PIN?</button>
           </div>
 
           <button type="submit" id="btnConfirmarLoginPin" style="width:100%; padding:11px; font-size:0.94rem;">Ingresar</button>
         </form>
 
-        <!-- FORMULARIO DE PRIMER ACCESO / REGISTRO -->
+        <!-- FORMULARIO DE REGISTRO -->
         <form id="formRegistroFVR" class="oculto">
           <div style="margin-bottom:10px;">
             <label for="regNombreInput" style="color:#0f2c59; font-weight:700;">Nombre y Apellido *</label>
@@ -632,10 +765,40 @@ function crearInterfazSeguridad() {
           </div>
           <div style="margin-bottom:14px;">
             <label for="regPinInput" style="color:#0f2c59; font-weight:700;">Crear PIN Privado (mínimo 6 caracteres) *</label>
-            <input id="regPinInput" type="password" required minlength="6" placeholder="••••••" style="width:100%;" />
+            <div class="pin-eye-wrap">
+              <input id="regPinInput" type="password" required minlength="6" placeholder="••••••" />
+              <button type="button" class="btn-toggle-pin-eye" data-target="regPinInput" title="Mostrar / ocultar PIN" aria-label="Mostrar u ocultar PIN">👁</button>
+            </div>
           </div>
-          <button type="submit" id="btnSubmitRegistro" style="width:100%; padding:11px; font-size:0.94rem;">Crear Cuenta</button>
+          <button type="submit" id="btnSubmitRegistro" style="width:100%; padding:11px; font-size:0.94rem;">Enviar Solicitud de Registro</button>
+          <small style="display:block; margin-top:8px; text-align:center; color:#64748b; font-size:0.75rem;">
+            Tu solicitud será revisada por el Administrador. Recibirás notificación por WhatsApp al ser aprobada.
+          </small>
         </form>
+
+        <!-- CAMBIO OBLIGATORIO DE PIN TEMPORAL -->
+        <div id="vistaCambioPinObligatorio" class="oculto">
+          <p style="font-size:0.84rem; margin:0 0 12px; color:#0f2c59; background:#fef3c7; border:1px solid #f59e0b; padding:9px 11px; border-radius:8px;">
+            Ingresaste con un <strong>PIN temporal</strong>. Por seguridad, crea ahora tu nuevo PIN privado definitivo para continuar.
+          </p>
+          <form id="formPinObligatorio">
+            <div style="margin-bottom:10px;">
+              <label for="inpPinOblig1" style="color:#0f2c59; font-weight:700;">Nuevo PIN Privado (mín. 6 caracteres)</label>
+              <div class="pin-eye-wrap">
+                <input id="inpPinOblig1" type="password" required minlength="6" placeholder="••••••" />
+                <button type="button" class="btn-toggle-pin-eye" data-target="inpPinOblig1" title="Mostrar / ocultar PIN" aria-label="Mostrar u ocultar PIN">👁</button>
+              </div>
+            </div>
+            <div style="margin-bottom:14px;">
+              <label for="inpPinOblig2" style="color:#0f2c59; font-weight:700;">Confirmar Nuevo PIN</label>
+              <div class="pin-eye-wrap">
+                <input id="inpPinOblig2" type="password" required minlength="6" placeholder="••••••" />
+                <button type="button" class="btn-toggle-pin-eye" data-target="inpPinOblig2" title="Mostrar / ocultar PIN" aria-label="Mostrar u ocultar PIN">👁</button>
+              </div>
+            </div>
+            <button type="submit" id="btnGuardarPinOblig" style="width:100%; padding:11px; background:#15803d;">Guardar Mi Nuevo PIN y Entrar</button>
+          </form>
+        </div>
 
         <!-- VERIFICACIÓN 2FA (APP AUTENTICADORA) -->
         <div id="vistaAuth2FA" class="oculto">
@@ -676,7 +839,8 @@ function crearInterfazSeguridad() {
             <small>Credencial Institucional Activa</small>
             <div id="sesionNombreTxt" style="font-weight:800; font-size:1.05rem;">—</div>
             <div id="sesionDatosTxt" style="font-size:0.82rem; color:#475569; margin-top:2px;">—</div>
-            <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <span id="sesionNivelBadge" class="badge badge-NEUTRO" style="font-size:0.7rem;">—</span>
               <span id="sesionRolBadge" class="badge badge-NEUTRO">—</span>
               <span id="sesion2faBadge" class="badge badge-NEUTRO">2FA</span>
             </div>
@@ -693,11 +857,17 @@ function crearInterfazSeguridad() {
             <strong style="display:block; font-size:0.84rem; margin-bottom:8px;">Actualizar PIN Privado</strong>
             <div style="margin-bottom:8px;">
               <label for="inpNuevoPinPropio">Nuevo PIN (mínimo 6 caracteres)</label>
-              <input id="inpNuevoPinPropio" type="password" minlength="6" required placeholder="••••••" style="width:100%;" />
+              <div class="pin-eye-wrap">
+                <input id="inpNuevoPinPropio" type="password" minlength="6" required placeholder="••••••" />
+                <button type="button" class="btn-toggle-pin-eye" data-target="inpNuevoPinPropio" title="Mostrar / ocultar PIN" aria-label="Mostrar u ocultar PIN">👁</button>
+              </div>
             </div>
             <div style="margin-bottom:8px;">
               <label for="inpConfirmaPinPropio">Confirmar Nuevo PIN</label>
-              <input id="inpConfirmaPinPropio" type="password" minlength="6" required placeholder="••••••" style="width:100%;" />
+              <div class="pin-eye-wrap">
+                <input id="inpConfirmaPinPropio" type="password" minlength="6" required placeholder="••••••" />
+                <button type="button" class="btn-toggle-pin-eye" data-target="inpConfirmaPinPropio" title="Mostrar / ocultar PIN" aria-label="Mostrar u ocultar PIN">👁</button>
+              </div>
             </div>
             <button type="submit" style="width:100%; background:#0f2c59;">Guardar Nuevo PIN</button>
           </form>
@@ -711,8 +881,19 @@ function crearInterfazSeguridad() {
     document.body.appendChild(modal);
 
     document.getElementById("btnCerrarModalAuth").addEventListener("click", () => {
-      if (modoModalAuth === "mfa_verify") return;
+      if (modoModalAuth === "mfa_verify" || modoModalAuth === "pin_obligatorio") return;
       modal.classList.add("oculto");
+    });
+
+    modal.querySelectorAll(".btn-toggle-pin-eye").forEach((btnEye) => {
+      btnEye.addEventListener("click", () => {
+        const targetId = btnEye.getAttribute("data-target");
+        const inp = document.getElementById(targetId);
+        if (!inp) return;
+        const mostrar = inp.type === "password";
+        inp.type = mostrar ? "text" : "password";
+        btnEye.textContent = mostrar ? "🙈" : "👁";
+      });
     });
 
     document.getElementById("tabAuthLogin").addEventListener("click", () => cambiarModoAuth("login_p1"));
@@ -720,7 +901,9 @@ function crearInterfazSeguridad() {
     document.getElementById("formLoginPaso1").addEventListener("submit", procesarLoginPaso1);
     document.getElementById("btnVolverPaso1").addEventListener("click", () => cambiarModoAuth("login_p1"));
     document.getElementById("formLoginPaso2").addEventListener("submit", procesarLoginPaso2);
+    document.getElementById("btnOlvidePin").addEventListener("click", procesarOlvidoPin);
     document.getElementById("formRegistroFVR").addEventListener("submit", procesarRegistroNuevo);
+    document.getElementById("formPinObligatorio").addEventListener("submit", procesarPinObligatorio);
 
     document.getElementById("formVerificar2FA").addEventListener("submit", procesarVerificacion2FA);
     document.getElementById("btnCancelar2FA").addEventListener("click", async () => {
@@ -764,13 +947,27 @@ function crearInterfazSeguridad() {
       <div class="card" style="border-top: 5px solid #dc2626;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h3 style="margin:0;">Centro de Seguridad, Usuarios, 10 Roles y 2FA (Super Admin)</h3>
+            <h3 style="margin:0;">Centro de Seguridad, Usuarios, 4 Niveles / Roles, Soporte y 2FA (Super Admin)</h3>
             <small style="color:var(--texto-suave);">Alta controlada por Cédula/Teléfono/PIN, vinculación territorial/empresarial y política de acceso</small>
           </div>
           <button type="button" id="btnCerrarPanelAdmin" class="secundario">Cerrar</button>
         </div>
 
         <div id="segKpisResumen" class="kpis-fila" style="margin-top:12px;"></div>
+
+        <!-- BANDEJA DE SOLICITUDES PENDIENTES Y SOPORTE TÉCNICO (SUPER ADMIN) -->
+        <div id="boxBandejaSolicitudesAdmin" style="margin-top:14px; padding:14px; border:1px solid #f59e0b; border-radius:10px; background:var(--superficie-suave);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <strong style="font-size:0.94rem; color:var(--primario);">Bandeja de Solicitudes y Soporte Técnico</strong>
+            <button type="button" id="btnRefrescarBandejaAdmin" class="secundario" style="padding:4px 10px; font-size:0.76rem;">Actualizar Bandeja</button>
+          </div>
+          <div class="bandeja-admin-tabs">
+            <button type="button" id="tabAdmRegistros" class="bandeja-admin-tab activa">Nuevos Registros (0)</button>
+            <button type="button" id="tabAdmResets" class="bandeja-admin-tab">Recuperación de PIN (0)</button>
+            <button type="button" id="tabAdmSoporte" class="bandeja-admin-tab">Soporte Técnico (0)</button>
+          </div>
+          <div id="contenidoBandejaAdmin" style="overflow-x:auto;"></div>
+        </div>
 
         <div style="margin-top:14px; padding:12px 14px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie-suave);">
           <strong style="display:block; margin-bottom:8px; font-size:0.9rem;">Política Global de Acceso</strong>
@@ -781,7 +978,7 @@ function crearInterfazSeguridad() {
             </label>
             <label style="display:inline-flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
               <input id="chkPermitirRegistro" type="checkbox" style="width:17px; height:17px;" />
-              <span>Permitir primer acceso (quedan en espera hasta ser activados)</span>
+              <span>Permitir registro de nuevos usuarios (quedan en espera hasta tu aprobación)</span>
             </label>
             <button type="button" id="btnGuardarPoliticaSeg" style="padding:6px 12px;">Guardar Política</button>
           </div>
@@ -875,6 +1072,10 @@ function crearInterfazSeguridad() {
     document.getElementById("formCrearUsuarioAdmin").addEventListener("submit", crearUsuarioDesdeAdmin);
     document.getElementById("segBuscarUsuario").addEventListener("input", renderizarTablaUsuarios);
     document.getElementById("btnRecargarUsuarios").addEventListener("click", cargarPanelAdministracion);
+    document.getElementById("btnRefrescarBandejaAdmin")?.addEventListener("click", cargarPanelAdministracion);
+    document.getElementById("tabAdmRegistros")?.addEventListener("click", () => { tabBandejaAdmin = "registros"; renderizarBandejaAdmin(); });
+    document.getElementById("tabAdmResets")?.addEventListener("click", () => { tabBandejaAdmin = "resets"; renderizarBandejaAdmin(); });
+    document.getElementById("tabAdmSoporte")?.addEventListener("click", () => { tabBandejaAdmin = "soporte"; renderizarBandejaAdmin(); });
   }
 
   // Bitácora Pública de Auditoría en cada Obra
@@ -946,7 +1147,7 @@ function mostrarMensajeAuth(texto, tipo = "error") {
 }
 
 function mostrarSoloVistaModal(vistaId, mostrarTabs = false) {
-  ["formLoginPaso1", "formLoginPaso2", "formRegistroFVR", "vistaAuth2FA", "vistaEnroll2FA", "vistaAuthSesionActiva"].forEach((id) => {
+  ["formLoginPaso1", "formLoginPaso2", "formRegistroFVR", "vistaCambioPinObligatorio", "vistaAuth2FA", "vistaEnroll2FA", "vistaAuthSesionActiva"].forEach((id) => {
     document.getElementById(id)?.classList.toggle("oculto", id !== vistaId);
   });
   document.getElementById("authTabsWrap")?.classList.toggle("oculto", !mostrarTabs || !configSeguridad.permitir_autoregistro);
@@ -1001,6 +1202,8 @@ async function abrirModalPerfilSesion() {
   document.getElementById("sesionNombreTxt").textContent = perfilReal?.nombre_completo || "Usuario FVR";
   document.getElementById("sesionDatosTxt").textContent = `Cédula: ${perfilReal?.cedula || "—"} · Tel: ${perfilReal?.telefono || "—"}`;
 
+  const bNivel = document.getElementById("sesionNivelBadge");
+  if (bNivel) bNivel.textContent = info.nivel || "Nivel Operativo";
   const badge = document.getElementById("sesionRolBadge");
   badge.textContent = info.etiqueta;
   badge.className = `badge ${info.badge}`;
@@ -1151,9 +1354,68 @@ async function procesarCambioPinPropio(e) {
     return;
   }
 
+  await supabase.rpc("marcar_pin_actualizado_propio").catch(() => {});
+  if (perfilReal) perfilReal.debe_cambiar_pin = false;
   e.target.reset();
   e.target.classList.add("oculto");
   mostrarMensajeAuth("PIN privado actualizado correctamente.", "ok");
+}
+
+async function procesarOlvidoPin() {
+  mostrarMensajeAuth("");
+  if (!loginTemp.cedulaVis || !loginTemp.telefonoNorm) {
+    mostrarMensajeAuth("Vuelve al paso anterior e ingresa tu cédula y teléfono registrado.");
+    return;
+  }
+  const btn = document.getElementById("btnOlvidePin");
+  if (btn) btn.disabled = true;
+  try {
+    const { data, error } = await supabase.rpc("solicitar_reset_pin_fvr", {
+      p_cedula: loginTemp.cedulaVis,
+      p_telefono: loginTemp.telefonoNorm
+    });
+    if (error) throw error;
+    if (!data?.ok) {
+      mostrarMensajeAuth(data?.error || "No se pudo enviar la solicitud de restablecimiento.", "error");
+    } else {
+      mostrarMensajeAuth(data.mensaje || "Solicitud enviada al Administrador. Recibirás tu PIN temporal por WhatsApp.", "ok");
+    }
+  } catch (err) {
+    mostrarMensajeAuth("Error enviando solicitud: " + (err.message || "Intenta de nuevo."), "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function procesarPinObligatorio(e) {
+  e.preventDefault();
+  mostrarMensajeAuth("");
+  const p1 = document.getElementById("inpPinOblig1").value.trim();
+  const p2 = document.getElementById("inpPinOblig2").value.trim();
+  const btn = document.getElementById("btnGuardarPinOblig");
+
+  if (p1.length < 6) {
+    mostrarMensajeAuth("El nuevo PIN debe tener al menos 6 caracteres.");
+    return;
+  }
+  if (p1 !== p2) {
+    mostrarMensajeAuth("Los dos campos de PIN no coinciden.");
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  try {
+    const { error } = await supabase.auth.updateUser({ password: p1 });
+    if (error) throw error;
+    await supabase.rpc("marcar_pin_actualizado_propio");
+    if (perfilReal) perfilReal.debe_cambiar_pin = false;
+    e.target.reset();
+    await sincronizarSesionY2FA();
+  } catch (err) {
+    mostrarMensajeAuth("No se pudo guardar el nuevo PIN: " + (err.message || "Intenta de nuevo."), "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function iniciarEnrolamiento2FA() {
@@ -1340,6 +1602,15 @@ async function sincronizarSesionY2FA() {
     return;
   }
 
+  if (perfilReal.debe_cambiar_pin) {
+    modoModalAuth = "pin_obligatorio";
+    document.getElementById("authModalTitulo").textContent = "CREA TU PIN PRIVADO";
+    document.getElementById("btnCerrarModalAuth")?.classList.add("oculto");
+    mostrarSoloVistaModal("vistaCambioPinObligatorio", false);
+    document.getElementById("modalAuthFVR")?.classList.remove("oculto");
+    return;
+  }
+
   await aplicarPoliticaSesionUnicaSiCorresponde();
   document.getElementById("modalAuthFVR")?.classList.add("oculto");
   await cargarRelacionesObrasYCatalogos();
@@ -1459,6 +1730,9 @@ function aplicarPermisosInterfaz() {
   if (btnAuth) btnAuth.textContent = `${primerNombre} (${etqCorta})`;
 
   btnAdmin?.classList.toggle("oculto", !esSuperAdmin);
+  if (esSuperAdmin) {
+    actualizarContadorNotificacionesAdmin();
+  }
   if (!esSuperAdmin) panelAdmin?.classList.add("oculto");
 
   if (barraSim) {
@@ -1570,6 +1844,25 @@ function actualizarSelectorEmpresaNuevo() {
   if (chk2fa) chk2fa.checked = !["CONTRATISTA", "INSPECCION"].includes(rol);
 }
 
+async function actualizarContadorNotificacionesAdmin() {
+  if (perfilReal?.rol !== "SUPER_ADMIN") return;
+  const btnAdmin = document.getElementById("btnPanelUsuariosAdmin");
+  if (!btnAdmin) return;
+  try {
+    const [rPend, rPin, rSop] = await Promise.all([
+      supabase.from("usuarios_fvr").select("id", { count: "exact", head: true }).eq("rol", "PENDIENTE"),
+      supabase.from("solicitudes_reset_pin").select("id", { count: "exact", head: true }).eq("estatus", "PENDIENTE"),
+      supabase.from("plataforma_soporte_tickets").select("id", { count: "exact", head: true }).neq("estatus", "RESUELTO")
+    ]);
+    const total = (rPend.count || 0) + (rPin.count || 0) + (rSop.count || 0);
+    btnAdmin.innerHTML = total > 0
+      ? `Usuarios y Seguridad <span class="badge-alerta-admin-fvr" title="${total} pendientes por atender">${total}</span>`
+      : `Usuarios y Seguridad`;
+  } catch {
+    // ignorar si alguna tabla aún no está lista
+  }
+}
+
 async function cargarPanelAdministracion() {
   if (perfilReal?.rol !== "SUPER_ADMIN") return;
 
@@ -1577,8 +1870,10 @@ async function cargarPanelAdministracion() {
   document.getElementById("chkExigirLogin").checked = configSeguridad.exigir_login;
   document.getElementById("chkPermitirRegistro").checked = configSeguridad.permitir_autoregistro;
 
-  const [{ data: usrs, error: errU }] = await Promise.all([
+  const [{ data: usrs, error: errU }, resPins, resTickets] = await Promise.all([
     supabase.from("usuarios_fvr").select("*").order("created_at", { ascending: true }),
+    supabase.from("solicitudes_reset_pin").select("*").order("created_at", { ascending: false }).limit(50),
+    supabase.from("plataforma_soporte_tickets").select("*").order("created_at", { ascending: false }).limit(60),
     cargarRelacionesObrasYCatalogos()
   ]);
 
@@ -1588,9 +1883,287 @@ async function cargarPanelAdministracion() {
   }
 
   usuariosCache = usrs || [];
+  resetsPinCache = resPins?.data || [];
+  ticketsSoporteCache = resTickets?.data || [];
   actualizarSelectorEmpresaNuevo();
   pintarKpisSeguridad();
+  renderizarBandejaAdmin();
   renderizarTablaUsuarios();
+  actualizarContadorNotificacionesAdmin();
+}
+
+function renderizarBandejaAdmin() {
+  const cont = document.getElementById("contenidoBandejaAdmin");
+  if (!cont) return;
+
+  const pendientesReg = usuariosCache.filter((u) => u.rol === "PENDIENTE");
+  const pendientesReset = resetsPinCache.filter((r) => r.estatus === "PENDIENTE");
+  const ticketsAbiertos = ticketsSoporteCache.filter((t) => t.estatus !== "RESUELTO");
+
+  const tReg = document.getElementById("tabAdmRegistros");
+  const tRes = document.getElementById("tabAdmResets");
+  const tSop = document.getElementById("tabAdmSoporte");
+  if (tReg) {
+    tReg.textContent = `Nuevos Registros (${pendientesReg.length})`;
+    tReg.classList.toggle("activa", tabBandejaAdmin === "registros");
+  }
+  if (tRes) {
+    tRes.textContent = `Recuperación de PIN (${pendientesReset.length})`;
+    tRes.classList.toggle("activa", tabBandejaAdmin === "resets");
+  }
+  if (tSop) {
+    tSop.textContent = `Soporte Técnico (${ticketsAbiertos.length})`;
+    tSop.classList.toggle("activa", tabBandejaAdmin === "soporte");
+  }
+
+  if (tabBandejaAdmin === "registros") {
+    if (!pendientesReg.length) {
+      cont.innerHTML = `<small style="color:var(--texto-suave);">No hay solicitudes de nuevos registros pendientes por aprobar.</small>`;
+      return;
+    }
+    cont.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Solicitante</th>
+            <th>Cédula / Teléfono</th>
+            <th>Asignar Rol (Nivel)</th>
+            <th>Estado</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pendientesReg.map((u) => `
+            <tr data-pend-uid="${escaparHtml(u.id)}">
+              <td><strong>${escaparHtml(u.nombre_completo || "Sin nombre")}</strong><small style="display:block;color:var(--texto-suave);">${formatearFechaHora(u.created_at)}</small></td>
+              <td>CI: ${escaparHtml(u.cedula || "—")}<br/><small>${escaparHtml(u.telefono || "—")}</small></td>
+              <td>
+                <select class="sel-aprob-rol" style="padding:4px 6px; font-size:0.78rem; max-width:200px;">
+                  ${Object.entries(ROLES_CATALOGO)
+                    .filter(([k]) => k !== "PENDIENTE")
+                    .map(([k, v]) => `<option value="${k}" ${k === "INGENIERO_SUPERVISOR" ? "selected" : ""}>${escaparHtml(v.etiqueta)}</option>`)
+                    .join("")}
+                </select>
+              </td>
+              <td>
+                <select class="sel-aprob-est" style="padding:4px 6px; font-size:0.78rem; max-width:150px;">
+                  ${ESTADOS_FVR.map((e) => `<option value="${e}">${escaparHtml(etiquetaEstadoSeg(e))}</option>`).join("")}
+                </select>
+              </td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn-aprobar-reg" style="background:#15803d; padding:5px 10px; font-size:0.76rem;">Aprobar</button>
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+
+    cont.querySelectorAll(".btn-aprobar-reg").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const tr = btn.closest("tr");
+        const uid = tr?.getAttribute("data-pend-uid");
+        const usr = pendientesReg.find((x) => x.id === uid);
+        if (!uid || !usr) return;
+        const rolAsig = tr.querySelector(".sel-aprob-rol")?.value || "INGENIERO_SUPERVISOR";
+        const estAsig = tr.querySelector(".sel-aprob-est")?.value || "TODOS";
+
+        btn.disabled = true;
+        const { error } = await supabase
+          .from("usuarios_fvr")
+          .update({
+            rol: rolAsig,
+            estado_asignado: estAsig,
+            activo: true,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", uid);
+        btn.disabled = false;
+
+        if (error) {
+          alert("Error aprobando registro: " + error.message);
+          return;
+        }
+
+        const etqRol = ROLES_CATALOGO[rolAsig]?.etiqueta || rolAsig;
+        const msgWa = `Hola ${usr.nombre_completo || ""}, tu acceso al Sistema de Control de Obras FVR fue APROBADO con el perfil: ${etqRol}. Ya puedes ingresar con tu cédula (${usr.cedula || ""}), teléfono y el PIN que registraste.`;
+        const waUrl = construirUrlWhatsAppVE(usr.telefono, msgWa);
+        if (waUrl && confirm(`Cuenta de ${usr.nombre_completo} aprobada como ${etqRol}.
+
+¿Deseas abrir WhatsApp para notificarle ahora mismo?`)) {
+          window.open(waUrl, "_blank", "noopener");
+        }
+        await cargarPanelAdministracion();
+      });
+    });
+    return;
+  }
+
+  if (tabBandejaAdmin === "resets") {
+    if (!pendientesReset.length) {
+      cont.innerHTML = `<small style="color:var(--texto-suave);">No hay solicitudes pendientes de recuperación de PIN.</small>`;
+      return;
+    }
+    cont.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Cédula / Teléfono</th>
+            <th>Solicitado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pendientesReset.map((r) => `
+            <tr data-reset-id="${r.id}">
+              <td><strong>${escaparHtml(r.nombre_completo || "Usuario FVR")}</strong></td>
+              <td>CI: ${escaparHtml(r.cedula)}<br/><small>${escaparHtml(r.telefono)}</small></td>
+              <td style="font-size:0.78rem;">${formatearFechaHora(r.created_at)}</td>
+              <td style="white-space:nowrap; display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-generar-pin-temp" style="background:#0f2c59; padding:5px 10px; font-size:0.76rem;">Generar PIN Temporal</button>
+                <button type="button" class="secundario btn-descartar-reset" style="padding:5px 9px; font-size:0.75rem;">Descartar</button>
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+
+    cont.querySelectorAll(".btn-generar-pin-temp").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const rid = Number(btn.closest("tr")?.getAttribute("data-reset-id"));
+        const sol = pendientesReset.find((x) => Number(x.id) === rid);
+        if (!sol?.usuario_id) return;
+        const pinTemp = generarPinTemporal6();
+
+        btn.disabled = true;
+        const { error } = await supabase.rpc("admin_asignar_pin_temporal", {
+          p_target_uid: sol.usuario_id,
+          p_nuevo_pin: pinTemp,
+          p_solicitud_id: sol.id
+        });
+        btn.disabled = false;
+
+        if (error) {
+          alert("Error asignando PIN temporal: " + error.message);
+          return;
+        }
+
+        const msgWa = `Hola ${sol.nombre_completo || ""}, se restableció tu acceso al Sistema de Control de Obras FVR. Tu PIN temporal es: ${pinTemp}. Al ingresar con tu cédula y teléfono, el sistema te pedirá crear un nuevo PIN privado.`;
+        const waUrl = construirUrlWhatsAppVE(sol.telefono, msgWa);
+        if (waUrl && confirm(`PIN temporal asignado: ${pinTemp}
+
+El sistema obligará al usuario a cambiarlo al entrar.
+¿Abrir WhatsApp para enviárselo ahora?`)) {
+          window.open(waUrl, "_blank", "noopener");
+        } else {
+          alert(`PIN temporal asignado correctamente: ${pinTemp}`);
+        }
+        await cargarPanelAdministracion();
+      });
+    });
+
+    cont.querySelectorAll(".btn-descartar-reset").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const rid = Number(btn.closest("tr")?.getAttribute("data-reset-id"));
+        if (!rid || !confirm("¿Descartar esta solicitud de restablecimiento?")) return;
+        await supabase.from("solicitudes_reset_pin").update({ estatus: "DESCARTADA", atendido_en: new Date().toISOString() }).eq("id", rid);
+        await cargarPanelAdministracion();
+      });
+    });
+    return;
+  }
+
+  // Tab Soporte Técnico
+  if (!ticketsSoporteCache.length) {
+    cont.innerHTML = `<small style="color:var(--texto-suave);">No hay reportes ni sugerencias de soporte técnico registrados aún.</small>`;
+    return;
+  }
+
+  cont.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Ticket / Tipo</th>
+          <th>Usuario y Diagnóstico</th>
+          <th>Detalle</th>
+          <th>Estatus y Respuesta</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${ticketsSoporteCache.map((t) => {
+          const badgeTipo = t.tipo === "FALLA" ? "badge-ROJO" : t.tipo === "SUGERENCIA" ? "badge-VERDE" : "badge-AMARILLO";
+          return `
+            <tr data-ticket-id="${t.id}">
+              <td>
+                <strong>${escaparHtml(t.codigo_ticket || `SOP-${t.id}`)}</strong><br/>
+                <span class="badge ${badgeTipo}" style="font-size:0.68rem;">${escaparHtml(t.tipo)}</span>
+                <small style="display:block; color:var(--texto-suave); margin-top:3px;">${formatearFechaHora(t.created_at)}</small>
+              </td>
+              <td style="font-size:0.78rem;">
+                <strong>${escaparHtml(t.usuario_nombre)}</strong><br/>
+                <small>${escaparHtml(t.usuario_rol || "")} · ${escaparHtml(t.usuario_telefono || "—")}</small><br/>
+                <small style="color:var(--texto-suave);">Módulo: ${escaparHtml(t.modulo_activo || "—")} · Obra: ${escaparHtml(t.obra_codigo || "—")}</small>
+              </td>
+              <td style="font-size:0.8rem; max-width:260px;">
+                <strong>${escaparHtml(t.asunto)}</strong>
+                <div style="margin-top:3px; white-space:pre-wrap;">${escaparHtml(t.descripcion)}</div>
+                ${t.captura_url ? `<a href="${escaparHtml(t.captura_url)}" target="_blank" rel="noopener" style="display:inline-block; margin-top:4px; font-size:0.76rem;">Ver captura adjunta</a>` : ""}
+              </td>
+              <td>
+                <select class="sel-est-ticket" style="padding:4px 6px; font-size:0.76rem; margin-bottom:4px; width:100%;">
+                  <option value="PENDIENTE" ${t.estatus === "PENDIENTE" ? "selected" : ""}>Pendiente</option>
+                  <option value="EN_REVISION" ${t.estatus === "EN_REVISION" ? "selected" : ""}>En revisión</option>
+                  <option value="RESUELTO" ${t.estatus === "RESUELTO" ? "selected" : ""}>Resuelto</option>
+                </select>
+                <input type="text" class="inp-resp-ticket" value="${escaparHtml(t.respuesta_admin || "")}" placeholder="Nota de solución..." style="width:100%; padding:4px 6px; font-size:0.76rem;" />
+              </td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn-guardar-ticket" style="padding:4px 9px; font-size:0.75rem; display:block; margin-bottom:4px;">Guardar</button>
+                ${t.usuario_telefono ? `<button type="button" class="secundario btn-wa-ticket" style="padding:4px 8px; font-size:0.74rem; color:#15803d; border-color:#15803d;">WhatsApp</button>` : ""}
+              </td>
+            </tr>
+          `;
+        }).join("")}
+      </tbody>
+    </table>
+  `;
+
+  cont.querySelectorAll(".btn-guardar-ticket").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const tr = btn.closest("tr");
+      const tid = Number(tr?.getAttribute("data-ticket-id"));
+      const est = tr.querySelector(".sel-est-ticket")?.value || "PENDIENTE";
+      const resp = tr.querySelector(".inp-resp-ticket")?.value.trim() || null;
+      btn.disabled = true;
+      const { error } = await supabase
+        .from("plataforma_soporte_tickets")
+        .update({
+          estatus: est,
+          respuesta_admin: resp,
+          resuelto_en: est === "RESUELTO" ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", tid);
+      btn.disabled = false;
+      if (error) alert("Error guardando ticket: " + error.message);
+      else await cargarPanelAdministracion();
+    });
+  });
+
+  cont.querySelectorAll(".btn-wa-ticket").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tr = btn.closest("tr");
+      const tid = Number(tr?.getAttribute("data-ticket-id"));
+      const t = ticketsSoporteCache.find((x) => Number(x.id) === tid);
+      if (!t?.usuario_telefono) return;
+      const resp = tr.querySelector(".inp-resp-ticket")?.value.trim() || t.respuesta_admin || "Tu reporte fue revisado y atendido.";
+      const url = construirUrlWhatsAppVE(t.usuario_telefono, `Hola ${t.usuario_nombre}, sobre tu ticket ${t.codigo_ticket || ""} ("${t.asunto}") en Control de Obras FVR: ${resp}`);
+      if (url) window.open(url, "_blank", "noopener");
+    });
+  });
 }
 
 function pintarKpisSeguridad() {
@@ -1899,6 +2472,7 @@ async function cargarLogPublicoObraActual() {
 
 window.FVR_SEGURIDAD = {
   abrirLogin: () => abrirModalAuth("login_p1"),
+  recargarNotificacionesAdmin: () => actualizarContadorNotificacionesAdmin(),
   abrirPerfil: () => abrirModalPerfilSesion()
 };
 

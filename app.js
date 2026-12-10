@@ -34,6 +34,13 @@ const ROLES_ASIGNAR_SUPERVISOR = new Set([
   "SUPER_ADMIN",
   "PRESIDENCIA",
   "DIRECTORA_CONTRATACIONES",
+  "DIRECTOR_GENERAL"
+]);
+
+const ROLES_ASIGNAR_SUPERVISOR_NUEVA = new Set([
+  "SUPER_ADMIN",
+  "PRESIDENCIA",
+  "DIRECTORA_CONTRATACIONES",
   "UNIDAD_CONTRATACIONES",
   "DIRECTOR_GENERAL"
 ]);
@@ -98,6 +105,7 @@ const MAPA_BOTON_PANELES_MENU = {
   btnToggleFotos: ["panelFotosObra", "panelGestionFotos"],
   btnToggleCronograma: ["panelCronogramaAlertas"],
   btnToggleExpedientes: ["panelExpedientesFVR"],
+  btnTogglePartidas: ["panelPartidasFVR"],
   btnToggleDirectorio: ["panelDirectorioFVR"],
   btnTogglePersonalizar: ["panelPersonalizar"],
   btnToggleReporte: ["panelReporteCampo"],
@@ -203,6 +211,34 @@ function normalizarCedulaBasica(str) {
   return String(str || "").toUpperCase().replace(/[^VEJPG0-9]/g, "");
 }
 
+function esUsuarioSupervisorDeObra(o, authObj = window.FVR_AUTH) {
+  if (!o) return false;
+  const auth = authObj || {};
+  if (auth.supervisorEfectivoId) {
+    return Number(o.actores?.supervisorCatalogoId) === Number(auth.supervisorEfectivoId);
+  }
+  const uid = auth.perfil?.id || auth.sesion?.user?.id || null;
+  if (uid && o.actores?.ingenieroSupervisorId && String(o.actores.ingenieroSupervisorId) === String(uid)) {
+    return true;
+  }
+  const cedPerf = normalizarCedulaBasica(auth.perfil?.cedula);
+  const nomPerf = normalizarTextoGeo(auth.perfil?.nombre_completo);
+  const supMatch = (catalogos.supervisores || []).find((s) => {
+    if (uid && s.profile_id && String(s.profile_id) === String(uid)) return true;
+    if (cedPerf && s.cedula && normalizarCedulaBasica(s.cedula) === cedPerf) return true;
+    if (nomPerf && s.nombre && normalizarTextoGeo(s.nombre) === nomPerf) return true;
+    return false;
+  });
+  if (supMatch && Number(o.actores?.supervisorCatalogoId) === Number(supMatch.id)) {
+    return true;
+  }
+  const supObraNom = normalizarTextoGeo(o.actores?.ingenieroSupervisor);
+  if (nomPerf && supObraNom && supObraNom !== "POR ASIGNAR" && supObraNom === nomPerf) {
+    return true;
+  }
+  return false;
+}
+
 function esObraVisibleParaUsuario(o, authObj = window.FVR_AUTH) {
   if (!o) return false;
   const auth = authObj || {};
@@ -214,21 +250,34 @@ function esObraVisibleParaUsuario(o, authObj = window.FVR_AUTH) {
     return false;
   }
 
-  // Alcance Nacional: Super Admin, Presidencia, Director General, Directora y Unidad de Contrataciones
+  // Alcance Nacional: Nivel 3/4 Estratégico-Político y Apoyos Nacionales
   if (
-    ["SUPER_ADMIN", "PRESIDENCIA", "DIRECTOR_GENERAL", "DIRECTORA_CONTRATACIONES", "UNIDAD_CONTRATACIONES"].includes(rolEf)
+    [
+      "SUPER_ADMIN",
+      "PRESIDENCIA",
+      "DIRECTOR_GENERAL",
+      "DIRECTORA_CONTRATACIONES",
+      "UNIDAD_CONTRATACIONES",
+      "DIRECTOR_MATERIALES",
+      "UNIDAD_MATERIALES"
+    ].includes(rolEf)
   ) {
     return true;
   }
 
-  // Responsable de Estado (Director Estadal): solo las obras de su estado asignado
+  // Regla de Responsabilidad Persistente: tenga el rol que tenga, si es Ingeniero Supervisor asignado a la obra, siempre la mantiene visible
+  if (esUsuarioSupervisorDeObra(o, auth)) {
+    return true;
+  }
+
+  // Responsable de Estado (Director Estadal): obras de su estado asignado (+ las que supervise directamente)
   if (rolEf === "DIRECTOR_ESTADAL") {
     const estEf = normalizarEstadoVE(auth.estadoEfectivo || "TODOS");
     if (!estEf || estEf === "TODOS") return true;
     return normalizarEstadoVE(o.ubicacion?.estado) === estEf;
   }
 
-  // Gestión Social: nacional si tiene TODOS, o filtrado a su estado asignado
+  // Oficina de Atención al Ciudadano (OAC): nacional si tiene TODOS, o filtrado a su estado asignado
   if (rolEf === "GESTION_SOCIAL") {
     const estEf = normalizarEstadoVE(auth.estadoEfectivo || "TODOS");
     if (!estEf || estEf === "TODOS") return true;
@@ -247,29 +296,7 @@ function esObraVisibleParaUsuario(o, authObj = window.FVR_AUTH) {
 
   // Ingeniero Supervisor: solo las obras asignadas a él/ella
   if (rolEf === "INGENIERO_SUPERVISOR") {
-    if (auth.supervisorEfectivoId) {
-      return Number(o.actores?.supervisorCatalogoId) === Number(auth.supervisorEfectivoId);
-    }
-    const uid = auth.perfil?.id || auth.sesion?.user?.id || null;
-    if (uid && o.actores?.ingenieroSupervisorId && String(o.actores.ingenieroSupervisorId) === String(uid)) {
-      return true;
-    }
-    const cedPerf = normalizarCedulaBasica(auth.perfil?.cedula);
-    const nomPerf = normalizarTextoGeo(auth.perfil?.nombre_completo);
-    const supMatch = (catalogos.supervisores || []).find((s) => {
-      if (uid && s.profile_id && String(s.profile_id) === String(uid)) return true;
-      if (cedPerf && s.cedula && normalizarCedulaBasica(s.cedula) === cedPerf) return true;
-      if (nomPerf && s.nombre && normalizarTextoGeo(s.nombre) === nomPerf) return true;
-      return false;
-    });
-    if (supMatch && Number(o.actores?.supervisorCatalogoId) === Number(supMatch.id)) {
-      return true;
-    }
-    const supObraNom = normalizarTextoGeo(o.actores?.ingenieroSupervisor);
-    if (nomPerf && supObraNom && supObraNom !== "POR ASIGNAR" && supObraNom === nomPerf) {
-      return true;
-    }
-    return false;
+    return esUsuarioSupervisorDeObra(o, auth);
   }
 
   return false;
@@ -342,6 +369,11 @@ window.FVR_APP = {
     const rol = String(window.FVR_AUTH?.rolEfectivo || "").toUpperCase();
     return ROLES_ASIGNAR_SUPERVISOR.has(rol);
   },
+  puedeAsignarSupervisorNueva: () => {
+    const rol = String(window.FVR_AUTH?.rolEfectivo || "").toUpperCase();
+    return ROLES_ASIGNAR_SUPERVISOR_NUEVA.has(rol);
+  },
+  esUsuarioSupervisorDeObra: (o, authObj) => esUsuarioSupervisorDeObra(o, authObj),
   recargarCatalogos: async () => {
     if (!tieneSesionOperativa()) return catalogos;
     catalogos = await cargarCatalogosFVR();
@@ -672,8 +704,8 @@ function actualizarLabelsPorRol() {
   if (selEditSup) selEditSup.disabled = !puedeSup;
   if (notaSupEdit) {
     notaSupEdit.textContent = puedeSup
-      ? "Autorizado para asignar Ingeniero Supervisor (Unidad/Directora de Contrataciones, Presidencia o Director de Ejecución de Seguimiento y Control)."
-      : "Solo la Unidad de Contrataciones, la Presidenta, la Ing. Siboney Tineo (Directora de Contrataciones) o el Ing. Osmel Mejías (Director de Seguimiento y Control) pueden asignar al Ingeniero Supervisor.";
+      ? "Autorizado para reasignar Ingeniero Supervisor (Dirección de Seguimiento y Control, Dirección de Ejecución de Obras o Presidencia)."
+      : "La Unidad de Apoyo asigna al Supervisor al crear obras nuevas. Una vez creada la obra, solo el Ing. Osmel Mejías (Seguimiento y Control), la Ing. Siboney Tineo (Ejecución de Obras) o Presidencia pueden cambiar al Ingeniero Supervisor responsable.";
   }
 
   const esSupervisor = rol === "INGENIERO_SUPERVISOR";
@@ -3142,6 +3174,7 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
     "panelDirectorioFVR",
     "panelAvancesSemanales",
     "panelExpedientesFVR",
+    "panelPartidasFVR",
     "panelSinEtiquetaGris",
     "panelPermisosSuperAdmin",
     "panelSeguridadAdmin",
@@ -3352,6 +3385,9 @@ async function iniciarAplicacion() {
   }
 
   adaptarInterfazAjustesIntegrales();
+  // Cargar módulos del Bloque 4 (Nuevas Partidas / Obras Extras) y Soporte Técnico sin requerir cambios en index.html
+  import("./mod-partidas.js").catch((err) => console.warn("Módulo mod-partidas.js pendiente:", err));
+  import("./mod-soporte.js").catch((err) => console.warn("Módulo mod-soporte.js pendiente:", err));
   aplicarEstilos();
   inicializarEventos();
   actualizarTodosSelectsEstadosEnDOM(document);
