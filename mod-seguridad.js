@@ -22,7 +22,7 @@ const ROLES_CATALOGO = {
     nivel: "Nivel 3 · Estratégico",
     etiqueta: "Dir. Ejecución de Seguimiento y Control (DG)",
     badge: "badge-AMARILLO",
-    desc: "Ing. Osmel Mejías — Seguimiento integral nacional, validación suprema de avances y fecha de entrega."
+    desc: "Ing. Osmel Mejías — Seguimiento integral nacional, validación suprema, fecha de entrega y asignación exclusiva de supervisores."
   },
   DIRECTORA_CONTRATACIONES: {
     nivel: "Nivel 3 · Estratégico",
@@ -58,7 +58,7 @@ const ROLES_CATALOGO = {
     nivel: "Nivel 2 · Operacional",
     etiqueta: "Unidad de Apoyo de Ejecución de Obras",
     badge: "badge-VERDE",
-    desc: "Alta de obras nuevas, asignación inicial de supervisor, directorio, expedientes y cierre de adendums."
+    desc: "Alta de obras nuevas (sin asignar supervisor), directorio, expedientes y cierre de adendums."
   },
   UNIDAD_MATERIALES: {
     nivel: "Nivel 2 · Operacional",
@@ -1078,18 +1078,18 @@ function crearInterfazSeguridad() {
     document.getElementById("tabAdmSoporte")?.addEventListener("click", () => { tabBandejaAdmin = "soporte"; renderizarBandejaAdmin(); });
   }
 
-  // Bitácora Pública de Auditoría en cada Obra
+  // Bitácora de Auditoría exclusivamente ligada a la obra en consulta (oculta en Inicio / Mapa general)
   if (!document.getElementById("panelLogPublicoObra")) {
     const logSec = document.createElement("section");
     logSec.id = "panelLogPublicoObra";
-    logSec.className = "contenedor";
+    logSec.className = "contenedor oculto";
     logSec.innerHTML = `
       <div class="card" style="border-left: 5px solid var(--primario); padding: 14px 18px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
-            <strong style="font-size:0.92rem; color:var(--primario);">Bitácora Pública de Auditoría de la Obra</strong>
+            <strong id="logTituloObra" style="font-size:0.92rem; color:var(--primario);">Registro / Bitácora de Auditoría de la Obra</strong>
             <div id="logUltimoResumen" style="font-size:0.82rem; color:var(--texto-suave); margin-top:2px;">
-              Selecciona una obra para consultar sus últimas actualizaciones.
+              Consulta una obra para ver su historial de cambios.
             </div>
           </div>
           <button type="button" id="btnToggleTablaLogs" class="secundario" style="padding:5px 11px; font-size:0.8rem;">
@@ -2401,11 +2401,39 @@ async function cargarConfiguracionSeguridad() {
   }
 }
 
+const PANELES_DETALLE_OBRA_LOG = [
+  "fichaEjecutiva",
+  "fichaTecnica",
+  "panelEditarObraGeneral",
+  "panelGestionBloques",
+  "panelAvancesSemanales",
+  "panelGestionFotos",
+  "panelFotosObra",
+  "panelCronogramaAlertas",
+  "panelExpedientesFVR",
+  "panelPartidasFVR"
+];
+
+function sincronizarVisibilidadBitacoraObra() {
+  const sec = document.getElementById("panelLogPublicoObra");
+  if (!sec) return;
+  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  const sesionOk = Boolean(sesionActual && perfilReal && perfilReal.rol !== "PENDIENTE");
+  const hayVistaObraAbierta = PANELES_DETALLE_OBRA_LOG.some((id) => {
+    const el = document.getElementById(id);
+    return Boolean(el && !el.classList.contains("oculto"));
+  });
+  sec.classList.toggle("oculto", !(sesionOk && obraActual && hayVistaObraAbierta));
+}
+
 async function cargarLogPublicoObraActual() {
+  const titEl = document.getElementById("logTituloObra");
   const resumenEl = document.getElementById("logUltimoResumen");
   const tbody = document.getElementById("tbodyLogsPublicosObra");
   const btnToggle = document.getElementById("btnToggleTablaLogs");
   if (!resumenEl || !tbody) return;
+
+  sincronizarVisibilidadBitacoraObra();
 
   if (!sesionActual || !perfilReal || perfilReal.rol === "PENDIENTE") {
     resumenEl.textContent = "";
@@ -2415,9 +2443,14 @@ async function cargarLogPublicoObraActual() {
 
   const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
   if (!obraActual) {
-    resumenEl.textContent = "Selecciona una obra para ver su bitácora pública de auditoría.";
-    tbody.innerHTML = `<tr><td colspan="6">Sin obra seleccionada.</td></tr>`;
+    if (titEl) titEl.textContent = "Registro / Bitácora de Auditoría de la Obra";
+    resumenEl.textContent = "";
+    tbody.innerHTML = "";
     return;
+  }
+
+  if (titEl) {
+    titEl.textContent = `Registro / Bitácora de la Obra: ${obraActual.codigo} — ${obraActual.nombre}`;
   }
 
   const { data, error } = await supabase
@@ -2498,5 +2531,22 @@ window.addEventListener("fvr:obra-seleccionada", () => {
   actualizarAlcanceObraActual();
   cargarLogPublicoObraActual();
 });
+
+window.addEventListener("fvr:cambiar-vista", () => {
+  sincronizarVisibilidadBitacoraObra();
+});
+
+window.addEventListener("fvr:auth-cambio", () => {
+  sincronizarVisibilidadBitacoraObra();
+});
+
+if (typeof MutationObserver !== "undefined" && document.body) {
+  let timerLogVis = null;
+  const obsLog = new MutationObserver(() => {
+    if (timerLogVis) clearTimeout(timerLogVis);
+    timerLogVis = setTimeout(sincronizarVisibilidadBitacoraObra, 40);
+  });
+  obsLog.observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
+}
 
 inicializarBloque1();

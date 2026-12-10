@@ -32,16 +32,11 @@ const ETIQUETAS_VALIDAS = new Set(["ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS"
 
 const ROLES_ASIGNAR_SUPERVISOR = new Set([
   "SUPER_ADMIN",
-  "PRESIDENCIA",
-  "DIRECTORA_CONTRATACIONES",
   "DIRECTOR_GENERAL"
 ]);
 
 const ROLES_ASIGNAR_SUPERVISOR_NUEVA = new Set([
   "SUPER_ADMIN",
-  "PRESIDENCIA",
-  "DIRECTORA_CONTRATACIONES",
-  "UNIDAD_CONTRATACIONES",
   "DIRECTOR_GENERAL"
 ]);
 
@@ -704,8 +699,18 @@ function actualizarLabelsPorRol() {
   if (selEditSup) selEditSup.disabled = !puedeSup;
   if (notaSupEdit) {
     notaSupEdit.textContent = puedeSup
-      ? "Autorizado para reasignar Ingeniero Supervisor (Dirección de Seguimiento y Control, Dirección de Ejecución de Obras o Presidencia)."
-      : "La Unidad de Apoyo asigna al Supervisor al crear obras nuevas. Una vez creada la obra, solo el Ing. Osmel Mejías (Seguimiento y Control), la Ing. Siboney Tineo (Ejecución de Obras) o Presidencia pueden cambiar al Ingeniero Supervisor responsable.";
+      ? "Autorizado para asignar o cambiar al Ingeniero Supervisor responsable (Dirección de Ejecución de Seguimiento y Control de Obras)."
+      : "El único autorizado para asignar o cambiar al Ingeniero Supervisor responsable de la obra es el Director de Ejecución de Seguimiento y Control de Obras (Ing. Osmel Mejías).";
+  }
+
+  const colSupNueva = document.getElementById("colSupervisorNuevaObra");
+  const avisoSupNueva = document.getElementById("avisoSupNuevaSoloDG");
+  const selNewSup = document.getElementById("newObraSupervisor");
+  if (colSupNueva) colSupNueva.classList.toggle("oculto", !puedeSup);
+  if (avisoSupNueva) avisoSupNueva.classList.toggle("oculto", puedeSup);
+  if (selNewSup) {
+    selNewSup.disabled = !puedeSup;
+    selNewSup.required = false;
   }
 
   const esSupervisor = rol === "INGENIERO_SUPERVISOR";
@@ -1184,7 +1189,19 @@ function adaptarInterfazAjustesIntegrales() {
   // 6. Selector de Ingeniero Supervisor + botón "+ Nuevo Supervisor" en + Nueva Obra
   const selInsp = document.getElementById("newObraInspectora");
   if (selInsp && !document.getElementById("newObraSupervisor")) {
+    const avisoSoloDG = document.createElement("div");
+    avisoSoloDG.id = "avisoSupNuevaSoloDG";
+    avisoSoloDG.className = "oculto";
+    avisoSoloDG.style.gridColumn = "1 / -1";
+    avisoSoloDG.style.padding = "9px 12px";
+    avisoSoloDG.style.borderRadius = "8px";
+    avisoSoloDG.style.background = "rgba(2, 132, 199, 0.08)";
+    avisoSoloDG.style.border = "1px solid #0284c7";
+    avisoSoloDG.style.fontSize = "0.8rem";
+    avisoSoloDG.innerHTML = `<strong>Asignación de Ingeniero Supervisor:</strong> La obra se registrará como <em>Por asignar</em>. El único rol autorizado para asignar el Ingeniero Supervisor es el <strong>Director de Ejecución de Seguimiento y Control de Obras (Ing. Osmel Mejías)</strong>.`;
+
     const colSupervisor = document.createElement("div");
+    colSupervisor.id = "colSupervisorNuevaObra";
     colSupervisor.style.gridColumn = "1 / -1";
     colSupervisor.style.padding = "10px 12px";
     colSupervisor.style.borderRadius = "8px";
@@ -1193,17 +1210,17 @@ function adaptarInterfazAjustesIntegrales() {
     colSupervisor.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:5px;">
         <label for="newObraSupervisor" style="color:var(--primario); font-weight:700; margin:0;">
-          Ingeniero Supervisor Responsable de la Obra *
+          Ingeniero Supervisor Responsable de la Obra (Opcional — Solo Seguimiento y Control)
         </label>
         <button type="button" id="btnMostrarNuevoSupervisor" class="secundario" style="padding:3px 9px; font-size:0.78rem;">
           + Nuevo Supervisor
         </button>
       </div>
-      <select id="newObraSupervisor" required style="width:100%;">
-        <option value="">— Selecciona Ingeniero Supervisor —</option>
+      <select id="newObraSupervisor" style="width:100%;">
+        <option value="">— Por asignar —</option>
       </select>
       <small style="color:var(--texto-suave); display:block; margin-top:4px;">
-        Asignación autorizada solo a: Unidad de Contrataciones, Presidencia, Directora de Contrataciones (Ing. Siboney Tineo) y Director de Seguimiento y Control (Ing. Osmel Mejías).
+        Solo el Director de Ejecución de Seguimiento y Control de Obras (Ing. Osmel Mejías) asigna al Ingeniero Supervisor responsable.
       </small>
 
       <div id="boxNuevoSupervisor" class="oculto" style="margin-top:10px; padding:12px; border:1px dashed var(--primario); border-radius:8px; background:var(--superficie);">
@@ -1238,7 +1255,8 @@ function adaptarInterfazAjustesIntegrales() {
     `;
     const gridActores = selInsp.closest(".grid-2");
     if (gridActores) {
-      gridActores.insertBefore(colSupervisor, gridActores.firstChild);
+      gridActores.insertBefore(avisoSoloDG, gridActores.firstChild);
+      gridActores.insertBefore(colSupervisor, avisoSoloDG.nextSibling);
     }
 
     const boxSup = document.getElementById("boxNuevoSupervisor");
@@ -2980,14 +2998,11 @@ function inicializarEventos() {
 
   document.getElementById("formNuevaObra").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const rolEfNueva = String(window.FVR_AUTH?.rolEfectivo || "").toUpperCase();
+    const puedeSupNueva = ROLES_ASIGNAR_SUPERVISOR.has(rolEfNueva);
     const selSup = document.getElementById("newObraSupervisor");
-    const optSup = selSup?.selectedOptions?.[0];
-    const supCatId = selSup?.value || null;
-    if (!supCatId) {
-      alert("Debes seleccionar al Ingeniero Supervisor responsable de la obra (o registrarlo con '+ Nuevo Supervisor').");
-      selSup?.focus();
-      return;
-    }
+    const optSup = puedeSupNueva ? selSup?.selectedOptions?.[0] : null;
+    const supCatId = puedeSupNueva ? (selSup?.value || null) : null;
 
     const semVal = document.getElementById("newObraSemaforo").value || "GRIS";
     const certVal = document.getElementById("newObraCertificado")?.value.trim() || "";
@@ -3020,9 +3035,9 @@ function inicializarEventos() {
       contratista_id: document.getElementById("newObraContratista").value || null,
       empresa_inspeccion_id: document.getElementById("newObraInspectora").value || null,
       supervisor_catalogo_id: supCatId,
-      ingeniero_supervisor_id: optSup?.getAttribute("data-profile") || null,
-      ingeniero_supervisor_nombre: optSup?.getAttribute("data-nombre") || optSup?.textContent || null,
-      ingeniero_supervisor_telefono: optSup?.getAttribute("data-tlf") || null,
+      ingeniero_supervisor_id: supCatId ? (optSup?.getAttribute("data-profile") || null) : null,
+      ingeniero_supervisor_nombre: supCatId ? (optSup?.getAttribute("data-nombre") || optSup?.textContent || null) : null,
+      ingeniero_supervisor_telefono: supCatId ? (optSup?.getAttribute("data-tlf") || null) : null,
       residente_nombre: document.getElementById("newObraResidente").value,
       residente_telefono: document.getElementById("newObraResidenteTlf").value,
       inspector_contacto: document.getElementById("newObraInspector").value,
@@ -3050,7 +3065,9 @@ function inicializarEventos() {
     alert(
       res.offline
         ? "Sin conexión: obra guardada en cola local."
-        : "Obra creada exitosamente en Supabase con su Ingeniero Supervisor asignado."
+        : supCatId
+        ? "Obra creada exitosamente en Supabase con su Ingeniero Supervisor asignado."
+        : "Obra creada exitosamente en Supabase (pendiente asignación de Ingeniero Supervisor por Seguimiento y Control)."
     );
 
     e.target.reset();

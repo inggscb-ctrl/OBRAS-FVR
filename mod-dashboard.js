@@ -1,4 +1,4 @@
-// mod-dashboard.js — Tablero Estadístico Estadal + Consolidado de Viviendas (sincronizado con 24 Estados y 335 Municipios)
+// mod-dashboard.js — Dashboard General Dinámico adaptado al Nivel y Rol del Usuario
 function escaparHtml(valor) {
   return String(valor ?? "")
     .replace(/&/g, "&amp;")
@@ -22,6 +22,75 @@ function formatearEstatus(raw) {
   return NOMBRES_ESTATUS[clave] || NOMBRES_ESTATUS[clave.toLowerCase()] || clave;
 }
 
+function obtenerEncabezadoPorRol() {
+  const auth = window.FVR_AUTH || {};
+  const rol = String(auth.rolEfectivo || "ANON").toUpperCase();
+  const est = String(auth.estadoEfectivo || "TODOS").toUpperCase();
+
+  switch (rol) {
+    case "PRESIDENCIA":
+      return {
+        titulo: "Dashboard General Presidencial",
+        nivel: "Nivel 4 · Político · Alcance Nacional"
+      };
+    case "DIRECTOR_GENERAL":
+      return {
+        titulo: "Dashboard General — Seguimiento y Control",
+        nivel: "Nivel 3 · Estratégico · Alcance Nacional"
+      };
+    case "DIRECTORA_CONTRATACIONES":
+      return {
+        titulo: "Dashboard General — Dirección de Ejecución de Obras",
+        nivel: "Nivel 3 · Estratégico · Alcance Nacional"
+      };
+    case "DIRECTOR_MATERIALES":
+      return {
+        titulo: "Dashboard General — Procura y Logística de Materiales",
+        nivel: "Nivel 3 · Estratégico · Alcance Nacional"
+      };
+    case "GESTION_SOCIAL":
+      return {
+        titulo: "Dashboard General — Oficina de Atención al Ciudadano (OAC)",
+        nivel: est && est !== "TODOS" ? `Nivel 3 · Estratégico · Estado ${est}` : "Nivel 3 · Estratégico · Alcance Nacional"
+      };
+    case "DIRECTOR_ESTADAL":
+      return {
+        titulo: est && est !== "TODOS" ? `Dashboard General — Estado ${est}` : "Dashboard General Estadal",
+        nivel: "Nivel 2 · Operacional · Alcance Estadal (+ Obras Supervisadas)"
+      };
+    case "INGENIERO_SUPERVISOR":
+      return {
+        titulo: "Dashboard General — Mi Cartera Supervisada",
+        nivel: "Nivel 2 · Operacional · Obras Asignadas"
+      };
+    case "UNIDAD_CONTRATACIONES":
+      return {
+        titulo: "Dashboard General — Unidad de Apoyo de Ejecución de Obras",
+        nivel: "Nivel 2 · Operacional · Alcance Nacional"
+      };
+    case "UNIDAD_MATERIALES":
+      return {
+        titulo: "Dashboard General — Unidad de Apoyo de Materiales",
+        nivel: "Nivel 2 · Operacional · Alcance Nacional"
+      };
+    case "INSPECCION":
+      return {
+        titulo: "Dashboard General — Gerencia Inspectora",
+        nivel: "Nivel 1 · Operativo · Obras en Inspección"
+      };
+    case "CONTRATISTA":
+      return {
+        titulo: "Dashboard General — Empresa Contratista",
+        nivel: "Nivel 1 · Operativo · Obras Asignadas"
+      };
+    default:
+      return {
+        titulo: "Dashboard General Nacional",
+        nivel: "Nivel 3 · Estratégico · Control General"
+      };
+  }
+}
+
 function crearInterfazDashboard() {
   const barra = document.getElementById("barraBotonesHeader");
   const contenedor = document.getElementById("contenedorModulosExtra");
@@ -31,7 +100,7 @@ function crearInterfazDashboard() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "btnToggleDashboard";
-    btn.textContent = "Dashboard Estadal";
+    btn.textContent = "Dashboard General";
     btn.style.background = "#7c3aed";
     barra.insertBefore(btn, document.getElementById("btnToggleNuevaObra"));
 
@@ -43,6 +112,8 @@ function crearInterfazDashboard() {
         pintarResumen();
       }
     });
+  } else {
+    document.getElementById("btnToggleDashboard").textContent = "Dashboard General";
   }
 
   if (!document.getElementById("panelDashboardEstadal")) {
@@ -53,19 +124,18 @@ function crearInterfazDashboard() {
       <div class="card" style="border-top: 5px solid #7c3aed;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h3 style="margin:0;">Resumen Estadístico Estadal y Control de Viviendas</h3>
-            <small id="dashSubtituloFiltro" style="color:var(--texto-suave);">Mostrando todas las obras cargadas</small>
+            <h3 id="dashTituloPrincipal" style="margin:0;">Dashboard General</h3>
+            <small id="dashSubtituloFiltro" style="color:var(--texto-suave);">Mostrando resumen de tu cartera autorizada</small>
           </div>
           <button type="button" id="btnCerrarDashboard" class="secundario">Cerrar</button>
         </div>
 
         <div id="dashKpisGenerales" class="kpis-fila" style="margin-top:12px;"></div>
-        <div id="dashKpisViviendas" class="kpis-fila" style="margin-top:10px;"></div>
         <div id="dashKpisMetas" class="kpis-fila" style="margin-top:10px;"></div>
 
         <div class="grid-2" style="margin-top:14px;">
           <div class="kpi-box">
-            <strong>Obras y Avance Promedio por Estado</strong>
+            <strong>Obras y Avance Promedio por Entidad</strong>
             <div id="dashPorEstado" style="margin-top:8px; font-size:0.9rem;"></div>
           </div>
           <div class="kpi-box">
@@ -89,8 +159,8 @@ function crearInterfazDashboard() {
 }
 
 function pintarResumen() {
+  const tituloEl = document.getElementById("dashTituloPrincipal");
   const destinoKpis = document.getElementById("dashKpisGenerales");
-  const destinoViv = document.getElementById("dashKpisViviendas");
   const destinoMetas = document.getElementById("dashKpisMetas");
   const destinoEstados = document.getElementById("dashPorEstado");
   const destinoEstatus = document.getElementById("dashPorEstatus");
@@ -98,11 +168,11 @@ function pintarResumen() {
   const subtitulo = document.getElementById("dashSubtituloFiltro");
   if (!destinoKpis || !destinoEstados || !destinoEtiquetas || !window.FVR_APP) return;
 
+  const enc = obtenerEncabezadoPorRol();
+  if (tituloEl) tituloEl.textContent = enc.titulo;
+
   const { filtradas, todas } = window.FVR_APP.obtenerEstado();
-  const auth = window.FVR_AUTH || {};
-  const esCarteraRestringida = ["CONTRATISTA", "INSPECCION", "INGENIERO_SUPERVISOR", "DIRECTOR_ESTADAL"].includes(auth.rolEfectivo);
   const hayFiltroActivo =
-    esCarteraRestringida ||
     Boolean(document.getElementById("filtroEstado")?.value) ||
     Boolean(document.getElementById("filtroMunicipio")?.value) ||
     Boolean(document.getElementById("filtroParroquia")?.value) ||
@@ -113,8 +183,8 @@ function pintarResumen() {
 
   if (subtitulo) {
     subtitulo.textContent = hayFiltroActivo
-      ? `Filtro / cartera activa: ${lista.length} de ${(todas || []).length} obras`
-      : `Consolidado general: ${lista.length} obras registradas`;
+      ? `${enc.nivel} · Filtro activo: ${lista.length} de ${(todas || []).length} obras`
+      : `${enc.nivel} · ${lista.length} obra(s) en tu alcance`;
   }
 
   let sumaAvance = 0;
@@ -129,11 +199,6 @@ function pintarResumen() {
   let totalCasas = 0;
   let totalEdif = 0;
   let totalAulas = 0;
-
-  let vivEnEjec = 0;
-  let vivCulminadas = 0;
-  let vivEntregadas = 0;
-  let vivPendEntregar = 0;
 
   const porEstado = {};
   const porEstatus = {};
@@ -156,14 +221,6 @@ function pintarResumen() {
     totalEdif += Number(o.metricas?.edificios) || 0;
     totalAulas += Number(o.metricas?.aulas) || 0;
 
-    const v = o.metricas?.viviendas;
-    if (v) {
-      vivEnEjec += Number(v.enEjecucion) || 0;
-      vivCulminadas += Number(v.culminadas) || 0;
-      vivEntregadas += Number(v.entregadas) || 0;
-      vivPendEntregar += Number(v.pendientesEntregar) || 0;
-    }
-
     const est = String(o.ubicacion?.estado || "SIN ESTADO").toUpperCase();
     if (!porEstado[est]) porEstado[est] = { count: 0, sumaPct: 0 };
     porEstado[est].count += 1;
@@ -176,33 +233,23 @@ function pintarResumen() {
     porEtiqueta[etq] = (porEtiqueta[etq] || 0) + 1;
   }
 
-  const promGeneral = lista.length ? (sumaAvance / lista.length) : 0;
-  const promActivas = obrasIniciadas ? (sumaAvanceIniciadas / obrasIniciadas) : 0;
+  const totalViviendas = totalAptos + totalCasas;
+  const promGeneral = lista.length ? sumaAvance / lista.length : 0;
+  const promActivas = obrasIniciadas ? sumaAvanceIniciadas / obrasIniciadas : 0;
 
   destinoKpis.innerHTML = `
-    <div class="kpi-box"><small>Obras Mostradas</small><div><strong>${lista.length}</strong></div></div>
+    <div class="kpi-box"><small>Obras en Alcance</small><div><strong>${lista.length}</strong></div></div>
     <div class="kpi-box"><small>Avance Promedio General</small><div><strong>${promGeneral.toFixed(2).replace(".", ",")}%</strong></div></div>
     <div class="kpi-box"><small>Avance Prom. (${obrasIniciadas} con reporte)</small><div><strong>${promActivas.toFixed(2).replace(".", ",")}%</strong></div></div>
     <div class="kpi-box"><small>Familias / Habitantes</small><div><strong>${totalFamilias.toLocaleString("es-VE")} / ${totalHabitantes.toLocaleString("es-VE")}</strong></div></div>
   `;
 
-  if (destinoViv) {
-    const pctEntr = vivCulminadas > 0 ? Math.round((vivEntregadas / vivCulminadas) * 100) : 0;
-    destinoViv.innerHTML = `
-      <div class="kpi-box" style="border-top-color:#0369a1;"><small>Viviendas En Ejecución (Bloques)</small><div><strong>${vivEnEjec.toLocaleString("es-VE")}</strong></div></div>
-      <div class="kpi-box" style="border-top-color:#0d9488;"><small>Viviendas Culminadas</small><div><strong style="color:#0d9488;">${vivCulminadas.toLocaleString("es-VE")}</strong></div></div>
-      <div class="kpi-box" style="border-top-color:#15803d;"><small>Viviendas Entregadas (${pctEntr}%)</small><div><strong style="color:#15803d;">${vivEntregadas.toLocaleString("es-VE")}</strong></div></div>
-      <div class="kpi-box" style="border-top-color:${vivPendEntregar > 0 ? "#d97706" : "#15803d"};"><small>Culminadas Pend. por Entregar</small><div><strong style="color:${vivPendEntregar > 0 ? "#b45309" : "#15803d"};">${vivPendEntregar.toLocaleString("es-VE")}</strong></div></div>
-    `;
-  }
-
   if (destinoMetas) {
-    const totVivMeta = totalAptos + totalCasas;
     destinoMetas.innerHTML = `
-      <div class="kpi-box"><small>Viviendas (Aptos + Casas)</small><div><strong>${totVivMeta.toLocaleString("es-VE")}</strong><small style="text-transform:none;">${totalAptos.toLocaleString("es-VE")} Aptos · ${totalCasas.toLocaleString("es-VE")} Casas</small></div></div>
-      <div class="kpi-box"><small>Edificios / Torres / Bloques</small><div><strong>${totalEdif.toLocaleString("es-VE")}</strong></div></div>
-      <div class="kpi-box"><small>Aulas</small><div><strong>${totalAulas.toLocaleString("es-VE")}</strong></div></div>
-      <div class="kpi-box"><small>Personal en Obra</small><div><strong>${totalPersonal.toLocaleString("es-VE")}</strong></div></div>
+      <div class="kpi-box" style="border-top-color:#d4a017;"><small>Total Viviendas (Aptos + Casas)</small><div><strong>${totalViviendas.toLocaleString("es-VE")}</strong></div></div>
+      <div class="kpi-box"><small>Apartamentos / Casas</small><div><strong>${totalAptos.toLocaleString("es-VE")} / ${totalCasas.toLocaleString("es-VE")}</strong></div></div>
+      <div class="kpi-box"><small>Edificios / Torres</small><div><strong>${totalEdif.toLocaleString("es-VE")}</strong></div></div>
+      <div class="kpi-box"><small>Aulas / Personal</small><div><strong>${totalAulas.toLocaleString("es-VE")} / ${totalPersonal.toLocaleString("es-VE")}</strong></div></div>
     `;
   }
 
@@ -262,6 +309,6 @@ window.addEventListener("fvr:datos-cargados", pintarResumen);
 window.addEventListener("fvr:obra-seleccionada", pintarResumen);
 window.addEventListener("fvr:auth-cambio", pintarResumen);
 ["filtroEstado", "filtroMunicipio", "filtroParroquia", "filtroEtiqueta"].forEach((id) => {
-  document.getElementById(id)?.addEventListener("change", () => setTimeout(pintarResumen, 50));
+  document.getElementById(id)?.addEventListener("change", () => setTimeout(pintarResumen, 60));
 });
-document.getElementById("filtroTexto")?.addEventListener("input", () => setTimeout(pintarResumen, 50));
+document.getElementById("filtroTexto")?.addEventListener("input", () => setTimeout(pintarResumen, 60));

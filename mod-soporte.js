@@ -26,7 +26,7 @@ function detectarModuloActivo() {
     ["panelAvancesSemanales", "Avances Semanales"],
     ["panelGestionBloques", "Edificios / Casas"],
     ["panelGestionFotos", "Evidencias Fotográficas"],
-    ["panelDashboardEstadal", "Dashboard Estadal"],
+    ["panelDashboardEstadal", "Dashboard General"],
     ["panelCronogramaAlertas", "Cronograma / Alertas"],
     ["panelDirectorioFVR", "Directorio"],
     ["panelSinEtiquetaGris", "Sin Etiqueta (Gris)"],
