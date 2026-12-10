@@ -25,7 +25,14 @@ const ATRIBUTOS_CATALOGO = [
   { clave: "cronograma", nombre: "Cronograma / Alertas", btnIds: ["btnToggleCronograma"] },
   { clave: "expedientes", nombre: "Expedientes", btnIds: ["btnToggleExpedientes"] },
   { clave: "directorio", nombre: "Directorio", btnIds: ["btnToggleDirectorio"] },
-  { clave: "personalizar", nombre: "Personalizar Diseño", btnIds: ["btnTogglePersonalizar"] }
+  { clave: "personalizar", nombre: "Personalizar Diseño", btnIds: ["btnTogglePersonalizar"] },
+  {
+    clave: "sesion_unica",
+    nombre: "Sesión única por dispositivo",
+    btnIds: [],
+    esSeguridad: true,
+    desc: "Si está activo, al iniciar sesión en un dispositivo nuevo se cerrarán automáticamente las sesiones previas de este usuario en otros equipos."
+  }
 ];
 
 const ROLES_INFO = [
@@ -52,84 +59,84 @@ const MATRIZ_POR_DEFECTO = {
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: true, personalizar: true
+    expedientes: true, directorio: true, personalizar: true, sesion_unica: false
   },
   PRESIDENCIA: {
     ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: false, fotos: false, cronograma: false,
-    expedientes: true, directorio: true, personalizar: false
+    expedientes: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_GENERAL: {
     ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: true, fotos: false, cronograma: true,
-    expedientes: true, directorio: true, personalizar: false
+    expedientes: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTORA_CONTRATACIONES: {
     ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: false, fotos: false, cronograma: true,
-    expedientes: true, directorio: true, personalizar: false
+    expedientes: true, directorio: true, personalizar: false, sesion_unica: false
   },
   UNIDAD_CONTRATACIONES: {
     ver_obras: true,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: true, editar_obra: true, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
-    expedientes: true, directorio: true, personalizar: false
+    expedientes: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_ESTADAL: {
     ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false
+    expedientes: true, directorio: false, personalizar: false, sesion_unica: false
   },
   INGENIERO_SUPERVISOR: {
     ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false
+    expedientes: true, directorio: false, personalizar: false, sesion_unica: false
   },
   GESTION_SOCIAL: {
     ver_obras: true,
     ficha_ejecutiva: true, ficha_tecnica: false, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false
+    expedientes: true, directorio: false, personalizar: false, sesion_unica: false
   },
   INSPECCION: {
     ver_obras: true,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: true,
     sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false
+    expedientes: true, directorio: false, personalizar: false, sesion_unica: false
   },
   CONTRATISTA: {
     ver_obras: true,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
-    expedientes: true, directorio: false, personalizar: false
+    expedientes: true, directorio: false, personalizar: false, sesion_unica: false
   },
   PENDIENTE: {
     ver_obras: false,
     ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
-    expedientes: false, directorio: false, personalizar: false
+    expedientes: false, directorio: false, personalizar: false, sesion_unica: false
   },
   ANON: {
     ver_obras: false,
     ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
-    expedientes: false, directorio: false, personalizar: false
+    expedientes: false, directorio: false, personalizar: false, sesion_unica: false
   }
 };
 
@@ -730,8 +737,12 @@ function pintarCheckboxesEn(gridId, valores) {
   if (!grid) return;
   grid.innerHTML = ATRIBUTOS_CATALOGO.map((a) => {
     const checked = Boolean(valores[a.clave]);
+    const extraStyle = a.esSeguridad
+      ? ' style="border-color:#d97706; background:rgba(250, 204, 21, 0.12);"'
+      : "";
+    const titleAttr = a.desc ? ` title="${escaparHtml(a.desc)}"` : "";
     return `
-      <label class="item-perm-check">
+      <label class="item-perm-check"${extraStyle}${titleAttr}>
         <input type="checkbox" class="chk-attr-fvr" data-clave="${escaparHtml(a.clave)}" ${checked ? "checked" : ""} />
         <span>${escaparHtml(a.nombre)}</span>
       </label>
@@ -756,6 +767,7 @@ function renderizarTablaRolesPlantilla() {
         <td>
           <strong>${escaparHtml(r.nombre)}</strong>
           ${esCustom ? `<span class="badge badge-VERDE" style="margin-left:6px; font-size:0.65rem;">Personalizado</span>` : ""}
+          ${perms.sesion_unica ? `<span class="badge badge-AMARILLO" style="margin-left:4px; font-size:0.65rem;">Sesión única</span>` : ""}
         </td>
         <td style="font-size:0.8rem; color:var(--texto-suave);">${escaparHtml(r.desc)}</td>
         <td style="font-size:0.78rem;">

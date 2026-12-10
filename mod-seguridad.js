@@ -86,6 +86,7 @@ let empresaSimuladaId = null;
 let loginTemp = { cedulaVis: "", emailInterno: "", telefonoNorm: "" };
 let factor2faEnProceso = null;
 let modoModalAuth = "login_p1"; // "login_p1" | "login_p2" | "registro" | "mfa_verify" | "mfa_enroll"
+let aplicarSesionUnicaTrasLogin = false;
 
 // Cachés ligeras
 let usuariosCache = [];
@@ -723,12 +724,13 @@ function crearInterfazSeguridad() {
 
     document.getElementById("formVerificar2FA").addEventListener("submit", procesarVerificacion2FA);
     document.getElementById("btnCancelar2FA").addEventListener("click", async () => {
-      await supabase.auth.signOut();
+      aplicarSesionUnicaTrasLogin = false;
+      await supabase.auth.signOut({ scope: "local" });
       modal.classList.add("oculto");
     });
     document.getElementById("formActivar2FA").addEventListener("submit", confirmarActivacion2FA);
     document.getElementById("btnCerrarEnroll2FA").addEventListener("click", async () => {
-      if (perfilReal?.requiere_2fa) await supabase.auth.signOut();
+      if (perfilReal?.requiere_2fa) await supabase.auth.signOut({ scope: "local" });
       modal.classList.add("oculto");
     });
     document.getElementById("btnActivarMi2FA").addEventListener("click", iniciarEnrolamiento2FA);
@@ -745,9 +747,10 @@ function crearInterfazSeguridad() {
       }
     });
     document.getElementById("btnCerrarSesionFVR").addEventListener("click", async () => {
+      aplicarSesionUnicaTrasLogin = false;
       rolSimulado = null;
       empresaSimuladaId = null;
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
       modal.classList.add("oculto");
     });
   }
@@ -1052,23 +1055,24 @@ async function procesarLoginPaso2(e) {
       .maybeSingle();
 
     if (errPerf || !perf) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
       throw new Error("No se encontró el perfil asociado a esta cédula.");
     }
 
     const telGuardado = normalizarTelefono(perf.telefono);
     if (telGuardado && telGuardado !== loginTemp.telefonoNorm) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
       throw new Error("El número de teléfono no coincide con el registrado para esta cédula.");
     }
 
     if (perf.activo === false) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
       throw new Error("Esta cuenta se encuentra desactivada. Contacta al Super Admin.");
     }
 
     document.getElementById("formLoginPaso1").reset();
     document.getElementById("formLoginPaso2").reset();
+    aplicarSesionUnicaTrasLogin = true;
     await sincronizarSesionY2FA();
   } catch (err) {
     mostrarMensajeAuth(err.message || "Error al verificar credenciales.", "error");
@@ -1204,6 +1208,7 @@ async function confirmarActivacion2FA(e) {
   }
 
   factor2faEnProceso = null;
+  await aplicarPoliticaSesionUnicaSiCorresponde();
   mostrarMensajeAuth("App Autenticadora (2FA) activada correctamente.", "ok");
   setTimeout(() => {
     document.getElementById("modalAuthFVR")?.classList.add("oculto");
@@ -1335,9 +1340,57 @@ async function sincronizarSesionY2FA() {
     return;
   }
 
+  await aplicarPoliticaSesionUnicaSiCorresponde();
   document.getElementById("modalAuthFVR")?.classList.add("oculto");
   await cargarRelacionesObrasYCatalogos();
   aplicarPermisosInterfaz();
+}
+
+async function verificarSesionUnicaActivaParaPerfil(perf) {
+  if (!perf) return false;
+  const custom = perf.permisos_personalizados;
+  if (custom && typeof custom === "object" && typeof custom.sesion_unica === "boolean") {
+    return custom.sesion_unica;
+  }
+
+  const rol = String(perf.rol || "PENDIENTE").toUpperCase();
+  try {
+    const { data, error } = await supabase
+      .from("configuracion_roles_fvr")
+      .select("permisos")
+      .eq("rol", rol)
+      .maybeSingle();
+    if (!error && data?.permisos && typeof data.permisos.sesion_unica === "boolean") {
+      return data.permisos.sesion_unica;
+    }
+  } catch {
+    // fallback a caché local
+  }
+
+  try {
+    const cache = JSON.parse(localStorage.getItem("fvr_plantillas_roles_v2") || "{}") || {};
+    if (typeof cache?.[rol]?.sesion_unica === "boolean") {
+      return cache[rol].sesion_unica;
+    }
+  } catch {
+    // ignorar
+  }
+
+  return false;
+}
+
+async function aplicarPoliticaSesionUnicaSiCorresponde() {
+  if (!aplicarSesionUnicaTrasLogin || !sesionActual || !perfilReal) return;
+  aplicarSesionUnicaTrasLogin = false;
+
+  const exigirUnica = await verificarSesionUnicaActivaParaPerfil(perfilReal);
+  if (!exigirUnica) return;
+
+  try {
+    await supabase.auth.signOut({ scope: "others" });
+  } catch (err) {
+    console.warn("No se pudo cerrar sesiones previas en otros dispositivos:", err);
+  }
 }
 
 function aplicarPermisosInterfaz() {
