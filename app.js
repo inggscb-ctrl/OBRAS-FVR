@@ -78,6 +78,13 @@ let mapaTieneVistaValidaConObras = false;
 let inicioMapaActivo = true;
 let multivistaActiva = false;
 let timerSyncPanelesMenu = null;
+let huboSesionOperativaEnEstaCarga = false;
+let restaurandoEstadoTrabajo = false;
+let recargaPendienteSW = false;
+let parroquiaPendienteRestaurar = "";
+
+const ESTADO_TRABAJO_KEY = "fvr_estado_trabajo_v1";
+const ESTADO_TRABAJO_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas de inactividad reinicia a Inicio / Mapa
 
 const MAPA_BOTON_PANELES_MENU = {
   btnVistaEjecutiva: ["fichaEjecutiva"],
@@ -105,6 +112,86 @@ const PANELES_SECUNDARIOS_ESTATICOS = [
   "panelPersonalizar",
   "panelReporteCampo"
 ];
+
+function obtenerUidSesionActual(authObj = window.FVR_AUTH) {
+  return authObj?.sesion?.user?.id || authObj?.perfil?.id || null;
+}
+
+function guardarEstadoTrabajoActual() {
+  if (restaurandoEstadoTrabajo || !datosCargadosParaSesion || !tieneSesionOperativa()) return;
+  const uid = obtenerUidSesionActual();
+  if (!uid) return;
+
+  try {
+    const botonesActivos = Object.keys(MAPA_BOTON_PANELES_MENU).filter((btnId) => esBotonPanelAbierto(btnId));
+    const selEst = document.getElementById("filtroEstado");
+    const estadoObj = {
+      uid,
+      ts: Date.now(),
+      obraId: obraActual?.id ?? null,
+      modoMapa,
+      inicioMapaActivo: Boolean(inicioMapaActivo),
+      multivistaActiva: Boolean(multivistaActiva),
+      botonesActivos,
+      filtros: {
+        estado: selEst && !selEst.disabled ? selEst.value || "" : "",
+        municipio: document.getElementById("filtroMunicipio")?.value || "",
+        parroquia: document.getElementById("filtroParroquia")?.value || "",
+        etiqueta: document.getElementById("filtroEtiqueta")?.value || "",
+        texto: document.getElementById("filtroTexto")?.value || ""
+      }
+    };
+    localStorage.setItem(ESTADO_TRABAJO_KEY, JSON.stringify(estadoObj));
+  } catch {
+    // ignorar si localStorage no está disponible
+  }
+}
+
+function leerEstadoTrabajoGuardado(uidEsperado) {
+  if (!uidEsperado) return null;
+  try {
+    const raw = localStorage.getItem(ESTADO_TRABAJO_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== "object") return null;
+    if (String(obj.uid || "") !== String(uidEsperado)) {
+      localStorage.removeItem(ESTADO_TRABAJO_KEY);
+      return null;
+    }
+    if (!obj.ts || Date.now() - Number(obj.ts) > ESTADO_TRABAJO_TTL_MS) {
+      localStorage.removeItem(ESTADO_TRABAJO_KEY);
+      return null;
+    }
+    return obj;
+  } catch {
+    return null;
+  }
+}
+
+function limpiarEstadoTrabajoGuardado() {
+  try {
+    localStorage.removeItem(ESTADO_TRABAJO_KEY);
+  } catch {
+    // ignorar
+  }
+}
+
+function usuarioEditandoFormularioActivo() {
+  const active = document.activeElement;
+  if (active && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName)) {
+    return true;
+  }
+  return ["panelNuevaObra", "panelEditarObraGeneral", "panelReporteCampo"].some((id) =>
+    estaPanelVisible(document.getElementById(id))
+  );
+}
+
+function aplicarRecargaSWPendienteSiSeguro() {
+  if (!recargaPendienteSW || usuarioEditandoFormularioActivo()) return;
+  recargaPendienteSW = false;
+  guardarEstadoTrabajoActual();
+  window.location.reload();
+}
 
 function tieneSesionOperativa(authObj = window.FVR_AUTH) {
   const a = authObj || {};
@@ -732,6 +819,7 @@ function adaptarInterfazAjustesIntegrales() {
         ev.stopPropagation();
         multivistaActiva = !multivistaActiva;
         actualizarEtiquetaBotonMenu();
+        guardarEstadoTrabajoActual();
       });
 
       document.getElementById("btnSoloInicioMenu")?.addEventListener("click", (ev) => {
@@ -2373,6 +2461,7 @@ function renderizar(o, { enfocarEnMapa = false } = {}) {
   if (enfocarEnMapa) modoMapa = "obra";
   actualizarMapa();
   renderizarResumenMapaInicio();
+  guardarEstadoTrabajoActual();
   emitirEvento("fvr:obra-seleccionada", { obraActual, filtradas, todas: autorizadas });
 }
 
@@ -2575,6 +2664,7 @@ function sincronizarEstadosBotonesMenu({ asegurarAlgoVisible = true } = {}) {
   }
 
   actualizarEtiquetaBotonMenu();
+  guardarEstadoTrabajoActual();
   if (inicioVis) {
     refrescarTamanoMapa();
   }
@@ -2651,6 +2741,14 @@ function inicializarEventos() {
 
   window.addEventListener("fvr:geo-parroquias-listas", () => {
     poblarFiltroParroquiaPrincipal(true);
+    if (parroquiaPendienteRestaurar) {
+      const selPar = document.getElementById("filtroParroquia");
+      if (selPar && Array.from(selPar.options).some((o) => o.value === parroquiaPendienteRestaurar)) {
+        selPar.value = parroquiaPendienteRestaurar;
+        parroquiaPendienteRestaurar = "";
+        aplicarFiltros(obraActual?.id ?? null);
+      }
+    }
   });
 
   document.getElementById("filtroEtiqueta")?.addEventListener("change", () => {
@@ -3024,6 +3122,10 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
   mapaTieneVistaValidaConObras = false;
   inicioMapaActivo = true;
   multivistaActiva = false;
+  if (huboSesionOperativaEnEstaCarga) {
+    limpiarEstadoTrabajoGuardado();
+    huboSesionOperativaEnEstaCarga = false;
+  }
 
   document.body.classList.add("sin-sesion");
   window.FVR_CERRAR_MENU?.();
@@ -3093,20 +3195,113 @@ async function cargarDatosPrivadosSistema() {
     }
 
     datosCargadosParaSesion = true;
+    huboSesionOperativaEnEstaCarga = true;
     document.body.classList.remove("sin-sesion");
 
     actualizarLabelsPorRol();
     const authIni = window.FVR_AUTH || {};
     ultimaFirmaAuth = `${authIni.rolEfectivo || ""}|${authIni.estadoEfectivo || ""}|${authIni.contratistaEfectivoId || ""}|${authIni.inspectoraEfectivaId || ""}|${authIni.supervisorEfectivoId || ""}|${tienePermiso("ver_obras") ? "1" : "0"}`;
-    inicioMapaActivo = true;
-    multivistaActiva = false;
-    modoMapa = "todas";
-    aplicarFiltros();
-    mostrarVistaPrincipal("mapa", { soloInicio: true });
+
+    const estadoGuardado = leerEstadoTrabajoGuardado(obtenerUidSesionActual(authIni));
+    if (estadoGuardado) {
+      restaurandoEstadoTrabajo = true;
+      try {
+        const f = estadoGuardado.filtros || {};
+        sincronizarBloqueoEstadoPorRol(authIni);
+        const selEst = document.getElementById("filtroEstado");
+        if (selEst && !selEst.disabled && f.estado && Array.from(selEst.options).some((o) => o.value === f.estado)) {
+          selEst.value = f.estado;
+        }
+        poblarFiltroMunicipioPrincipal(false);
+        const selMun = document.getElementById("filtroMunicipio");
+        if (selMun && !selMun.disabled && f.municipio && Array.from(selMun.options).some((o) => o.value === f.municipio)) {
+          selMun.value = f.municipio;
+        }
+        poblarFiltroParroquiaPrincipal(false);
+        const selPar = document.getElementById("filtroParroquia");
+        if (f.parroquia) {
+          if (selPar && !selPar.disabled && Array.from(selPar.options).some((o) => o.value === f.parroquia)) {
+            selPar.value = f.parroquia;
+            parroquiaPendienteRestaurar = "";
+          } else {
+            parroquiaPendienteRestaurar = f.parroquia;
+          }
+        }
+        const selEtq = document.getElementById("filtroEtiqueta");
+        if (selEtq && f.etiqueta && Array.from(selEtq.options).some((o) => o.value === f.etiqueta)) {
+          selEtq.value = f.etiqueta;
+        }
+        const inpTxt = document.getElementById("filtroTexto");
+        if (inpTxt && typeof f.texto === "string") {
+          inpTxt.value = f.texto;
+        }
+
+        modoMapa = estadoGuardado.modoMapa === "obra" ? "obra" : "todas";
+        inicioMapaActivo = Boolean(estadoGuardado.inicioMapaActivo);
+        multivistaActiva = Boolean(estadoGuardado.multivistaActiva);
+        aplicarFiltros(estadoGuardado.obraId ?? null);
+
+        // Restaurar módulos/vistas que estaban abiertos antes de salir o refrescar
+        const botonesARestaurar = Array.isArray(estadoGuardado.botonesActivos) ? estadoGuardado.botonesActivos : [];
+        cerrarPanelesSecundarios();
+        aplicarVisibilidadInicioMapa();
+
+        setTimeout(() => {
+          const mvReal = Boolean(estadoGuardado.multivistaActiva);
+          const inicioReal = Boolean(estadoGuardado.inicioMapaActivo);
+          multivistaActiva = true; // Permite abrir múltiples paneles restaurados sin que se cierren entre sí
+
+          botonesARestaurar.forEach((btnId) => {
+            if (btnId === "btnVistaEjecutiva") {
+              if (tienePermiso("ficha_ejecutiva")) {
+                document.getElementById("fichaEjecutiva")?.classList.remove("oculto");
+              }
+              return;
+            }
+            if (btnId === "btnVistaTecnica") {
+              if (tienePermiso("ficha_tecnica")) {
+                document.getElementById("fichaTecnica")?.classList.remove("oculto");
+              }
+              return;
+            }
+            if (btnId === "btnEditarObraGeneral" && !obraActual) return;
+            const btn = document.getElementById(btnId);
+            if (!btn || btn.style.display === "none" || btn.classList.contains("oculto")) return;
+            if (!esBotonPanelAbierto(btnId)) {
+              btn.click();
+            }
+          });
+
+          multivistaActiva = mvReal;
+          inicioMapaActivo = inicioReal;
+          window.FVR_CERRAR_MENU?.();
+          restaurandoEstadoTrabajo = false;
+          sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true });
+          if (inicioMapaActivo) {
+            actualizarMapa({ reencuadrar: true });
+          }
+        }, 120);
+      } catch {
+        restaurandoEstadoTrabajo = false;
+        inicioMapaActivo = true;
+        multivistaActiva = false;
+        modoMapa = "todas";
+        aplicarFiltros();
+        mostrarVistaPrincipal("mapa", { soloInicio: true });
+      }
+    } else {
+      inicioMapaActivo = true;
+      multivistaActiva = false;
+      modoMapa = "todas";
+      aplicarFiltros();
+      mostrarVistaPrincipal("mapa", { soloInicio: true });
+    }
 
     // Garantizar que el mapa se dibuje y encuadre una sola vez tras el pintado real del DOM
     requestAnimationFrame(() => {
-      setTimeout(() => actualizarMapa({ reencuadrar: true }), 180);
+      setTimeout(() => {
+        if (inicioMapaActivo) actualizarMapa({ reencuadrar: true });
+      }, 220);
     });
 
     emitirEvento("fvr:datos-cargados", { todas: autorizadas, filtradas, obraActual, catalogos });
@@ -3122,6 +3317,11 @@ async function iniciarAplicacion() {
 
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!teniaControlador || recargandoPorSW) return;
+      guardarEstadoTrabajoActual();
+      if (usuarioEditandoFormularioActivo()) {
+        recargaPendienteSW = true;
+        return;
+      }
       recargandoPorSW = true;
       window.location.reload();
     });
@@ -3131,8 +3331,14 @@ async function iniciarAplicacion() {
       .then((reg) => {
         reg.update().catch(() => {});
         document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "visible" && navigator.onLine) {
-            reg.update().catch(() => {});
+          if (document.visibilityState === "hidden") {
+            guardarEstadoTrabajoActual();
+          } else if (document.visibilityState === "visible") {
+            if (recargaPendienteSW) {
+              aplicarRecargaSWPendienteSiSeguro();
+            } else if (navigator.onLine) {
+              reg.update().catch(() => {});
+            }
           }
         });
       })
@@ -3165,5 +3371,9 @@ async function iniciarAplicacion() {
     limpiarDatosPrivadosYPaneles(window.FVR_AUTH);
   }
 }
+
+window.addEventListener("pagehide", () => {
+  guardarEstadoTrabajoActual();
+});
 
 iniciarAplicacion();
