@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v6 (M4.3 · Torta + Líneas 6h por Estado · Resumen 1 Hoja · Ficha con fotos) -->
+<!-- consolidado-sismo v7 (M4.3 · Curva de Área Estética · Reportes vs Cortes · Resumen 1 Hoja) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -234,6 +234,34 @@
       height: 3px;
       border-radius: 2px;
       display: inline-block;
+    }
+    .evol-pie-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      align-items: center;
+    }
+    .evol-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--suave);
+    }
+    .evol-chip strong { color: var(--primario); }
+    .evol-chip.activo {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+      font-weight: 800;
     }
 
     /* === GRÁFICO Y RESUMEN POR ESTADO === */
@@ -747,6 +775,8 @@
       body.imprimiendo-resumen-1hoja .linechart-svg-wrap svg { min-width: 0; max-height: 158px; }
       body.imprimiendo-resumen-1hoja .linechart-leyenda { margin-top: 4px; padding-top: 4px; gap: 4px; }
       body.imprimiendo-resumen-1hoja .line-leg-pill { padding: 1.5px 6px; font-size: 0.63rem; }
+      body.imprimiendo-resumen-1hoja .evol-pie-chips { margin-top: 4px; padding-top: 4px; gap: 4px; }
+      body.imprimiendo-resumen-1hoja .evol-chip { padding: 1.5px 6px; font-size: 0.63rem; }
       body.imprimiendo-resumen-1hoja .grafico-box { padding: 6px 8px; }
       body.imprimiendo-resumen-1hoja .bar-row { margin-bottom: 2.5px; padding: 1.5px 4px; }
       body.imprimiendo-resumen-1hoja .bar-top { font-size: 0.66rem; margin-bottom: 1.5px; }
@@ -864,8 +894,8 @@
         </div>
         <div class="subpanel-exec">
           <div class="subpanel-tit">
-            <span>Obras Reportadas por Estado en Bloques de 6 Horas</span>
-            <small>11am–5pm · 5pm–11pm · 11pm–5am · 5am–11am</small>
+            <span id="titGraficoEvolucion">Ritmo de Reportes por Corte (Cada 6 Horas)</span>
+            <small id="subGraficoEvolucion">11am–5pm · 5pm–11pm · 11pm–5am · 5am–11am</small>
           </div>
           <div id="graficoLineasCortes6h"></div>
         </div>
@@ -899,7 +929,7 @@
               <tr>
                 <th>Estado</th>
                 <th>Obras</th>
-                <th>Cortes</th>
+                <th>Reportes</th>
                 <th>Sin Nov.</th>
                 <th>Leve</th>
                 <th>Mod.</th>
@@ -935,7 +965,7 @@
       <div class="filtros no-print">
         <select id="filModoVista" class="sel-modo-vista" title="Cambiar entre vista agrupada por obra o historial completo de cortes">
           <option value="CONSOLIDADA">Vista Consolidada (1 fila por obra)</option>
-          <option value="HISTORIAL">Historial Completo (Todos los cortes)</option>
+          <option value="HISTORIAL">Historial Completo (Todos los reportes)</option>
         </select>
         <select id="filEstado"><option value="">Todos los Estados</option></select>
         <select id="filSeveridad">
@@ -969,7 +999,7 @@
               <th>Hallazgos</th>
               <th>Observaciones / Reporte Puntual</th>
               <th>Fotos / Ficha</th>
-              <th>Último Corte</th>
+              <th>Último Reporte</th>
               <th class="no-print" id="colAccAdmin"></th>
             </tr>
           </thead>
@@ -1313,26 +1343,53 @@
       `;
     }
 
+    function formatearHoraCortaVE(h) {
+      const hh = ((h % 24) + 24) % 24;
+      if (hh === 0) return "12am";
+      if (hh < 12) return `${hh}am`;
+      if (hh === 12) return "12pm";
+      return `${hh - 12}pm`;
+    }
+
+    function construirPathSuave(coords) {
+      if (!coords.length) return "";
+      if (coords.length === 1) return `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
+      let d = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const p0 = coords[Math.max(0, i - 1)];
+        const p1 = coords[i];
+        const p2 = coords[i + 1];
+        const p3 = coords[Math.min(coords.length - 1, i + 2)];
+        const cp1x = p1.x + (p2.x - p0.x) / 6;
+        const cp1y = p1.y + (p2.y - p0.y) / 6;
+        const cp2x = p2.x - (p3.x - p1.x) / 6;
+        const cp2y = p2.y - (p3.y - p1.y) / 6;
+        d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+      }
+      return d;
+    }
+
     function renderizarGraficoLineas6h() {
       const cont = document.getElementById("graficoLineasCortes6h");
+      const titGraf = document.getElementById("titGraficoEvolucion");
+      const subGraf = document.getElementById("subGraficoEvolucion");
       if (!cont) return;
 
       const estadoSel = document.getElementById("filEstado").value;
       const cortesBase = obtenerCortesFiltrados(Boolean(estadoSel));
 
       if (!cortesBase.length) {
-        cont.innerHTML = `<div style="padding:26px 12px; text-align:center; color:var(--suave); font-size:0.82rem;">Aún no hay reportes registrados para trazar la evolución por bloques de 6 horas.</div>`;
+        if (titGraf) titGraf.textContent = "Ritmo de Reportes por Corte (Cada 6 Horas)";
+        if (subGraf) subGraf.textContent = "11am–5pm · 5pm–11pm · 11pm–5am · 5am–11am";
+        cont.innerHTML = `<div style="padding:28px 12px; text-align:center; color:var(--suave); font-size:0.82rem;">Aún no hay reportes registrados para mostrar la evolución.</div>`;
         return;
       }
 
       const idxAhora = obtenerIndiceBloque6h(Date.now());
+      const mapaBloquesObras = new Map(); // bloqueIdx -> Set(ticket)
+      const mapaBloquesEnvios = new Map(); // bloqueIdx -> count
       let minIdx = idxAhora;
       let maxDatoIdx = -999999;
-
-      // Conteo de obras únicas (por ticket) por estado y por bloque de 6 horas
-      const mapaEstBloques = new Map(); // estado -> Map(bloqueIdx -> Set(ticket))
-      const mapaTotalBloques = new Map(); // bloqueIdx -> Set(ticket)
-      const conteoGlobalEst = new Map(); // estado -> Set(ticket)
 
       for (const r of cortesBase) {
         const ms = new Date(r.created_at).getTime();
@@ -1340,173 +1397,219 @@
         const bIdx = obtenerIndiceBloque6h(ms);
         if (bIdx < minIdx) minIdx = bIdx;
         if (bIdx > maxDatoIdx) maxDatoIdx = bIdx;
-
-        const est = r.estado_geografico || "SIN ESTADO";
         const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
-
-        if (!mapaEstBloques.has(est)) mapaEstBloques.set(est, new Map());
-        const mB = mapaEstBloques.get(est);
-        if (!mB.has(bIdx)) mB.set(bIdx, new Set());
-        mB.get(bIdx).add(cod);
-
-        if (!mapaTotalBloques.has(bIdx)) mapaTotalBloques.set(bIdx, new Set());
-        mapaTotalBloques.get(bIdx).add(cod);
-
-        if (!conteoGlobalEst.has(est)) conteoGlobalEst.set(est, new Set());
-        conteoGlobalEst.get(est).add(cod);
+        if (!mapaBloquesObras.has(bIdx)) mapaBloquesObras.set(bIdx, new Set());
+        mapaBloquesObras.get(bIdx).add(cod);
+        mapaBloquesEnvios.set(bIdx, (mapaBloquesEnvios.get(bIdx) || 0) + 1);
       }
 
-      const ultimoActivoIdx = Math.max(idxAhora, maxDatoIdx);
-      // Mostrar hasta los últimos 8 bloques activos; si aún hay menos de 4 bloques (ej. primer día), completar hasta 4 en eje X con cortes próximos
-      let inicioEje = Math.max(minIdx, ultimoActivoIdx - 7);
-      let finEje = Math.max(ultimoActivoIdx, inicioEje + 3);
+      const bloquesConDatos = Array.from(mapaBloquesObras.keys()).sort((a, b) => a - b);
+      const usarModoHoraPorHora = bloquesConDatos.length <= 1;
 
-      const bloques = [];
-      for (let b = inicioEje; b <= finEje; b++) {
-        const info = describirBloque6h(b);
-        bloques.push({ ...info, esFuturo: b > ultimoActivoIdx });
+      const puntosGraf = []; // { etq1, etq2, valor, detalle, esActual, esFuturo }
+      let pieResumenHtml = "";
+
+      if (usarModoHoraPorHora) {
+        // MODO A: Primer corte activo -> ritmo hora por hora (acumulado de obras dentro del bloque de 6 h)
+        const bUnico = bloquesConDatos[0];
+        const infoB = describirBloque6h(bUnico);
+        const inicioBloqueUtc = ANCLA_BLOQUE_MS + bUnico * SEIS_HORAS_MS;
+        const ahoraMs = Date.now();
+
+        if (titGraf) {
+          titGraf.textContent = estadoSel
+            ? `Ritmo de Reportes — ${estadoSel} (Corte ${infoB.franja})`
+            : `Ritmo de Reportes por Hora (Corte Activo ${infoB.franja})`;
+        }
+        if (subGraf) {
+          subGraf.textContent = `Obras reportadas acumuladas · ${infoB.fechaCorta} (cambia a bloques de 6 h al iniciar el siguiente corte)`;
+        }
+
+        const horaActualSlot = Math.min(5, Math.max(0, Math.floor((ahoraMs - inicioBloqueUtc) / 3600000)));
+        const obrasPorSlot = Array.from({ length: 6 }, () => new Set());
+        let maxSlotDato = 0;
+
+        for (const r of cortesBase) {
+          const ms = new Date(r.created_at).getTime();
+          if (Number.isNaN(ms)) continue;
+          const slot = Math.min(5, Math.max(0, Math.floor((ms - inicioBloqueUtc) / 3600000)));
+          if (slot > maxSlotDato) maxSlotDato = slot;
+          const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
+          obrasPorSlot[slot].add(cod);
+        }
+
+        const limiteSlot = Math.max(horaActualSlot, maxSlotDato);
+        const acumuladoSet = new Set();
+
+        for (let s = 0; s < 6; s++) {
+          const slotUtc = inicioBloqueUtc + s * 3600000;
+          const dVe = new Date(slotUtc - VE_OFFSET_MS);
+          const hVe = dVe.getUTCHours();
+          const esFuturo = s > limiteSlot;
+          const nuevasHora = obrasPorSlot[s].size;
+          if (!esFuturo) {
+            obrasPorSlot[s].forEach((c) => acumuladoSet.add(c));
+          }
+          puntosGraf.push({
+            etq1: formatearHoraCortaVE(hVe),
+            etq2: esFuturo ? "próx." : (nuevasHora > 0 ? `+${nuevasHora}` : "—"),
+            valor: esFuturo ? null : acumuladoSet.size,
+            nuevas: esFuturo ? 0 : nuevasHora,
+            detalle: esFuturo
+              ? `${formatearHoraCortaVE(hVe)}: próximo`
+              : `${formatearHoraCortaVE(hVe)}: ${acumuladoSet.size} obra(s) acumulada(s) (+${nuevasHora} en esta hora)`,
+            esActual: s === limiteSlot,
+            esFuturo
+          });
+        }
+
+        const totObrasCorte = acumuladoSet.size;
+        const totEnviosCorte = mapaBloquesEnvios.get(bUnico) || 0;
+        const infoSig = describirBloque6h(bUnico + 1);
+        pieResumenHtml = `
+          <span class="evol-chip activo">● Corte activo: ${escaparHtml(infoB.fechaCorta)} · ${escaparHtml(infoB.franja)}</span>
+          <span class="evol-chip"><strong>${totObrasCorte}</strong> obra${totObrasCorte === 1 ? "" : "s"} (${totEnviosCorte} reporte${totEnviosCorte === 1 ? "" : "s"})</span>
+          <span class="evol-chip">Próximo corte: ${escaparHtml(infoSig.franja)}</span>
+        `;
+      } else {
+        // MODO B: 2 o más cortes de 6 h -> Total de obras reportadas por cada bloque de 6 horas
+        const ultimoActivoIdx = Math.max(idxAhora, maxDatoIdx);
+        const inicioEje = Math.max(minIdx, ultimoActivoIdx - 5);
+        const finEje = Math.max(ultimoActivoIdx, inicioEje + 3);
+
+        if (titGraf) {
+          titGraf.textContent = estadoSel
+            ? `Evolución por Cortes de 6 Horas — ${estadoSel}`
+            : "Obras Reportadas por Corte (Bloques de 6 Horas)";
+        }
+        if (subGraf) {
+          subGraf.textContent = "Total de obras únicas reportadas en cada bloque oficial de 6 h";
+        }
+
+        for (let b = inicioEje; b <= finEje; b++) {
+          const info = describirBloque6h(b);
+          const esFuturo = b > ultimoActivoIdx;
+          const nObras = mapaBloquesObras.get(b)?.size || 0;
+          const nEnvios = mapaBloquesEnvios.get(b) || 0;
+          puntosGraf.push({
+            etq1: info.franja,
+            etq2: esFuturo ? `${info.fechaCorta} (próx.)` : info.fechaCorta,
+            valor: esFuturo ? null : nObras,
+            nuevas: nObras,
+            detalle: esFuturo
+              ? `${info.etiquetaCompleta}: próximo corte`
+              : `${info.etiquetaCompleta}: ${nObras} obra(s) (${nEnvios} reporte${nEnvios === 1 ? "" : "s"})`,
+            esActual: b === ultimoActivoIdx,
+            esFuturo
+          });
+        }
+
+        const infoAct = describirBloque6h(ultimoActivoIdx);
+        const nAct = mapaBloquesObras.get(ultimoActivoIdx)?.size || 0;
+        pieResumenHtml = `
+          <span class="evol-chip activo">● Corte actual: ${escaparHtml(infoAct.fechaCorta)} · ${escaparHtml(infoAct.franja)} (${nAct} obra${nAct === 1 ? "" : "s"})</span>
+          <span class="evol-chip">Cortes registrados: <strong>${bloquesConDatos.length}</strong></span>
+        `;
       }
 
-      // Ordenar estados por cantidad de obras únicas reportadas (top 8 visibles en líneas si hay muchos)
-      const estadosOrden = Array.from(conteoGlobalEst.entries())
-        .sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0], "es"))
-        .map(([e]) => e);
-
-      const estadosGraf = estadosOrden.slice(0, 8);
-      const mostrarLineaTotal = !estadoSel && estadosGraf.length > 1;
-
-      const series = estadosGraf.map((est, idxColor) => {
-        const mB = mapaEstBloques.get(est) || new Map();
-        const puntos = bloques.map((bl) => (bl.esFuturo ? null : (mB.get(bl.idx)?.size || 0)));
-        return {
-          nombre: est,
-          color: PALETA_ESTADOS[idxColor % PALETA_ESTADOS.length],
-          puntos,
-          totalObras: conteoGlobalEst.get(est)?.size || 0,
-          esTotal: false
-        };
-      });
-
-      const puntosTotal = bloques.map((bl) => (bl.esFuturo ? null : (mapaTotalBloques.get(bl.idx)?.size || 0)));
-
-      let maxVal = 1;
-      for (const s of series) {
-        for (const v of s.puntos) if (v !== null && v > maxVal) maxVal = v;
-      }
-      if (mostrarLineaTotal) {
-        for (const v of puntosTotal) if (v !== null && v > maxVal) maxVal = v;
-      }
-
-      // Escala Y limpia con enteros
-      const yMax = maxVal <= 4 ? Math.max(4, maxVal + 1) : Math.ceil(maxVal * 1.18);
-      const numTicksY = Math.min(4, yMax);
+      const valoresActivos = puntosGraf.map((p) => p.valor).filter((v) => v !== null);
+      const maxVal = Math.max(...valoresActivos, 1);
+      // Escala Y redondeada y estética (múltiplos limpios)
+      const pasoY = maxVal <= 4 ? 1 : maxVal <= 12 ? 3 : maxVal <= 24 ? 6 : maxVal <= 40 ? 10 : Math.ceil(maxVal / 4 / 5) * 5;
+      const yMax = Math.max(pasoY * 4, Math.ceil((maxVal * 1.15) / pasoY) * pasoY);
 
       const W = 620;
-      const H = 204;
-      const padL = 34;
+      const H = 200;
+      const padL = 36;
       const padR = 26;
-      const padT = 18;
-      const padB = 42;
+      const padT = 22;
+      const padB = 40;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
+      const baseLineY = padT + plotH;
 
-      const xDe = (i) => bloques.length <= 1 ? padL + plotW / 2 : padL + (i / (bloques.length - 1)) * plotW;
-      const yDe = (val) => padT + plotH - (val / yMax) * plotH;
+      const xDe = (i) => puntosGraf.length <= 1 ? padL + plotW / 2 : padL + (i / (puntosGraf.length - 1)) * plotW;
+      const yDe = (val) => baseLineY - (val / yMax) * plotH;
 
-      // Líneas guía horizontales
+      // Grid horizontal limpio (4 divisiones)
       let gridHtml = "";
-      for (let t = 0; t <= numTicksY; t++) {
-        const val = Math.round((yMax / numTicksY) * t);
+      for (let t = 0; t <= 4; t++) {
+        const val = Math.round((yMax / 4) * t);
         const y = yDe(val);
         gridHtml += `
-          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${t === 0 ? "#94a3b8" : "#e2e8f0"}" stroke-width="${t === 0 ? "1.2" : "1"}" />
-          <text x="${padL - 7}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="600" fill="#64748b">${val}</text>
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${t === 0 ? "#94a3b8" : "#e2e8f0"}" stroke-width="${t === 0 ? "1.3" : "1"}" />
+          <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="600" fill="#64748b">${val}</text>
         `;
       }
 
-      // Guías verticales + etiquetas X (franja + fecha)
+      // Columnas suaves de apoyo + etiquetas X
+      const colW = Math.min(44, Math.max(22, Math.round(plotW / (puntosGraf.length * 2.1))));
+      let colsHtml = "";
       let ejeXHtml = "";
-      bloques.forEach((bl, i) => {
+      const coordsActivos = [];
+
+      puntosGraf.forEach((p, i) => {
         const x = xDe(i);
+        if (p.valor !== null) {
+          const y = yDe(p.valor);
+          const hCol = Math.max(0, baseLineY - y);
+          coordsActivos.push({ x, y, p });
+          if (!usarModoHoraPorHora && hCol > 0) {
+            colsHtml += `<rect x="${(x - colW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${colW}" height="${hCol.toFixed(1)}" rx="6" fill="${p.esActual ? "#1d4ed8" : "#93c5fd"}" opacity="${p.esActual ? "0.24" : "0.18"}" />`;
+          } else if (usarModoHoraPorHora && p.nuevas > 0) {
+            const hNew = Math.max(4, (p.nuevas / yMax) * plotH);
+            colsHtml += `<rect x="${(x - colW / 2).toFixed(1)}" y="${(baseLineY - hNew).toFixed(1)}" width="${colW}" height="${hNew.toFixed(1)}" rx="5" fill="#d4a017" opacity="0.22"><title>+${p.nuevas} obra(s) nueva(s) a las ${escaparHtml(p.etq1)}</title></rect>`;
+          }
+        }
         ejeXHtml += `
-          <line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="${bl.esFuturo ? "#f1f5f9" : "#e2e8f0"}" stroke-dasharray="${bl.esFuturo ? "3 3" : "2 3"}" stroke-width="1" />
-          <text x="${x.toFixed(1)}" y="${padT + plotH + 14}" text-anchor="middle" font-size="9.5" font-weight="${bl.esFuturo ? "500" : "700"}" fill="${bl.esFuturo ? "#94a3b8" : "#0f2c59"}">${escaparHtml(bl.franja)}</text>
-          <text x="${x.toFixed(1)}" y="${padT + plotH + 26}" text-anchor="middle" font-size="8.5" fill="${bl.esFuturo ? "#cbd5e1" : "#64748b"}">${escaparHtml(bl.fechaCorta)}${bl.esFuturo ? " (próx.)" : ""}</text>
+          <text x="${x.toFixed(1)}" y="${baseLineY + 15}" text-anchor="middle" font-size="10" font-weight="${p.esActual ? "800" : p.esFuturo ? "500" : "700"}" fill="${p.esActual ? "#1d4ed8" : p.esFuturo ? "#94a3b8" : "#0f2c59"}">${escaparHtml(p.etq1)}</text>
+          <text x="${x.toFixed(1)}" y="${baseLineY + 28}" text-anchor="middle" font-size="8.5" font-weight="${p.etq2.startsWith("+") ? "700" : "500"}" fill="${p.esFuturo ? "#cbd5e1" : p.etq2.startsWith("+") ? "#b45309" : "#64748b"}">${escaparHtml(p.etq2)}</text>
         `;
       });
 
-      // Trazar línea Total (punteada gris oscuro) si hay > 1 estado
-      let lineasHtml = "";
-      if (mostrarLineaTotal) {
-        const coordsT = [];
-        puntosTotal.forEach((v, i) => {
-          if (v !== null) coordsT.push({ x: xDe(i), y: yDe(v), v });
-        });
-        if (coordsT.length > 1) {
-          const dT = coordsT.map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
-          lineasHtml += `<path d="${dT}" fill="none" stroke="#0f2c59" stroke-width="2" stroke-dasharray="5 4" opacity="0.65" />`;
-        }
-        coordsT.forEach((p) => {
-          lineasHtml += `
-            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#ffffff" stroke="#0f2c59" stroke-width="2" />
-            <text x="${p.x.toFixed(1)}" y="${(p.y - 7).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="#0f2c59">${p.v}</text>
-          `;
-        });
+      // Curva suave + Área degradada
+      let curvaAreaHtml = "";
+      if (coordsActivos.length > 1) {
+        const pathLinea = construirPathSuave(coordsActivos);
+        const primero = coordsActivos[0];
+        const ultimo = coordsActivos[coordsActivos.length - 1];
+        const pathArea = `${pathLinea} L ${ultimo.x.toFixed(1)} ${baseLineY.toFixed(1)} L ${primero.x.toFixed(1)} ${baseLineY.toFixed(1)} Z`;
+        curvaAreaHtml += `<path d="${pathArea}" fill="url(#fvrAreaGrad)" />`;
+        curvaAreaHtml += `<path d="${pathLinea}" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
       }
 
-      // Trazar líneas de cada estado
-      series.forEach((s, sIdx) => {
-        const coords = [];
-        s.puntos.forEach((v, i) => {
-          if (v !== null) coords.push({ x: xDe(i), y: yDe(v), v, i });
-        });
-        if (coords.length > 1) {
-          const d = coords.map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
-          lineasHtml += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />`;
-        }
-        coords.forEach((p) => {
-          const dyTxt = sIdx % 2 === 0 ? -8 : 14;
-          const mostrarEtq = p.v > 0 || series.length <= 2;
-          lineasHtml += `
-            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${s.color}" stroke="#ffffff" stroke-width="1.6">
-              <title>${escaparHtml(s.nombre)} (${escaparHtml(bloques[p.i].etiquetaCompleta)}): ${p.v} obra(s)</title>
-            </circle>
-            ${mostrarEtq ? `<text x="${p.x.toFixed(1)}" y="${(p.y + dyTxt).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${s.color}">${p.v}</text>` : ""}
-          `;
-        });
+      // Puntos y etiquetas limpias sin colisión
+      let puntosHtml = "";
+      coordsActivos.forEach(({ x, y, p }) => {
+        const rDot = p.esActual ? 6 : 4.8;
+        const fillDot = p.esActual ? "#0f2c59" : "#1d4ed8";
+        puntosHtml += `
+          ${p.esActual ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="#1d4ed8" opacity="0.16" />` : ""}
+          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rDot}" fill="${fillDot}" stroke="#ffffff" stroke-width="2">
+            <title>${escaparHtml(p.detalle)}</title>
+          </circle>
+          <text x="${x.toFixed(1)}" y="${(y - 10).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f2c59">${p.valor}</text>
+        `;
       });
-
-      const leyendaHtml =
-        (mostrarLineaTotal
-          ? `<span class="line-leg-pill total-pill"><span class="line-swatch" style="border-top:2px dashed #0f2c59; height:0;"></span>Total Nacional</span>`
-          : "") +
-        series.map((s) => `
-          <button type="button" class="line-leg-pill${estadoSel === s.nombre ? " activo" : ""}" data-est="${escaparHtml(s.nombre)}" title="Clic para filtrar por ${escaparHtml(s.nombre)}">
-            <span class="line-swatch" style="background:${s.color};"></span>
-            <span>${escaparHtml(s.nombre)} (${s.totalObras})</span>
-          </button>
-        `).join("");
 
       cont.innerHTML = `
         <div class="linechart-svg-wrap">
-          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de obras reportadas por estado cada 6 horas">
+          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de obras reportadas">
+            <defs>
+              <linearGradient id="fvrAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
             ${gridHtml}
+            ${colsHtml}
+            ${curvaAreaHtml}
+            ${puntosHtml}
             ${ejeXHtml}
-            ${lineasHtml}
           </svg>
         </div>
-        <div class="linechart-leyenda">${leyendaHtml}</div>
+        <div class="evol-pie-chips">${pieResumenHtml}</div>
       `;
-
-      cont.querySelectorAll(".line-leg-pill[data-est]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const est = btn.getAttribute("data-est") || "";
-          const sel = document.getElementById("filEstado");
-          if (!sel) return;
-          sel.value = sel.value === est ? "" : est;
-          renderizarTodo();
-        });
-      });
     }
 
     function renderizarResumenGeneral(gruposFilt) {
@@ -1713,7 +1816,7 @@
           <div class="bar-row${activoCls}" data-est="${escaparHtml(e.estado)}" title="Clic para filtrar por ${escaparHtml(e.estado)}">
             <div class="bar-top">
               <strong>${escaparHtml(e.estado)}</strong>
-              <span><strong>${e.obras}</strong> obra(s) <small style="color:var(--suave);">(${e.cortes} corte${e.cortes === 1 ? "" : "s"})</small></span>
+              <span><strong>${e.obras}</strong> obra(s) <small style="color:var(--suave);">(${e.cortes} reporte${e.cortes === 1 ? "" : "s"})</small></span>
             </div>
             <div class="bar-track">
               <div style="width:${anchoTotal}%; display:flex; height:100%;">
@@ -1798,7 +1901,7 @@
         <div class="kpi">
           <small>Obras Reportadas</small>
           <strong>${totalObras}</strong>
-          <span class="kpi-sub">${totalCortes} corte${totalCortes === 1 ? "" : "s"} recibido${totalCortes === 1 ? "" : "s"}</span>
+          <span class="kpi-sub">${totalCortes} reporte${totalCortes === 1 ? "" : "s"} recibido${totalCortes === 1 ? "" : "s"}</span>
         </div>
         <div class="kpi" style="border-top-color:#16a34a;">
           <small>Sin Novedad</small>
@@ -1859,7 +1962,7 @@
               <td style="white-space:nowrap;">
                 <strong>${i + 1}</strong><br/>
                 <small style="color:var(--suave); font-weight:700;">${escaparHtml(g.codigo)}</small><br/>
-                <span class="badge b-cortes">${g.totalCortes} corte${g.totalCortes === 1 ? "" : "s"}</span>
+                <span class="badge b-cortes">${g.totalCortes} reporte${g.totalCortes === 1 ? "" : "s"}</span>
               </td>
               <td>
                 <strong>${escaparHtml(r.estado_geografico)}</strong>
@@ -1892,7 +1995,7 @@
       } else {
         const listaCortes = obtenerCortesFiltrados(true);
         if (!listaCortes.length) {
-          tbody.innerHTML = `<tr><td colspan="${colsTotal}">No hay cortes registrados para los filtros seleccionados.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="${colsTotal}">No hay reportes registrados para los filtros seleccionados.</td></tr>`;
           return;
         }
 
@@ -1950,7 +2053,7 @@
       let bloqueFotosHtml = "";
       if (g.fotosHistorial.length > 0) {
         const notaFotos = g.fotosUltimo.length === 0
-          ? `<small style="display:block; margin-bottom:8px; color:#b45309; font-weight:600;">En el último corte no se adjuntaron fotos nuevas; se muestran las evidencias de cortes anteriores:</small>`
+          ? `<small style="display:block; margin-bottom:8px; color:#b45309; font-weight:600;">En el último reporte no se adjuntaron fotos nuevas; se muestran las evidencias de reportes anteriores:</small>`
           : "";
         bloqueFotosHtml = notaFotos + `
           <div class="ficha-fotos-grid">
@@ -1960,7 +2063,7 @@
                   <img src="${escaparHtml(f.url)}" alt="Evidencia ${idx + 1}" loading="lazy" />
                 </a>
                 <div class="ficha-foto-pie">
-                  <span>Corte #${f.corteNum} · ${escaparHtml(formatearFecha(f.fecha))}</span>
+                  <span>Reporte #${f.corteNum} · ${escaparHtml(formatearFecha(f.fecha))}</span>
                   <a href="${escaparHtml(f.url)}" target="_blank" rel="noopener" style="font-weight:700; color:#1d4ed8;">Ampliar</a>
                 </div>
               </div>
@@ -1983,7 +2086,7 @@
           <div class="timeline-item">
             <div class="timeline-top">
               <div>
-                <strong>Corte #${numCorte}</strong> · ${escaparHtml(formatearFecha(c.created_at))}
+                <strong>Reporte #${numCorte}</strong> · ${escaparHtml(formatearFecha(c.created_at))}
                 <span class="badge b-${escaparHtml(c.estatus_general)}" style="margin-left:5px;">${escaparHtml(LABEL_SEV[c.estatus_general] || c.estatus_general)}</span>
                 ${c.requiere_visita_urgente ? `<span class="badge b-urgente" style="margin-left:4px;">VISITA URGENTE</span>` : ""}
               </div>
@@ -2026,8 +2129,8 @@
               <div><strong>Teléfono:</strong> ${escaparHtml(r.reportante_telefono)}</div>
             </div>
             <div class="ficha-info-card">
-              <div class="ficha-seccion-tit" style="margin-bottom:5px;">Control de Cortes (Cada 6 Horas)</div>
-              <div><strong>Cortes registrados:</strong> ${g.totalCortes}</div>
+              <div class="ficha-seccion-tit" style="margin-bottom:5px;">Control de Reportes (Cortes cada 6 h)</div>
+              <div><strong>Reportes recibidos:</strong> ${g.totalCortes}</div>
               <div><strong>Última actualización:</strong> ${escaparHtml(formatearFecha(r.created_at))}</div>
               <div><strong>Primer reporte:</strong> ${escaparHtml(formatearFecha(g.primero.created_at))}</div>
               <div>
@@ -2052,7 +2155,7 @@
         </div>
 
         <div class="ficha-seccion">
-          <div class="ficha-seccion-tit">Historial de Cortes del Ticket (${g.totalCortes})</div>
+          <div class="ficha-seccion-tit">Historial de Reportes del Ticket (${g.totalCortes})</div>
           <div class="timeline-lista">${timelineHtml}</div>
         </div>
       `;
@@ -2074,7 +2177,7 @@
       if (modo === "CONSOLIDADA") {
         const lista = obtenerGruposFiltrados(true);
         const headers = [
-          "Ticket", "Cortes_Recibidos", "Cumplimiento_6h", "Ultimo_Corte", "Estado", "Municipio_Sector",
+          "Ticket", "Reportes_Recibidos", "Cumplimiento_6h", "Ultimo_Reporte", "Estado", "Municipio_Sector",
           "Obra_Urbanismo", "Tipo_Reportante", "Empresa_Ente_Inspectora", "Nombre_Reportante", "Telefono",
           "Situacion_Actual", "Visita_Urgente", "Hallazgos", "Observaciones_Puntuales", "Cantidad_Fotos", "Links_Fotos"
         ];
@@ -2137,7 +2240,7 @@
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `Historial_Cortes_Sismo_FVR_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `Historial_Reportes_Sismo_FVR_${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
       }
     }
