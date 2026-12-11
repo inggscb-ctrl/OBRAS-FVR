@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v7 (M4.3 · Curva de Área Estética · Reportes vs Cortes · Resumen 1 Hoja) -->
+<!-- consolidado-sismo v9 (M4.3 · Selector de Corte + Doble Visual Por Hora / Bloques 6h) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -263,6 +263,67 @@
       color: #1d4ed8;
       font-weight: 800;
     }
+    .evol-chip-btn {
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .evol-chip-btn:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1e40af;
+    }
+    .evol-chip-btn.encurso {
+      border-style: dashed;
+      border-color: #d97706;
+      color: #b45309;
+    }
+    .evol-chip-btn.encurso.activo {
+      background: #fef3c7;
+      border-style: solid;
+      border-color: #d97706;
+      color: #92400e;
+    }
+    .controles-panel-prin {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sel-corte-global {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1.5px solid #1d4ed8;
+      background: #eff6ff;
+      color: #0f2c59;
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tabs-visual-graf {
+      display: inline-flex;
+      background: #e2e8f0;
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .tab-vis-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-vis-btn:hover { color: #0f2c59; }
+    .tab-vis-btn.activo {
+      background: #0f2c59;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+    }
 
     /* === GRÁFICO Y RESUMEN POR ESTADO === */
     .estados-header {
@@ -512,6 +573,8 @@
     }
 
     .oculto { display: none !important; }
+    .col-oculto-reportes { display: none !important; }
+
 
     .login-card {
       max-width: 390px;
@@ -882,7 +945,12 @@
           <span id="badgeAlcanceGeneral" class="pill-cobertura">Alcance: Consolidado Nacional</span>
           <button type="button" id="btnQuitarFiltroEstadoPrin" class="btn-gris no-print oculto" style="padding:3px 9px; font-size:0.72rem;">✕ Quitar filtro de estado</button>
         </h2>
-        <button type="button" id="btnToggleGraficosPrincipales" class="btn-gris no-print" style="padding:5px 10px; font-size:0.75rem;">Ocultar panel</button>
+        <div class="controles-panel-prin no-print">
+          <select id="filCorte" class="sel-corte-global" title="Seleccionar un corte específico de 6 horas o ver todos los cortes">
+            <option value="TODOS">Todos los cortes (General)</option>
+          </select>
+          <button type="button" id="btnToggleGraficosPrincipales" class="btn-gris" style="padding:5px 10px; font-size:0.75rem;">Ocultar panel</button>
+        </div>
       </div>
       <div id="contenidoGraficosPrincipales" class="graficos-principales-grid">
         <div class="subpanel-exec">
@@ -894,8 +962,14 @@
         </div>
         <div class="subpanel-exec">
           <div class="subpanel-tit">
-            <span id="titGraficoEvolucion">Ritmo de Reportes por Corte (Cada 6 Horas)</span>
-            <small id="subGraficoEvolucion">11am–5pm · 5pm–11pm · 11pm–5am · 5am–11am</small>
+            <div>
+              <span id="titGraficoEvolucion">Ritmo de Reportes por Corte (Cada 6 Horas)</span>
+              <small id="subGraficoEvolucion" style="display:block; margin-top:2px;">11am–5pm · 5pm–11pm · 11pm–5am · 5am–11am</small>
+            </div>
+            <div class="tabs-visual-graf no-print" role="tablist" aria-label="Tipo de visual del gráfico">
+              <button type="button" id="btnVisPorHora" class="tab-vis-btn activo" data-vis="HORA">Por Hora</button>
+              <button type="button" id="btnVisPorBloques" class="tab-vis-btn" data-vis="BLOQUES">Por Bloques 6 h</button>
+            </div>
           </div>
           <div id="graficoLineasCortes6h"></div>
         </div>
@@ -929,7 +1003,7 @@
               <tr>
                 <th>Estado</th>
                 <th>Obras</th>
-                <th>Reportes</th>
+                <th class="col-oculto-reportes">Reportes</th>
                 <th>Sin Nov.</th>
                 <th>Leve</th>
                 <th>Mod.</th>
@@ -938,7 +1012,7 @@
               </tr>
             </thead>
             <tbody id="tbodyEstadosResumen">
-              <tr><td colspan="8">Cargando...</td></tr>
+              <tr><td colspan="7">Cargando...</td></tr>
             </tbody>
             <tfoot id="tfootEstadosResumen"></tfoot>
           </table>
@@ -1069,6 +1143,9 @@
 
     let reportesCrudos = [];
     let gruposPorTicket = [];
+    let bloquesDisponibles = [];
+    let vistaGraficoEvol = "HORA"; // "HORA" | "BLOQUES"
+    let visualManualElegida = false;
     let fichaAbiertaCodigo = "";
     const esVisorSoloLectura = false;
     let esSuperAdmin = false;
@@ -1229,9 +1306,105 @@
       return grupos;
     }
 
+    function obtenerBloquesDisponibles() {
+      const mapa = new Map();
+      for (const r of reportesCrudos) {
+        const ms = new Date(r.created_at).getTime();
+        if (Number.isNaN(ms)) continue;
+        const bIdx = obtenerIndiceBloque6h(ms);
+        const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
+        if (!mapa.has(bIdx)) mapa.set(bIdx, { idx: bIdx, obrasSet: new Set(), envios: 0 });
+        const it = mapa.get(bIdx);
+        it.obrasSet.add(cod);
+        it.envios += 1;
+      }
+      const ordenados = Array.from(mapa.values()).sort((a, b) => a.idx - b.idx);
+      const idxAhora = obtenerIndiceBloque6h(Date.now());
+      return ordenados.map((it, pos) => {
+        const info = describirBloque6h(it.idx);
+        return {
+          ...info,
+          numero: pos + 1,
+          obras: it.obrasSet.size,
+          envios: it.envios,
+          enCurso: it.idx === idxAhora
+        };
+      });
+    }
+
+    function obtenerInfoCorteSeleccionado() {
+      const val = document.getElementById("filCorte")?.value || "TODOS";
+      if (val === "TODOS") return null;
+      const numIdx = Number(val);
+      return bloquesDisponibles.find((b) => b.idx === numIdx) || null;
+    }
+
+    function poblarSelectCortes() {
+      bloquesDisponibles = obtenerBloquesDisponibles();
+      const sel = document.getElementById("filCorte");
+      if (!sel) return;
+      const prev = sel.value || "TODOS";
+      const totalUnicas = gruposPorTicket.length;
+      const opts = [
+        `<option value="TODOS">Todos los cortes (${totalUnicas} obras)</option>`,
+        ...bloquesDisponibles.map((b) => {
+          const suf = b.enCurso ? " · En curso" : "";
+          return `<option value="${b.idx}">Corte #${b.numero} · ${escaparHtml(b.fechaCorta)} · ${escaparHtml(b.franja)} (${b.obras} obras)${suf}</option>`;
+        })
+      ];
+      sel.innerHTML = opts.join("");
+      if (prev !== "TODOS" && bloquesDisponibles.some((b) => String(b.idx) === String(prev))) {
+        sel.value = prev;
+      } else {
+        sel.value = "TODOS";
+      }
+    }
+
+    function obtenerBaseDelCorteActivo() {
+      const corteSel = obtenerInfoCorteSeleccionado();
+      if (!corteSel) {
+        return { filas: reportesCrudos, grupos: gruposPorTicket, corte: null };
+      }
+      const filasCorte = reportesCrudos.filter((r) => {
+        const ms = new Date(r.created_at).getTime();
+        return !Number.isNaN(ms) && obtenerIndiceBloque6h(ms) === corteSel.idx;
+      });
+      return {
+        filas: filasCorte,
+        grupos: construirGruposPorTicket(filasCorte),
+        corte: corteSel
+      };
+    }
+
+    function actualizarBotonesVisualGrafico() {
+      const btnH = document.getElementById("btnVisPorHora");
+      const btnB = document.getElementById("btnVisPorBloques");
+      if (btnH) btnH.classList.toggle("activo", vistaGraficoEvol === "HORA");
+      if (btnB) btnB.classList.toggle("activo", vistaGraficoEvol === "BLOQUES");
+    }
+
+    function seleccionarCorteGlobal(valor, cambiarVisual = true) {
+      const sel = document.getElementById("filCorte");
+      if (!sel) return;
+      sel.value = String(valor);
+      if (cambiarVisual) {
+        vistaGraficoEvol = String(valor) === "TODOS" ? "BLOQUES" : "HORA";
+        actualizarBotonesVisualGrafico();
+      }
+      renderizarTodo();
+    }
+
     function procesarDatosCargados(datos) {
       reportesCrudos = (datos || []).slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       gruposPorTicket = construirGruposPorTicket(reportesCrudos);
+
+      poblarSelectCortes();
+
+      // Si aún no se eligió manualmente una visual: si solo hay 1 corte, mostrar Por Hora; si hay >=2 cortes y el actual recién abrió, dejar Por Bloques (con línea punteada en curso) pero conservando ambos botones
+      if (!visualManualElegida) {
+        vistaGraficoEvol = bloquesDisponibles.length <= 1 ? "HORA" : "BLOQUES";
+      }
+      actualizarBotonesVisualGrafico();
 
       const estados = [...new Set(gruposPorTicket.map((g) => g.ultimo.estado_geografico).filter(Boolean))].sort();
       const selEst = document.getElementById("filEstado");
@@ -1282,16 +1455,20 @@
 
     function obtenerGruposFiltrados(incluirFiltroEstado = true) {
       const fEst = document.getElementById("filEstado").value;
-      return gruposPorTicket.filter((g) => {
+      const base = obtenerBaseDelCorteActivo();
+      return base.grupos.filter((g) => {
         if (incluirFiltroEstado && fEst && g.ultimo.estado_geografico !== fEst) return false;
         return coincideFiltrosSinEstado(g.ultimo, g.atrasado);
       });
     }
 
-    function obtenerCortesFiltrados(incluirFiltroEstado = true) {
+    function obtenerCortesFiltrados(incluirFiltroEstado = true, ignorarFiltroCorte = false) {
       const fEst = document.getElementById("filEstado").value;
-      const mapaAtraso = new Map(gruposPorTicket.map((g) => [g.codigo, g.atrasado]));
-      return reportesCrudos
+      const base = ignorarFiltroCorte
+        ? { filas: reportesCrudos, grupos: gruposPorTicket }
+        : obtenerBaseDelCorteActivo();
+      const mapaAtraso = new Map(base.grupos.map((g) => [g.codigo, g.atrasado]));
+      return base.filas
         .filter((r) => {
           if (incluirFiltroEstado && fEst && r.estado_geografico !== fEst) return false;
           const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
@@ -1375,10 +1552,14 @@
       const subGraf = document.getElementById("subGraficoEvolucion");
       if (!cont) return;
 
-      const estadoSel = document.getElementById("filEstado").value;
-      const cortesBase = obtenerCortesFiltrados(Boolean(estadoSel));
+      actualizarBotonesVisualGrafico();
 
-      if (!cortesBase.length) {
+      const estadoSel = document.getElementById("filEstado").value;
+      const corteSel = obtenerInfoCorteSeleccionado();
+      // Siempre leemos todos los cortes (respetando estado/severidad/reportante) para poder mostrar las dos visuales y las píldoras de corte
+      const todosLosReportesFilt = obtenerCortesFiltrados(Boolean(estadoSel), true);
+
+      if (!todosLosReportesFilt.length) {
         if (titGraf) titGraf.textContent = "Ritmo de Reportes por Corte (Cada 6 Horas)";
         if (subGraf) subGraf.textContent = "11am–5pm · 5pm–11pm · 11pm–5am · 5am–11am";
         cont.innerHTML = `<div style="padding:28px 12px; text-align:center; color:var(--suave); font-size:0.82rem;">Aún no hay reportes registrados para mostrar la evolución.</div>`;
@@ -1386,12 +1567,12 @@
       }
 
       const idxAhora = obtenerIndiceBloque6h(Date.now());
-      const mapaBloquesObras = new Map(); // bloqueIdx -> Set(ticket)
-      const mapaBloquesEnvios = new Map(); // bloqueIdx -> count
+      const mapaBloquesObras = new Map();
+      const mapaBloquesEnvios = new Map();
       let minIdx = idxAhora;
       let maxDatoIdx = -999999;
 
-      for (const r of cortesBase) {
+      for (const r of todosLosReportesFilt) {
         const ms = new Date(r.created_at).getTime();
         if (Number.isNaN(ms)) continue;
         const bIdx = obtenerIndiceBloque6h(ms);
@@ -1404,32 +1585,61 @@
       }
 
       const bloquesConDatos = Array.from(mapaBloquesObras.keys()).sort((a, b) => a - b);
-      const usarModoHoraPorHora = bloquesConDatos.length <= 1;
+      const usarModoHoraPorHora = vistaGraficoEvol === "HORA";
 
-      const puntosGraf = []; // { etq1, etq2, valor, detalle, esActual, esFuturo }
-      let pieResumenHtml = "";
+      // Píldoras interactivas para cambiar rápido entre Todos / Corte #1 / Corte #2...
+      const chipsCortesHtml =
+        `<button type="button" class="evol-chip evol-chip-btn${!corteSel ? " activo" : ""}" data-corte-val="TODOS" title="Ver todos los cortes consolidados">Todos (${bloquesDisponibles.length})</button>` +
+        bloquesDisponibles.map((b) => {
+          const nFilt = mapaBloquesObras.get(b.idx)?.size || 0;
+          const esAct = corteSel && corteSel.idx === b.idx;
+          const cls = `evol-chip evol-chip-btn${b.enCurso ? " encurso" : ""}${esAct ? " activo" : ""}`;
+          return `<button type="button" class="${cls}" data-corte-val="${b.idx}" title="Ver solo Corte #${b.numero} (${escaparHtml(b.etiquetaCompleta)})">Corte #${b.numero} · ${escaparHtml(b.franja)} (<strong>${nFilt}</strong>)${b.enCurso ? " · En curso" : ""}</button>`;
+        }).join("");
+
+      const puntosGraf = [];
+      let bloqueHoraElegido = null;
 
       if (usarModoHoraPorHora) {
-        // MODO A: Primer corte activo -> ritmo hora por hora (acumulado de obras dentro del bloque de 6 h)
-        const bUnico = bloquesConDatos[0];
-        const infoB = describirBloque6h(bUnico);
-        const inicioBloqueUtc = ANCLA_BLOQUE_MS + bUnico * SEIS_HORAS_MS;
+        // MODO A: Por Hora (exactamente como estaba originalmente para el 1er corte o el corte elegido)
+        if (corteSel) {
+          bloqueHoraElegido = corteSel.idx;
+        } else {
+          // Si está en "Todos" y eligió "Por Hora", elegir el bloque más reciente que tenga buena actividad (o el 1ro si el actual recién abrió con pocos reportes)
+          const ultimoB = bloquesConDatos[bloquesConDatos.length - 1];
+          const prevB = bloquesConDatos.length > 1 ? bloquesConDatos[bloquesConDatos.length - 2] : null;
+          if (ultimoB === idxAhora && prevB !== null && (mapaBloquesObras.get(ultimoB)?.size || 0) < 5 && (mapaBloquesObras.get(prevB)?.size || 0) >= 5) {
+            bloqueHoraElegido = prevB;
+          } else {
+            bloqueHoraElegido = ultimoB;
+          }
+        }
+
+        const infoMeta = bloquesDisponibles.find((b) => b.idx === bloqueHoraElegido);
+        const numCorteTxt = infoMeta ? `Corte #${infoMeta.numero}` : "Corte";
+        const infoB = describirBloque6h(bloqueHoraElegido);
+        const inicioBloqueUtc = ANCLA_BLOQUE_MS + bloqueHoraElegido * SEIS_HORAS_MS;
         const ahoraMs = Date.now();
+        const esBloqueEnCurso = bloqueHoraElegido === idxAhora;
+
+        const reportesDelBloque = todosLosReportesFilt.filter((r) => {
+          const ms = new Date(r.created_at).getTime();
+          return !Number.isNaN(ms) && obtenerIndiceBloque6h(ms) === bloqueHoraElegido;
+        });
 
         if (titGraf) {
           titGraf.textContent = estadoSel
-            ? `Ritmo de Reportes — ${estadoSel} (Corte ${infoB.franja})`
-            : `Ritmo de Reportes por Hora (Corte Activo ${infoB.franja})`;
+            ? `Ritmo por Hora — ${estadoSel} (${numCorteTxt} · ${infoB.franja})`
+            : `Ritmo de Reportes por Hora (${numCorteTxt} · ${infoB.franja})`;
         }
         if (subGraf) {
-          subGraf.textContent = `Obras reportadas acumuladas · ${infoB.fechaCorta} (cambia a bloques de 6 h al iniciar el siguiente corte)`;
+          subGraf.textContent = `Obras reportadas acumuladas · ${infoB.fechaCorta}${esBloqueEnCurso ? " (en curso)" : " (cerrado)"} · Barras doradas = nuevas por hora`;
         }
 
-        const horaActualSlot = Math.min(5, Math.max(0, Math.floor((ahoraMs - inicioBloqueUtc) / 3600000)));
         const obrasPorSlot = Array.from({ length: 6 }, () => new Set());
         let maxSlotDato = 0;
 
-        for (const r of cortesBase) {
+        for (const r of reportesDelBloque) {
           const ms = new Date(r.created_at).getTime();
           if (Number.isNaN(ms)) continue;
           const slot = Math.min(5, Math.max(0, Math.floor((ms - inicioBloqueUtc) / 3600000)));
@@ -1438,9 +1648,11 @@
           obrasPorSlot[slot].add(cod);
         }
 
-        const limiteSlot = Math.max(horaActualSlot, maxSlotDato);
-        const acumuladoSet = new Set();
+        const limiteSlot = esBloqueEnCurso
+          ? Math.max(Math.min(5, Math.max(0, Math.floor((ahoraMs - inicioBloqueUtc) / 3600000))), maxSlotDato)
+          : 5;
 
+        const acumuladoSet = new Set();
         for (let s = 0; s < 6; s++) {
           const slotUtc = inicioBloqueUtc + s * 3600000;
           const dVe = new Date(slotUtc - VE_OFFSET_MS);
@@ -1459,62 +1671,53 @@
               ? `${formatearHoraCortaVE(hVe)}: próximo`
               : `${formatearHoraCortaVE(hVe)}: ${acumuladoSet.size} obra(s) acumulada(s) (+${nuevasHora} en esta hora)`,
             esActual: s === limiteSlot,
-            esFuturo
+            esEnCurso: esBloqueEnCurso && s === limiteSlot,
+            esSeleccionado: false,
+            esFuturo,
+            bloqueIdx: null
           });
         }
-
-        const totObrasCorte = acumuladoSet.size;
-        const totEnviosCorte = mapaBloquesEnvios.get(bUnico) || 0;
-        const infoSig = describirBloque6h(bUnico + 1);
-        pieResumenHtml = `
-          <span class="evol-chip activo">● Corte activo: ${escaparHtml(infoB.fechaCorta)} · ${escaparHtml(infoB.franja)}</span>
-          <span class="evol-chip"><strong>${totObrasCorte}</strong> obra${totObrasCorte === 1 ? "" : "s"} (${totEnviosCorte} reporte${totEnviosCorte === 1 ? "" : "s"})</span>
-          <span class="evol-chip">Próximo corte: ${escaparHtml(infoSig.franja)}</span>
-        `;
       } else {
-        // MODO B: 2 o más cortes de 6 h -> Total de obras reportadas por cada bloque de 6 horas
+        // MODO B: Por Bloques de 6 Horas (comparativo entre cortes)
         const ultimoActivoIdx = Math.max(idxAhora, maxDatoIdx);
         const inicioEje = Math.max(minIdx, ultimoActivoIdx - 5);
         const finEje = Math.max(ultimoActivoIdx, inicioEje + 3);
 
         if (titGraf) {
           titGraf.textContent = estadoSel
-            ? `Evolución por Cortes de 6 Horas — ${estadoSel}`
+            ? `Obras Reportadas por Bloques de 6 Horas — ${estadoSel}`
             : "Obras Reportadas por Corte (Bloques de 6 Horas)";
         }
         if (subGraf) {
-          subGraf.textContent = "Total de obras únicas reportadas en cada bloque oficial de 6 h";
+          subGraf.textContent = "Total de obras únicas reportadas en cada bloque oficial de 6 h (el bloque abierto se marca en curso)";
         }
 
         for (let b = inicioEje; b <= finEje; b++) {
           const info = describirBloque6h(b);
           const esFuturo = b > ultimoActivoIdx;
+          const esEnCurso = b === idxAhora && !esFuturo;
           const nObras = mapaBloquesObras.get(b)?.size || 0;
           const nEnvios = mapaBloquesEnvios.get(b) || 0;
+          const esSel = Boolean(corteSel && corteSel.idx === b);
           puntosGraf.push({
             etq1: info.franja,
-            etq2: esFuturo ? `${info.fechaCorta} (próx.)` : info.fechaCorta,
+            etq2: esFuturo ? `${info.fechaCorta} (próx.)` : (esEnCurso ? `${info.fechaCorta} (en curso)` : info.fechaCorta),
             valor: esFuturo ? null : nObras,
             nuevas: nObras,
             detalle: esFuturo
               ? `${info.etiquetaCompleta}: próximo corte`
-              : `${info.etiquetaCompleta}: ${nObras} obra(s) (${nEnvios} reporte${nEnvios === 1 ? "" : "s"})`,
+              : `${info.etiquetaCompleta}${esEnCurso ? " (en curso)" : ""}: ${nObras} obra(s) (${nEnvios} reporte${nEnvios === 1 ? "" : "s"})`,
             esActual: b === ultimoActivoIdx,
-            esFuturo
+            esEnCurso,
+            esSeleccionado: esSel,
+            esFuturo,
+            bloqueIdx: b
           });
         }
-
-        const infoAct = describirBloque6h(ultimoActivoIdx);
-        const nAct = mapaBloquesObras.get(ultimoActivoIdx)?.size || 0;
-        pieResumenHtml = `
-          <span class="evol-chip activo">● Corte actual: ${escaparHtml(infoAct.fechaCorta)} · ${escaparHtml(infoAct.franja)} (${nAct} obra${nAct === 1 ? "" : "s"})</span>
-          <span class="evol-chip">Cortes registrados: <strong>${bloquesConDatos.length}</strong></span>
-        `;
       }
 
       const valoresActivos = puntosGraf.map((p) => p.valor).filter((v) => v !== null);
       const maxVal = Math.max(...valoresActivos, 1);
-      // Escala Y redondeada y estética (múltiplos limpios)
       const pasoY = maxVal <= 4 ? 1 : maxVal <= 12 ? 3 : maxVal <= 24 ? 6 : maxVal <= 40 ? 10 : Math.ceil(maxVal / 4 / 5) * 5;
       const yMax = Math.max(pasoY * 4, Math.ceil((maxVal * 1.15) / pasoY) * pasoY);
 
@@ -1531,7 +1734,6 @@
       const xDe = (i) => puntosGraf.length <= 1 ? padL + plotW / 2 : padL + (i / (puntosGraf.length - 1)) * plotW;
       const yDe = (val) => baseLineY - (val / yMax) * plotH;
 
-      // Grid horizontal limpio (4 divisiones)
       let gridHtml = "";
       for (let t = 0; t <= 4; t++) {
         const val = Math.round((yMax / 4) * t);
@@ -1542,8 +1744,7 @@
         `;
       }
 
-      // Columnas suaves de apoyo + etiquetas X
-      const colW = Math.min(44, Math.max(22, Math.round(plotW / (puntosGraf.length * 2.1))));
+      const colW = Math.min(46, Math.max(24, Math.round(plotW / (puntosGraf.length * 2.1))));
       let colsHtml = "";
       let ejeXHtml = "";
       const coordsActivos = [];
@@ -1555,40 +1756,59 @@
           const hCol = Math.max(0, baseLineY - y);
           coordsActivos.push({ x, y, p });
           if (!usarModoHoraPorHora && hCol > 0) {
-            colsHtml += `<rect x="${(x - colW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${colW}" height="${hCol.toFixed(1)}" rx="6" fill="${p.esActual ? "#1d4ed8" : "#93c5fd"}" opacity="${p.esActual ? "0.24" : "0.18"}" />`;
+            const fillCol = p.esSeleccionado ? "#d4a017" : (p.esEnCurso ? "#f59e0b" : "#1d4ed8");
+            const opCol = p.esSeleccionado ? "0.34" : (p.esEnCurso ? "0.18" : "0.22");
+            const strokeCol = p.esEnCurso ? ' stroke="#d97706" stroke-width="1.4" stroke-dasharray="4 3"' : (p.esSeleccionado ? ' stroke="#b45309" stroke-width="1.5"' : "");
+            colsHtml += `<rect x="${(x - colW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${colW}" height="${Math.max(4, hCol).toFixed(1)}" rx="6" fill="${fillCol}" fill-opacity="${opCol}"${strokeCol} />`;
           } else if (usarModoHoraPorHora && p.nuevas > 0) {
             const hNew = Math.max(4, (p.nuevas / yMax) * plotH);
-            colsHtml += `<rect x="${(x - colW / 2).toFixed(1)}" y="${(baseLineY - hNew).toFixed(1)}" width="${colW}" height="${hNew.toFixed(1)}" rx="5" fill="#d4a017" opacity="0.22"><title>+${p.nuevas} obra(s) nueva(s) a las ${escaparHtml(p.etq1)}</title></rect>`;
+            colsHtml += `<rect x="${(x - colW / 2).toFixed(1)}" y="${(baseLineY - hNew).toFixed(1)}" width="${colW}" height="${hNew.toFixed(1)}" rx="5" fill="#d4a017" opacity="0.24"><title>+${p.nuevas} obra(s) nueva(s) a las ${escaparHtml(p.etq1)}</title></rect>`;
           }
         }
+        const colorX1 = p.esSeleccionado ? "#b45309" : (p.esEnCurso ? "#d97706" : (p.esActual ? "#1d4ed8" : (p.esFuturo ? "#94a3b8" : "#0f2c59")));
+        const colorX2 = p.esFuturo ? "#cbd5e1" : (p.esEnCurso ? "#b45309" : (p.etq2.startsWith("+") ? "#b45309" : "#64748b"));
         ejeXHtml += `
-          <text x="${x.toFixed(1)}" y="${baseLineY + 15}" text-anchor="middle" font-size="10" font-weight="${p.esActual ? "800" : p.esFuturo ? "500" : "700"}" fill="${p.esActual ? "#1d4ed8" : p.esFuturo ? "#94a3b8" : "#0f2c59"}">${escaparHtml(p.etq1)}</text>
-          <text x="${x.toFixed(1)}" y="${baseLineY + 28}" text-anchor="middle" font-size="8.5" font-weight="${p.etq2.startsWith("+") ? "700" : "500"}" fill="${p.esFuturo ? "#cbd5e1" : p.etq2.startsWith("+") ? "#b45309" : "#64748b"}">${escaparHtml(p.etq2)}</text>
+          <text x="${x.toFixed(1)}" y="${baseLineY + 15}" text-anchor="middle" font-size="10" font-weight="${(p.esActual || p.esSeleccionado) ? "800" : p.esFuturo ? "500" : "700"}" fill="${colorX1}">${escaparHtml(p.etq1)}</text>
+          <text x="${x.toFixed(1)}" y="${baseLineY + 28}" text-anchor="middle" font-size="8.4" font-weight="${(p.etq2.startsWith("+") || p.esEnCurso) ? "700" : "500"}" fill="${colorX2}">${escaparHtml(p.etq2)}</text>
         `;
       });
 
-      // Curva suave + Área degradada
+      // Curva suave + área degradada (tramo hacia el corte en curso en línea punteada en modo Bloques)
       let curvaAreaHtml = "";
       if (coordsActivos.length > 1) {
-        const pathLinea = construirPathSuave(coordsActivos);
-        const primero = coordsActivos[0];
-        const ultimo = coordsActivos[coordsActivos.length - 1];
-        const pathArea = `${pathLinea} L ${ultimo.x.toFixed(1)} ${baseLineY.toFixed(1)} L ${primero.x.toFixed(1)} ${baseLineY.toFixed(1)} Z`;
-        curvaAreaHtml += `<path d="${pathArea}" fill="url(#fvrAreaGrad)" />`;
-        curvaAreaHtml += `<path d="${pathLinea}" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+        if (!usarModoHoraPorHora && coordsActivos[coordsActivos.length - 1].p.esEnCurso) {
+          const cerrados = coordsActivos.slice(0, -1);
+          const ultimoCerr = cerrados[cerrados.length - 1];
+          const enCursoPt = coordsActivos[coordsActivos.length - 1];
+          if (cerrados.length > 1) {
+            const pathCerr = construirPathSuave(cerrados);
+            const pathAreaCerr = `${pathCerr} L ${ultimoCerr.x.toFixed(1)} ${baseLineY.toFixed(1)} L ${cerrados[0].x.toFixed(1)} ${baseLineY.toFixed(1)} Z`;
+            curvaAreaHtml += `<path d="${pathAreaCerr}" fill="url(#fvrAreaGrad)" />`;
+            curvaAreaHtml += `<path d="${pathCerr}" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+          }
+          // Línea punteada suave hacia el corte actualmente abierto
+          curvaAreaHtml += `<line x1="${ultimoCerr.x.toFixed(1)}" y1="${ultimoCerr.y.toFixed(1)}" x2="${enCursoPt.x.toFixed(1)}" y2="${enCursoPt.y.toFixed(1)}" stroke="#d97706" stroke-width="2.2" stroke-dasharray="6 4" opacity="0.85" />`;
+        } else {
+          const pathLinea = construirPathSuave(coordsActivos);
+          const primero = coordsActivos[0];
+          const ultimo = coordsActivos[coordsActivos.length - 1];
+          const pathArea = `${pathLinea} L ${ultimo.x.toFixed(1)} ${baseLineY.toFixed(1)} L ${primero.x.toFixed(1)} ${baseLineY.toFixed(1)} Z`;
+          curvaAreaHtml += `<path d="${pathArea}" fill="url(#fvrAreaGrad)" />`;
+          curvaAreaHtml += `<path d="${pathLinea}" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+        }
       }
 
-      // Puntos y etiquetas limpias sin colisión
       let puntosHtml = "";
       coordsActivos.forEach(({ x, y, p }) => {
-        const rDot = p.esActual ? 6 : 4.8;
-        const fillDot = p.esActual ? "#0f2c59" : "#1d4ed8";
+        const rDot = (p.esActual || p.esSeleccionado) ? 6 : 4.8;
+        const fillDot = p.esSeleccionado ? "#d4a017" : (p.esEnCurso && !usarModoHoraPorHora ? "#d97706" : (p.esActual ? "#0f2c59" : "#1d4ed8"));
+        const haloColor = (p.esEnCurso && !usarModoHoraPorHora) ? "#d97706" : "#1d4ed8";
         puntosHtml += `
-          ${p.esActual ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="#1d4ed8" opacity="0.16" />` : ""}
+          ${(p.esActual || p.esSeleccionado) ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="${haloColor}" opacity="0.16" />` : ""}
           <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rDot}" fill="${fillDot}" stroke="#ffffff" stroke-width="2">
             <title>${escaparHtml(p.detalle)}</title>
           </circle>
-          <text x="${x.toFixed(1)}" y="${(y - 10).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f2c59">${p.valor}</text>
+          <text x="${x.toFixed(1)}" y="${(y - 10).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${p.esEnCurso && !usarModoHoraPorHora ? "#b45309" : "#0f2c59"}">${p.valor}</text>
         `;
       });
 
@@ -1608,8 +1828,16 @@
             ${ejeXHtml}
           </svg>
         </div>
-        <div class="evol-pie-chips">${pieResumenHtml}</div>
+        <div class="evol-pie-chips">${chipsCortesHtml}</div>
       `;
+
+      cont.querySelectorAll(".evol-chip-btn[data-corte-val]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = btn.getAttribute("data-corte-val") || "TODOS";
+          visualManualElegida = true;
+          seleccionarCorteGlobal(val, true);
+        });
+      });
     }
 
     function renderizarResumenGeneral(gruposFilt) {
@@ -1621,11 +1849,13 @@
       const btnQuitarPrin = document.getElementById("btnQuitarFiltroEstadoPrin");
       if (btnQuitarPrin) btnQuitarPrin.classList.toggle("oculto", !fEst);
 
+      const corteSel = obtenerInfoCorteSeleccionado();
       const partesAlcance = [];
+      if (corteSel) partesAlcance.push(`Corte #${corteSel.numero} (${corteSel.fechaCorta} · ${corteSel.franja})`);
       if (fEst) partesAlcance.push(`Estado: ${fEst}`);
       if (fRep) partesAlcance.push(`Reportante: ${LABEL_TIPO[fRep] || fRep}`);
       if (fSev) partesAlcance.push(`Filtro estatus activo`);
-      const alcanceTxt = partesAlcance.length ? partesAlcance.join(" · ") : "Consolidado Nacional";
+      const alcanceTxt = partesAlcance.length ? partesAlcance.join(" · ") : "Consolidado Nacional (Todos los cortes)";
 
       const badgeAlc = document.getElementById("badgeAlcanceGeneral");
       if (badgeAlc) badgeAlc.textContent = `Alcance: ${alcanceTxt}`;
@@ -1785,7 +2015,8 @@
 
       const badgeCob = document.getElementById("badgeCoberturaEstados");
       if (badgeCob) {
-        const totalEstadosUnicos = new Set(gruposPorTicket.map((g) => g.ultimo.estado_geografico).filter(Boolean)).size;
+        const baseCob = obtenerBaseDelCorteActivo();
+        const totalEstadosUnicos = new Set(baseCob.grupos.map((g) => g.ultimo.estado_geografico).filter(Boolean)).size;
         badgeCob.textContent = `Estados reportando: ${totalEstadosUnicos} de 24`;
       }
 
@@ -1796,7 +2027,7 @@
       if (!listaEst.length) {
         contGraf.classList.remove("muchos-estados");
         contGraf.innerHTML = `<small style="color:var(--suave);">Aún no hay estados con reportes para los filtros activos.</small>`;
-        tbodyEst.innerHTML = `<tr><td colspan="8">Sin datos para mostrar.</td></tr>`;
+        tbodyEst.innerHTML = `<tr><td colspan="7">Sin datos para mostrar.</td></tr>`;
         tfootEst.innerHTML = "";
         return;
       }
@@ -1844,7 +2075,7 @@
           <tr${activoCls} data-est="${escaparHtml(e.estado)}" title="Clic para filtrar por ${escaparHtml(e.estado)}">
             <td><strong>${escaparHtml(e.estado)}</strong></td>
             <td><strong>${e.obras}</strong></td>
-            <td>${e.cortes}</td>
+            <td class="col-oculto-reportes">${e.cortes}</td>
             <td style="color:#15803d; font-weight:700;">${e.SIN_NOVEDAD}</td>
             <td style="color:#a16207; font-weight:700;">${e.NOVEDAD_LEVE}</td>
             <td style="color:#c2410c; font-weight:700;">${e.DANO_MODERADO}</td>
@@ -1858,7 +2089,7 @@
         <tr>
           <td>TOTAL GENERAL (${listaEst.length} est.)</td>
           <td>${totObras}</td>
-          <td>${totCortes}</td>
+          <td class="col-oculto-reportes">${totCortes}</td>
           <td>${totSin}</td>
           <td>${totLev}</td>
           <td>${totMod}</td>
@@ -2298,8 +2529,10 @@
     document.getElementById("btnImprimirResumen1Hoja").addEventListener("click", () => {
       document.body.classList.remove("imprimiendo-ficha");
       document.body.classList.add("imprimiendo-resumen-1hoja");
+      const corteSel = obtenerInfoCorteSeleccionado();
+      const prefCorte = corteSel ? `CORTE #${corteSel.numero} (${corteSel.fechaCorta.toUpperCase()} · ${corteSel.franja.toUpperCase()})` : "RESUMEN EJECUTIVO (1 HOJA)";
       document.getElementById("tituloMembreteImp").textContent =
-        "RESUMEN EJECUTIVO (1 HOJA) — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)";
+        `${prefCorte} — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)`;
       document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
       setTimeout(() => window.print(), 60);
     });
@@ -2349,6 +2582,25 @@
         document.getElementById("filEstado").value = "";
         renderizarTodo();
       });
+    });
+
+    document.getElementById("filCorte")?.addEventListener("change", (ev) => {
+      visualManualElegida = true;
+      seleccionarCorteGlobal(ev.target.value || "TODOS", true);
+    });
+
+    document.getElementById("btnVisPorHora")?.addEventListener("click", () => {
+      visualManualElegida = true;
+      vistaGraficoEvol = "HORA";
+      actualizarBotonesVisualGrafico();
+      renderizarGraficoLineas6h();
+    });
+
+    document.getElementById("btnVisPorBloques")?.addEventListener("click", () => {
+      visualManualElegida = true;
+      vistaGraficoEvol = "BLOQUES";
+      actualizarBotonesVisualGrafico();
+      renderizarGraficoLineas6h();
     });
 
     ["filModoVista", "filEstado", "filSeveridad", "filReportante"].forEach((id) => {
