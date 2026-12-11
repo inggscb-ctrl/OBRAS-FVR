@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v4 (M4.3 · 1 fila por obra · Gráfico por Estado · Ficha con fotos) -->
+<!-- consolidado-sismo v5 (M4.3 · Resumen 1 Hoja · Gráficos General y por Estado · Ficha con fotos) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -63,14 +63,14 @@
       vertical-align: middle;
       text-transform: uppercase;
     }
-    .acciones-top { display: flex; gap: 8px; flex-wrap: wrap; }
+    .acciones-top { display: flex; gap: 7px; flex-wrap: wrap; }
     button {
       font-family: inherit;
-      padding: 8px 13px;
+      padding: 8px 12px;
       border-radius: 8px;
       border: none;
       font-weight: 700;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       cursor: pointer;
     }
     .btn-dorado { background: var(--acento); color: #0f172a; }
@@ -94,7 +94,7 @@
     .card {
       background: #ffffff;
       border-radius: 12px;
-      padding: 16px;
+      padding: 15px 16px;
       box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
       margin-bottom: 14px;
     }
@@ -115,6 +115,119 @@
     .kpi strong { font-size: 1.42rem; color: var(--texto); display: block; line-height: 1.15; margin-top: 2px; }
     .kpi .kpi-sub { font-size: 0.7rem; color: var(--suave); margin-top: 2px; display: block; font-weight: 600; }
 
+    /* === PANEL DE GRÁFICOS GENERALES (SITUACIÓN + REPORTANTES + CONTROL) === */
+    .resumen-general-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr 1.05fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1020px) {
+      .resumen-general-grid { grid-template-columns: 1fr; }
+    }
+    .subpanel-exec {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .subpanel-tit {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      color: var(--primario);
+      margin: 0 0 10px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .dona-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .dona-svg-box {
+      width: 132px;
+      height: 132px;
+      flex-shrink: 0;
+    }
+    .dona-leyenda {
+      flex: 1;
+      min-width: 155px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+    .dona-fila {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+    }
+    .dona-fila-izq {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+    .mini-bar-item {
+      margin-bottom: 8px;
+    }
+    .mini-bar-item:last-child { margin-bottom: 0; }
+    .mini-bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.77rem;
+      margin-bottom: 3px;
+    }
+    .mini-bar-track {
+      width: 100%;
+      height: 11px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+    .control-metric-row {
+      margin-bottom: 9px;
+    }
+    .alertas-resumen-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      line-height: 1.4;
+    }
+    .alertas-resumen-box.ok {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      color: #166534;
+      font-weight: 700;
+    }
+    .alertas-resumen-box.alerta {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+    }
+    .alerta-linea {
+      padding: 2px 0;
+      border-bottom: 1px dashed rgba(153, 27, 27, 0.2);
+    }
+    .alerta-linea:last-child { border-bottom: none; }
+
     /* === GRÁFICO Y RESUMEN POR ESTADO === */
     .estados-header {
       display: flex;
@@ -122,11 +235,11 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .estados-header h2 {
       margin: 0;
-      font-size: 0.96rem;
+      font-size: 0.94rem;
       color: var(--primario);
       display: flex;
       align-items: center;
@@ -145,8 +258,8 @@
     }
     .estados-grid {
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 16px;
+      grid-template-columns: 1.12fr 1fr;
+      gap: 14px;
       align-items: start;
     }
     @media (max-width: 960px) {
@@ -156,11 +269,11 @@
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 10px;
-      padding: 12px 14px;
+      padding: 11px 13px;
     }
     .bar-row {
-      margin-bottom: 9px;
-      padding: 6px 8px;
+      margin-bottom: 7px;
+      padding: 5px 7px;
       border-radius: 8px;
       cursor: pointer;
       border: 1px solid transparent;
@@ -173,12 +286,12 @@
       justify-content: space-between;
       align-items: baseline;
       gap: 8px;
-      font-size: 0.8rem;
-      margin-bottom: 4px;
+      font-size: 0.79rem;
+      margin-bottom: 3px;
     }
     .bar-track {
       width: 100%;
-      height: 15px;
+      height: 13px;
       background: #e2e8f0;
       border-radius: 999px;
       overflow: hidden;
@@ -192,20 +305,20 @@
     .leyenda-grafico {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 10px;
-      padding-top: 8px;
+      gap: 11px;
+      margin-top: 8px;
+      padding-top: 7px;
       border-top: 1px solid #e2e8f0;
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       color: var(--suave);
       font-weight: 600;
     }
     .leyenda-item { display: inline-flex; align-items: center; gap: 5px; }
     .leyenda-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-    .tabla-estados-resumen { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+    .tabla-estados-resumen { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
     .tabla-estados-resumen th, .tabla-estados-resumen td {
       border: 1px solid #cbd5e1;
-      padding: 6px 7px;
+      padding: 5px 6px;
       text-align: center;
     }
     .tabla-estados-resumen th:first-child, .tabla-estados-resumen td:first-child { text-align: left; }
@@ -327,9 +440,7 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-    .ficha-cuerpo {
-      padding: 0;
-    }
+    .ficha-cuerpo { padding: 0; }
     .ficha-hero {
       background: linear-gradient(135deg, #091d3c 0%, #0f2c59 100%);
       color: #ffffff;
@@ -475,40 +586,111 @@
       display: none;
       background: #0f2c59;
       color: #ffffff;
-      padding: 10px 14px;
+      padding: 9px 14px;
       border-radius: 8px;
       border-bottom: 4px solid #d4a017;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       justify-content: space-between;
       align-items: center;
     }
-    .membrete-impresion img { height: 36px; width: auto; object-fit: contain; }
+    .membrete-impresion img { height: 34px; width: auto; object-fit: contain; }
 
-    @page { size: landscape; margin: 10mm; }
+    @page { size: landscape; margin: 7mm; }
     @media print {
       body { background: #ffffff; padding: 0; }
       .barra-top, .filtros, .no-print, #vistaLoginConsolidado { display: none !important; }
       .wrap { max-width: 100%; margin: 0; padding: 0; }
-      .card { box-shadow: none; padding: 8px 0; border-radius: 0; page-break-inside: auto; }
+      .card { box-shadow: none; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 8px; page-break-inside: auto; }
       .membrete-impresion {
         display: flex !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
-      .kpis { grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 10px; }
-      .kpi { padding: 6px 7px; }
-      .kpi strong { font-size: 1.05rem; }
-      .estados-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-      .bar-seg, .leyenda-dot, .badge, th, .ficha-hero, .ficha-chip, .ficha-obs-box {
+      .kpis { grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 8px; }
+      .kpi { padding: 6px 8px; }
+      .kpi strong { font-size: 1.15rem; }
+      .kpi .kpi-sub { font-size: 0.62rem; }
+      .resumen-general-grid { grid-template-columns: 1.05fr 0.95fr 1.05fr !important; gap: 8px; }
+      .estados-grid { grid-template-columns: 1.08fr 1fr !important; gap: 10px; }
+      .bar-seg, .mini-bar-fill, .leyenda-dot, .badge, th, .ficha-hero, .ficha-chip, .ficha-obs-box, .alertas-resumen-box, .pill-cobertura {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
       th { background: #0f2c59 !important; color: #ffffff !important; }
-      table { font-size: 0.7rem; }
+      table { font-size: 0.68rem; }
       th, td { padding: 4px 5px; }
       .btn-ficha { display: none !important; }
 
-      /* Impresión exclusiva de la Ficha Individual */
+      /* === MODO IMPRESIÓN: RESUMEN EJECUTIVO EN 1 SOLA HOJA === */
+      body.imprimiendo-resumen-1hoja #cardTablaDetallada,
+      body.imprimiendo-resumen-1hoja #modalFichaObra {
+        display: none !important;
+      }
+      body.imprimiendo-resumen-1hoja #contenidoResumenGeneral,
+      body.imprimiendo-resumen-1hoja #contenidoReporteEstados {
+        display: grid !important;
+      }
+      body.imprimiendo-resumen-1hoja .membrete-impresion {
+        padding: 7px 12px;
+        margin-bottom: 7px;
+      }
+      body.imprimiendo-resumen-1hoja .kpis {
+        margin-bottom: 7px;
+      }
+      body.imprimiendo-resumen-1hoja .kpi {
+        padding: 5px 7px;
+      }
+      body.imprimiendo-resumen-1hoja .kpi strong {
+        font-size: 1.08rem;
+      }
+      body.imprimiendo-resumen-1hoja .card {
+        padding: 7px 9px;
+        margin-bottom: 7px;
+        page-break-inside: avoid;
+      }
+      body.imprimiendo-resumen-1hoja .subpanel-exec {
+        padding: 8px 10px;
+      }
+      body.imprimiendo-resumen-1hoja .subpanel-tit {
+        font-size: 0.7rem;
+        margin-bottom: 6px;
+        padding-bottom: 3px;
+      }
+      body.imprimiendo-resumen-1hoja .dona-svg-box {
+        width: 102px;
+        height: 102px;
+      }
+      body.imprimiendo-resumen-1hoja .dona-leyenda {
+        gap: 4px;
+        font-size: 0.7rem;
+        min-width: 130px;
+      }
+      body.imprimiendo-resumen-1hoja .dona-fila { padding: 2px 5px; }
+      body.imprimiendo-resumen-1hoja .mini-bar-item { margin-bottom: 5px; }
+      body.imprimiendo-resumen-1hoja .mini-bar-top { font-size: 0.69rem; margin-bottom: 2px; }
+      body.imprimiendo-resumen-1hoja .mini-bar-track { height: 9px; }
+      body.imprimiendo-resumen-1hoja .alertas-resumen-box {
+        margin-top: 5px;
+        padding: 5px 7px;
+        font-size: 0.67rem;
+      }
+      body.imprimiendo-resumen-1hoja .estados-header { margin-bottom: 6px; }
+      body.imprimiendo-resumen-1hoja .estados-header h2 { font-size: 0.82rem; }
+      body.imprimiendo-resumen-1hoja .grafico-box { padding: 7px 9px; }
+      body.imprimiendo-resumen-1hoja .bar-row { margin-bottom: 3px; padding: 2px 4px; }
+      body.imprimiendo-resumen-1hoja .bar-top { font-size: 0.69rem; margin-bottom: 2px; }
+      body.imprimiendo-resumen-1hoja .bar-track { height: 9px; }
+      body.imprimiendo-resumen-1hoja .leyenda-grafico { margin-top: 5px; padding-top: 4px; font-size: 0.65rem; }
+      body.imprimiendo-resumen-1hoja .tabla-estados-resumen { font-size: 0.66rem; }
+      body.imprimiendo-resumen-1hoja .tabla-estados-resumen th,
+      body.imprimiendo-resumen-1hoja .tabla-estados-resumen td { padding: 3px 4px; }
+      body.imprimiendo-resumen-1hoja #graficoBarrasEstados.muchos-estados {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2px 10px;
+      }
+
+      /* === MODO IMPRESIÓN: FICHA INDIVIDUAL === */
       body.imprimiendo-ficha #vistaConsolidadoMain,
       body.imprimiendo-ficha .barra-top,
       body.imprimiendo-ficha .cintillo { display: none !important; }
@@ -545,8 +727,9 @@
     </div>
     <div id="barraAccionesConsolidado" class="acciones-top oculto">
       <button type="button" id="btnActualizarDatos" class="btn-gris">Actualizar</button>
-      <button type="button" id="btnExportarCsv" class="btn-verde">Descargar Excel (.csv)</button>
-      <button type="button" id="btnImprimirCuadro" class="btn-dorado">Imprimir / Guardar PDF</button>
+      <button type="button" id="btnExportarCsv" class="btn-verde">Excel (.csv)</button>
+      <button type="button" id="btnImprimirResumen1Hoja" class="btn-dorado">🖨️ Imprimir Resumen (1 Hoja)</button>
+      <button type="button" id="btnImprimirCuadro" class="btn-gris">Imprimir Completo</button>
       <button type="button" id="btnSalirConsolidado" class="btn-rojo">Salir</button>
     </div>
   </header>
@@ -571,12 +754,12 @@
       <div style="display:flex; align-items:center; gap:12px;">
         <img src="./logo-fvr-blanco.png" alt="FVR" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
         <div>
-          <strong style="font-size:1rem; display:block;">FUNDACIÓN VENEZUELA RENACE</strong>
-          <span style="font-size:0.82rem; font-weight:700; color:#fef08a;">CUADRO CONSOLIDADO DE REPORTES — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)</span>
-          <span style="display:block; font-size:0.72rem; color:#e2e8f0;">Obras Contratadas y Entes Adscritos · Seguimiento post-doblete sísmico 24 de junio 2026</span>
+          <strong style="font-size:0.96rem; display:block;">FUNDACIÓN VENEZUELA RENACE</strong>
+          <span id="tituloMembreteImp" style="font-size:0.8rem; font-weight:700; color:#fef08a;">RESUMEN EJECUTIVO — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)</span>
+          <span id="subMembreteImp" style="display:block; font-size:0.7rem; color:#e2e8f0;">Obras Contratadas y Entes Adscritos · Seguimiento post-doblete sísmico 24 de junio 2026</span>
         </div>
       </div>
-      <div style="text-align:right; font-size:0.74rem; color:#e2e8f0;">
+      <div style="text-align:right; font-size:0.72rem; color:#e2e8f0;">
         <strong style="display:block; color:#fef08a;">Fecha de Corte:</strong>
         <span id="fechaCorteImpresion">—</span>
       </div>
@@ -584,7 +767,32 @@
 
     <div id="kpisConsolidado" class="kpis"></div>
 
-    <!-- GRÁFICO Y RESUMEN EJECUTIVO POR ESTADO -->
+    <!-- BLOQUE 1: GRÁFICOS GENERALES EN PANTALLA PRINCIPAL -->
+    <section id="bloqueGraficoGeneral" class="card">
+      <div class="estados-header">
+        <h2>
+          Resumen Gráfico General
+          <span id="badgeAlcanceGeneral" class="pill-cobertura">Alcance: Consolidado Nacional</span>
+        </h2>
+        <button type="button" id="btnToggleResumenGeneral" class="btn-gris no-print" style="padding:5px 10px; font-size:0.75rem;">Ocultar resumen general</button>
+      </div>
+      <div id="contenidoResumenGeneral" class="resumen-general-grid">
+        <div class="subpanel-exec">
+          <div class="subpanel-tit">Situación General de Obras</div>
+          <div id="graficoDonaGeneral" class="dona-wrap"></div>
+        </div>
+        <div class="subpanel-exec">
+          <div class="subpanel-tit">Participación por Tipo de Reportante</div>
+          <div id="graficoReportantesGeneral"></div>
+        </div>
+        <div class="subpanel-exec">
+          <div class="subpanel-tit">Cumplimiento de Cortes (6 h) y Alertas</div>
+          <div id="panelControlGeneral"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOQUE 2: GRÁFICO Y RESUMEN EJECUTIVO POR ESTADO -->
     <section id="bloqueReporteEstados" class="card">
       <div class="estados-header">
         <h2>
@@ -628,8 +836,8 @@
       </div>
     </section>
 
-    <!-- CUADRO DETALLADO DE OBRAS -->
-    <div class="card">
+    <!-- BLOQUE 3: CUADRO DETALLADO DE OBRAS -->
+    <div id="cardTablaDetallada" class="card">
       <div class="filtros no-print">
         <select id="filModoVista" class="sel-modo-vista" title="Cambiar entre vista agrupada por obra o historial completo de cortes">
           <option value="CONSOLIDADA">Vista Consolidada (1 fila por obra)</option>
@@ -707,11 +915,23 @@
       DANO_MODERADO: "Daño Moderado",
       DANO_GRAVE: "Daño Grave"
     };
+    const COLOR_SEV = {
+      SIN_NOVEDAD: "#16a34a",
+      NOVEDAD_LEVE: "#eab308",
+      DANO_MODERADO: "#ea580c",
+      DANO_GRAVE: "#dc2626"
+    };
     const LABEL_TIPO = {
       CONTRATISTA: "Contratista",
       INSPECCION: "Inspección",
       ENTE_ADSCRITO: "Ente Adscrito",
       SUPERVISOR_FVR: "Supervisor FVR"
+    };
+    const COLOR_TIPO = {
+      CONTRATISTA: "#0f2c59",
+      INSPECCION: "#2563eb",
+      ENTE_ADSCRITO: "#0284c7",
+      SUPERVISOR_FVR: "#d4a017"
     };
 
     let reportesCrudos = [];
@@ -929,6 +1149,180 @@
         });
     }
 
+    function construirSvgDona(valores, total) {
+      const r = 46;
+      const cx = 60;
+      const cy = 60;
+      const C = 2 * Math.PI * r;
+      if (!total) {
+        return `
+          <svg viewBox="0 0 120 120" width="100%" height="100%" aria-label="Sin datos">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="18"></circle>
+            <text x="${cx}" y="58" text-anchor="middle" font-size="20" font-weight="800" fill="#64748b">0</text>
+            <text x="${cx}" y="73" text-anchor="middle" font-size="9" font-weight="700" fill="#94a3b8">OBRAS</text>
+          </svg>
+        `;
+      }
+
+      let acumulado = 0;
+      const segmentos = [];
+      for (const clave of ["SIN_NOVEDAD", "NOVEDAD_LEVE", "DANO_MODERADO", "DANO_GRAVE"]) {
+        const val = valores[clave] || 0;
+        if (!val) continue;
+        const largo = (val / total) * C;
+        const offset = -acumulado;
+        acumulado += largo;
+        segmentos.push(
+          `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${COLOR_SEV[clave]}" stroke-width="18" stroke-dasharray="${largo.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"></circle>`
+        );
+      }
+
+      return `
+        <svg viewBox="0 0 120 120" width="100%" height="100%" aria-label="Gráfico general de situación">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="18"></circle>
+          ${segmentos.join("")}
+          <text x="${cx}" y="58" text-anchor="middle" font-size="22" font-weight="800" fill="#0f2c59">${total}</text>
+          <text x="${cx}" y="73" text-anchor="middle" font-size="8.5" font-weight="700" fill="#475569">OBRAS</text>
+        </svg>
+      `;
+    }
+
+    function renderizarResumenGeneral(gruposFilt) {
+      const total = gruposFilt.length;
+      const fEst = document.getElementById("filEstado").value;
+      const fRep = document.getElementById("filReportante").value;
+      const fSev = document.getElementById("filSeveridad").value;
+
+      const partesAlcance = [];
+      if (fEst) partesAlcance.push(`Estado: ${fEst}`);
+      if (fRep) partesAlcance.push(`Reportante: ${LABEL_TIPO[fRep] || fRep}`);
+      if (fSev) partesAlcance.push(`Filtro estatus activo`);
+      const alcanceTxt = partesAlcance.length ? partesAlcance.join(" · ") : "Consolidado Nacional";
+
+      const badgeAlc = document.getElementById("badgeAlcanceGeneral");
+      if (badgeAlc) badgeAlc.textContent = `Alcance: ${alcanceTxt}`;
+      const subMem = document.getElementById("subMembreteImp");
+      if (subMem) {
+        subMem.textContent = `${alcanceTxt} · Obras Contratadas y Entes Adscritos · Seguimiento post-doblete sísmico 24 de junio 2026`;
+      }
+
+      // 1. Dona de Situación General
+      const conteoSev = {
+        SIN_NOVEDAD: gruposFilt.filter((g) => g.ultimo.estatus_general === "SIN_NOVEDAD").length,
+        NOVEDAD_LEVE: gruposFilt.filter((g) => g.ultimo.estatus_general === "NOVEDAD_LEVE").length,
+        DANO_MODERADO: gruposFilt.filter((g) => g.ultimo.estatus_general === "DANO_MODERADO").length,
+        DANO_GRAVE: gruposFilt.filter((g) => g.ultimo.estatus_general === "DANO_GRAVE").length
+      };
+
+      const donaEl = document.getElementById("graficoDonaGeneral");
+      if (donaEl) {
+        const filasLey = ["SIN_NOVEDAD", "NOVEDAD_LEVE", "DANO_MODERADO", "DANO_GRAVE"].map((k) => {
+          const v = conteoSev[k] || 0;
+          const pct = total ? Math.round((v / total) * 100) : 0;
+          return `
+            <div class="dona-fila">
+              <span class="dona-fila-izq"><span class="leyenda-dot" style="background:${COLOR_SEV[k]};"></span>${LABEL_SEV[k]}</span>
+              <span><strong>${v}</strong> <small style="color:var(--suave);">(${pct}%)</small></span>
+            </div>
+          `;
+        }).join("");
+
+        donaEl.innerHTML = `
+          <div class="dona-svg-box">${construirSvgDona(conteoSev, total)}</div>
+          <div class="dona-leyenda">${filasLey}</div>
+        `;
+      }
+
+      // 2. Gráfico de Barras por Tipo de Reportante
+      const repEl = document.getElementById("graficoReportantesGeneral");
+      if (repEl) {
+        const tiposOrden = ["CONTRATISTA", "INSPECCION", "ENTE_ADSCRITO", "SUPERVISOR_FVR"];
+        const conteoTipos = Object.fromEntries(tiposOrden.map((t) => [t, 0]));
+        for (const g of gruposFilt) {
+          const t = g.ultimo.tipo_reportante || "CONTRATISTA";
+          conteoTipos[t] = (conteoTipos[t] || 0) + 1;
+        }
+        const maxTipo = Math.max(...Object.values(conteoTipos), 1);
+
+        repEl.innerHTML = tiposOrden.map((t) => {
+          const v = conteoTipos[t] || 0;
+          const pct = total ? Math.round((v / total) * 100) : 0;
+          const ancho = v > 0 ? Math.max(6, Math.round((v / maxTipo) * 100)) : 0;
+          return `
+            <div class="mini-bar-item">
+              <div class="mini-bar-top">
+                <span><strong>${LABEL_TIPO[t]}</strong></span>
+                <span><strong>${v}</strong> <small style="color:var(--suave);">(${pct}%)</small></span>
+              </div>
+              <div class="mini-bar-track">
+                <div class="mini-bar-fill" style="width:${ancho}%; background:${COLOR_TIPO[t]};"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // 3. Control de Cumplimiento 6h, Fotos y Alertas Prioritarias
+      const ctrlEl = document.getElementById("panelControlGeneral");
+      if (ctrlEl) {
+        const alDia = gruposFilt.filter((g) => !g.atrasado).length;
+        const pctAlDia = total ? Math.round((alDia / total) * 100) : 0;
+        const conFotos = gruposFilt.filter((g) => g.fotosHistorial.length > 0).length;
+        const totFotos = gruposFilt.reduce((acc, g) => acc + g.fotosHistorial.length, 0);
+        const pctFotos = total ? Math.round((conFotos / total) * 100) : 0;
+
+        const criticas = gruposFilt.filter(
+          (g) => g.ultimo.requiere_visita_urgente || g.ultimo.estatus_general === "DANO_GRAVE" || g.ultimo.estatus_general === "DANO_MODERADO"
+        );
+
+        let alertasHtml = "";
+        if (criticas.length > 0) {
+          const topCrit = criticas.slice(0, 4);
+          const extra = criticas.length > 4 ? `<div style="font-size:0.7rem; margin-top:3px;"><strong>+${criticas.length - 4} alerta(s) adicional(es) en el cuadro detallado.</strong></div>` : "";
+          alertasHtml = `
+            <div class="alertas-resumen-box alerta">
+              <strong style="display:block; margin-bottom:3px;">⚠️ Alertas Prioritarias (${criticas.length}):</strong>
+              ${topCrit.map((g) => `
+                <div class="alerta-linea">
+                  <strong>${escaparHtml(g.ultimo.estado_geografico)}</strong> — ${escaparHtml(g.ultimo.obra_nombre)}
+                  <span style="font-weight:800;">(${LABEL_SEV[g.ultimo.estatus_general]}${g.ultimo.requiere_visita_urgente ? " · URGENTE" : ""})</span>
+                </div>
+              `).join("")}
+              ${extra}
+            </div>
+          `;
+        } else {
+          alertasHtml = `
+            <div class="alertas-resumen-box ok">
+              ✅ Sin daños moderados/graves ni visitas urgentes registradas al corte.
+            </div>
+          `;
+        }
+
+        ctrlEl.innerHTML = `
+          <div class="control-metric-row">
+            <div class="mini-bar-top">
+              <span><strong>Obras al día (corte &le; 6 h)</strong></span>
+              <span><strong>${alDia} / ${total}</strong> <small style="color:var(--suave);">(${pctAlDia}%)</small></span>
+            </div>
+            <div class="mini-bar-track">
+              <div class="mini-bar-fill" style="width:${pctAlDia}%; background:${pctAlDia >= 80 ? "#16a34a" : "#d97706"};"></div>
+            </div>
+          </div>
+          <div class="control-metric-row">
+            <div class="mini-bar-top">
+              <span><strong>Obras con evidencia fotográfica</strong></span>
+              <span><strong>${conFotos} / ${total}</strong> <small style="color:var(--suave);">(${totFotos} foto${totFotos === 1 ? "" : "s"})</small></span>
+            </div>
+            <div class="mini-bar-track">
+              <div class="mini-bar-fill" style="width:${pctFotos}%; background:#0284c7;"></div>
+            </div>
+          </div>
+          ${alertasHtml}
+        `;
+      }
+    }
+
     function renderizarGraficoEstados() {
       const gruposBase = obtenerGruposFiltrados(false);
       const estadoSel = document.getElementById("filEstado").value;
@@ -975,12 +1369,14 @@
       const tfootEst = document.getElementById("tfootEstadosResumen");
 
       if (!listaEst.length) {
+        contGraf.classList.remove("muchos-estados");
         contGraf.innerHTML = `<small style="color:var(--suave);">Aún no hay estados con reportes para los filtros activos.</small>`;
         tbodyEst.innerHTML = `<tr><td colspan="8">Sin datos para mostrar.</td></tr>`;
         tfootEst.innerHTML = "";
         return;
       }
 
+      contGraf.classList.toggle("muchos-estados", listaEst.length > 10);
       const maxObras = Math.max(...listaEst.map((x) => x.obras), 1);
 
       contGraf.innerHTML = listaEst.map((e) => {
@@ -1062,10 +1458,11 @@
     }
 
     function renderizarTodo() {
-      renderizarGraficoEstados();
-
       const modo = document.getElementById("filModoVista").value || "CONSOLIDADA";
       const gruposFilt = obtenerGruposFiltrados(true);
+      renderizarResumenGeneral(gruposFilt);
+      renderizarGraficoEstados();
+
       const totalObras = gruposFilt.length;
       const totalCortes = gruposFilt.reduce((acc, g) => acc + g.totalCortes, 0);
       const sinNov = gruposFilt.filter((g) => g.ultimo.estatus_general === "SIN_NOVEDAD").length;
@@ -1472,19 +1869,32 @@
 
     document.getElementById("btnActualizarDatos").addEventListener("click", () => cargarReportes(false));
     document.getElementById("btnExportarCsv").addEventListener("click", descargarCsv);
-    document.getElementById("btnImprimirCuadro").addEventListener("click", () => {
+
+    document.getElementById("btnImprimirResumen1Hoja").addEventListener("click", () => {
       document.body.classList.remove("imprimiendo-ficha");
+      document.body.classList.add("imprimiendo-resumen-1hoja");
+      document.getElementById("tituloMembreteImp").textContent =
+        "RESUMEN EJECUTIVO (1 HOJA) — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)";
       document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
-      window.print();
+      setTimeout(() => window.print(), 60);
+    });
+
+    document.getElementById("btnImprimirCuadro").addEventListener("click", () => {
+      document.body.classList.remove("imprimiendo-ficha", "imprimiendo-resumen-1hoja");
+      document.getElementById("tituloMembreteImp").textContent =
+        "CUADRO CONSOLIDADO COMPLETO — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)";
+      document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
+      setTimeout(() => window.print(), 60);
     });
 
     document.getElementById("btnImprimirFichaUnica").addEventListener("click", () => {
+      document.body.classList.remove("imprimiendo-resumen-1hoja");
       document.body.classList.add("imprimiendo-ficha");
       setTimeout(() => window.print(), 60);
     });
 
     window.addEventListener("afterprint", () => {
-      document.body.classList.remove("imprimiendo-ficha");
+      document.body.classList.remove("imprimiendo-ficha", "imprimiendo-resumen-1hoja");
     });
 
     document.getElementById("btnCerrarModalFicha").addEventListener("click", cerrarModalFicha);
@@ -1495,6 +1905,12 @@
       if (ev.key === "Escape" && !document.getElementById("modalFichaObra").classList.contains("oculto")) {
         cerrarModalFicha();
       }
+    });
+
+    document.getElementById("btnToggleResumenGeneral").addEventListener("click", () => {
+      const cont = document.getElementById("contenidoResumenGeneral");
+      const oculto = cont.classList.toggle("oculto");
+      document.getElementById("btnToggleResumenGeneral").textContent = oculto ? "Mostrar resumen general" : "Ocultar resumen general";
     });
 
     document.getElementById("btnToggleGraficoEstados").addEventListener("click", () => {
