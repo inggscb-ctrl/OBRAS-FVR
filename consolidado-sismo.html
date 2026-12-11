@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v9 (M4.3 · Selector de Corte + Doble Visual Por Hora / Bloques 6h) -->
+<!-- consolidado-sismo v10 (M4.3 · Botón Super Admin Reporte Sencillo de Incidencias/Afectaciones) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -79,6 +79,165 @@
     .btn-primario { background: var(--primario); color: #ffffff; }
     .btn-gris { background: #ffffff; color: var(--primario); border: 1px solid #cbd5e1; }
     .btn-rojo { background: #dc2626; color: #ffffff; }
+    .btn-incidencias {
+      background: #ea580c;
+      color: #ffffff;
+      border: 1px solid #fdba74;
+    }
+    .btn-incidencias:hover { background: #c2410c; }
+    .modal-incidencias-card {
+      width: 100%;
+      max-width: 980px;
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      margin: auto 0;
+    }
+    .inc-toolbar {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .inc-filtros-bar {
+      background: #fff7ed;
+      border-bottom: 1px solid #fed7aa;
+      padding: 9px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.78rem;
+    }
+    .inc-filtros-bar select {
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid #fdba74;
+      background: #ffffff;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #9a3412;
+    }
+    .inc-chk-fotos {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--primario);
+      cursor: pointer;
+    }
+    .inc-hero {
+      background: linear-gradient(135deg, #091d3c 0%, #0f2c59 100%);
+      color: #ffffff;
+      padding: 14px 20px;
+      border-bottom: 4px solid #ea580c;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .inc-hero-izq { display: flex; align-items: center; gap: 12px; }
+    .inc-hero-izq img { height: 38px; width: auto; object-fit: contain; }
+    .inc-hero h2 { margin: 0; font-size: 1.05rem; letter-spacing: 0.2px; }
+    .inc-hero p { margin: 2px 0 0; font-size: 0.77rem; color: #fed7aa; font-weight: 600; }
+    .inc-body { padding: 14px 20px 18px; }
+    .inc-kpis {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 720px) {
+      .inc-kpis { grid-template-columns: repeat(2, 1fr); }
+    }
+    .inc-kpi {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-top: 4px solid #ea580c;
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .inc-kpi small { display: block; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; color: var(--suave); }
+    .inc-kpi strong { display: block; font-size: 1.28rem; line-height: 1.15; margin-top: 2px; }
+    .inc-kpi span { display: block; font-size: 0.66rem; color: var(--suave); margin-top: 1px; }
+    .inc-subtit {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      color: var(--primario);
+      margin: 12px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1.5px solid #e2e8f0;
+    }
+    .inc-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .inc-item {
+      border: 1px solid #cbd5e1;
+      border-left: 5px solid #eab308;
+      border-radius: 10px;
+      padding: 10px 13px;
+      background: #ffffff;
+      page-break-inside: avoid;
+    }
+    .inc-item.sev-DANO_GRAVE { border-left-color: #dc2626; background: #fffafa; }
+    .inc-item.sev-DANO_MODERADO { border-left-color: #ea580c; background: #fffbf7; }
+    .inc-item.sev-NOVEDAD_LEVE { border-left-color: #eab308; }
+    .inc-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .inc-item-titulo { font-size: 0.92rem; font-weight: 800; color: var(--primario); }
+    .inc-item-meta { font-size: 0.75rem; color: var(--suave); margin-top: 2px; }
+    .inc-item-obs {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 0.81rem;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      margin-top: 6px;
+    }
+    .inc-fotos-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .inc-fotos-strip img {
+      width: 118px;
+      height: 86px;
+      object-fit: cover;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      display: block;
+    }
+    .inc-vacio-ok {
+      padding: 24px 16px;
+      text-align: center;
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-radius: 10px;
+      color: #166534;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
     .btn-ficha {
       background: #0f2c59;
       color: #ffffff;
@@ -558,6 +717,7 @@
     .b-cortes { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; font-size: 0.66rem; margin-top: 3px; }
     .b-aldia { background: #dcfce7; color: #166534; font-size: 0.65rem; margin-top: 3px; }
     .b-atraso { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; font-size: 0.65rem; margin-top: 3px; }
+    .b-colision { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; font-size: 0.63rem; margin-top: 3px; }
     .foto-chip {
       display: inline-block;
       font-size: 0.71rem;
@@ -810,7 +970,8 @@
 
       /* === MODO IMPRESIÓN: RESUMEN EJECUTIVO EN 1 SOLA HOJA === */
       body.imprimiendo-resumen-1hoja #cardTablaDetallada,
-      body.imprimiendo-resumen-1hoja #modalFichaObra {
+      body.imprimiendo-resumen-1hoja #modalFichaObra,
+      body.imprimiendo-resumen-1hoja #modalReporteIncidencias {
         display: none !important;
       }
       body.imprimiendo-resumen-1hoja #contenidoGraficosPrincipales,
@@ -881,6 +1042,37 @@
         grid-template-columns: repeat(3, 1fr) !important;
       }
       body.imprimiendo-ficha .ficha-foto-card img { height: 155px !important; }
+
+      /* === MODO IMPRESIÓN: REPORTE SENCILLO DE INCIDENCIAS / AFECTACIONES === */
+      body.imprimiendo-incidencias #vistaConsolidadoMain,
+      body.imprimiendo-incidencias #modalFichaObra,
+      body.imprimiendo-incidencias .barra-top,
+      body.imprimiendo-incidencias .cintillo { display: none !important; }
+      body.imprimiendo-incidencias #modalReporteIncidencias {
+        position: static !important;
+        display: block !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      body.imprimiendo-incidencias .modal-incidencias-card {
+        box-shadow: none !important;
+        max-width: 100% !important;
+        border-radius: 0 !important;
+      }
+      body.imprimiendo-incidencias .inc-toolbar,
+      body.imprimiendo-incidencias .inc-filtros-bar { display: none !important; }
+      body.imprimiendo-incidencias .inc-hero,
+      body.imprimiendo-incidencias .inc-kpi,
+      body.imprimiendo-incidencias .inc-item,
+      body.imprimiendo-incidencias .inc-item-obs {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body.imprimiendo-incidencias .inc-body { padding: 10px 4px; }
+      body.imprimiendo-incidencias .inc-kpis { grid-template-columns: repeat(5, 1fr) !important; gap: 6px; margin-bottom: 10px; }
+      body.imprimiendo-incidencias .inc-item { padding: 7px 10px; margin-bottom: 6px; }
+      body.imprimiendo-incidencias .inc-fotos-strip img { width: 105px; height: 76px; }
     }
   </style>
 </head>
@@ -900,6 +1092,7 @@
       <button type="button" id="btnExportarCsv" class="btn-verde">Excel (.csv)</button>
       <button type="button" id="btnImprimirResumen1Hoja" class="btn-dorado">🖨️ Imprimir Resumen (1 Hoja)</button>
       <button type="button" id="btnImprimirCuadro" class="btn-gris">Imprimir Completo</button>
+      <button type="button" id="btnReporteIncidencias" class="btn-incidencias oculto" title="Generar reporte sencillo únicamente con las obras que presentaron afectaciones">⚠️ Incidencias (0)</button>
       <button type="button" id="btnSalirConsolidado" class="btn-rojo">Salir</button>
     </div>
   </header>
@@ -1085,6 +1278,37 @@
     </div>
   </main>
 
+  <!-- MODAL DE REPORTE SENCILLO DE INCIDENCIAS / AFECTACIONES (EXCLUSIVO SUPER ADMIN) -->
+  <div id="modalReporteIncidencias" class="modal-overlay oculto" role="dialog" aria-modal="true">
+    <div class="modal-incidencias-card">
+      <div class="inc-toolbar no-print">
+        <strong style="font-size:0.88rem; color:var(--primario);">⚠️ Reporte Sencillo de Incidencias y Afectaciones</strong>
+        <div style="display:flex; gap:7px; flex-wrap:wrap;">
+          <button type="button" id="btnCopiarIncidenciasWa" class="btn-verde" style="padding:6px 11px; font-size:0.76rem;">📋 Copiar para WhatsApp</button>
+          <button type="button" id="btnCsvIncidencias" class="btn-azul" style="padding:6px 11px; font-size:0.76rem;">Excel Incidencias (.csv)</button>
+          <button type="button" id="btnImprimirIncidenciasPdf" class="btn-dorado" style="padding:6px 11px; font-size:0.76rem;">🖨️ Imprimir / Guardar PDF</button>
+          <button type="button" id="btnCerrarModalIncidencias" class="btn-gris" style="padding:6px 11px; font-size:0.76rem;">✕ Cerrar</button>
+        </div>
+      </div>
+      <div class="inc-filtros-bar no-print">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label for="filIncNivel" style="font-weight:800; color:#9a3412;">Nivel a incluir:</label>
+          <select id="filIncNivel">
+            <option value="TODAS">Todas las afectaciones (Leve, Moderado y Grave)</option>
+            <option value="MOD_GRAVE">Solo Daño Moderado y Grave</option>
+            <option value="SOLO_GRAVE">Solo Daño Grave</option>
+            <option value="SOLO_URGENTE">Solo Visita Técnica Urgente</option>
+          </select>
+        </div>
+        <label class="inc-chk-fotos">
+          <input type="checkbox" id="chkIncMostrarFotos" checked />
+          <span>Incluir fotografías de evidencia</span>
+        </label>
+      </div>
+      <div id="contenidoReporteIncidencias"></div>
+    </div>
+  </div>
+
   <!-- MODAL DE FICHA SENCILLA POR OBRA -->
   <div id="modalFichaObra" class="modal-overlay oculto" role="dialog" aria-modal="true">
     <div class="modal-ficha-card">
@@ -1193,6 +1417,7 @@
       document.getElementById("vistaConsolidadoMain").classList.remove("oculto");
       document.getElementById("barraAccionesConsolidado").classList.remove("oculto");
       document.getElementById("colAccAdmin")?.classList.toggle("oculto", !esSuperAdmin);
+      document.getElementById("btnReporteIncidencias")?.classList.toggle("oculto", !esSuperAdmin);
 
       await cargarReportes(false);
     }
@@ -1250,16 +1475,38 @@
       };
     }
 
+    function normalizarTextoClave(s) {
+      return String(s || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, " ")
+        .trim();
+    }
+
+    function claveUnicaObra(r) {
+      const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
+      const est = normalizarTextoClave(r.estado_geografico || "");
+      const obr = normalizarTextoClave(r.obra_nombre || "");
+      return `${cod}::${est}::${obr}`;
+    }
+
     function construirGruposPorTicket(filas) {
       const mapa = new Map();
+      const conteoPorCodigo = new Map();
       for (const r of filas) {
         const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
-        if (!mapa.has(cod)) mapa.set(cod, []);
-        mapa.get(cod).push(r);
+        const key = claveUnicaObra(r);
+        if (!mapa.has(key)) {
+          mapa.set(key, { key, codigo: cod, cortes: [] });
+          conteoPorCodigo.set(cod, (conteoPorCodigo.get(cod) || 0) + 1);
+        }
+        mapa.get(key).cortes.push(r);
       }
 
       const grupos = [];
-      for (const [codigo, cortes] of mapa.entries()) {
+      for (const item of mapa.values()) {
+        const { key, codigo, cortes } = item;
         cortes.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
         const ultimo = cortes[0];
         const primero = cortes[cortes.length - 1];
@@ -1281,7 +1528,9 @@
         });
 
         grupos.push({
+          key,
           codigo,
+          ticketColisionado: (conteoPorCodigo.get(codigo) || 0) > 1,
           ultimo,
           primero,
           cortes,
@@ -1312,10 +1561,10 @@
         const ms = new Date(r.created_at).getTime();
         if (Number.isNaN(ms)) continue;
         const bIdx = obtenerIndiceBloque6h(ms);
-        const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
+        const kObra = claveUnicaObra(r);
         if (!mapa.has(bIdx)) mapa.set(bIdx, { idx: bIdx, obrasSet: new Set(), envios: 0 });
         const it = mapa.get(bIdx);
-        it.obrasSet.add(cod);
+        it.obrasSet.add(kObra);
         it.envios += 1;
       }
       const ordenados = Array.from(mapa.values()).sort((a, b) => a.idx - b.idx);
@@ -1467,12 +1716,12 @@
       const base = ignorarFiltroCorte
         ? { filas: reportesCrudos, grupos: gruposPorTicket }
         : obtenerBaseDelCorteActivo();
-      const mapaAtraso = new Map(base.grupos.map((g) => [g.codigo, g.atrasado]));
+      const mapaAtraso = new Map(base.grupos.map((g) => [g.key, g.atrasado]));
       return base.filas
         .filter((r) => {
           if (incluirFiltroEstado && fEst && r.estado_geografico !== fEst) return false;
-          const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
-          return coincideFiltrosSinEstado(r, Boolean(mapaAtraso.get(cod)));
+          const kObra = claveUnicaObra(r);
+          return coincideFiltrosSinEstado(r, Boolean(mapaAtraso.get(kObra)));
         })
         .sort((a, b) => {
           const pa = PRIORIDAD_SEV[a.estatus_general] || 9;
@@ -1578,9 +1827,9 @@
         const bIdx = obtenerIndiceBloque6h(ms);
         if (bIdx < minIdx) minIdx = bIdx;
         if (bIdx > maxDatoIdx) maxDatoIdx = bIdx;
-        const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
+        const kObra = claveUnicaObra(r);
         if (!mapaBloquesObras.has(bIdx)) mapaBloquesObras.set(bIdx, new Set());
-        mapaBloquesObras.get(bIdx).add(cod);
+        mapaBloquesObras.get(bIdx).add(kObra);
         mapaBloquesEnvios.set(bIdx, (mapaBloquesEnvios.get(bIdx) || 0) + 1);
       }
 
@@ -1644,8 +1893,8 @@
           if (Number.isNaN(ms)) continue;
           const slot = Math.min(5, Math.max(0, Math.floor((ms - inicioBloqueUtc) / 3600000)));
           if (slot > maxSlotDato) maxSlotDato = slot;
-          const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
-          obrasPorSlot[slot].add(cod);
+          const kObra = claveUnicaObra(r);
+          obrasPorSlot[slot].add(kObra);
         }
 
         const limiteSlot = esBloqueEnCurso
@@ -2118,6 +2367,7 @@
       const gruposFilt = obtenerGruposFiltrados(true);
       renderizarResumenGeneral(gruposFilt);
       renderizarGraficoEstados();
+      actualizarContadorBotonIncidencias();
 
       const totalObras = gruposFilt.length;
       const totalCortes = gruposFilt.reduce((acc, g) => acc + g.totalCortes, 0);
@@ -2193,7 +2443,7 @@
               <td style="white-space:nowrap;">
                 <strong>${i + 1}</strong><br/>
                 <small style="color:var(--suave); font-weight:700;">${escaparHtml(g.codigo)}</small><br/>
-                <span class="badge b-cortes">${g.totalCortes} reporte${g.totalCortes === 1 ? "" : "s"}</span>
+                <span class="badge b-cortes">${g.totalCortes} reporte${g.totalCortes === 1 ? "" : "s"}</span>${g.ticketColisionado ? `<br/><span class="badge b-colision" title="Otra obra distinta recibió el mismo ticket por azar; se muestran separadas">⚠️ Ticket repetido</span>` : ""}
               </td>
               <td>
                 <strong>${escaparHtml(r.estado_geografico)}</strong>
@@ -2213,7 +2463,7 @@
               <td style="white-space:pre-wrap;">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales.")}</td>
               <td style="white-space:nowrap;">
                 ${fotoInfoHtml}
-                <button type="button" class="btn-ficha" data-codigo="${escaparHtml(g.codigo)}">Ver Ficha</button>
+                <button type="button" class="btn-ficha" data-key="${escaparHtml(g.key)}">Ver Ficha</button>
               </td>
               <td style="white-space:nowrap;">
                 ${escaparHtml(formatearFecha(r.created_at))}<br/>
@@ -2259,7 +2509,7 @@
               <td style="white-space:pre-wrap;">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales.")}</td>
               <td style="white-space:nowrap;">
                 ${fotoInfoHtml}
-                <button type="button" class="btn-ficha" data-codigo="${escaparHtml(cod)}">Ver Ficha</button>
+                <button type="button" class="btn-ficha" data-key="${escaparHtml(claveUnicaObra(r))}">Ver Ficha</button>
               </td>
               <td style="white-space:nowrap;">${escaparHtml(formatearFecha(r.created_at))}</td>
               ${(!esVisorSoloLectura && esSuperAdmin) ? `<td class="no-print"><button type="button" class="btn-del-rep btn-rojo" data-modo="row" data-id="${r.id}" style="padding:3px 7px; font-size:0.7rem;" title="Eliminar este corte">✕</button></td>` : ""}
@@ -2269,13 +2519,13 @@
       }
 
       tbody.querySelectorAll(".btn-ficha").forEach((btn) => {
-        btn.addEventListener("click", () => abrirFichaPorCodigo(btn.getAttribute("data-codigo") || ""));
+        btn.addEventListener("click", () => abrirFichaPorCodigo(btn.getAttribute("data-key") || ""));
       });
       enlazarBotonesEliminarTabla();
     }
 
     function abrirFichaPorCodigo(codigo) {
-      const g = gruposPorTicket.find((x) => x.codigo === codigo);
+      const g = gruposPorTicket.find((x) => x.key === codigo || x.codigo === codigo);
       if (!g) return;
       fichaAbiertaCodigo = codigo;
       const r = g.ultimo;
@@ -2401,6 +2651,336 @@
       document.body.classList.remove("imprimiendo-ficha");
     }
 
+    function obtenerIncidenciasActivas(nivelFiltro = "TODAS") {
+      // Toma el corte y estado activos (si los hay) e ignora si el filtro principal de severidad estaba en Sin Novedad
+      const base = obtenerBaseDelCorteActivo();
+      const fEst = document.getElementById("filEstado")?.value || "";
+      const fRep = document.getElementById("filReportante")?.value || "";
+      return base.grupos.filter((g) => {
+        const r = g.ultimo;
+        if (fEst && r.estado_geografico !== fEst) return false;
+        if (fRep && r.tipo_reportante !== fRep) return false;
+        const tieneAfectacion = r.estatus_general !== "SIN_NOVEDAD" || Boolean(r.requiere_visita_urgente);
+        if (!tieneAfectacion) return false;
+        if (nivelFiltro === "MOD_GRAVE") {
+          return r.estatus_general === "DANO_MODERADO" || r.estatus_general === "DANO_GRAVE" || Boolean(r.requiere_visita_urgente);
+        }
+        if (nivelFiltro === "SOLO_GRAVE") {
+          return r.estatus_general === "DANO_GRAVE";
+        }
+        if (nivelFiltro === "SOLO_URGENTE") {
+          return Boolean(r.requiere_visita_urgente);
+        }
+        return true;
+      });
+    }
+
+    function actualizarContadorBotonIncidencias() {
+      const btn = document.getElementById("btnReporteIncidencias");
+      if (!btn || !esSuperAdmin) return;
+      const totInc = obtenerIncidenciasActivas("TODAS").length;
+      btn.textContent = `⚠️ Incidencias (${totInc})`;
+    }
+
+    function renderizarModalIncidencias() {
+      const cont = document.getElementById("contenidoReporteIncidencias");
+      if (!cont) return;
+
+      const nivel = document.getElementById("filIncNivel")?.value || "TODAS";
+      const mostrarFotos = Boolean(document.getElementById("chkIncMostrarFotos")?.checked);
+      const base = obtenerBaseDelCorteActivo();
+      const fEst = document.getElementById("filEstado")?.value || "";
+      const totalUniverso = base.grupos.filter((g) => !fEst || g.ultimo.estado_geografico === fEst).length;
+
+      const lista = obtenerIncidenciasActivas(nivel);
+      const nTotal = lista.length;
+      const nGrave = lista.filter((g) => g.ultimo.estatus_general === "DANO_GRAVE").length;
+      const nMod = lista.filter((g) => g.ultimo.estatus_general === "DANO_MODERADO").length;
+      const nLeve = lista.filter((g) => g.ultimo.estatus_general === "NOVEDAD_LEVE").length;
+      const nUrg = lista.filter((g) => g.ultimo.requiere_visita_urgente).length;
+      const pctAfec = totalUniverso ? ((nTotal / totalUniverso) * 100).toFixed(1) : "0.0";
+
+      const corteSel = obtenerInfoCorteSeleccionado();
+      const partesAlc = [];
+      if (corteSel) partesAlc.push(`Corte #${corteSel.numero} (${corteSel.fechaCorta} · ${corteSel.franja})`);
+      else partesAlc.push("Todos los cortes consolidados");
+      if (fEst) partesAlc.push(`Estado: ${fEst}`);
+      else partesAlc.push("Alcance Nacional");
+      const ahoraStr = new Date().toLocaleString("es-VE");
+
+      // Resumen por estado (solo estados con incidencias)
+      const mapaEst = new Map();
+      for (const g of lista) {
+        const est = g.ultimo.estado_geografico || "SIN ESTADO";
+        if (!mapaEst.has(est)) {
+          mapaEst.set(est, { estado: est, total: 0, leve: 0, mod: 0, grave: 0, urg: 0 });
+        }
+        const it = mapaEst.get(est);
+        it.total += 1;
+        if (g.ultimo.estatus_general === "NOVEDAD_LEVE") it.leve += 1;
+        if (g.ultimo.estatus_general === "DANO_MODERADO") it.mod += 1;
+        if (g.ultimo.estatus_general === "DANO_GRAVE") it.grave += 1;
+        if (g.ultimo.requiere_visita_urgente) it.urg += 1;
+      }
+      const listaEstInc = Array.from(mapaEst.values()).sort((a, b) => b.grave - a.grave || b.mod - a.mod || b.total - a.total || a.estado.localeCompare(b.estado, "es"));
+
+      const tablaEstHtml = listaEstInc.length ? `
+        <div class="inc-subtit">Resumen de Incidencias por Estado (${listaEstInc.length} estado${listaEstInc.length === 1 ? "" : "s"})</div>
+        <div style="overflow-x:auto; margin-bottom:12px;">
+          <table class="tabla-estados-resumen">
+            <thead>
+              <tr>
+                <th>Estado</th>
+                <th>Total Incidencias</th>
+                <th>Novedad Leve</th>
+                <th>Daño Moderado</th>
+                <th>Daño Grave</th>
+                <th>Visita Urgente</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${listaEstInc.map((e) => `
+                <tr>
+                  <td><strong>${escaparHtml(e.estado)}</strong></td>
+                  <td><strong>${e.total}</strong></td>
+                  <td style="color:#a16207; font-weight:700;">${e.leve}</td>
+                  <td style="color:#c2410c; font-weight:700;">${e.mod}</td>
+                  <td style="color:#dc2626; font-weight:700;">${e.grave}</td>
+                  <td style="color:#991b1b; font-weight:700;">${e.urg}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>TOTAL INCIDENCIAS</td>
+                <td>${nTotal}</td>
+                <td>${nLeve}</td>
+                <td>${nMod}</td>
+                <td>${nGrave}</td>
+                <td>${nUrg}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      ` : "";
+
+      const detalleHtml = lista.length ? `
+        <div class="inc-subtit">Detalle de Obras con Afectaciones (${nTotal}) — Ordenadas por Prioridad</div>
+        <div class="inc-lista">
+          ${lista.map((g, idx) => {
+            const r = g.ultimo;
+            const hall = Array.isArray(r.hallazgos) ? r.hallazgos : [];
+            const fotos = g.fotosHistorial || [];
+            const fotosHtml = mostrarFotos
+              ? (fotos.length > 0
+                  ? `<div class="inc-fotos-strip">${fotos.slice(0, 4).map((f, fIdx) => `<a href="${escaparHtml(f.url)}" target="_blank" rel="noopener"><img src="${escaparHtml(f.url)}" alt="Evidencia ${fIdx + 1}" loading="lazy" /></a>`).join("")}</div>`
+                  : `<div style="margin-top:6px; font-size:0.72rem; color:#64748b;">📷 Sin evidencias fotográficas adjuntas.</div>`)
+              : "";
+
+            return `
+              <article class="inc-item sev-${escaparHtml(r.estatus_general)}">
+                <div class="inc-item-top">
+                  <div>
+                    <div class="inc-item-titulo">${idx + 1}. ${escaparHtml(r.obra_nombre)}</div>
+                    <div class="inc-item-meta">
+                      <strong>${escaparHtml(r.estado_geografico)}</strong>${r.municipio_sector ? ` · ${escaparHtml(r.municipio_sector)}` : ""} ·
+                      Ticket: <strong>${escaparHtml(g.codigo)}</strong> · Reportado: ${escaparHtml(formatearFecha(r.created_at))}
+                    </div>
+                    <div class="inc-item-meta">
+                      <strong>Reporta:</strong> ${escaparHtml(LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante)} — ${escaparHtml(r.empresa_nombre)} (${escaparHtml(r.reportante_nombre)} · ${escaparHtml(r.reportante_telefono)})
+                    </div>
+                  </div>
+                  <div style="text-align:right; white-space:nowrap;">
+                    <span class="badge b-${escaparHtml(r.estatus_general)}">${escaparHtml(LABEL_SEV[r.estatus_general] || r.estatus_general)}</span>
+                    ${r.requiere_visita_urgente ? `<br/><span class="badge b-urgente">VISITA URGENTE</span>` : ""}
+                  </div>
+                </div>
+                ${hall.length ? `<div class="ficha-chips" style="margin:6px 0 4px;">${hall.map((h) => `<span class="ficha-chip">${escaparHtml(h)}</span>`).join("")}</div>` : ""}
+                <div class="inc-item-obs"><strong>Reporte puntual:</strong> ${escaparHtml(r.observacion_puntual || "Sin detalle adicional registrado.")}</div>
+                ${fotosHtml}
+              </article>
+            `;
+          }).join("")}
+        </div>
+      ` : `
+        <div class="inc-vacio-ok">
+          ✅ Sin obras con afectaciones ni incidencias registradas para el alcance y filtro seleccionado.
+        </div>
+      `;
+
+      cont.innerHTML = `
+        <div class="inc-hero">
+          <div class="inc-hero-izq">
+            <img src="./logo-fvr-blanco.png" alt="FVR" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
+            <div>
+              <h2>REPORTE DE INCIDENCIAS Y AFECTACIONES EN OBRAS</h2>
+              <p>Fundación Venezuela Renace · Contingencia Sísmica (Réplica M4.3 · 10 Dic 2026) · ${escaparHtml(partesAlc.join(" · "))}</p>
+            </div>
+          </div>
+          <div style="text-align:right; font-size:0.72rem; color:#e2e8f0;">
+            <strong style="display:block; color:#fef08a;">Emitido:</strong>
+            <span>${escaparHtml(ahoraStr)}</span>
+          </div>
+        </div>
+        <div class="inc-body">
+          <div class="inc-kpis">
+            <div class="inc-kpi" style="border-top-color:#0f2c59;">
+              <small>Obras con Afectación</small>
+              <strong style="color:#0f2c59;">${nTotal}</strong>
+              <span>de ${totalUniverso} obras (${pctAfec}%)</span>
+            </div>
+            <div class="inc-kpi" style="border-top-color:#dc2626;">
+              <small>Daño Grave</small>
+              <strong style="color:#dc2626;">${nGrave}</strong>
+              <span>Alerta estructural</span>
+            </div>
+            <div class="inc-kpi" style="border-top-color:#ea580c;">
+              <small>Daño Moderado</small>
+              <strong style="color:#c2410c;">${nMod}</strong>
+              <span>Tabiquería / Servicios</span>
+            </div>
+            <div class="inc-kpi" style="border-top-color:#eab308;">
+              <small>Novedad Leve</small>
+              <strong style="color:#a16207;">${nLeve}</strong>
+              <span>Preventivo / Friso</span>
+            </div>
+            <div class="inc-kpi" style="border-top-color:#991b1b;">
+              <small>Visita Urgente</small>
+              <strong style="color:#991b1b;">${nUrg}</strong>
+              <span>Atención prioritaria</span>
+            </div>
+          </div>
+          ${tablaEstHtml}
+          ${detalleHtml}
+        </div>
+      `;
+    }
+
+    function abrirModalIncidencias() {
+      if (!esSuperAdmin) return;
+      renderizarModalIncidencias();
+      document.getElementById("modalReporteIncidencias").classList.remove("oculto");
+    }
+
+    function cerrarModalIncidencias() {
+      document.getElementById("modalReporteIncidencias").classList.add("oculto");
+      document.body.classList.remove("imprimiendo-incidencias");
+    }
+
+    async function copiarResumenIncidenciasWhatsApp() {
+      const nivel = document.getElementById("filIncNivel")?.value || "TODAS";
+      const lista = obtenerIncidenciasActivas(nivel);
+      const base = obtenerBaseDelCorteActivo();
+      const fEst = document.getElementById("filEstado")?.value || "";
+      const totalUniverso = base.grupos.filter((g) => !fEst || g.ultimo.estado_geografico === fEst).length;
+      const corteSel = obtenerInfoCorteSeleccionado();
+      const alcance = corteSel
+        ? `Corte #${corteSel.numero} (${corteSel.fechaCorta} · ${corteSel.franja})`
+        : "Consolidado General";
+
+      const nGrave = lista.filter((g) => g.ultimo.estatus_general === "DANO_GRAVE").length;
+      const nMod = lista.filter((g) => g.ultimo.estatus_general === "DANO_MODERADO").length;
+      const nLeve = lista.filter((g) => g.ultimo.estatus_general === "NOVEDAD_LEVE").length;
+      const nUrg = lista.filter((g) => g.ultimo.requiere_visita_urgente).length;
+
+      const lineas = [
+        `🏛️ *FUNDACIÓN VENEZUELA RENACE*`,
+        `⚠️ *REPORTE DE INCIDENCIAS Y AFECTACIONES EN OBRAS*`,
+        `Contingencia Sísmica (Réplica M4.3) · ${alcance}${fEst ? ` · ${fEst}` : ""}`,
+        `📅 Corte: ${new Date().toLocaleString("es-VE")}`,
+        ``,
+        `📊 *Resumen:* *${lista.length}* obras con afectación de ${totalUniverso} reportadas`,
+        `• 🔴 Daño Grave: *${nGrave}*`,
+        `• 🟠 Daño Moderado: *${nMod}*`,
+        `• 🟡 Novedad Leve: *${nLeve}*`,
+        `• 🚨 Visita Urgente: *${nUrg}*`,
+        ``
+      ];
+
+      if (!lista.length) {
+        lineas.push(`✅ Sin obras con afectaciones registradas en este alcance.`);
+      } else {
+        lineas.push(`📋 *Detalle de Obras Afectadas:*`);
+        lista.forEach((g, i) => {
+          const r = g.ultimo;
+          const ic = r.estatus_general === "DANO_GRAVE" ? "🔴" : (r.estatus_general === "DANO_MODERADO" ? "🟠" : "🟡");
+          const hallTxt = Array.isArray(r.hallazgos) && r.hallazgos.length ? ` | Hallazgos: ${r.hallazgos.join(", ")}` : "";
+          lineas.push(
+            `${i + 1}. ${ic} *${r.obra_nombre}* (${r.estado_geografico}${r.municipio_sector ? ` - ${r.municipio_sector}` : ""})\n` +
+            `   • Estatus: *${LABEL_SEV[r.estatus_general] || r.estatus_general}*${r.requiere_visita_urgente ? " · *🚨 VISITA URGENTE*" : ""}\n` +
+            `   • Reporta: ${r.empresa_nombre} (${r.reportante_nombre} · ${r.reportante_telefono})${hallTxt}\n` +
+            `   • Detalle: ${r.observacion_puntual || "Sin observaciones puntuales."}`
+          );
+        });
+      }
+
+      const texto = lineas.join("\n");
+      let ok = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(texto);
+          ok = true;
+        } catch {
+          ok = false;
+        }
+      }
+      if (!ok) {
+        const ta = document.createElement("textarea");
+        ta.value = texto;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { ok = document.execCommand("copy"); } catch { ok = false; }
+        document.body.removeChild(ta);
+      }
+
+      const btn = document.getElementById("btnCopiarIncidenciasWa");
+      if (btn) {
+        btn.textContent = ok ? "✓ ¡Copiado para WhatsApp!" : "No se pudo copiar";
+        setTimeout(() => { btn.textContent = "📋 Copiar para WhatsApp"; }, 2500);
+      }
+    }
+
+    function descargarCsvIncidencias() {
+      const nivel = document.getElementById("filIncNivel")?.value || "TODAS";
+      const lista = obtenerIncidenciasActivas(nivel);
+      const escCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const headers = [
+        "N", "Ticket", "Severidad", "Visita_Urgente", "Estado", "Municipio_Sector", "Obra_Urbanismo",
+        "Tipo_Reportante", "Empresa_Ente", "Reportante", "Telefono", "Hallazgos",
+        "Observacion_Puntual", "Cantidad_Fotos", "Links_Fotos", "Fecha_Hora"
+      ];
+      const filas = lista.map((g, idx) => {
+        const r = g.ultimo;
+        return [
+          idx + 1,
+          g.codigo,
+          LABEL_SEV[r.estatus_general] || r.estatus_general,
+          r.requiere_visita_urgente ? "SI" : "NO",
+          r.estado_geografico,
+          r.municipio_sector || "",
+          r.obra_nombre,
+          LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante,
+          r.empresa_nombre,
+          r.reportante_nombre,
+          r.reportante_telefono,
+          Array.isArray(r.hallazgos) ? r.hallazgos.join(" | ") : "",
+          r.observacion_puntual || "",
+          g.fotosHistorial.length,
+          g.fotosHistorial.map((f) => f.url).join(" | "),
+          formatearFecha(r.created_at)
+        ].map(escCsv).join(",");
+      });
+      const csv = "\uFEFF" + [headers.join(","), ...filas].join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Reporte_Incidencias_Sismo_FVR_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
     function descargarCsv() {
       const modo = document.getElementById("filModoVista").value || "CONSOLIDADA";
       const escCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -2516,7 +3096,7 @@
             return;
           }
           await cargarReportes(false);
-          const grpActualizado = gruposPorTicket.find((g) => g.codigo === codigoTicket);
+          const grpActualizado = gruposPorTicket.find((g) => g.key === codigoTicket || g.codigo === codigoTicket);
           if (grpActualizado) abrirFichaPorCodigo(codigoTicket);
           else cerrarModalFicha();
         });
@@ -2527,7 +3107,7 @@
     document.getElementById("btnExportarCsv").addEventListener("click", descargarCsv);
 
     document.getElementById("btnImprimirResumen1Hoja").addEventListener("click", () => {
-      document.body.classList.remove("imprimiendo-ficha");
+      document.body.classList.remove("imprimiendo-ficha", "imprimiendo-incidencias");
       document.body.classList.add("imprimiendo-resumen-1hoja");
       const corteSel = obtenerInfoCorteSeleccionado();
       const prefCorte = corteSel ? `CORTE #${corteSel.numero} (${corteSel.fechaCorta.toUpperCase()} · ${corteSel.franja.toUpperCase()})` : "RESUMEN EJECUTIVO (1 HOJA)";
@@ -2538,7 +3118,7 @@
     });
 
     document.getElementById("btnImprimirCuadro").addEventListener("click", () => {
-      document.body.classList.remove("imprimiendo-ficha", "imprimiendo-resumen-1hoja");
+      document.body.classList.remove("imprimiendo-ficha", "imprimiendo-resumen-1hoja", "imprimiendo-incidencias");
       document.getElementById("tituloMembreteImp").textContent =
         "CUADRO CONSOLIDADO COMPLETO — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)";
       document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
@@ -2546,13 +3126,28 @@
     });
 
     document.getElementById("btnImprimirFichaUnica").addEventListener("click", () => {
-      document.body.classList.remove("imprimiendo-resumen-1hoja");
+      document.body.classList.remove("imprimiendo-resumen-1hoja", "imprimiendo-incidencias");
       document.body.classList.add("imprimiendo-ficha");
       setTimeout(() => window.print(), 60);
     });
 
-    window.addEventListener("afterprint", () => {
+    document.getElementById("btnReporteIncidencias")?.addEventListener("click", abrirModalIncidencias);
+    document.getElementById("btnCerrarModalIncidencias")?.addEventListener("click", cerrarModalIncidencias);
+    document.getElementById("btnCopiarIncidenciasWa")?.addEventListener("click", copiarResumenIncidenciasWhatsApp);
+    document.getElementById("btnCsvIncidencias")?.addEventListener("click", descargarCsvIncidencias);
+    document.getElementById("btnImprimirIncidenciasPdf")?.addEventListener("click", () => {
       document.body.classList.remove("imprimiendo-ficha", "imprimiendo-resumen-1hoja");
+      document.body.classList.add("imprimiendo-incidencias");
+      setTimeout(() => window.print(), 60);
+    });
+    document.getElementById("filIncNivel")?.addEventListener("change", renderizarModalIncidencias);
+    document.getElementById("chkIncMostrarFotos")?.addEventListener("change", renderizarModalIncidencias);
+    document.getElementById("modalReporteIncidencias")?.addEventListener("click", (ev) => {
+      if (ev.target.id === "modalReporteIncidencias") cerrarModalIncidencias();
+    });
+
+    window.addEventListener("afterprint", () => {
+      document.body.classList.remove("imprimiendo-ficha", "imprimiendo-resumen-1hoja", "imprimiendo-incidencias");
     });
 
     document.getElementById("btnCerrarModalFicha").addEventListener("click", cerrarModalFicha);
@@ -2560,8 +3155,9 @@
       if (ev.target.id === "modalFichaObra") cerrarModalFicha();
     });
     document.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape" && !document.getElementById("modalFichaObra").classList.contains("oculto")) {
-        cerrarModalFicha();
+      if (ev.key === "Escape") {
+        if (!document.getElementById("modalReporteIncidencias").classList.contains("oculto")) cerrarModalIncidencias();
+        if (!document.getElementById("modalFichaObra").classList.contains("oculto")) cerrarModalFicha();
       }
     });
 
