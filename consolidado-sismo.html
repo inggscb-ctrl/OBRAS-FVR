@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v10 (M4.3 · Botón Super Admin Reporte Sencillo de Incidencias/Afectaciones) -->
+<!-- consolidado-sismo v11 (M4.3 · Incidencias: WhatsApp Resumen Corto + Filtro Leve/Moderado/Grave + Resumen 1 Hoja Carta separado del Detalle) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -237,6 +237,80 @@
       color: #166534;
       font-weight: 700;
       font-size: 0.9rem;
+    }
+    .inc-bloque-resumen {
+      background: #ffffff;
+    }
+    .inc-bloque-detalle {
+      background: #ffffff;
+      border-top: 3px dashed #cbd5e1;
+      padding: 14px 20px 20px;
+    }
+    .inc-detalle-hero {
+      display: none;
+      background: linear-gradient(135deg, #091d3c 0%, #0f2c59 100%);
+      color: #ffffff;
+      padding: 11px 16px;
+      border-radius: 8px;
+      border-bottom: 3px solid #ea580c;
+      margin-bottom: 12px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .inc-detalle-hero img { height: 32px; width: auto; object-fit: contain; }
+    .inc-resumen-bar-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .inc-sev-bar {
+      width: 100%;
+      height: 15px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e2e8f0;
+      display: flex;
+      margin: 6px 0 8px;
+    }
+    .inc-hallazgos-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .inc-hall-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--primario);
+    }
+    .inc-hall-pill strong {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.69rem;
+    }
+    .inc-pie-carta {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.7rem;
+      color: var(--suave);
     }
     .btn-ficha {
       background: #0f2c59;
@@ -1043,38 +1117,121 @@
       }
       body.imprimiendo-ficha .ficha-foto-card img { height: 155px !important; }
 
-      /* === MODO IMPRESIÓN: REPORTE SENCILLO DE INCIDENCIAS / AFECTACIONES === */
-      body.imprimiendo-incidencias #vistaConsolidadoMain,
-      body.imprimiendo-incidencias #modalFichaObra,
-      body.imprimiendo-incidencias .barra-top,
-      body.imprimiendo-incidencias .cintillo { display: none !important; }
-      body.imprimiendo-incidencias #modalReporteIncidencias {
+      /* === MODO IMPRESIÓN: REPORTE DE INCIDENCIAS (RESUMEN 1 HOJA CARTA / DETALLE / COMPLETO SEPARADO) === */
+      body.imprimiendo-inc-resumen #vistaConsolidadoMain,
+      body.imprimiendo-inc-resumen #modalFichaObra,
+      body.imprimiendo-inc-resumen .barra-top,
+      body.imprimiendo-inc-resumen .cintillo,
+      body.imprimiendo-inc-detalle #vistaConsolidadoMain,
+      body.imprimiendo-inc-detalle #modalFichaObra,
+      body.imprimiendo-inc-detalle .barra-top,
+      body.imprimiendo-inc-detalle .cintillo,
+      body.imprimiendo-inc-completo #vistaConsolidadoMain,
+      body.imprimiendo-inc-completo #modalFichaObra,
+      body.imprimiendo-inc-completo .barra-top,
+      body.imprimiendo-inc-completo .cintillo { display: none !important; }
+
+      body.imprimiendo-inc-resumen #modalReporteIncidencias,
+      body.imprimiendo-inc-detalle #modalReporteIncidencias,
+      body.imprimiendo-inc-completo #modalReporteIncidencias {
         position: static !important;
         display: block !important;
         background: #ffffff !important;
         padding: 0 !important;
         overflow: visible !important;
       }
-      body.imprimiendo-incidencias .modal-incidencias-card {
+      body.imprimiendo-inc-resumen .modal-incidencias-card,
+      body.imprimiendo-inc-detalle .modal-incidencias-card,
+      body.imprimiendo-inc-completo .modal-incidencias-card {
         box-shadow: none !important;
         max-width: 100% !important;
         border-radius: 0 !important;
       }
-      body.imprimiendo-incidencias .inc-toolbar,
-      body.imprimiendo-incidencias .inc-filtros-bar { display: none !important; }
-      body.imprimiendo-incidencias .inc-hero,
-      body.imprimiendo-incidencias .inc-kpi,
-      body.imprimiendo-incidencias .inc-item,
-      body.imprimiendo-incidencias .inc-item-obs {
+      body.imprimiendo-inc-resumen .inc-toolbar,
+      body.imprimiendo-inc-resumen .inc-filtros-bar,
+      body.imprimiendo-inc-detalle .inc-toolbar,
+      body.imprimiendo-inc-detalle .inc-filtros-bar,
+      body.imprimiendo-inc-completo .inc-toolbar,
+      body.imprimiendo-inc-completo .inc-filtros-bar { display: none !important; }
+
+      body.imprimiendo-inc-resumen .inc-hero,
+      body.imprimiendo-inc-resumen .inc-kpi,
+      body.imprimiendo-inc-resumen .inc-resumen-bar-box,
+      body.imprimiendo-inc-resumen .inc-hall-pill,
+      body.imprimiendo-inc-resumen .inc-hall-pill strong,
+      body.imprimiendo-inc-detalle .inc-detalle-hero,
+      body.imprimiendo-inc-detalle .inc-item,
+      body.imprimiendo-inc-detalle .inc-item-obs,
+      body.imprimiendo-inc-completo .inc-hero,
+      body.imprimiendo-inc-completo .inc-detalle-hero,
+      body.imprimiendo-inc-completo .inc-kpi,
+      body.imprimiendo-inc-completo .inc-resumen-bar-box,
+      body.imprimiendo-inc-completo .inc-hall-pill,
+      body.imprimiendo-inc-completo .inc-hall-pill strong,
+      body.imprimiendo-inc-completo .inc-item,
+      body.imprimiendo-inc-completo .inc-item-obs {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      body.imprimiendo-incidencias .inc-body { padding: 10px 4px; }
-      body.imprimiendo-incidencias .inc-kpis { grid-template-columns: repeat(5, 1fr) !important; gap: 6px; margin-bottom: 10px; }
-      body.imprimiendo-incidencias .inc-item { padding: 7px 10px; margin-bottom: 6px; }
-      body.imprimiendo-incidencias .inc-fotos-strip img { width: 105px; height: 76px; }
+
+      /* Resumen en 1 sola hoja tamaño Carta (vertical) */
+      body.imprimiendo-inc-resumen #incBloqueDetalle { display: none !important; }
+      body.imprimiendo-inc-resumen #incBloqueResumen,
+      body.imprimiendo-inc-completo #incBloqueResumen {
+        page-break-inside: avoid;
+      }
+      body.imprimiendo-inc-resumen .inc-hero,
+      body.imprimiendo-inc-completo .inc-hero {
+        padding: 10px 14px;
+        border-radius: 8px;
+      }
+      body.imprimiendo-inc-resumen .inc-hero h2,
+      body.imprimiendo-inc-completo .inc-hero h2 { font-size: 0.96rem; }
+      body.imprimiendo-inc-resumen .inc-hero p,
+      body.imprimiendo-inc-completo .inc-hero p { font-size: 0.72rem; }
+      body.imprimiendo-inc-resumen .inc-body,
+      body.imprimiendo-inc-completo .inc-body { padding: 10px 2px 4px; }
+      body.imprimiendo-inc-resumen .inc-kpis,
+      body.imprimiendo-inc-completo .inc-kpis {
+        grid-template-columns: repeat(5, 1fr) !important;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      body.imprimiendo-inc-resumen .inc-kpi,
+      body.imprimiendo-inc-completo .inc-kpi { padding: 7px 8px; }
+      body.imprimiendo-inc-resumen .inc-kpi strong,
+      body.imprimiendo-inc-completo .inc-kpi strong { font-size: 1.15rem; }
+      body.imprimiendo-inc-resumen .tabla-estados-resumen,
+      body.imprimiendo-inc-completo .tabla-estados-resumen { font-size: 0.72rem; }
+      body.imprimiendo-inc-resumen .tabla-estados-resumen th,
+      body.imprimiendo-inc-resumen .tabla-estados-resumen td,
+      body.imprimiendo-inc-completo .tabla-estados-resumen th,
+      body.imprimiendo-inc-completo .tabla-estados-resumen td { padding: 4.5px 6px; }
+
+      /* Solo Detalle */
+      body.imprimiendo-inc-detalle #incBloqueResumen { display: none !important; }
+      body.imprimiendo-inc-detalle #incBloqueDetalle {
+        border-top: none !important;
+        padding: 0 2px !important;
+      }
+      body.imprimiendo-inc-detalle .inc-detalle-hero { display: flex !important; }
+
+      /* Completo: Resumen en Hoja 1 Carta + Salto de página limpio antes del Detalle */
+      body.imprimiendo-inc-completo #incBloqueDetalle {
+        border-top: none !important;
+        padding: 0 2px !important;
+        page-break-before: always !important;
+        break-before: page !important;
+      }
+      body.imprimiendo-inc-completo .inc-detalle-hero { display: flex !important; }
+
+      body.imprimiendo-inc-detalle .inc-item,
+      body.imprimiendo-inc-completo .inc-item { padding: 8px 10px; margin-bottom: 6px; }
+      body.imprimiendo-inc-detalle .inc-fotos-strip img,
+      body.imprimiendo-inc-completo .inc-fotos-strip img { width: 105px; height: 76px; }
     }
   </style>
+  <style id="estiloPaginaPrint"></style>
 </head>
 <body>
   <div class="cintillo no-print"></div>
@@ -1282,27 +1439,31 @@
   <div id="modalReporteIncidencias" class="modal-overlay oculto" role="dialog" aria-modal="true">
     <div class="modal-incidencias-card">
       <div class="inc-toolbar no-print">
-        <strong style="font-size:0.88rem; color:var(--primario);">⚠️ Reporte Sencillo de Incidencias y Afectaciones</strong>
-        <div style="display:flex; gap:7px; flex-wrap:wrap;">
-          <button type="button" id="btnCopiarIncidenciasWa" class="btn-verde" style="padding:6px 11px; font-size:0.76rem;">📋 Copiar para WhatsApp</button>
-          <button type="button" id="btnCsvIncidencias" class="btn-azul" style="padding:6px 11px; font-size:0.76rem;">Excel Incidencias (.csv)</button>
-          <button type="button" id="btnImprimirIncidenciasPdf" class="btn-dorado" style="padding:6px 11px; font-size:0.76rem;">🖨️ Imprimir / Guardar PDF</button>
-          <button type="button" id="btnCerrarModalIncidencias" class="btn-gris" style="padding:6px 11px; font-size:0.76rem;">✕ Cerrar</button>
+        <strong style="font-size:0.88rem; color:var(--primario);">⚠️ Reporte de Incidencias y Afectaciones</strong>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="btnCopiarIncidenciasWa" class="btn-verde" style="padding:6px 10px; font-size:0.75rem;" title="Copia un resumen ejecutivo corto sin el detalle largo de obras">📋 WhatsApp (Resumen)</button>
+          <button type="button" id="btnCsvIncidencias" class="btn-azul" style="padding:6px 10px; font-size:0.75rem;">Excel (.csv)</button>
+          <button type="button" id="btnImprimirIncResumenCarta" class="btn-dorado" style="padding:6px 10px; font-size:0.75rem;" title="Imprimir o guardar solo el resumen ejecutivo en 1 hoja tamaño Carta">🖨️ Resumen (1 Hoja Carta)</button>
+          <button type="button" id="btnImprimirIncDetalle" class="btn-primario" style="padding:6px 10px; font-size:0.75rem;" title="Imprimir o guardar aparte solo el detalle de obras afectadas">🖨️ Solo Detalle</button>
+          <button type="button" id="btnImprimirIncCompleto" class="btn-gris" style="padding:6px 10px; font-size:0.75rem;" title="Hoja 1 Carta: Resumen · Hoja 2+: Detalle separado">🖨️ Completo (Separado)</button>
+          <button type="button" id="btnCerrarModalIncidencias" class="btn-gris" style="padding:6px 10px; font-size:0.75rem;">✕ Cerrar</button>
         </div>
       </div>
       <div class="inc-filtros-bar no-print">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <label for="filIncNivel" style="font-weight:800; color:#9a3412;">Nivel a incluir:</label>
           <select id="filIncNivel">
-            <option value="TODAS">Todas las afectaciones (Leve, Moderado y Grave)</option>
-            <option value="MOD_GRAVE">Solo Daño Moderado y Grave</option>
+            <option value="TODAS">Todas las afectaciones juntas (Leve, Moderado y Grave)</option>
+            <option value="SOLO_LEVE">Solo Novedad Leve</option>
+            <option value="SOLO_MODERADO">Solo Daño Moderado</option>
             <option value="SOLO_GRAVE">Solo Daño Grave</option>
+            <option value="MOD_GRAVE">Daño Moderado y Grave</option>
             <option value="SOLO_URGENTE">Solo Visita Técnica Urgente</option>
           </select>
         </div>
         <label class="inc-chk-fotos">
           <input type="checkbox" id="chkIncMostrarFotos" checked />
-          <span>Incluir fotografías de evidencia</span>
+          <span>Incluir fotografías en el detalle</span>
         </label>
       </div>
       <div id="contenidoReporteIncidencias"></div>
@@ -2651,6 +2812,31 @@
       document.body.classList.remove("imprimiendo-ficha");
     }
 
+    const ETIQUETA_NIVEL_INC = {
+      TODAS: "Todas las afectaciones (Leve, Moderado y Grave)",
+      SOLO_LEVE: "Solo Novedad Leve",
+      SOLO_MODERADO: "Solo Daño Moderado",
+      SOLO_GRAVE: "Solo Daño Grave",
+      MOD_GRAVE: "Daño Moderado y Grave",
+      SOLO_URGENTE: "Solo Visita Técnica Urgente"
+    };
+
+    function establecerTamanoPaginaPrint(reglaCss = "") {
+      const styleEl = document.getElementById("estiloPaginaPrint");
+      if (styleEl) styleEl.textContent = reglaCss;
+    }
+
+    function limpiarModosImpresion() {
+      document.body.classList.remove(
+        "imprimiendo-ficha",
+        "imprimiendo-resumen-1hoja",
+        "imprimiendo-inc-resumen",
+        "imprimiendo-inc-detalle",
+        "imprimiendo-inc-completo"
+      );
+      establecerTamanoPaginaPrint("");
+    }
+
     function obtenerIncidenciasActivas(nivelFiltro = "TODAS") {
       // Toma el corte y estado activos (si los hay) e ignora si el filtro principal de severidad estaba en Sin Novedad
       const base = obtenerBaseDelCorteActivo();
@@ -2662,11 +2848,17 @@
         if (fRep && r.tipo_reportante !== fRep) return false;
         const tieneAfectacion = r.estatus_general !== "SIN_NOVEDAD" || Boolean(r.requiere_visita_urgente);
         if (!tieneAfectacion) return false;
-        if (nivelFiltro === "MOD_GRAVE") {
-          return r.estatus_general === "DANO_MODERADO" || r.estatus_general === "DANO_GRAVE" || Boolean(r.requiere_visita_urgente);
+        if (nivelFiltro === "SOLO_LEVE") {
+          return r.estatus_general === "NOVEDAD_LEVE";
+        }
+        if (nivelFiltro === "SOLO_MODERADO") {
+          return r.estatus_general === "DANO_MODERADO";
         }
         if (nivelFiltro === "SOLO_GRAVE") {
           return r.estatus_general === "DANO_GRAVE";
+        }
+        if (nivelFiltro === "MOD_GRAVE") {
+          return r.estatus_general === "DANO_MODERADO" || r.estatus_general === "DANO_GRAVE" || Boolean(r.requiere_visita_urgente);
         }
         if (nivelFiltro === "SOLO_URGENTE") {
           return Boolean(r.requiere_visita_urgente);
@@ -2687,6 +2879,7 @@
       if (!cont) return;
 
       const nivel = document.getElementById("filIncNivel")?.value || "TODAS";
+      const nivelEtq = ETIQUETA_NIVEL_INC[nivel] || ETIQUETA_NIVEL_INC.TODAS;
       const mostrarFotos = Boolean(document.getElementById("chkIncMostrarFotos")?.checked);
       const base = obtenerBaseDelCorteActivo();
       const fEst = document.getElementById("filEstado")?.value || "";
@@ -2706,10 +2899,12 @@
       else partesAlc.push("Todos los cortes consolidados");
       if (fEst) partesAlc.push(`Estado: ${fEst}`);
       else partesAlc.push("Alcance Nacional");
+      const alcanceStr = partesAlc.join(" · ");
       const ahoraStr = new Date().toLocaleString("es-VE");
 
       // Resumen por estado (solo estados con incidencias)
       const mapaEst = new Map();
+      const mapaHall = new Map();
       for (const g of lista) {
         const est = g.ultimo.estado_geografico || "SIN ESTADO";
         if (!mapaEst.has(est)) {
@@ -2721,12 +2916,49 @@
         if (g.ultimo.estatus_general === "DANO_MODERADO") it.mod += 1;
         if (g.ultimo.estatus_general === "DANO_GRAVE") it.grave += 1;
         if (g.ultimo.requiere_visita_urgente) it.urg += 1;
+
+        const hs = Array.isArray(g.ultimo.hallazgos) ? g.ultimo.hallazgos : [];
+        for (const h of hs) {
+          mapaHall.set(h, (mapaHall.get(h) || 0) + 1);
+        }
       }
       const listaEstInc = Array.from(mapaEst.values()).sort((a, b) => b.grave - a.grave || b.mod - a.mod || b.total - a.total || a.estado.localeCompare(b.estado, "es"));
+      const listaHallInc = Array.from(mapaHall.entries()).sort((a, b) => b[1] - a[1]);
+
+      const pGra = nTotal ? (nGrave / nTotal) * 100 : 0;
+      const pMod = nTotal ? (nMod / nTotal) * 100 : 0;
+      const pLev = nTotal ? (nLeve / nTotal) * 100 : 0;
+
+      const barraDistHtml = nTotal ? `
+        <div class="inc-resumen-bar-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:0.74rem; font-weight:800; color:var(--primario);">
+            <span>Distribución por Severidad de Incidencias</span>
+            <span style="color:var(--suave); font-weight:700;">Filtro: ${escaparHtml(nivelEtq)}</span>
+          </div>
+          <div class="inc-sev-bar">
+            ${pGra > 0 ? `<div class="bar-seg seg-DANO_GRAVE" style="width:${pGra}%"></div>` : ""}
+            ${pMod > 0 ? `<div class="bar-seg seg-DANO_MODERADO" style="width:${pMod}%"></div>` : ""}
+            ${pLev > 0 ? `<div class="bar-seg seg-NOVEDAD_LEVE" style="width:${pLev}%"></div>` : ""}
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:12px; font-size:0.72rem; color:var(--suave); font-weight:700;">
+            <span class="leyenda-item"><span class="leyenda-dot seg-DANO_GRAVE"></span>Grave: ${nGrave} (${Math.round(pGra)}%)</span>
+            <span class="leyenda-item"><span class="leyenda-dot seg-DANO_MODERADO"></span>Moderado: ${nMod} (${Math.round(pMod)}%)</span>
+            <span class="leyenda-item"><span class="leyenda-dot seg-NOVEDAD_LEVE"></span>Leve: ${nLeve} (${Math.round(pLev)}%)</span>
+          </div>
+          ${listaHallInc.length ? `
+            <div style="margin-top:8px; padding-top:7px; border-top:1px solid #e2e8f0;">
+              <div style="font-size:0.7rem; font-weight:800; text-transform:uppercase; color:var(--suave); margin-bottom:4px;">Hallazgos Reportados con Mayor Frecuencia:</div>
+              <div class="inc-hallazgos-grid">
+                ${listaHallInc.map(([h, cnt]) => `<span class="inc-hall-pill">${escaparHtml(h)} <strong>${cnt}</strong></span>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      ` : "";
 
       const tablaEstHtml = listaEstInc.length ? `
         <div class="inc-subtit">Resumen de Incidencias por Estado (${listaEstInc.length} estado${listaEstInc.length === 1 ? "" : "s"})</div>
-        <div style="overflow-x:auto; margin-bottom:12px;">
+        <div style="overflow-x:auto; margin-bottom:8px;">
           <table class="tabla-estados-resumen">
             <thead>
               <tr>
@@ -2762,10 +2994,13 @@
             </tfoot>
           </table>
         </div>
-      ` : "";
+      ` : `
+        <div class="inc-vacio-ok">
+          ✅ Sin obras con afectaciones ni incidencias registradas para el nivel y alcance seleccionado.
+        </div>
+      `;
 
-      const detalleHtml = lista.length ? `
-        <div class="inc-subtit">Detalle de Obras con Afectaciones (${nTotal}) — Ordenadas por Prioridad</div>
+      const detalleItemsHtml = lista.length ? `
         <div class="inc-lista">
           ${lista.map((g, idx) => {
             const r = g.ultimo;
@@ -2804,55 +3039,81 @@
         </div>
       ` : `
         <div class="inc-vacio-ok">
-          ✅ Sin obras con afectaciones ni incidencias registradas para el alcance y filtro seleccionado.
+          ✅ No hay obras con afectaciones para detallar bajo el filtro seleccionado.
         </div>
       `;
 
       cont.innerHTML = `
-        <div class="inc-hero">
-          <div class="inc-hero-izq">
-            <img src="./logo-fvr-blanco.png" alt="FVR" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
-            <div>
-              <h2>REPORTE DE INCIDENCIAS Y AFECTACIONES EN OBRAS</h2>
-              <p>Fundación Venezuela Renace · Contingencia Sísmica (Réplica M4.3 · 10 Dic 2026) · ${escaparHtml(partesAlc.join(" · "))}</p>
+        <!-- SECCIÓN 1: RESUMEN EJECUTIVO (1 HOJA TAMAÑO CARTA) -->
+        <section id="incBloqueResumen" class="inc-bloque-resumen">
+          <div class="inc-hero">
+            <div class="inc-hero-izq">
+              <img src="./logo-fvr-blanco.png" alt="FVR" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
+              <div>
+                <h2>RESUMEN DE INCIDENCIAS Y AFECTACIONES EN OBRAS</h2>
+                <p>Fundación Venezuela Renace · Contingencia Sísmica (Réplica M4.3 · 10 Dic 2026) · ${escaparHtml(alcanceStr)}</p>
+              </div>
+            </div>
+            <div style="text-align:right; font-size:0.72rem; color:#e2e8f0;">
+              <strong style="display:block; color:#fef08a;">Emitido:</strong>
+              <span>${escaparHtml(ahoraStr)}</span>
             </div>
           </div>
-          <div style="text-align:right; font-size:0.72rem; color:#e2e8f0;">
-            <strong style="display:block; color:#fef08a;">Emitido:</strong>
-            <span>${escaparHtml(ahoraStr)}</span>
+          <div class="inc-body">
+            <div class="inc-kpis">
+              <div class="inc-kpi" style="border-top-color:#0f2c59;">
+                <small>Obras con Afectación</small>
+                <strong style="color:#0f2c59;">${nTotal}</strong>
+                <span>de ${totalUniverso} obras (${pctAfec}%)</span>
+              </div>
+              <div class="inc-kpi" style="border-top-color:#dc2626;">
+                <small>Daño Grave</small>
+                <strong style="color:#dc2626;">${nGrave}</strong>
+                <span>Alerta estructural</span>
+              </div>
+              <div class="inc-kpi" style="border-top-color:#ea580c;">
+                <small>Daño Moderado</small>
+                <strong style="color:#c2410c;">${nMod}</strong>
+                <span>Tabiquería / Servicios</span>
+              </div>
+              <div class="inc-kpi" style="border-top-color:#eab308;">
+                <small>Novedad Leve</small>
+                <strong style="color:#a16207;">${nLeve}</strong>
+                <span>Preventivo / Friso</span>
+              </div>
+              <div class="inc-kpi" style="border-top-color:#991b1b;">
+                <small>Visita Urgente</small>
+                <strong style="color:#991b1b;">${nUrg}</strong>
+                <span>Atención prioritaria</span>
+              </div>
+            </div>
+            ${barraDistHtml}
+            ${tablaEstHtml}
+            <div class="inc-pie-carta">
+              <span><strong>Fundación Venezuela Renace</strong> · Dirección de Seguimiento y Control</span>
+              <span>Nivel incluido: <strong>${escaparHtml(nivelEtq)}</strong> · El detalle individual de obras se presenta por separado.</span>
+            </div>
           </div>
-        </div>
-        <div class="inc-body">
-          <div class="inc-kpis">
-            <div class="inc-kpi" style="border-top-color:#0f2c59;">
-              <small>Obras con Afectación</small>
-              <strong style="color:#0f2c59;">${nTotal}</strong>
-              <span>de ${totalUniverso} obras (${pctAfec}%)</span>
+        </section>
+
+        <!-- SECCIÓN 2: DETALLE DE OBRAS AFECTADAS (SEPARADO DEL RESUMEN) -->
+        <section id="incBloqueDetalle" class="inc-bloque-detalle">
+          <div class="inc-detalle-hero">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <img src="./logo-fvr-blanco.png" alt="FVR" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
+              <div>
+                <strong style="font-size:0.92rem; display:block;">DETALLE DE OBRAS CON AFECTACIONES (${nTotal})</strong>
+                <span style="font-size:0.72rem; color:#fed7aa;">${escaparHtml(alcanceStr)} · Nivel: ${escaparHtml(nivelEtq)}</span>
+              </div>
             </div>
-            <div class="inc-kpi" style="border-top-color:#dc2626;">
-              <small>Daño Grave</small>
-              <strong style="color:#dc2626;">${nGrave}</strong>
-              <span>Alerta estructural</span>
-            </div>
-            <div class="inc-kpi" style="border-top-color:#ea580c;">
-              <small>Daño Moderado</small>
-              <strong style="color:#c2410c;">${nMod}</strong>
-              <span>Tabiquería / Servicios</span>
-            </div>
-            <div class="inc-kpi" style="border-top-color:#eab308;">
-              <small>Novedad Leve</small>
-              <strong style="color:#a16207;">${nLeve}</strong>
-              <span>Preventivo / Friso</span>
-            </div>
-            <div class="inc-kpi" style="border-top-color:#991b1b;">
-              <small>Visita Urgente</small>
-              <strong style="color:#991b1b;">${nUrg}</strong>
-              <span>Atención prioritaria</span>
+            <div style="text-align:right; font-size:0.7rem; color:#e2e8f0;">
+              <strong style="display:block; color:#fef08a;">Emitido:</strong>
+              <span>${escaparHtml(ahoraStr)}</span>
             </div>
           </div>
-          ${tablaEstHtml}
-          ${detalleHtml}
-        </div>
+          <div class="inc-subtit" style="margin-top:0;">Detalle de Obras Afectadas (${nTotal}) — Separado del Resumen · Ordenado por Prioridad</div>
+          ${detalleItemsHtml}
+        </section>
       `;
     }
 
@@ -2864,11 +3125,12 @@
 
     function cerrarModalIncidencias() {
       document.getElementById("modalReporteIncidencias").classList.add("oculto");
-      document.body.classList.remove("imprimiendo-incidencias");
+      limpiarModosImpresion();
     }
 
     async function copiarResumenIncidenciasWhatsApp() {
       const nivel = document.getElementById("filIncNivel")?.value || "TODAS";
+      const nivelEtq = ETIQUETA_NIVEL_INC[nivel] || ETIQUETA_NIVEL_INC.TODAS;
       const lista = obtenerIncidenciasActivas(nivel);
       const base = obtenerBaseDelCorteActivo();
       const fEst = document.getElementById("filEstado")?.value || "";
@@ -2882,36 +3144,45 @@
       const nMod = lista.filter((g) => g.ultimo.estatus_general === "DANO_MODERADO").length;
       const nLeve = lista.filter((g) => g.ultimo.estatus_general === "NOVEDAD_LEVE").length;
       const nUrg = lista.filter((g) => g.ultimo.requiere_visita_urgente).length;
+      const pctAfec = totalUniverso ? ((lista.length / totalUniverso) * 100).toFixed(1) : "0.0";
 
       const lineas = [
         `🏛️ *FUNDACIÓN VENEZUELA RENACE*`,
-        `⚠️ *REPORTE DE INCIDENCIAS Y AFECTACIONES EN OBRAS*`,
+        `⚠️ *RESUMEN DE INCIDENCIAS Y AFECTACIONES*`,
         `Contingencia Sísmica (Réplica M4.3) · ${alcance}${fEst ? ` · ${fEst}` : ""}`,
         `📅 Corte: ${new Date().toLocaleString("es-VE")}`,
+        ...(nivel !== "TODAS" ? [`🔎 Filtro: *${nivelEtq}*`] : []),
         ``,
-        `📊 *Resumen:* *${lista.length}* obras con afectación de ${totalUniverso} reportadas`,
+        `📊 *Resumen:* *${lista.length}* obra(s) con afectación de ${totalUniverso} reportadas (${pctAfec}%)`,
         `• 🔴 Daño Grave: *${nGrave}*`,
         `• 🟠 Daño Moderado: *${nMod}*`,
         `• 🟡 Novedad Leve: *${nLeve}*`,
-        `• 🚨 Visita Urgente: *${nUrg}*`,
-        ``
+        `• 🚨 Visita Urgente: *${nUrg}*`
       ];
 
       if (!lista.length) {
-        lineas.push(`✅ Sin obras con afectaciones registradas en este alcance.`);
+        lineas.push(``, `✅ Sin obras con afectaciones registradas en este alcance.`);
       } else {
-        lineas.push(`📋 *Detalle de Obras Afectadas:*`);
-        lista.forEach((g, i) => {
-          const r = g.ultimo;
-          const ic = r.estatus_general === "DANO_GRAVE" ? "🔴" : (r.estatus_general === "DANO_MODERADO" ? "🟠" : "🟡");
-          const hallTxt = Array.isArray(r.hallazgos) && r.hallazgos.length ? ` | Hallazgos: ${r.hallazgos.join(", ")}` : "";
-          lineas.push(
-            `${i + 1}. ${ic} *${r.obra_nombre}* (${r.estado_geografico}${r.municipio_sector ? ` - ${r.municipio_sector}` : ""})\n` +
-            `   • Estatus: *${LABEL_SEV[r.estatus_general] || r.estatus_general}*${r.requiere_visita_urgente ? " · *🚨 VISITA URGENTE*" : ""}\n` +
-            `   • Reporta: ${r.empresa_nombre} (${r.reportante_nombre} · ${r.reportante_telefono})${hallTxt}\n` +
-            `   • Detalle: ${r.observacion_puntual || "Sin observaciones puntuales."}`
-          );
+        const mapaEst = new Map();
+        for (const g of lista) {
+          const est = g.ultimo.estado_geografico || "SIN ESTADO";
+          if (!mapaEst.has(est)) mapaEst.set(est, { total: 0, grave: 0, mod: 0, leve: 0 });
+          const it = mapaEst.get(est);
+          it.total += 1;
+          if (g.ultimo.estatus_general === "DANO_GRAVE") it.grave += 1;
+          else if (g.ultimo.estatus_general === "DANO_MODERADO") it.mod += 1;
+          else if (g.ultimo.estatus_general === "NOVEDAD_LEVE") it.leve += 1;
+        }
+        const ordenEst = Array.from(mapaEst.entries()).sort((a, b) => b[1].grave - a[1].grave || b[1].mod - a[1].mod || b[1].total - a[1].total || a[0].localeCompare(b[0], "es"));
+        lineas.push(``, `📍 *Afectaciones por Estado:*`);
+        ordenEst.forEach(([est, d]) => {
+          const partes = [];
+          if (d.grave) partes.push(`${d.grave} Grave`);
+          if (d.mod) partes.push(`${d.mod} Mod.`);
+          if (d.leve) partes.push(`${d.leve} Leve`);
+          lineas.push(`• *${est}:* ${d.total}${partes.length ? ` (${partes.join(" · ")})` : ""}`);
         });
+        lineas.push(``, `📄 _Detalle individual de obras disponible en el reporte PDF._`);
       }
 
       const texto = lineas.join("\n");
@@ -2938,8 +3209,8 @@
 
       const btn = document.getElementById("btnCopiarIncidenciasWa");
       if (btn) {
-        btn.textContent = ok ? "✓ ¡Copiado para WhatsApp!" : "No se pudo copiar";
-        setTimeout(() => { btn.textContent = "📋 Copiar para WhatsApp"; }, 2500);
+        btn.textContent = ok ? "✓ ¡Resumen Copiado!" : "No se pudo copiar";
+        setTimeout(() => { btn.textContent = "📋 WhatsApp (Resumen)"; }, 2500);
       }
     }
 
@@ -3107,7 +3378,8 @@
     document.getElementById("btnExportarCsv").addEventListener("click", descargarCsv);
 
     document.getElementById("btnImprimirResumen1Hoja").addEventListener("click", () => {
-      document.body.classList.remove("imprimiendo-ficha", "imprimiendo-incidencias");
+      limpiarModosImpresion();
+      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 6mm; }");
       document.body.classList.add("imprimiendo-resumen-1hoja");
       const corteSel = obtenerInfoCorteSeleccionado();
       const prefCorte = corteSel ? `CORTE #${corteSel.numero} (${corteSel.fechaCorta.toUpperCase()} · ${corteSel.franja.toUpperCase()})` : "RESUMEN EJECUTIVO (1 HOJA)";
@@ -3118,7 +3390,8 @@
     });
 
     document.getElementById("btnImprimirCuadro").addEventListener("click", () => {
-      document.body.classList.remove("imprimiendo-ficha", "imprimiendo-resumen-1hoja", "imprimiendo-incidencias");
+      limpiarModosImpresion();
+      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 6mm; }");
       document.getElementById("tituloMembreteImp").textContent =
         "CUADRO CONSOLIDADO COMPLETO — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)";
       document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
@@ -3126,7 +3399,8 @@
     });
 
     document.getElementById("btnImprimirFichaUnica").addEventListener("click", () => {
-      document.body.classList.remove("imprimiendo-resumen-1hoja", "imprimiendo-incidencias");
+      limpiarModosImpresion();
+      establecerTamanoPaginaPrint("@page { size: letter portrait; margin: 9mm; }");
       document.body.classList.add("imprimiendo-ficha");
       setTimeout(() => window.print(), 60);
     });
@@ -3135,11 +3409,28 @@
     document.getElementById("btnCerrarModalIncidencias")?.addEventListener("click", cerrarModalIncidencias);
     document.getElementById("btnCopiarIncidenciasWa")?.addEventListener("click", copiarResumenIncidenciasWhatsApp);
     document.getElementById("btnCsvIncidencias")?.addEventListener("click", descargarCsvIncidencias);
-    document.getElementById("btnImprimirIncidenciasPdf")?.addEventListener("click", () => {
-      document.body.classList.remove("imprimiendo-ficha", "imprimiendo-resumen-1hoja");
-      document.body.classList.add("imprimiendo-incidencias");
+
+    document.getElementById("btnImprimirIncResumenCarta")?.addEventListener("click", () => {
+      limpiarModosImpresion();
+      establecerTamanoPaginaPrint("@page { size: letter portrait; margin: 9mm; }");
+      document.body.classList.add("imprimiendo-inc-resumen");
       setTimeout(() => window.print(), 60);
     });
+
+    document.getElementById("btnImprimirIncDetalle")?.addEventListener("click", () => {
+      limpiarModosImpresion();
+      establecerTamanoPaginaPrint("@page { size: letter portrait; margin: 9mm; }");
+      document.body.classList.add("imprimiendo-inc-detalle");
+      setTimeout(() => window.print(), 60);
+    });
+
+    document.getElementById("btnImprimirIncCompleto")?.addEventListener("click", () => {
+      limpiarModosImpresion();
+      establecerTamanoPaginaPrint("@page { size: letter portrait; margin: 9mm; }");
+      document.body.classList.add("imprimiendo-inc-completo");
+      setTimeout(() => window.print(), 60);
+    });
+
     document.getElementById("filIncNivel")?.addEventListener("change", renderizarModalIncidencias);
     document.getElementById("chkIncMostrarFotos")?.addEventListener("change", renderizarModalIncidencias);
     document.getElementById("modalReporteIncidencias")?.addEventListener("click", (ev) => {
@@ -3147,7 +3438,7 @@
     });
 
     window.addEventListener("afterprint", () => {
-      document.body.classList.remove("imprimiendo-ficha", "imprimiendo-resumen-1hoja", "imprimiendo-incidencias");
+      limpiarModosImpresion();
     });
 
     document.getElementById("btnCerrarModalFicha").addEventListener("click", cerrarModalFicha);
