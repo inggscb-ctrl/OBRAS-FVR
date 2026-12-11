@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- consolidado-sismo v2 -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -34,20 +35,9 @@
       flex-wrap: wrap;
       gap: 10px;
     }
-    .barra-top h1 {
-      margin: 0;
-      font-size: 1.05rem;
-    }
-    .barra-top small {
-      display: block;
-      color: #cbd5e1;
-      font-size: 0.78rem;
-    }
-    .acciones-top {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .barra-top h1 { margin: 0; font-size: 1.05rem; }
+    .barra-top small { display: block; color: #cbd5e1; font-size: 0.78rem; }
+    .acciones-top { display: flex; gap: 8px; flex-wrap: wrap; }
     button {
       font-family: inherit;
       padding: 8px 13px;
@@ -63,11 +53,7 @@
     .btn-gris { background: #ffffff; color: var(--primario); border: 1px solid #cbd5e1; }
     .btn-rojo { background: #dc2626; color: #ffffff; }
 
-    .wrap {
-      max-width: 1380px;
-      margin: 14px auto 0;
-      padding: 0 14px;
-    }
+    .wrap { max-width: 1380px; margin: 14px auto 0; padding: 0 14px; }
     .card {
       background: #ffffff;
       border-radius: 12px;
@@ -88,24 +74,9 @@
       border-radius: 10px;
       padding: 10px 12px;
     }
-    .kpi small {
-      display: block;
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      color: var(--suave);
-      font-weight: 700;
-    }
-    .kpi strong {
-      font-size: 1.45rem;
-      color: var(--texto);
-    }
-    .filtros {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-      margin-bottom: 12px;
-    }
+    .kpi small { display: block; font-size: 0.72rem; text-transform: uppercase; color: var(--suave); font-weight: 700; }
+    .kpi strong { font-size: 1.45rem; color: var(--texto); }
+    .filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
     .filtros select, .filtros input {
       padding: 8px 10px;
       border-radius: 8px;
@@ -113,17 +84,8 @@
       font-size: 0.84rem;
       font-family: inherit;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-    }
-    th, td {
-      border: 1px solid #cbd5e1;
-      padding: 7px 8px;
-      text-align: left;
-      vertical-align: top;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; vertical-align: top; }
     th {
       background: var(--primario);
       color: #ffffff;
@@ -145,6 +107,7 @@
     .b-DANO_MODERADO { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
     .b-DANO_GRAVE { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
     .b-urgente { background: #dc2626; color: #ffffff; margin-top: 4px; }
+    .b-ente { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; font-size: 0.66rem; }
 
     .oculto { display: none !important; }
 
@@ -176,10 +139,7 @@
     }
     .membrete-impresion img { height: 42px; }
 
-    @page {
-      size: landscape;
-      margin: 10mm;
-    }
+    @page { size: landscape; margin: 10mm; }
     @media print {
       body { background: #ffffff; padding: 0; }
       .barra-top, .filtros, .no-print, #vistaLoginConsolidado { display: none !important; }
@@ -212,7 +172,6 @@
     </div>
   </header>
 
-  <!-- LOGIN PRIVADO FVR (mismas credenciales del sistema) -->
   <section id="vistaLoginConsolidado" class="login-card">
     <h2 style="margin:0 0 6px; color:var(--primario); font-size:1.1rem;">Acceso al Cuadro Consolidado</h2>
     <p style="margin:0 0 14px; font-size:0.82rem; color:var(--suave);">
@@ -228,7 +187,6 @@
     </form>
   </section>
 
-  <!-- CONTENIDO CONSOLIDADO IMPRIMIBLE -->
   <main id="vistaConsolidadoMain" class="wrap oculto">
     <div class="membrete-impresion">
       <div style="display:flex; align-items:center; gap:12px;">
@@ -236,7 +194,7 @@
         <div>
           <strong style="font-size:1rem; color:#0f2c59; display:block;">FUNDACIÓN VENEZUELA RENACE</strong>
           <span style="font-size:0.82rem; font-weight:700;">CUADRO CONSOLIDADO DE REPORTES — CONTINGENCIA SÍSMICA (RÉPLICA M4.9 · 10 DIC 2026)</span>
-          <span style="display:block; font-size:0.72rem; color:#475569;">Seguimiento de obras y urbanismos en recuperación post-doblete sísmico 24 de junio 2026</span>
+          <span style="display:block; font-size:0.72rem; color:#475569;">Obras Contratadas y Entes Adscritos · Seguimiento post-doblete sísmico 24 de junio 2026</span>
         </div>
       </div>
       <div style="text-align:right; font-size:0.74rem; color:#475569;">
@@ -262,9 +220,10 @@
           <option value="">Todos los Reportantes</option>
           <option value="CONTRATISTA">Contratista</option>
           <option value="INSPECCION">Inspección</option>
+          <option value="ENTE_ADSCRITO">Ente Adscrito</option>
           <option value="SUPERVISOR_FVR">Supervisor FVR</option>
         </select>
-        <input id="filBuscar" type="search" placeholder="Buscar obra, empresa, persona u observación..." style="flex:1; min-width:220px;" />
+        <input id="filBuscar" type="search" placeholder="Buscar obra, ente, empresa, persona u observación..." style="flex:1; min-width:220px;" />
       </div>
 
       <div style="overflow-x:auto;">
@@ -272,7 +231,7 @@
           <thead>
             <tr>
               <th>N° / Código</th>
-              <th>Estado</th>
+              <th>Estado / Sector</th>
               <th>Obra / Urbanismo</th>
               <th>Reporta</th>
               <th>Situación General</th>
@@ -292,7 +251,11 @@
   </main>
 
   <script type="module">
-    import { supabase } from "./supabase-api.js";
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const SUPABASE_URL = "https://mqryfxwjdagifgblrdgl.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_uW7lAiMWS2q78QYNrjJmFw_COcHMJES";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const PRIORIDAD_SEV = { DANO_GRAVE: 1, DANO_MODERADO: 2, NOVEDAD_LEVE: 3, SIN_NOVEDAD: 4 };
     const LABEL_SEV = {
@@ -304,6 +267,7 @@
     const LABEL_TIPO = {
       CONTRATISTA: "Contratista",
       INSPECCION: "Inspección",
+      ENTE_ADSCRITO: "Ente Adscrito",
       SUPERVISOR_FVR: "Supervisor FVR"
     };
 
@@ -418,7 +382,7 @@
         if (fSev && fSev !== "SOLO_DANOS" && r.estatus_general !== fSev) return false;
         if (fRep && r.tipo_reportante !== fRep) return false;
         if (q) {
-          const blob = `${r.codigo_reporte} ${r.estado_geografico} ${r.obra_nombre} ${r.empresa_nombre} ${r.reportante_nombre} ${r.observacion_puntual || ""} ${(r.hallazgos || []).join(" ")}`.toLowerCase();
+          const blob = `${r.codigo_reporte} ${r.estado_geografico} ${r.municipio_sector || ""} ${r.obra_nombre} ${r.empresa_nombre} ${r.reportante_nombre} ${r.observacion_puntual || ""} ${(r.hallazgos || []).join(" ")}`.toLowerCase();
           if (!blob.includes(q)) return false;
         }
         return true;
@@ -459,10 +423,13 @@
         return `
           <tr>
             <td style="white-space:nowrap;"><strong>${i + 1}</strong><br/><small style="color:var(--suave);">${escaparHtml(r.codigo_reporte || `SIS-${r.id}`)}</small></td>
-            <td><strong>${escaparHtml(r.estado_geografico)}</strong></td>
+            <td>
+              <strong>${escaparHtml(r.estado_geografico)}</strong>
+              ${r.municipio_sector ? `<br/><small style="color:var(--suave);">${escaparHtml(r.municipio_sector)}</small>` : ""}
+            </td>
             <td><strong>${escaparHtml(r.obra_nombre)}</strong></td>
             <td>
-              <strong>${escaparHtml(LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante)}</strong><br/>
+              ${r.tipo_reportante === "ENTE_ADSCRITO" ? `<span class="badge b-ente">Ente Adscrito</span>` : `<strong>${escaparHtml(LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante)}</strong>`}<br/>
               ${escaparHtml(r.empresa_nombre)}<br/>
               <small style="color:var(--suave);">${escaparHtml(r.reportante_nombre)} · ${escaparHtml(r.reportante_telefono)}</small>
             </td>
@@ -495,8 +462,8 @@
     function descargarCsv() {
       const lista = obtenerFiltrados();
       const headers = [
-        "Codigo", "Fecha_Hora", "Estado", "Obra_Urbanismo", "Tipo_Reportante",
-        "Empresa_Inspectora", "Nombre_Reportante", "Telefono", "Situacion_General",
+        "Codigo", "Fecha_Hora", "Estado", "Municipio_Sector", "Obra_Urbanismo", "Tipo_Reportante",
+        "Empresa_Ente_Inspectora", "Nombre_Reportante", "Telefono", "Situacion_General",
         "Visita_Urgente", "Hallazgos", "Observaciones_Puntuales", "Cantidad_Fotos", "Links_Fotos"
       ];
       const escCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -506,6 +473,7 @@
           r.codigo_reporte || `SIS-${r.id}`,
           formatearFecha(r.created_at),
           r.estado_geografico,
+          r.municipio_sector || "",
           r.obra_nombre,
           LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante,
           r.empresa_nombre,
