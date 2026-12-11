@@ -1,13 +1,15 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v3 (M4.3) -->
+<!-- consolidado-sismo v4 (M4.3 · 1 fila por obra · Gráfico por Estado · Ficha con fotos) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f2c59" />
   <title>Cuadro Consolidado — Contingencia Sísmica FVR</title>
   <style>
     :root {
       --primario: #0f2c59;
+      --primario-osc: #091d3c;
       --acento: #d4a017;
       --borde: #cbd5e1;
       --texto: #0f172a;
@@ -19,7 +21,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       background: #f1f5f9;
       color: var(--texto);
-      padding-bottom: 30px;
+      padding-bottom: 36px;
     }
     .cintillo {
       height: 5px;
@@ -35,8 +37,32 @@
       flex-wrap: wrap;
       gap: 10px;
     }
-    .barra-top h1 { margin: 0; font-size: 1.05rem; }
-    .barra-top small { display: block; color: #cbd5e1; font-size: 0.78rem; }
+    .top-identidad {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .top-identidad img {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+    }
+    .barra-top h1 { margin: 0; font-size: 1.04rem; }
+    .barra-top small { display: block; color: #cbd5e1; font-size: 0.78rem; margin-top: 2px; }
+    .badge-lectura {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(212, 160, 23, 0.22);
+      border: 1px solid #facc15;
+      color: #fef08a;
+      font-size: 0.68rem;
+      font-weight: 800;
+      vertical-align: middle;
+      text-transform: uppercase;
+    }
     .acciones-top { display: flex; gap: 8px; flex-wrap: wrap; }
     button {
       font-family: inherit;
@@ -50,10 +76,21 @@
     .btn-dorado { background: var(--acento); color: #0f172a; }
     .btn-verde { background: #15803d; color: #ffffff; }
     .btn-azul { background: #1d4ed8; color: #ffffff; }
+    .btn-primario { background: var(--primario); color: #ffffff; }
     .btn-gris { background: #ffffff; color: var(--primario); border: 1px solid #cbd5e1; }
     .btn-rojo { background: #dc2626; color: #ffffff; }
+    .btn-ficha {
+      background: #0f2c59;
+      color: #ffffff;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      border-radius: 7px;
+      white-space: nowrap;
+      display: inline-block;
+    }
+    .btn-ficha:hover { background: #1e40af; }
 
-    .wrap { max-width: 1380px; margin: 14px auto 0; padding: 0 14px; }
+    .wrap { max-width: 1420px; margin: 14px auto 0; padding: 0 14px; }
     .card {
       background: #ffffff;
       border-radius: 12px;
@@ -63,7 +100,7 @@
     }
     .kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 10px;
       margin-bottom: 14px;
     }
@@ -74,22 +111,135 @@
       border-radius: 10px;
       padding: 10px 12px;
     }
-    .kpi small { display: block; font-size: 0.72rem; text-transform: uppercase; color: var(--suave); font-weight: 700; }
-    .kpi strong { font-size: 1.45rem; color: var(--texto); }
-    .filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .kpi small { display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--suave); font-weight: 700; }
+    .kpi strong { font-size: 1.42rem; color: var(--texto); display: block; line-height: 1.15; margin-top: 2px; }
+    .kpi .kpi-sub { font-size: 0.7rem; color: var(--suave); margin-top: 2px; display: block; font-weight: 600; }
+
+    /* === GRÁFICO Y RESUMEN POR ESTADO === */
+    .estados-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .estados-header h2 {
+      margin: 0;
+      font-size: 0.96rem;
+      color: var(--primario);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill-cobertura {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      color: #1e40af;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .estados-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .estados-grid { grid-template-columns: 1fr; }
+    }
+    .grafico-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .bar-row {
+      margin-bottom: 9px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .bar-row:hover { background: #eff6ff; border-color: #bfdbfe; }
+    .bar-row.activo { background: #dbeafe; border-color: #2563eb; }
+    .bar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.8rem;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      width: 100%;
+      height: 15px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-seg { height: 100%; transition: width 0.25s ease; }
+    .seg-SIN_NOVEDAD { background: #16a34a; }
+    .seg-NOVEDAD_LEVE { background: #eab308; }
+    .seg-DANO_MODERADO { background: #ea580c; }
+    .seg-DANO_GRAVE { background: #dc2626; }
+    .leyenda-grafico {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 0.73rem;
+      color: var(--suave);
+      font-weight: 600;
+    }
+    .leyenda-item { display: inline-flex; align-items: center; gap: 5px; }
+    .leyenda-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .tabla-estados-resumen { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+    .tabla-estados-resumen th, .tabla-estados-resumen td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 7px;
+      text-align: center;
+    }
+    .tabla-estados-resumen th:first-child, .tabla-estados-resumen td:first-child { text-align: left; }
+    .tabla-estados-resumen tbody tr { cursor: pointer; }
+    .tabla-estados-resumen tbody tr:hover td { background: #eff6ff; }
+    .tabla-estados-resumen tbody tr.activo td { background: #dbeafe; font-weight: 700; }
+    .tabla-estados-resumen tfoot td {
+      background: #e2e8f0;
+      font-weight: 800;
+      color: var(--primario);
+    }
+
+    /* === FILTROS Y TABLA PRINCIPAL === */
+    .filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
     .filtros select, .filtros input {
       padding: 8px 10px;
       border-radius: 8px;
       border: 1px solid var(--borde);
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-family: inherit;
+      background: #ffffff;
+    }
+    .sel-modo-vista {
+      border-color: var(--primario) !important;
+      font-weight: 700;
+      color: var(--primario);
+      background: #eff6ff !important;
     }
     table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
     th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; vertical-align: top; }
     th {
       background: var(--primario);
       color: #ffffff;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
@@ -98,7 +248,7 @@
       display: inline-block;
       padding: 3px 8px;
       border-radius: 999px;
-      font-size: 0.7rem;
+      font-size: 0.69rem;
       font-weight: 800;
       white-space: nowrap;
     }
@@ -107,7 +257,23 @@
     .b-DANO_MODERADO { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
     .b-DANO_GRAVE { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
     .b-urgente { background: #dc2626; color: #ffffff; margin-top: 4px; }
-    .b-ente { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; font-size: 0.66rem; }
+    .b-ente { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; font-size: 0.65rem; }
+    .b-cortes { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; font-size: 0.66rem; margin-top: 3px; }
+    .b-aldia { background: #dcfce7; color: #166534; font-size: 0.65rem; margin-top: 3px; }
+    .b-atraso { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; font-size: 0.65rem; margin-top: 3px; }
+    .foto-chip {
+      display: inline-block;
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: #0369a1;
+      margin-bottom: 5px;
+    }
+    .sin-foto-txt {
+      display: inline-block;
+      font-size: 0.71rem;
+      color: #64748b;
+      margin-bottom: 5px;
+    }
 
     .oculto { display: none !important; }
 
@@ -129,30 +295,240 @@
       margin-bottom: 10px;
     }
 
+    /* === MODAL FICHA SENCILLA POR OBRA === */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(9, 29, 60, 0.72);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 18px 12px;
+      overflow-y: auto;
+    }
+    .modal-ficha-card {
+      width: 100%;
+      max-width: 820px;
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      margin: auto 0;
+    }
+    .modal-ficha-barra {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ficha-cuerpo {
+      padding: 0;
+    }
+    .ficha-hero {
+      background: linear-gradient(135deg, #091d3c 0%, #0f2c59 100%);
+      color: #ffffff;
+      padding: 16px 20px;
+      border-bottom: 4px solid var(--acento);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .ficha-hero-izq { display: flex; align-items: flex-start; gap: 12px; }
+    .ficha-hero-izq img { height: 42px; width: auto; object-fit: contain; }
+    .ficha-ticket-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(212, 160, 23, 0.25);
+      border: 1px solid #facc15;
+      color: #fef08a;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    .ficha-hero h2 { margin: 2px 0 4px; font-size: 1.18rem; line-height: 1.25; }
+    .ficha-hero p { margin: 0; font-size: 0.82rem; color: #dbeafe; }
+    .ficha-seccion {
+      padding: 14px 20px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .ficha-seccion:last-child { border-bottom: none; }
+    .ficha-seccion-tit {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--primario);
+      margin: 0 0 8px;
+    }
+    .ficha-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 620px) {
+      .ficha-grid-2 { grid-template-columns: 1fr; }
+      .ficha-hero { padding: 14px; }
+      .ficha-seccion { padding: 12px 14px; }
+    }
+    .ficha-info-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    .ficha-obs-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: 8px;
+      padding: 11px 13px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .ficha-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .ficha-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .ficha-fotos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .ficha-foto-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f8fafc;
+    }
+    .ficha-foto-card img {
+      width: 100%;
+      height: 175px;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+    .ficha-foto-pie {
+      padding: 6px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--suave);
+    }
+    .ficha-sin-fotos {
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      background: #f8fafc;
+      color: #64748b;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .timeline-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .timeline-item {
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--primario);
+      border-radius: 8px;
+      padding: 8px 11px;
+      background: #ffffff;
+      font-size: 0.79rem;
+    }
+    .timeline-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
     .membrete-impresion {
       display: none;
-      border-bottom: 3px solid var(--primario);
-      padding-bottom: 8px;
+      background: #0f2c59;
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border-bottom: 4px solid #d4a017;
       margin-bottom: 12px;
       justify-content: space-between;
       align-items: center;
     }
-    .membrete-impresion img { height: 42px; }
+    .membrete-impresion img { height: 36px; width: auto; object-fit: contain; }
 
     @page { size: landscape; margin: 10mm; }
     @media print {
       body { background: #ffffff; padding: 0; }
       .barra-top, .filtros, .no-print, #vistaLoginConsolidado { display: none !important; }
       .wrap { max-width: 100%; margin: 0; padding: 0; }
-      .card { box-shadow: none; padding: 0; border-radius: 0; }
-      .membrete-impresion { display: flex !important; }
-      .kpis { grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 10px; }
-      .kpi { padding: 6px 8px; }
-      .kpi strong { font-size: 1.1rem; }
-      th { background: #0f2c59 !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      table { font-size: 0.72rem; }
-      th, td { padding: 5px 6px; }
+      .card { box-shadow: none; padding: 8px 0; border-radius: 0; page-break-inside: auto; }
+      .membrete-impresion {
+        display: flex !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .kpis { grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 10px; }
+      .kpi { padding: 6px 7px; }
+      .kpi strong { font-size: 1.05rem; }
+      .estados-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .bar-seg, .leyenda-dot, .badge, th, .ficha-hero, .ficha-chip, .ficha-obs-box {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      th { background: #0f2c59 !important; color: #ffffff !important; }
+      table { font-size: 0.7rem; }
+      th, td { padding: 4px 5px; }
+      .btn-ficha { display: none !important; }
+
+      /* Impresión exclusiva de la Ficha Individual */
+      body.imprimiendo-ficha #vistaConsolidadoMain,
+      body.imprimiendo-ficha .barra-top,
+      body.imprimiendo-ficha .cintillo { display: none !important; }
+      body.imprimiendo-ficha #modalFichaObra {
+        position: static !important;
+        display: block !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      body.imprimiendo-ficha .modal-ficha-card {
+        box-shadow: none !important;
+        max-width: 100% !important;
+        border-radius: 0 !important;
+      }
+      body.imprimiendo-ficha .modal-ficha-barra { display: none !important; }
+      body.imprimiendo-ficha .ficha-fotos-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+      }
+      body.imprimiendo-ficha .ficha-foto-card img { height: 155px !important; }
     }
   </style>
 </head>
@@ -160,9 +536,12 @@
   <div class="cintillo no-print"></div>
 
   <header class="barra-top no-print">
-    <div>
-      <h1>Cuadro Consolidado — Contingencia Sísmica (Réplica M4.3 · 10 Dic 2026)</h1>
-      <small id="lblSubConsolidado">Fundación Venezuela Renace · Acceso exclusivo personal autorizado FVR</small>
+    <div class="top-identidad">
+      <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
+      <div>
+        <h1>Cuadro Consolidado — Contingencia Sísmica (Réplica M4.3 · 10 Dic 2026)</h1>
+        <small id="lblSubConsolidado">Fundación Venezuela Renace · Acceso exclusivo personal autorizado FVR</small>
+      </div>
     </div>
     <div id="barraAccionesConsolidado" class="acciones-top oculto">
       <button type="button" id="btnActualizarDatos" class="btn-gris">Actualizar</button>
@@ -172,7 +551,7 @@
     </div>
   </header>
 
-  <section id="vistaLoginConsolidado" class="login-card">
+  <section id="vistaLoginConsolidado" class="login-card no-print">
     <h2 style="margin:0 0 6px; color:var(--primario); font-size:1.1rem;">Acceso al Cuadro Consolidado</h2>
     <p style="margin:0 0 14px; font-size:0.82rem; color:var(--suave);">
       Ingresa con tu Cédula y PIN institucional de Control de Obras FVR.
@@ -190,23 +569,72 @@
   <main id="vistaConsolidadoMain" class="wrap oculto">
     <div class="membrete-impresion">
       <div style="display:flex; align-items:center; gap:12px;">
-        <img src="./Logo%20Vzla%20Renace.png" alt="FVR" onerror="this.style.display='none'" />
+        <img src="./logo-fvr-blanco.png" alt="FVR" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
         <div>
-          <strong style="font-size:1rem; color:#0f2c59; display:block;">FUNDACIÓN VENEZUELA RENACE</strong>
-          <span style="font-size:0.82rem; font-weight:700;">CUADRO CONSOLIDADO DE REPORTES — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)</span>
-          <span style="display:block; font-size:0.72rem; color:#475569;">Obras Contratadas y Entes Adscritos · Seguimiento post-doblete sísmico 24 de junio 2026</span>
+          <strong style="font-size:1rem; display:block;">FUNDACIÓN VENEZUELA RENACE</strong>
+          <span style="font-size:0.82rem; font-weight:700; color:#fef08a;">CUADRO CONSOLIDADO DE REPORTES — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)</span>
+          <span style="display:block; font-size:0.72rem; color:#e2e8f0;">Obras Contratadas y Entes Adscritos · Seguimiento post-doblete sísmico 24 de junio 2026</span>
         </div>
       </div>
-      <div style="text-align:right; font-size:0.74rem; color:#475569;">
-        <strong style="display:block; color:#0f2c59;">Fecha de Corte:</strong>
+      <div style="text-align:right; font-size:0.74rem; color:#e2e8f0;">
+        <strong style="display:block; color:#fef08a;">Fecha de Corte:</strong>
         <span id="fechaCorteImpresion">—</span>
       </div>
     </div>
 
     <div id="kpisConsolidado" class="kpis"></div>
 
+    <!-- GRÁFICO Y RESUMEN EJECUTIVO POR ESTADO -->
+    <section id="bloqueReporteEstados" class="card">
+      <div class="estados-header">
+        <h2>
+          Distribución de Reportes por Estado
+          <span id="badgeCoberturaEstados" class="pill-cobertura">Estados reportando: 0 de 24</span>
+          <button type="button" id="btnQuitarFiltroEstadoGraf" class="btn-gris no-print oculto" style="padding:3px 9px; font-size:0.72rem;">✕ Quitar filtro de estado</button>
+        </h2>
+        <button type="button" id="btnToggleGraficoEstados" class="btn-gris no-print" style="padding:5px 10px; font-size:0.75rem;">Ocultar gráfico</button>
+      </div>
+      <div id="contenidoReporteEstados" class="estados-grid">
+        <div class="grafico-box">
+          <div id="graficoBarrasEstados"><small style="color:var(--suave);">Cargando distribución por estado...</small></div>
+          <div class="leyenda-grafico">
+            <span class="leyenda-item"><span class="leyenda-dot seg-SIN_NOVEDAD"></span>Sin Novedad</span>
+            <span class="leyenda-item"><span class="leyenda-dot seg-NOVEDAD_LEVE"></span>Novedad Leve</span>
+            <span class="leyenda-item"><span class="leyenda-dot seg-DANO_MODERADO"></span>Daño Moderado</span>
+            <span class="leyenda-item"><span class="leyenda-dot seg-DANO_GRAVE"></span>Daño Grave</span>
+            <span class="leyenda-item no-print" style="margin-left:auto; color:#1d4ed8;">Clic en un estado para filtrar</span>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="tabla-estados-resumen">
+            <thead>
+              <tr>
+                <th>Estado</th>
+                <th>Obras</th>
+                <th>Cortes</th>
+                <th>Sin Nov.</th>
+                <th>Leve</th>
+                <th>Mod.</th>
+                <th>Grave</th>
+                <th>Urg.</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyEstadosResumen">
+              <tr><td colspan="8">Cargando...</td></tr>
+            </tbody>
+            <tfoot id="tfootEstadosResumen"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CUADRO DETALLADO DE OBRAS -->
     <div class="card">
       <div class="filtros no-print">
+        <select id="filModoVista" class="sel-modo-vista" title="Cambiar entre vista agrupada por obra o historial completo de cortes">
+          <option value="CONSOLIDADA">Vista Consolidada (1 fila por obra)</option>
+          <option value="HISTORIAL">Historial Completo (Todos los cortes)</option>
+        </select>
         <select id="filEstado"><option value="">Todos los Estados</option></select>
         <select id="filSeveridad">
           <option value="">Todos los Estatus</option>
@@ -215,6 +643,7 @@
           <option value="DANO_MODERADO">Daño Moderado / Servicios</option>
           <option value="NOVEDAD_LEVE">Novedad Leve / Preventiva</option>
           <option value="SIN_NOVEDAD">Sin Novedad</option>
+          <option value="ATRASADAS">Pendientes de Corte (&gt; 6 h)</option>
         </select>
         <select id="filReportante">
           <option value="">Todos los Reportantes</option>
@@ -223,22 +652,22 @@
           <option value="ENTE_ADSCRITO">Ente Adscrito</option>
           <option value="SUPERVISOR_FVR">Supervisor FVR</option>
         </select>
-        <input id="filBuscar" type="search" placeholder="Buscar obra, ente, empresa, persona u observación..." style="flex:1; min-width:220px;" />
+        <input id="filBuscar" type="search" placeholder="Buscar ticket, obra, ente, empresa, persona u observación..." style="flex:1; min-width:210px;" />
       </div>
 
       <div style="overflow-x:auto;">
         <table>
           <thead>
             <tr>
-              <th>N° / Código</th>
+              <th>N° / Ticket</th>
               <th>Estado / Sector</th>
               <th>Obra / Urbanismo</th>
               <th>Reporta</th>
-              <th>Situación General</th>
-              <th>Hallazgos / Urgencia</th>
+              <th>Situación Actual</th>
+              <th>Hallazgos</th>
               <th>Observaciones / Reporte Puntual</th>
-              <th>Fotos</th>
-              <th>Fecha y Hora</th>
+              <th>Fotos / Ficha</th>
+              <th>Último Corte</th>
               <th class="no-print" id="colAccAdmin"></th>
             </tr>
           </thead>
@@ -249,6 +678,20 @@
       </div>
     </div>
   </main>
+
+  <!-- MODAL DE FICHA SENCILLA POR OBRA -->
+  <div id="modalFichaObra" class="modal-overlay oculto" role="dialog" aria-modal="true">
+    <div class="modal-ficha-card">
+      <div class="modal-ficha-barra no-print">
+        <strong style="font-size:0.86rem; color:var(--primario);">Ficha Sencilla de Obra — Contingencia Sísmica</strong>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnImprimirFichaUnica" class="btn-dorado" style="padding:6px 12px; font-size:0.78rem;">🖨️ Imprimir / Guardar Ficha (PDF)</button>
+          <button type="button" id="btnCerrarModalFicha" class="btn-gris" style="padding:6px 12px; font-size:0.78rem;">✕ Cerrar</button>
+        </div>
+      </div>
+      <div id="fichaObraContenido" class="ficha-cuerpo"></div>
+    </div>
+  </div>
 
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
@@ -271,17 +714,11 @@
       SUPERVISOR_FVR: "Supervisor FVR"
     };
 
-    let reportes = [];
+    let reportesCrudos = [];
+    let gruposPorTicket = [];
+    let fichaAbiertaCodigo = "";
+    const esVisorSoloLectura = false;
     let esSuperAdmin = false;
-
-    function escaparHtml(v) {
-      return String(v ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
 
     function normalizarCedulaEmail(raw) {
       const limpio = String(raw || "").toUpperCase().replace(/[^VEJPG0-9]/g, "");
@@ -293,11 +730,11 @@
       return `${letra.toLowerCase()}${digitos}@fvr-sistema.org`;
     }
 
-    function formatearFecha(iso) {
-      if (!iso) return "—";
-      const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return String(iso);
-      return d.toLocaleString("es-VE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    function mostrarLogin(msg = "") {
+      document.getElementById("vistaLoginConsolidado").classList.remove("oculto");
+      document.getElementById("vistaConsolidadoMain").classList.add("oculto");
+      document.getElementById("barraAccionesConsolidado").classList.add("oculto");
+      document.getElementById("errLoginConsolidado").textContent = msg;
     }
 
     async function verificarAcceso() {
@@ -325,176 +762,756 @@
       document.getElementById("vistaLoginConsolidado").classList.add("oculto");
       document.getElementById("vistaConsolidadoMain").classList.remove("oculto");
       document.getElementById("barraAccionesConsolidado").classList.remove("oculto");
-      document.getElementById("colAccAdmin").classList.toggle("oculto", !esSuperAdmin);
+      document.getElementById("colAccAdmin")?.classList.toggle("oculto", !esSuperAdmin);
 
-      await cargarReportes();
+      await cargarReportes(false);
     }
 
-    function mostrarLogin(msg = "") {
-      document.getElementById("vistaLoginConsolidado").classList.remove("oculto");
-      document.getElementById("vistaConsolidadoMain").classList.add("oculto");
-      document.getElementById("barraAccionesConsolidado").classList.add("oculto");
-      document.getElementById("errLoginConsolidado").textContent = msg;
+    function escaparHtml(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
-    async function cargarReportes() {
+    function formatearFecha(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("es-VE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function horasTranscurridas(iso) {
+      const t = new Date(iso).getTime();
+      if (Number.isNaN(t)) return 0;
+      return Math.max(0, (Date.now() - t) / 3600000);
+    }
+
+    function textoHaceCuanto(horas) {
+      if (horas < 1) return `Hace ${Math.max(1, Math.round(horas * 60))} min`;
+      if (horas < 24) return `Hace ${Math.floor(horas)} h`;
+      const dias = Math.floor(horas / 24);
+      const remH = Math.floor(horas % 24);
+      return `Hace ${dias}d ${remH}h`;
+    }
+
+    function construirGruposPorTicket(filas) {
+      const mapa = new Map();
+      for (const r of filas) {
+        const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
+        if (!mapa.has(cod)) mapa.set(cod, []);
+        mapa.get(cod).push(r);
+      }
+
+      const grupos = [];
+      for (const [codigo, cortes] of mapa.entries()) {
+        cortes.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        const ultimo = cortes[0];
+        const primero = cortes[cortes.length - 1];
+        const horas = horasTranscurridas(ultimo.created_at);
+        const fotosUltimo = Array.isArray(ultimo.fotos) ? ultimo.fotos : [];
+        const fotosHistorial = [];
+        cortes.forEach((c, idx) => {
+          const arr = Array.isArray(c.fotos) ? c.fotos : [];
+          const nCorte = cortes.length - idx;
+          arr.forEach((f) => {
+            fotosHistorial.push({
+              url: f.url,
+              nombre: f.nombre || "Evidencia",
+              fecha: c.created_at,
+              corteNum: nCorte,
+              esUltimo: idx === 0
+            });
+          });
+        });
+
+        grupos.push({
+          codigo,
+          ultimo,
+          primero,
+          cortes,
+          totalCortes: cortes.length,
+          horasDesdeUltimo: horas,
+          atrasado: horas > 6,
+          fotosUltimo,
+          fotosHistorial
+        });
+      }
+
+      grupos.sort((a, b) => {
+        const pa = PRIORIDAD_SEV[a.ultimo.estatus_general] || 9;
+        const pb = PRIORIDAD_SEV[b.ultimo.estatus_general] || 9;
+        if (pa !== pb) return pa - pb;
+        if (Boolean(b.ultimo.requiere_visita_urgente) !== Boolean(a.ultimo.requiere_visita_urgente)) {
+          return b.ultimo.requiere_visita_urgente ? 1 : -1;
+        }
+        return new Date(b.ultimo.created_at) - new Date(a.ultimo.created_at);
+      });
+
+      return grupos;
+    }
+
+    function procesarDatosCargados(datos) {
+      reportesCrudos = (datos || []).slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      gruposPorTicket = construirGruposPorTicket(reportesCrudos);
+
+      const estados = [...new Set(gruposPorTicket.map((g) => g.ultimo.estado_geografico).filter(Boolean))].sort();
+      const selEst = document.getElementById("filEstado");
+      const prev = selEst.value;
+      selEst.innerHTML = `<option value="">Todos los Estados (${estados.length})</option>` +
+        estados.map((e) => `<option value="${escaparHtml(e)}">${escaparHtml(e)}</option>`).join("");
+      if (prev && estados.includes(prev)) selEst.value = prev;
+
+      renderizarTodo();
+    }
+
+    async function cargarReportes(silencioso = false) {
       const tbody = document.getElementById("tbodyConsolidado");
-      tbody.innerHTML = `<tr><td colspan="10">Actualizando cuadro consolidado...</td></tr>`;
+      if (!silencioso) {
+        tbody.innerHTML = `<tr><td colspan="10">Actualizando cuadro consolidado...</td></tr>`;
+      }
 
       const { data, error } = await supabase
         .from("reportes_contingencia_sismo")
         .select("*")
         .order("created_at", { ascending: false })
-        .limit(500);
+        .limit(1000);
 
       if (error) {
         tbody.innerHTML = `<tr><td colspan="10" style="color:#dc2626;">Error: ${escaparHtml(error.message)}</td></tr>`;
         return;
       }
 
-      reportes = (data || []).sort((a, b) => {
-        const pa = PRIORIDAD_SEV[a.estatus_general] || 9;
-        const pb = PRIORIDAD_SEV[b.estatus_general] || 9;
-        if (pa !== pb) return pa - pb;
-        return new Date(b.created_at) - new Date(a.created_at);
-      });
-
-      const estados = [...new Set(reportes.map((r) => r.estado_geografico).filter(Boolean))].sort();
-      const selEst = document.getElementById("filEstado");
-      const prev = selEst.value;
-      selEst.innerHTML = `<option value="">Todos los Estados (${estados.length})</option>` +
-        estados.map((e) => `<option value="${escaparHtml(e)}">${escaparHtml(e)}</option>`).join("");
-      if (prev) selEst.value = prev;
-
+      procesarDatosCargados(data || []);
       document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
-      renderizarTabla();
     }
 
-    function obtenerFiltrados() {
-      const fEst = document.getElementById("filEstado").value;
+    function coincideFiltrosSinEstado(reg, esAtrasado = false) {
       const fSev = document.getElementById("filSeveridad").value;
       const fRep = document.getElementById("filReportante").value;
       const q = document.getElementById("filBuscar").value.toLowerCase().trim();
 
-      return reportes.filter((r) => {
-        if (fEst && r.estado_geografico !== fEst) return false;
-        if (fSev === "SOLO_DANOS" && r.estatus_general === "SIN_NOVEDAD") return false;
-        if (fSev && fSev !== "SOLO_DANOS" && r.estatus_general !== fSev) return false;
-        if (fRep && r.tipo_reportante !== fRep) return false;
-        if (q) {
-          const blob = `${r.codigo_reporte} ${r.estado_geografico} ${r.municipio_sector || ""} ${r.obra_nombre} ${r.empresa_nombre} ${r.reportante_nombre} ${r.observacion_puntual || ""} ${(r.hallazgos || []).join(" ")}`.toLowerCase();
-          if (!blob.includes(q)) return false;
-        }
-        return true;
+      if (fSev === "SOLO_DANOS" && reg.estatus_general === "SIN_NOVEDAD") return false;
+      if (fSev === "ATRASADAS" && !esAtrasado) return false;
+      if (fSev && fSev !== "SOLO_DANOS" && fSev !== "ATRASADAS" && reg.estatus_general !== fSev) return false;
+      if (fRep && reg.tipo_reportante !== fRep) return false;
+      if (q) {
+        const blob = `${reg.codigo_reporte || ""} ${reg.estado_geografico || ""} ${reg.municipio_sector || ""} ${reg.obra_nombre || ""} ${reg.empresa_nombre || ""} ${reg.reportante_nombre || ""} ${reg.observacion_puntual || ""} ${(reg.hallazgos || []).join(" ")}`.toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function obtenerGruposFiltrados(incluirFiltroEstado = true) {
+      const fEst = document.getElementById("filEstado").value;
+      return gruposPorTicket.filter((g) => {
+        if (incluirFiltroEstado && fEst && g.ultimo.estado_geografico !== fEst) return false;
+        return coincideFiltrosSinEstado(g.ultimo, g.atrasado);
       });
     }
 
-    function renderizarTabla() {
-      const lista = obtenerFiltrados();
-      const total = lista.length;
-      const sinNov = lista.filter((r) => r.estatus_general === "SIN_NOVEDAD").length;
-      const leve = lista.filter((r) => r.estatus_general === "NOVEDAD_LEVE").length;
-      const mod = lista.filter((r) => r.estatus_general === "DANO_MODERADO").length;
-      const grave = lista.filter((r) => r.estatus_general === "DANO_GRAVE").length;
-      const urg = lista.filter((r) => r.requiere_visita_urgente).length;
+    function obtenerCortesFiltrados() {
+      const fEst = document.getElementById("filEstado").value;
+      const mapaAtraso = new Map(gruposPorTicket.map((g) => [g.codigo, g.atrasado]));
+      return reportesCrudos
+        .filter((r) => {
+          if (fEst && r.estado_geografico !== fEst) return false;
+          const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
+          return coincideFiltrosSinEstado(r, Boolean(mapaAtraso.get(cod)));
+        })
+        .sort((a, b) => {
+          const pa = PRIORIDAD_SEV[a.estatus_general] || 9;
+          const pb = PRIORIDAD_SEV[b.estatus_general] || 9;
+          if (pa !== pb) return pa - pb;
+          return new Date(b.created_at) - new Date(a.created_at);
+        });
+    }
 
-      document.getElementById("kpisConsolidado").innerHTML = `
-        <div class="kpi"><small>Total Reportes</small><strong>${total}</strong></div>
-        <div class="kpi" style="border-top-color:#16a34a;"><small>Sin Novedad</small><strong style="color:#15803d;">${sinNov}</strong></div>
-        <div class="kpi" style="border-top-color:#eab308;"><small>Novedad Leve</small><strong style="color:#a16207;">${leve}</strong></div>
-        <div class="kpi" style="border-top-color:#ea580c;"><small>Daño Moderado</small><strong style="color:#c2410c;">${mod}</strong></div>
-        <div class="kpi" style="border-top-color:#dc2626;"><small>Daño Grave</small><strong style="color:#dc2626;">${grave}</strong></div>
-        <div class="kpi" style="border-top-color:#991b1b;"><small>Visita Urgente</small><strong style="color:#991b1b;">${urg}</strong></div>
-      `;
+    function renderizarGraficoEstados() {
+      const gruposBase = obtenerGruposFiltrados(false);
+      const estadoSel = document.getElementById("filEstado").value;
+      const btnQuitar = document.getElementById("btnQuitarFiltroEstadoGraf");
+      if (btnQuitar) btnQuitar.classList.toggle("oculto", !estadoSel);
 
-      const tbody = document.getElementById("tbodyConsolidado");
-      if (!lista.length) {
-        tbody.innerHTML = `<tr><td colspan="${esSuperAdmin ? 10 : 9}">No hay reportes recibidos para los filtros seleccionados.</td></tr>`;
+      const mapaEst = new Map();
+      for (const g of gruposBase) {
+        const est = g.ultimo.estado_geografico || "SIN ESTADO";
+        if (!mapaEst.has(est)) {
+          mapaEst.set(est, {
+            estado: est,
+            obras: 0,
+            cortes: 0,
+            SIN_NOVEDAD: 0,
+            NOVEDAD_LEVE: 0,
+            DANO_MODERADO: 0,
+            DANO_GRAVE: 0,
+            urgentes: 0
+          });
+        }
+        const item = mapaEst.get(est);
+        item.obras += 1;
+        item.cortes += g.totalCortes;
+        if (item[g.ultimo.estatus_general] !== undefined) {
+          item[g.ultimo.estatus_general] += 1;
+        }
+        if (g.ultimo.requiere_visita_urgente) item.urgentes += 1;
+      }
+
+      const listaEst = Array.from(mapaEst.values()).sort((a, b) => {
+        if (b.obras !== a.obras) return b.obras - a.obras;
+        return a.estado.localeCompare(b.estado, "es");
+      });
+
+      const badgeCob = document.getElementById("badgeCoberturaEstados");
+      if (badgeCob) {
+        const totalEstadosUnicos = new Set(gruposPorTicket.map((g) => g.ultimo.estado_geografico).filter(Boolean)).size;
+        badgeCob.textContent = `Estados reportando: ${totalEstadosUnicos} de 24`;
+      }
+
+      const contGraf = document.getElementById("graficoBarrasEstados");
+      const tbodyEst = document.getElementById("tbodyEstadosResumen");
+      const tfootEst = document.getElementById("tfootEstadosResumen");
+
+      if (!listaEst.length) {
+        contGraf.innerHTML = `<small style="color:var(--suave);">Aún no hay estados con reportes para los filtros activos.</small>`;
+        tbodyEst.innerHTML = `<tr><td colspan="8">Sin datos para mostrar.</td></tr>`;
+        tfootEst.innerHTML = "";
         return;
       }
 
-      tbody.innerHTML = lista.map((r, i) => {
-        const hall = Array.isArray(r.hallazgos) && r.hallazgos.length ? r.hallazgos.join("; ") : "—";
-        const fotos = Array.isArray(r.fotos) ? r.fotos : [];
-        const fotosHtml = fotos.length
-          ? fotos.map((f, idx) => `<a href="${escaparHtml(f.url)}" target="_blank" rel="noopener" style="display:inline-block; margin-right:4px;">Foto ${idx + 1}</a>`).join("")
-          : "—";
+      const maxObras = Math.max(...listaEst.map((x) => x.obras), 1);
+
+      contGraf.innerHTML = listaEst.map((e) => {
+        const anchoTotal = Math.max(8, Math.round((e.obras / maxObras) * 100));
+        const pSin = e.obras ? (e.SIN_NOVEDAD / e.obras) * 100 : 0;
+        const pLev = e.obras ? (e.NOVEDAD_LEVE / e.obras) * 100 : 0;
+        const pMod = e.obras ? (e.DANO_MODERADO / e.obras) * 100 : 0;
+        const pGra = e.obras ? (e.DANO_GRAVE / e.obras) * 100 : 0;
+        const activoCls = estadoSel === e.estado ? " activo" : "";
 
         return `
-          <tr>
-            <td style="white-space:nowrap;"><strong>${i + 1}</strong><br/><small style="color:var(--suave);">${escaparHtml(r.codigo_reporte || `SIS-${r.id}`)}</small></td>
-            <td>
-              <strong>${escaparHtml(r.estado_geografico)}</strong>
-              ${r.municipio_sector ? `<br/><small style="color:var(--suave);">${escaparHtml(r.municipio_sector)}</small>` : ""}
-            </td>
-            <td><strong>${escaparHtml(r.obra_nombre)}</strong></td>
-            <td>
-              ${r.tipo_reportante === "ENTE_ADSCRITO" ? `<span class="badge b-ente">Ente Adscrito</span>` : `<strong>${escaparHtml(LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante)}</strong>`}<br/>
-              ${escaparHtml(r.empresa_nombre)}<br/>
-              <small style="color:var(--suave);">${escaparHtml(r.reportante_nombre)} · ${escaparHtml(r.reportante_telefono)}</small>
-            </td>
-            <td>
-              <span class="badge b-${escaparHtml(r.estatus_general)}">${escaparHtml(LABEL_SEV[r.estatus_general] || r.estatus_general)}</span>
-              ${r.requiere_visita_urgente ? `<br/><span class="badge b-urgente">VISITA URGENTE</span>` : ""}
-            </td>
-            <td>${escaparHtml(hall)}</td>
-            <td style="white-space:pre-wrap;">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales.")}</td>
-            <td style="white-space:nowrap;">${fotosHtml}</td>
-            <td style="white-space:nowrap;">${escaparHtml(formatearFecha(r.created_at))}</td>
-            ${esSuperAdmin ? `<td class="no-print"><button type="button" class="btn-del-rep btn-rojo" data-id="${r.id}" style="padding:3px 7px; font-size:0.7rem;">✕</button></td>` : ""}
+          <div class="bar-row${activoCls}" data-est="${escaparHtml(e.estado)}" title="Clic para filtrar por ${escaparHtml(e.estado)}">
+            <div class="bar-top">
+              <strong>${escaparHtml(e.estado)}</strong>
+              <span><strong>${e.obras}</strong> obra(s) <small style="color:var(--suave);">(${e.cortes} corte${e.cortes === 1 ? "" : "s"})</small></span>
+            </div>
+            <div class="bar-track">
+              <div style="width:${anchoTotal}%; display:flex; height:100%;">
+                ${pSin > 0 ? `<div class="bar-seg seg-SIN_NOVEDAD" style="width:${pSin}%"></div>` : ""}
+                ${pLev > 0 ? `<div class="bar-seg seg-NOVEDAD_LEVE" style="width:${pLev}%"></div>` : ""}
+                ${pMod > 0 ? `<div class="bar-seg seg-DANO_MODERADO" style="width:${pMod}%"></div>` : ""}
+                ${pGra > 0 ? `<div class="bar-seg seg-DANO_GRAVE" style="width:${pGra}%"></div>` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      let totObras = 0, totCortes = 0, totSin = 0, totLev = 0, totMod = 0, totGra = 0, totUrg = 0;
+      tbodyEst.innerHTML = listaEst.map((e) => {
+        totObras += e.obras;
+        totCortes += e.cortes;
+        totSin += e.SIN_NOVEDAD;
+        totLev += e.NOVEDAD_LEVE;
+        totMod += e.DANO_MODERADO;
+        totGra += e.DANO_GRAVE;
+        totUrg += e.urgentes;
+        const activoCls = estadoSel === e.estado ? ' class="activo"' : "";
+        return `
+          <tr${activoCls} data-est="${escaparHtml(e.estado)}" title="Clic para filtrar por ${escaparHtml(e.estado)}">
+            <td><strong>${escaparHtml(e.estado)}</strong></td>
+            <td><strong>${e.obras}</strong></td>
+            <td>${e.cortes}</td>
+            <td style="color:#15803d; font-weight:700;">${e.SIN_NOVEDAD}</td>
+            <td style="color:#a16207; font-weight:700;">${e.NOVEDAD_LEVE}</td>
+            <td style="color:#c2410c; font-weight:700;">${e.DANO_MODERADO}</td>
+            <td style="color:#dc2626; font-weight:700;">${e.DANO_GRAVE}</td>
+            <td style="color:#991b1b; font-weight:700;">${e.urgentes}</td>
           </tr>
         `;
       }).join("");
 
-      if (esSuperAdmin) {
-        tbody.querySelectorAll(".btn-del-rep").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            const id = Number(btn.getAttribute("data-id"));
-            if (!id || !confirm("¿Eliminar este reporte del cuadro consolidado?")) return;
-            const { error } = await supabase.from("reportes_contingencia_sismo").delete().eq("id", id);
-            if (error) alert("Error: " + error.message);
-            else await cargarReportes();
-          });
-        });
+      tfootEst.innerHTML = `
+        <tr>
+          <td>TOTAL GENERAL (${listaEst.length} est.)</td>
+          <td>${totObras}</td>
+          <td>${totCortes}</td>
+          <td>${totSin}</td>
+          <td>${totLev}</td>
+          <td>${totMod}</td>
+          <td>${totGra}</td>
+          <td>${totUrg}</td>
+        </tr>
+      `;
+
+      const alternarEstado = (est) => {
+        const sel = document.getElementById("filEstado");
+        if (!sel) return;
+        sel.value = sel.value === est ? "" : est;
+        renderizarTodo();
+      };
+
+      contGraf.querySelectorAll(".bar-row").forEach((el) => {
+        el.addEventListener("click", () => alternarEstado(el.getAttribute("data-est") || ""));
+      });
+      tbodyEst.querySelectorAll("tr[data-est]").forEach((el) => {
+        el.addEventListener("click", () => alternarEstado(el.getAttribute("data-est") || ""));
+      });
+    }
+
+    function renderizarTodo() {
+      renderizarGraficoEstados();
+
+      const modo = document.getElementById("filModoVista").value || "CONSOLIDADA";
+      const gruposFilt = obtenerGruposFiltrados(true);
+      const totalObras = gruposFilt.length;
+      const totalCortes = gruposFilt.reduce((acc, g) => acc + g.totalCortes, 0);
+      const sinNov = gruposFilt.filter((g) => g.ultimo.estatus_general === "SIN_NOVEDAD").length;
+      const leve = gruposFilt.filter((g) => g.ultimo.estatus_general === "NOVEDAD_LEVE").length;
+      const mod = gruposFilt.filter((g) => g.ultimo.estatus_general === "DANO_MODERADO").length;
+      const grave = gruposFilt.filter((g) => g.ultimo.estatus_general === "DANO_GRAVE").length;
+      const urg = gruposFilt.filter((g) => g.ultimo.requiere_visita_urgente).length;
+      const atrasadas = gruposFilt.filter((g) => g.atrasado).length;
+
+      document.getElementById("kpisConsolidado").innerHTML = `
+        <div class="kpi">
+          <small>Obras Reportadas</small>
+          <strong>${totalObras}</strong>
+          <span class="kpi-sub">${totalCortes} corte${totalCortes === 1 ? "" : "s"} recibido${totalCortes === 1 ? "" : "s"}</span>
+        </div>
+        <div class="kpi" style="border-top-color:#16a34a;">
+          <small>Sin Novedad</small>
+          <strong style="color:#15803d;">${sinNov}</strong>
+          <span class="kpi-sub">Obras operativas</span>
+        </div>
+        <div class="kpi" style="border-top-color:#eab308;">
+          <small>Novedad Leve</small>
+          <strong style="color:#a16207;">${leve}</strong>
+          <span class="kpi-sub">Preventivo</span>
+        </div>
+        <div class="kpi" style="border-top-color:#ea580c;">
+          <small>Daño Moderado</small>
+          <strong style="color:#c2410c;">${mod}</strong>
+          <span class="kpi-sub">Tabiquería / Servicios</span>
+        </div>
+        <div class="kpi" style="border-top-color:#dc2626;">
+          <small>Daño Grave</small>
+          <strong style="color:#dc2626;">${grave}</strong>
+          <span class="kpi-sub">Alerta estructural</span>
+        </div>
+        <div class="kpi" style="border-top-color:#991b1b;">
+          <small>Visita Urgente</small>
+          <strong style="color:#991b1b;">${urg}</strong>
+          <span class="kpi-sub">Evaluación prioritaria</span>
+        </div>
+        <div class="kpi" style="border-top-color:${atrasadas > 0 ? "#d97706" : "#16a34a"};">
+          <small>Pend. Corte (&gt;6h)</small>
+          <strong style="color:${atrasadas > 0 ? "#b45309" : "#15803d"};">${atrasadas}</strong>
+          <span class="kpi-sub">${atrasadas > 0 ? "Sin actualizar >6h" : "Todas al día"}</span>
+        </div>
+      `;
+
+      const tbody = document.getElementById("tbodyConsolidado");
+      const colsTotal = (!esVisorSoloLectura && esSuperAdmin) ? 10 : 9;
+
+      if (modo === "CONSOLIDADA") {
+        if (!gruposFilt.length) {
+          tbody.innerHTML = `<tr><td colspan="${colsTotal}">No hay obras registradas para los filtros seleccionados.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = gruposFilt.map((g, i) => {
+          const r = g.ultimo;
+          const hall = Array.isArray(r.hallazgos) && r.hallazgos.length ? r.hallazgos.join("; ") : "—";
+          const nFotosUlt = g.fotosUltimo.length;
+          const nFotosTot = g.fotosHistorial.length;
+          const fotoInfoHtml = nFotosTot > 0
+            ? `<span class="foto-chip">📷 ${nFotosUlt > 0 ? `${nFotosUlt} foto${nFotosUlt === 1 ? "" : "s"}` : `${nFotosTot} en historial`}</span><br/>`
+            : `<span class="sin-foto-txt">Sin fotos</span><br/>`;
+          const estadoTiempoHtml = g.atrasado
+            ? `<span class="badge b-atraso">Atrasado · ${textoHaceCuanto(g.horasDesdeUltimo)}</span>`
+            : `<span class="badge b-aldia">Al día · ${textoHaceCuanto(g.horasDesdeUltimo)}</span>`;
+          const idsGrupo = g.cortes.map((c) => c.id).join(",");
+
+          return `
+            <tr>
+              <td style="white-space:nowrap;">
+                <strong>${i + 1}</strong><br/>
+                <small style="color:var(--suave); font-weight:700;">${escaparHtml(g.codigo)}</small><br/>
+                <span class="badge b-cortes">${g.totalCortes} corte${g.totalCortes === 1 ? "" : "s"}</span>
+              </td>
+              <td>
+                <strong>${escaparHtml(r.estado_geografico)}</strong>
+                ${r.municipio_sector ? `<br/><small style="color:var(--suave);">${escaparHtml(r.municipio_sector)}</small>` : ""}
+              </td>
+              <td><strong>${escaparHtml(r.obra_nombre)}</strong></td>
+              <td>
+                ${r.tipo_reportante === "ENTE_ADSCRITO" ? `<span class="badge b-ente">Ente Adscrito</span>` : `<strong>${escaparHtml(LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante)}</strong>`}<br/>
+                ${escaparHtml(r.empresa_nombre)}<br/>
+                <small style="color:var(--suave);">${escaparHtml(r.reportante_nombre)} · ${escaparHtml(r.reportante_telefono)}</small>
+              </td>
+              <td>
+                <span class="badge b-${escaparHtml(r.estatus_general)}">${escaparHtml(LABEL_SEV[r.estatus_general] || r.estatus_general)}</span>
+                ${r.requiere_visita_urgente ? `<br/><span class="badge b-urgente">VISITA URGENTE</span>` : ""}
+              </td>
+              <td>${escaparHtml(hall)}</td>
+              <td style="white-space:pre-wrap;">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales.")}</td>
+              <td style="white-space:nowrap;">
+                ${fotoInfoHtml}
+                <button type="button" class="btn-ficha" data-codigo="${escaparHtml(g.codigo)}">Ver Ficha</button>
+              </td>
+              <td style="white-space:nowrap;">
+                ${escaparHtml(formatearFecha(r.created_at))}<br/>
+                ${estadoTiempoHtml}
+              </td>
+              ${(!esVisorSoloLectura && esSuperAdmin) ? `<td class="no-print"><button type="button" class="btn-del-rep btn-rojo" data-modo="grupo" data-ids="${escaparHtml(idsGrupo)}" data-cod="${escaparHtml(g.codigo)}" style="padding:3px 7px; font-size:0.7rem;" title="Eliminar obra / ticket">✕</button></td>` : ""}
+            </tr>
+          `;
+        }).join("");
+      } else {
+        const listaCortes = obtenerCortesFiltrados();
+        if (!listaCortes.length) {
+          tbody.innerHTML = `<tr><td colspan="${colsTotal}">No hay cortes registrados para los filtros seleccionados.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = listaCortes.map((r, i) => {
+          const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
+          const hall = Array.isArray(r.hallazgos) && r.hallazgos.length ? r.hallazgos.join("; ") : "—";
+          const fotos = Array.isArray(r.fotos) ? r.fotos : [];
+          const fotoInfoHtml = fotos.length > 0
+            ? `<span class="foto-chip">📷 ${fotos.length} foto${fotos.length === 1 ? "" : "s"}</span><br/>`
+            : `<span class="sin-foto-txt">Sin fotos</span><br/>`;
+
+          return `
+            <tr>
+              <td style="white-space:nowrap;"><strong>${i + 1}</strong><br/><small style="color:var(--suave); font-weight:700;">${escaparHtml(cod)}</small></td>
+              <td>
+                <strong>${escaparHtml(r.estado_geografico)}</strong>
+                ${r.municipio_sector ? `<br/><small style="color:var(--suave);">${escaparHtml(r.municipio_sector)}</small>` : ""}
+              </td>
+              <td><strong>${escaparHtml(r.obra_nombre)}</strong></td>
+              <td>
+                ${r.tipo_reportante === "ENTE_ADSCRITO" ? `<span class="badge b-ente">Ente Adscrito</span>` : `<strong>${escaparHtml(LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante)}</strong>`}<br/>
+                ${escaparHtml(r.empresa_nombre)}<br/>
+                <small style="color:var(--suave);">${escaparHtml(r.reportante_nombre)} · ${escaparHtml(r.reportante_telefono)}</small>
+              </td>
+              <td>
+                <span class="badge b-${escaparHtml(r.estatus_general)}">${escaparHtml(LABEL_SEV[r.estatus_general] || r.estatus_general)}</span>
+                ${r.requiere_visita_urgente ? `<br/><span class="badge b-urgente">VISITA URGENTE</span>` : ""}
+              </td>
+              <td>${escaparHtml(hall)}</td>
+              <td style="white-space:pre-wrap;">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales.")}</td>
+              <td style="white-space:nowrap;">
+                ${fotoInfoHtml}
+                <button type="button" class="btn-ficha" data-codigo="${escaparHtml(cod)}">Ver Ficha</button>
+              </td>
+              <td style="white-space:nowrap;">${escaparHtml(formatearFecha(r.created_at))}</td>
+              ${(!esVisorSoloLectura && esSuperAdmin) ? `<td class="no-print"><button type="button" class="btn-del-rep btn-rojo" data-modo="row" data-id="${r.id}" style="padding:3px 7px; font-size:0.7rem;" title="Eliminar este corte">✕</button></td>` : ""}
+            </tr>
+          `;
+        }).join("");
       }
+
+      tbody.querySelectorAll(".btn-ficha").forEach((btn) => {
+        btn.addEventListener("click", () => abrirFichaPorCodigo(btn.getAttribute("data-codigo") || ""));
+      });
+      enlazarBotonesEliminarTabla();
+    }
+
+    function abrirFichaPorCodigo(codigo) {
+      const g = gruposPorTicket.find((x) => x.codigo === codigo);
+      if (!g) return;
+      fichaAbiertaCodigo = codigo;
+      const r = g.ultimo;
+      const hall = Array.isArray(r.hallazgos) ? r.hallazgos : [];
+
+      let bloqueFotosHtml = "";
+      if (g.fotosHistorial.length > 0) {
+        const notaFotos = g.fotosUltimo.length === 0
+          ? `<small style="display:block; margin-bottom:8px; color:#b45309; font-weight:600;">En el último corte no se adjuntaron fotos nuevas; se muestran las evidencias de cortes anteriores:</small>`
+          : "";
+        bloqueFotosHtml = notaFotos + `
+          <div class="ficha-fotos-grid">
+            ${g.fotosHistorial.map((f, idx) => `
+              <div class="ficha-foto-card">
+                <a href="${escaparHtml(f.url)}" target="_blank" rel="noopener">
+                  <img src="${escaparHtml(f.url)}" alt="Evidencia ${idx + 1}" loading="lazy" />
+                </a>
+                <div class="ficha-foto-pie">
+                  <span>Corte #${f.corteNum} · ${escaparHtml(formatearFecha(f.fecha))}</span>
+                  <a href="${escaparHtml(f.url)}" target="_blank" rel="noopener" style="font-weight:700; color:#1d4ed8;">Ampliar</a>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else {
+        bloqueFotosHtml = `
+          <div class="ficha-sin-fotos">
+            📷 Sin evidencias fotográficas cargadas para esta obra.
+          </div>
+        `;
+      }
+
+      const timelineHtml = g.cortes.map((c, idx) => {
+        const numCorte = g.cortes.length - idx;
+        const cFotos = Array.isArray(c.fotos) ? c.fotos : [];
+        const cHall = Array.isArray(c.hallazgos) && c.hallazgos.length ? ` · Hallazgos: ${c.hallazgos.join(", ")}` : "";
+        return `
+          <div class="timeline-item">
+            <div class="timeline-top">
+              <div>
+                <strong>Corte #${numCorte}</strong> · ${escaparHtml(formatearFecha(c.created_at))}
+                <span class="badge b-${escaparHtml(c.estatus_general)}" style="margin-left:5px;">${escaparHtml(LABEL_SEV[c.estatus_general] || c.estatus_general)}</span>
+                ${c.requiere_visita_urgente ? `<span class="badge b-urgente" style="margin-left:4px;">VISITA URGENTE</span>` : ""}
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <small style="color:var(--suave);">${escaparHtml(c.reportante_nombre)} (${escaparHtml(LABEL_TIPO[c.tipo_reportante] || c.tipo_reportante)})</small>
+                ${(!esVisorSoloLectura && esSuperAdmin) ? `<button type="button" class="btn-del-corte-ficha btn-rojo no-print" data-id="${c.id}" style="padding:2px 6px; font-size:0.68rem;" title="Eliminar este corte">✕</button>` : ""}
+              </div>
+            </div>
+            <div style="color:var(--texto); white-space:pre-wrap;">${escaparHtml(c.observacion_puntual || "Sin observaciones puntuales.")}</div>
+            <small style="color:var(--suave); display:block; margin-top:3px;">
+              Fotos: ${cFotos.length > 0 ? `${cFotos.length} adjunta(s)` : "Sin fotos"}${escaparHtml(cHall)}
+            </small>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("fichaObraContenido").innerHTML = `
+        <div class="ficha-hero">
+          <div class="ficha-hero-izq">
+            <img src="./logo-fvr-blanco.png" alt="FVR" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
+            <div>
+              <span class="ficha-ticket-tag">TICKET ${escaparHtml(g.codigo)}</span>
+              <h2>${escaparHtml(r.obra_nombre)}</h2>
+              <p>${escaparHtml(r.estado_geografico)}${r.municipio_sector ? ` · ${escaparHtml(r.municipio_sector)}` : ""}</p>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <span class="badge b-${escaparHtml(r.estatus_general)}" style="font-size:0.8rem; padding:5px 12px;">${escaparHtml(LABEL_SEV[r.estatus_general] || r.estatus_general)}</span>
+            ${r.requiere_visita_urgente ? `<br/><span class="badge b-urgente" style="margin-top:6px;">VISITA TÉCNICA URGENTE</span>` : ""}
+          </div>
+        </div>
+
+        <div class="ficha-seccion">
+          <div class="ficha-grid-2">
+            <div class="ficha-info-card">
+              <div class="ficha-seccion-tit" style="margin-bottom:5px;">Responsable del Reporte</div>
+              <div><strong>Rol / Ente:</strong> ${escaparHtml(LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante)}</div>
+              <div><strong>Empresa / Ente:</strong> ${escaparHtml(r.empresa_nombre)}</div>
+              <div><strong>Reportante:</strong> ${escaparHtml(r.reportante_nombre)}</div>
+              <div><strong>Teléfono:</strong> ${escaparHtml(r.reportante_telefono)}</div>
+            </div>
+            <div class="ficha-info-card">
+              <div class="ficha-seccion-tit" style="margin-bottom:5px;">Control de Cortes (Cada 6 Horas)</div>
+              <div><strong>Cortes registrados:</strong> ${g.totalCortes}</div>
+              <div><strong>Última actualización:</strong> ${escaparHtml(formatearFecha(r.created_at))}</div>
+              <div><strong>Primer reporte:</strong> ${escaparHtml(formatearFecha(g.primero.created_at))}</div>
+              <div>
+                <strong>Cumplimiento:</strong>
+                ${g.atrasado
+                  ? `<span class="badge b-atraso">Pendiente de corte (${textoHaceCuanto(g.horasDesdeUltimo)})</span>`
+                  : `<span class="badge b-aldia">Al día (${textoHaceCuanto(g.horasDesdeUltimo)})</span>`}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ficha-seccion">
+          <div class="ficha-seccion-tit">Hallazgos y Observaciones / Reporte Puntual</div>
+          ${hall.length ? `<div class="ficha-chips">${hall.map((h) => `<span class="ficha-chip">${escaparHtml(h)}</span>`).join("")}</div>` : ""}
+          <div class="ficha-obs-box">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales registradas en este corte.")}</div>
+        </div>
+
+        <div class="ficha-seccion">
+          <div class="ficha-seccion-tit">Evidencias Fotográficas (${g.fotosHistorial.length})</div>
+          ${bloqueFotosHtml}
+        </div>
+
+        <div class="ficha-seccion">
+          <div class="ficha-seccion-tit">Historial de Cortes del Ticket (${g.totalCortes})</div>
+          <div class="timeline-lista">${timelineHtml}</div>
+        </div>
+      `;
+
+      enlazarBotonesEliminarFicha(codigo);
+      document.getElementById("modalFichaObra").classList.remove("oculto");
+    }
+
+    function cerrarModalFicha() {
+      fichaAbiertaCodigo = "";
+      document.getElementById("modalFichaObra").classList.add("oculto");
+      document.body.classList.remove("imprimiendo-ficha");
     }
 
     function descargarCsv() {
-      const lista = obtenerFiltrados();
-      const headers = [
-        "Codigo", "Fecha_Hora", "Estado", "Municipio_Sector", "Obra_Urbanismo", "Tipo_Reportante",
-        "Empresa_Ente_Inspectora", "Nombre_Reportante", "Telefono", "Situacion_General",
-        "Visita_Urgente", "Hallazgos", "Observaciones_Puntuales", "Cantidad_Fotos", "Links_Fotos"
-      ];
+      const modo = document.getElementById("filModoVista").value || "CONSOLIDADA";
       const escCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const filas = lista.map((r) => {
-        const fotos = Array.isArray(r.fotos) ? r.fotos : [];
-        return [
-          r.codigo_reporte || `SIS-${r.id}`,
-          formatearFecha(r.created_at),
-          r.estado_geografico,
-          r.municipio_sector || "",
-          r.obra_nombre,
-          LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante,
-          r.empresa_nombre,
-          r.reportante_nombre,
-          r.reportante_telefono,
-          LABEL_SEV[r.estatus_general] || r.estatus_general,
-          r.requiere_visita_urgente ? "SI" : "NO",
-          Array.isArray(r.hallazgos) ? r.hallazgos.join(" | ") : "",
-          r.observacion_puntual || "",
-          fotos.length,
-          fotos.map((f) => f.url).join(" | ")
-        ].map(escCsv).join(",");
-      });
 
-      const csv = "\uFEFF" + [headers.join(","), ...filas].join("\r\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `Consolidado_Sismo_FVR_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
+      if (modo === "CONSOLIDADA") {
+        const lista = obtenerGruposFiltrados(true);
+        const headers = [
+          "Ticket", "Cortes_Recibidos", "Cumplimiento_6h", "Ultimo_Corte", "Estado", "Municipio_Sector",
+          "Obra_Urbanismo", "Tipo_Reportante", "Empresa_Ente_Inspectora", "Nombre_Reportante", "Telefono",
+          "Situacion_Actual", "Visita_Urgente", "Hallazgos", "Observaciones_Puntuales", "Cantidad_Fotos", "Links_Fotos"
+        ];
+        const filas = lista.map((g) => {
+          const r = g.ultimo;
+          return [
+            g.codigo,
+            g.totalCortes,
+            g.atrasado ? "ATRASADO (>6h)" : "AL DIA",
+            formatearFecha(r.created_at),
+            r.estado_geografico,
+            r.municipio_sector || "",
+            r.obra_nombre,
+            LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante,
+            r.empresa_nombre,
+            r.reportante_nombre,
+            r.reportante_telefono,
+            LABEL_SEV[r.estatus_general] || r.estatus_general,
+            r.requiere_visita_urgente ? "SI" : "NO",
+            Array.isArray(r.hallazgos) ? r.hallazgos.join(" | ") : "",
+            r.observacion_puntual || "",
+            g.fotosHistorial.length,
+            g.fotosHistorial.map((f) => f.url).join(" | ")
+          ].map(escCsv).join(",");
+        });
+        const csv = "\uFEFF" + [headers.join(","), ...filas].join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `Consolidado_Obras_Sismo_FVR_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+      } else {
+        const lista = obtenerCortesFiltrados();
+        const headers = [
+          "Ticket", "Fecha_Hora", "Estado", "Municipio_Sector", "Obra_Urbanismo", "Tipo_Reportante",
+          "Empresa_Ente_Inspectora", "Nombre_Reportante", "Telefono", "Situacion_General",
+          "Visita_Urgente", "Hallazgos", "Observaciones_Puntuales", "Cantidad_Fotos", "Links_Fotos"
+        ];
+        const filas = lista.map((r) => {
+          const fotos = Array.isArray(r.fotos) ? r.fotos : [];
+          return [
+            r.codigo_reporte || `SIS-${r.id}`,
+            formatearFecha(r.created_at),
+            r.estado_geografico,
+            r.municipio_sector || "",
+            r.obra_nombre,
+            LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante,
+            r.empresa_nombre,
+            r.reportante_nombre,
+            r.reportante_telefono,
+            LABEL_SEV[r.estatus_general] || r.estatus_general,
+            r.requiere_visita_urgente ? "SI" : "NO",
+            Array.isArray(r.hallazgos) ? r.hallazgos.join(" | ") : "",
+            r.observacion_puntual || "",
+            fotos.length,
+            fotos.map((f) => f.url).join(" | ")
+          ].map(escCsv).join(",");
+        });
+        const csv = "\uFEFF" + [headers.join(","), ...filas].join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `Historial_Cortes_Sismo_FVR_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+      }
     }
+
+    function enlazarBotonesEliminarTabla() {
+      if (!esSuperAdmin) return;
+      document.querySelectorAll(".btn-del-rep").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const modoDel = btn.getAttribute("data-modo") || "row";
+          if (modoDel === "grupo") {
+            const idsRaw = btn.getAttribute("data-ids") || "";
+            const ids = idsRaw.split(",").map((x) => Number(x)).filter(Boolean);
+            const cod = btn.getAttribute("data-cod") || "";
+            if (!ids.length) return;
+            const msg = ids.length > 1
+              ? `¿Eliminar los ${ids.length} cortes registrados bajo el ticket ${cod}?\n\n(Si solo quieres borrar un corte específico, abre "Ver Ficha" o cambia a "Historial Completo").`
+              : `¿Eliminar el reporte ${cod} del cuadro consolidado?`;
+            if (!confirm(msg)) return;
+            const { error } = await supabase.from("reportes_contingencia_sismo").delete().in("id", ids);
+            if (error) alert("Error: " + error.message);
+            else await cargarReportes(false);
+          } else {
+            const id = Number(btn.getAttribute("data-id"));
+            if (!id || !confirm("¿Eliminar este corte específico del historial?")) return;
+            const { error } = await supabase.from("reportes_contingencia_sismo").delete().eq("id", id);
+            if (error) alert("Error: " + error.message);
+            else await cargarReportes(false);
+          }
+        });
+      });
+    }
+
+    function enlazarBotonesEliminarFicha(codigoTicket) {
+      if (!esSuperAdmin) return;
+      document.querySelectorAll(".btn-del-corte-ficha").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = Number(btn.getAttribute("data-id"));
+          if (!id || !confirm("¿Eliminar este corte específico de la obra?")) return;
+          const { error } = await supabase.from("reportes_contingencia_sismo").delete().eq("id", id);
+          if (error) {
+            alert("Error: " + error.message);
+            return;
+          }
+          await cargarReportes(false);
+          const grpActualizado = gruposPorTicket.find((g) => g.codigo === codigoTicket);
+          if (grpActualizado) abrirFichaPorCodigo(codigoTicket);
+          else cerrarModalFicha();
+        });
+      });
+    }
+
+    document.getElementById("btnActualizarDatos").addEventListener("click", () => cargarReportes(false));
+    document.getElementById("btnExportarCsv").addEventListener("click", descargarCsv);
+    document.getElementById("btnImprimirCuadro").addEventListener("click", () => {
+      document.body.classList.remove("imprimiendo-ficha");
+      document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
+      window.print();
+    });
+
+    document.getElementById("btnImprimirFichaUnica").addEventListener("click", () => {
+      document.body.classList.add("imprimiendo-ficha");
+      setTimeout(() => window.print(), 60);
+    });
+
+    window.addEventListener("afterprint", () => {
+      document.body.classList.remove("imprimiendo-ficha");
+    });
+
+    document.getElementById("btnCerrarModalFicha").addEventListener("click", cerrarModalFicha);
+    document.getElementById("modalFichaObra").addEventListener("click", (ev) => {
+      if (ev.target.id === "modalFichaObra") cerrarModalFicha();
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && !document.getElementById("modalFichaObra").classList.contains("oculto")) {
+        cerrarModalFicha();
+      }
+    });
+
+    document.getElementById("btnToggleGraficoEstados").addEventListener("click", () => {
+      const cont = document.getElementById("contenidoReporteEstados");
+      const oculto = cont.classList.toggle("oculto");
+      document.getElementById("btnToggleGraficoEstados").textContent = oculto ? "Mostrar gráfico" : "Ocultar gráfico";
+    });
+
+    document.getElementById("btnQuitarFiltroEstadoGraf").addEventListener("click", () => {
+      document.getElementById("filEstado").value = "";
+      renderizarTodo();
+    });
+
+    ["filModoVista", "filEstado", "filSeveridad", "filReportante"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", renderizarTodo);
+    });
+    document.getElementById("filBuscar").addEventListener("input", renderizarTodo);
 
     document.getElementById("formLoginConsolidado").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -513,21 +1530,10 @@
       await verificarAcceso();
     });
 
-    document.getElementById("btnActualizarDatos").addEventListener("click", cargarReportes);
-    document.getElementById("btnExportarCsv").addEventListener("click", descargarCsv);
-    document.getElementById("btnImprimirCuadro").addEventListener("click", () => {
-      document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
-      window.print();
-    });
     document.getElementById("btnSalirConsolidado").addEventListener("click", async () => {
       await supabase.auth.signOut({ scope: "local" });
       mostrarLogin();
     });
-
-    ["filEstado", "filSeveridad", "filReportante"].forEach((id) => {
-      document.getElementById(id).addEventListener("change", renderizarTabla);
-    });
-    document.getElementById("filBuscar").addEventListener("input", renderizarTabla);
 
     verificarAcceso();
   </script>
