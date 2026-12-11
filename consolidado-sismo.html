@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v12 (M4.3 · WhatsApp Incidencias con Resumen por Estado + Lista de Obras sin Reporte Puntual) -->
+<!-- consolidado-sismo v13 (M4.3 · Incidencias Hoja Carta Horizontal: Resumen Centrado Hoja 1 + Detalle 2 Cols Hoja 2+) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -259,12 +259,32 @@
       gap: 10px;
     }
     .inc-detalle-hero img { height: 32px; width: auto; object-fit: contain; }
+    .inc-resumen-cuerpo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 780px) {
+      .inc-resumen-cuerpo-grid { grid-template-columns: 1fr; }
+    }
     .inc-resumen-bar-box {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 9px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .inc-resumen-tabla-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
     }
     .inc-sev-bar {
       width: 100%;
@@ -301,15 +321,15 @@
       font-size: 0.69rem;
     }
     .inc-pie-carta {
-      margin-top: 12px;
-      padding-top: 8px;
+      padding: 9px 20px 12px;
       border-top: 1px solid #e2e8f0;
+      background: #f8fafc;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 6px;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       color: var(--suave);
     }
     .btn-ficha {
@@ -1117,7 +1137,7 @@
       }
       body.imprimiendo-ficha .ficha-foto-card img { height: 155px !important; }
 
-      /* === MODO IMPRESIÓN: REPORTE DE INCIDENCIAS (RESUMEN 1 HOJA CARTA / DETALLE / COMPLETO SEPARADO) === */
+      /* === MODO IMPRESIÓN: REPORTE DE INCIDENCIAS EN HOJA CARTA HORIZONTAL === */
       body.imprimiendo-inc-resumen #vistaConsolidadoMain,
       body.imprimiendo-inc-resumen #modalFichaObra,
       body.imprimiendo-inc-resumen .barra-top,
@@ -1157,8 +1177,10 @@
       body.imprimiendo-inc-resumen .inc-hero,
       body.imprimiendo-inc-resumen .inc-kpi,
       body.imprimiendo-inc-resumen .inc-resumen-bar-box,
+      body.imprimiendo-inc-resumen .inc-resumen-tabla-box,
       body.imprimiendo-inc-resumen .inc-hall-pill,
       body.imprimiendo-inc-resumen .inc-hall-pill strong,
+      body.imprimiendo-inc-resumen .inc-pie-carta,
       body.imprimiendo-inc-detalle .inc-detalle-hero,
       body.imprimiendo-inc-detalle .inc-item,
       body.imprimiendo-inc-detalle .inc-item-obs,
@@ -1166,69 +1188,139 @@
       body.imprimiendo-inc-completo .inc-detalle-hero,
       body.imprimiendo-inc-completo .inc-kpi,
       body.imprimiendo-inc-completo .inc-resumen-bar-box,
+      body.imprimiendo-inc-completo .inc-resumen-tabla-box,
       body.imprimiendo-inc-completo .inc-hall-pill,
       body.imprimiendo-inc-completo .inc-hall-pill strong,
+      body.imprimiendo-inc-completo .inc-pie-carta,
       body.imprimiendo-inc-completo .inc-item,
       body.imprimiendo-inc-completo .inc-item-obs {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
 
-      /* Resumen en 1 sola hoja tamaño Carta (vertical) */
+      /* HOJA 1 (CARTA HORIZONTAL): RESUMEN CENTRADO Y DISTRIBUIDO EJECUTIVAMENTE */
       body.imprimiendo-inc-resumen #incBloqueDetalle { display: none !important; }
       body.imprimiendo-inc-resumen #incBloqueResumen,
       body.imprimiendo-inc-completo #incBloqueResumen {
+        min-height: 193mm;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        overflow: hidden;
         page-break-inside: avoid;
+        break-inside: avoid;
       }
       body.imprimiendo-inc-resumen .inc-hero,
       body.imprimiendo-inc-completo .inc-hero {
-        padding: 10px 14px;
-        border-radius: 8px;
+        padding: 13px 20px;
+        border-radius: 0;
       }
+      body.imprimiendo-inc-resumen .inc-hero-izq img,
+      body.imprimiendo-inc-completo .inc-hero-izq img { height: 42px; }
       body.imprimiendo-inc-resumen .inc-hero h2,
-      body.imprimiendo-inc-completo .inc-hero h2 { font-size: 0.96rem; }
+      body.imprimiendo-inc-completo .inc-hero h2 { font-size: 1.12rem; }
       body.imprimiendo-inc-resumen .inc-hero p,
-      body.imprimiendo-inc-completo .inc-hero p { font-size: 0.72rem; }
+      body.imprimiendo-inc-completo .inc-hero p { font-size: 0.78rem; }
+
       body.imprimiendo-inc-resumen .inc-body,
-      body.imprimiendo-inc-completo .inc-body { padding: 10px 2px 4px; }
+      body.imprimiendo-inc-completo .inc-body {
+        flex: 1 1 auto;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        gap: 16px;
+        padding: 16px 22px;
+      }
       body.imprimiendo-inc-resumen .inc-kpis,
       body.imprimiendo-inc-completo .inc-kpis {
         grid-template-columns: repeat(5, 1fr) !important;
-        gap: 6px;
-        margin-bottom: 10px;
+        gap: 10px;
+        margin-bottom: 0;
       }
       body.imprimiendo-inc-resumen .inc-kpi,
-      body.imprimiendo-inc-completo .inc-kpi { padding: 7px 8px; }
+      body.imprimiendo-inc-completo .inc-kpi {
+        padding: 10px 12px;
+        text-align: center;
+      }
+      body.imprimiendo-inc-resumen .inc-kpi small,
+      body.imprimiendo-inc-completo .inc-kpi small { font-size: 0.68rem; }
       body.imprimiendo-inc-resumen .inc-kpi strong,
-      body.imprimiendo-inc-completo .inc-kpi strong { font-size: 1.15rem; }
+      body.imprimiendo-inc-completo .inc-kpi strong { font-size: 1.55rem; margin: 3px 0 2px; }
+      body.imprimiendo-inc-resumen .inc-kpi span,
+      body.imprimiendo-inc-completo .inc-kpi span { font-size: 0.68rem; }
+
+      body.imprimiendo-inc-resumen .inc-resumen-cuerpo-grid,
+      body.imprimiendo-inc-completo .inc-resumen-cuerpo-grid {
+        grid-template-columns: 0.96fr 1.14fr !important;
+        gap: 14px;
+        align-items: stretch;
+      }
+      body.imprimiendo-inc-resumen .inc-resumen-bar-box,
+      body.imprimiendo-inc-resumen .inc-resumen-tabla-box,
+      body.imprimiendo-inc-completo .inc-resumen-bar-box,
+      body.imprimiendo-inc-completo .inc-resumen-tabla-box {
+        padding: 12px 14px;
+      }
+      body.imprimiendo-inc-resumen .inc-subtit,
+      body.imprimiendo-inc-completo .inc-subtit {
+        margin: 0 0 8px;
+        font-size: 0.76rem;
+      }
       body.imprimiendo-inc-resumen .tabla-estados-resumen,
-      body.imprimiendo-inc-completo .tabla-estados-resumen { font-size: 0.72rem; }
+      body.imprimiendo-inc-completo .tabla-estados-resumen { font-size: 0.76rem; }
       body.imprimiendo-inc-resumen .tabla-estados-resumen th,
       body.imprimiendo-inc-resumen .tabla-estados-resumen td,
       body.imprimiendo-inc-completo .tabla-estados-resumen th,
-      body.imprimiendo-inc-completo .tabla-estados-resumen td { padding: 4.5px 6px; }
+      body.imprimiendo-inc-completo .tabla-estados-resumen td { padding: 6px 8px; }
+      body.imprimiendo-inc-resumen .inc-pie-carta,
+      body.imprimiendo-inc-completo .inc-pie-carta {
+        padding: 9px 20px;
+        font-size: 0.72rem;
+      }
 
-      /* Solo Detalle */
+      /* SOLO DETALLE (CARTA HORIZONTAL) */
       body.imprimiendo-inc-detalle #incBloqueResumen { display: none !important; }
       body.imprimiendo-inc-detalle #incBloqueDetalle {
         border-top: none !important;
-        padding: 0 2px !important;
+        padding: 0 !important;
       }
       body.imprimiendo-inc-detalle .inc-detalle-hero { display: flex !important; }
+      body.imprimiendo-inc-detalle .inc-detalle-subtit-pantalla { display: none !important; }
 
-      /* Completo: Resumen en Hoja 1 Carta + Salto de página limpio antes del Detalle */
+      /* COMPLETO: HOJA 1 RESUMEN CENTRADO + SALTO DE PÁGINA + HOJA 2+ DETALLE EN 2 COLUMNAS */
       body.imprimiendo-inc-completo #incBloqueDetalle {
         border-top: none !important;
-        padding: 0 2px !important;
+        padding: 0 !important;
         page-break-before: always !important;
         break-before: page !important;
       }
       body.imprimiendo-inc-completo .inc-detalle-hero { display: flex !important; }
+      body.imprimiendo-inc-completo .inc-detalle-subtit-pantalla { display: none !important; }
 
+      body.imprimiendo-inc-detalle .inc-lista,
+      body.imprimiendo-inc-completo .inc-lista {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 9px !important;
+        align-items: start;
+      }
       body.imprimiendo-inc-detalle .inc-item,
-      body.imprimiendo-inc-completo .inc-item { padding: 8px 10px; margin-bottom: 6px; }
+      body.imprimiendo-inc-completo .inc-item {
+        padding: 8px 10px;
+        margin: 0;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      body.imprimiendo-inc-detalle .inc-item-titulo,
+      body.imprimiendo-inc-completo .inc-item-titulo { font-size: 0.84rem; }
+      body.imprimiendo-inc-detalle .inc-item-meta,
+      body.imprimiendo-inc-completo .inc-item-meta { font-size: 0.7rem; }
+      body.imprimiendo-inc-detalle .inc-item-obs,
+      body.imprimiendo-inc-completo .inc-item-obs { font-size: 0.74rem; padding: 6px 8px; }
       body.imprimiendo-inc-detalle .inc-fotos-strip img,
-      body.imprimiendo-inc-completo .inc-fotos-strip img { width: 105px; height: 76px; }
+      body.imprimiendo-inc-completo .inc-fotos-strip img { width: 96px; height: 70px; }
     }
   </style>
   <style id="estiloPaginaPrint"></style>
@@ -1443,9 +1535,9 @@
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" id="btnCopiarIncidenciasWa" class="btn-verde" style="padding:6px 10px; font-size:0.75rem;" title="Copia resumen por estado + listado de obras afectadas (con contacto y hallazgos, sin reporte puntual)">📋 Copiar para WhatsApp</button>
           <button type="button" id="btnCsvIncidencias" class="btn-azul" style="padding:6px 10px; font-size:0.75rem;">Excel (.csv)</button>
-          <button type="button" id="btnImprimirIncResumenCarta" class="btn-dorado" style="padding:6px 10px; font-size:0.75rem;" title="Imprimir o guardar solo el resumen ejecutivo en 1 hoja tamaño Carta">🖨️ Resumen (1 Hoja Carta)</button>
-          <button type="button" id="btnImprimirIncDetalle" class="btn-primario" style="padding:6px 10px; font-size:0.75rem;" title="Imprimir o guardar aparte solo el detalle de obras afectadas">🖨️ Solo Detalle</button>
-          <button type="button" id="btnImprimirIncCompleto" class="btn-gris" style="padding:6px 10px; font-size:0.75rem;" title="Hoja 1 Carta: Resumen · Hoja 2+: Detalle separado">🖨️ Completo (Separado)</button>
+          <button type="button" id="btnImprimirIncCompleto" class="btn-dorado" style="padding:6px 11px; font-size:0.76rem;" title="Carta Horizontal · Hoja 1: Resumen centrado · Hoja 2+: Detalle de obras">🖨️ Imprimir Reporte (Carta Horizontal)</button>
+          <button type="button" id="btnImprimirIncResumenCarta" class="btn-primario" style="padding:6px 10px; font-size:0.75rem;" title="Imprimir solo la Hoja 1 de Resumen en Carta Horizontal">🖨️ Solo Resumen</button>
+          <button type="button" id="btnImprimirIncDetalle" class="btn-gris" style="padding:6px 10px; font-size:0.75rem;" title="Imprimir solo las hojas de Detalle en Carta Horizontal">🖨️ Solo Detalle</button>
           <button type="button" id="btnCerrarModalIncidencias" class="btn-gris" style="padding:6px 10px; font-size:0.75rem;">✕ Cerrar</button>
         </div>
       </div>
@@ -2957,48 +3049,46 @@
       ` : "";
 
       const tablaEstHtml = listaEstInc.length ? `
-        <div class="inc-subtit">Resumen de Incidencias por Estado (${listaEstInc.length} estado${listaEstInc.length === 1 ? "" : "s"})</div>
-        <div style="overflow-x:auto; margin-bottom:8px;">
-          <table class="tabla-estados-resumen">
-            <thead>
-              <tr>
-                <th>Estado</th>
-                <th>Total Incidencias</th>
-                <th>Novedad Leve</th>
-                <th>Daño Moderado</th>
-                <th>Daño Grave</th>
-                <th>Visita Urgente</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${listaEstInc.map((e) => `
+        <div class="inc-resumen-tabla-box">
+          <div class="inc-subtit" style="margin-top:0;">Resumen de Incidencias por Estado (${listaEstInc.length} estado${listaEstInc.length === 1 ? "" : "s"})</div>
+          <div style="overflow-x:auto;">
+            <table class="tabla-estados-resumen">
+              <thead>
                 <tr>
-                  <td><strong>${escaparHtml(e.estado)}</strong></td>
-                  <td><strong>${e.total}</strong></td>
-                  <td style="color:#a16207; font-weight:700;">${e.leve}</td>
-                  <td style="color:#c2410c; font-weight:700;">${e.mod}</td>
-                  <td style="color:#dc2626; font-weight:700;">${e.grave}</td>
-                  <td style="color:#991b1b; font-weight:700;">${e.urg}</td>
+                  <th>Estado</th>
+                  <th>Incidencias</th>
+                  <th>Leve</th>
+                  <th>Moderado</th>
+                  <th>Grave</th>
+                  <th>Urgente</th>
                 </tr>
-              `).join("")}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td>TOTAL INCIDENCIAS</td>
-                <td>${nTotal}</td>
-                <td>${nLeve}</td>
-                <td>${nMod}</td>
-                <td>${nGrave}</td>
-                <td>${nUrg}</td>
-              </tr>
-            </tfoot>
-          </table>
+              </thead>
+              <tbody>
+                ${listaEstInc.map((e) => `
+                  <tr>
+                    <td><strong>${escaparHtml(e.estado)}</strong></td>
+                    <td><strong>${e.total}</strong></td>
+                    <td style="color:#a16207; font-weight:700;">${e.leve}</td>
+                    <td style="color:#c2410c; font-weight:700;">${e.mod}</td>
+                    <td style="color:#dc2626; font-weight:700;">${e.grave}</td>
+                    <td style="color:#991b1b; font-weight:700;">${e.urg}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>TOTAL INCIDENCIAS</td>
+                  <td>${nTotal}</td>
+                  <td>${nLeve}</td>
+                  <td>${nMod}</td>
+                  <td>${nGrave}</td>
+                  <td>${nUrg}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
-      ` : `
-        <div class="inc-vacio-ok">
-          ✅ Sin obras con afectaciones ni incidencias registradas para el nivel y alcance seleccionado.
-        </div>
-      `;
+      ` : "";
 
       const detalleItemsHtml = lista.length ? `
         <div class="inc-lista">
@@ -3087,31 +3177,39 @@
                 <span>Atención prioritaria</span>
               </div>
             </div>
-            ${barraDistHtml}
-            ${tablaEstHtml}
-            <div class="inc-pie-carta">
-              <span><strong>Fundación Venezuela Renace</strong> · Dirección de Seguimiento y Control</span>
-              <span>Nivel incluido: <strong>${escaparHtml(nivelEtq)}</strong> · El detalle individual de obras se presenta por separado.</span>
-            </div>
+            ${nTotal > 0 ? `
+              <div class="inc-resumen-cuerpo-grid">
+                ${barraDistHtml}
+                ${tablaEstHtml}
+              </div>
+            ` : `
+              <div class="inc-vacio-ok">
+                ✅ Sin obras con afectaciones ni incidencias registradas para el nivel y alcance seleccionado.
+              </div>
+            `}
+          </div>
+          <div class="inc-pie-carta">
+            <span><strong>Fundación Venezuela Renace</strong> · Dirección de Seguimiento y Control</span>
+            <span>Nivel incluido: <strong>${escaparHtml(nivelEtq)}</strong> · Detalle individual de obras en las páginas siguientes.</span>
           </div>
         </section>
 
-        <!-- SECCIÓN 2: DETALLE DE OBRAS AFECTADAS (SEPARADO DEL RESUMEN) -->
+        <!-- SECCIÓN 2: DETALLE DE OBRAS AFECTADAS (PÁGINAS SIGUIENTES EN CARTA HORIZONTAL) -->
         <section id="incBloqueDetalle" class="inc-bloque-detalle">
           <div class="inc-detalle-hero">
             <div style="display:flex; align-items:center; gap:10px;">
               <img src="./logo-fvr-blanco.png" alt="FVR" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
               <div>
-                <strong style="font-size:0.92rem; display:block;">DETALLE DE OBRAS CON AFECTACIONES (${nTotal})</strong>
-                <span style="font-size:0.72rem; color:#fed7aa;">${escaparHtml(alcanceStr)} · Nivel: ${escaparHtml(nivelEtq)}</span>
+                <strong style="font-size:0.95rem; display:block;">DETALLE DE OBRAS CON AFECTACIONES (${nTotal})</strong>
+                <span style="font-size:0.74rem; color:#fed7aa;">${escaparHtml(alcanceStr)} · Nivel: ${escaparHtml(nivelEtq)}</span>
               </div>
             </div>
-            <div style="text-align:right; font-size:0.7rem; color:#e2e8f0;">
+            <div style="text-align:right; font-size:0.72rem; color:#e2e8f0;">
               <strong style="display:block; color:#fef08a;">Emitido:</strong>
               <span>${escaparHtml(ahoraStr)}</span>
             </div>
           </div>
-          <div class="inc-subtit" style="margin-top:0;">Detalle de Obras Afectadas (${nTotal}) — Separado del Resumen · Ordenado por Prioridad</div>
+          <div class="inc-subtit inc-detalle-subtit-pantalla" style="margin-top:0;">Detalle de Obras Afectadas (${nTotal}) — Se imprime en las páginas siguientes · Ordenado por Prioridad</div>
           ${detalleItemsHtml}
         </section>
       `;
@@ -3423,21 +3521,21 @@
 
     document.getElementById("btnImprimirIncResumenCarta")?.addEventListener("click", () => {
       limpiarModosImpresion();
-      establecerTamanoPaginaPrint("@page { size: letter portrait; margin: 9mm; }");
+      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 8mm; }");
       document.body.classList.add("imprimiendo-inc-resumen");
       setTimeout(() => window.print(), 60);
     });
 
     document.getElementById("btnImprimirIncDetalle")?.addEventListener("click", () => {
       limpiarModosImpresion();
-      establecerTamanoPaginaPrint("@page { size: letter portrait; margin: 9mm; }");
+      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 8mm; }");
       document.body.classList.add("imprimiendo-inc-detalle");
       setTimeout(() => window.print(), 60);
     });
 
     document.getElementById("btnImprimirIncCompleto")?.addEventListener("click", () => {
       limpiarModosImpresion();
-      establecerTamanoPaginaPrint("@page { size: letter portrait; margin: 9mm; }");
+      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 8mm; }");
       document.body.classList.add("imprimiendo-inc-completo");
       setTimeout(() => window.print(), 60);
     });
