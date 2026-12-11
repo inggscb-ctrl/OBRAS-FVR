@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v11 (M4.3 · Incidencias: WhatsApp Resumen Corto + Filtro Leve/Moderado/Grave + Resumen 1 Hoja Carta separado del Detalle) -->
+<!-- consolidado-sismo v12 (M4.3 · WhatsApp Incidencias con Resumen por Estado + Lista de Obras sin Reporte Puntual) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -1441,7 +1441,7 @@
       <div class="inc-toolbar no-print">
         <strong style="font-size:0.88rem; color:var(--primario);">⚠️ Reporte de Incidencias y Afectaciones</strong>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" id="btnCopiarIncidenciasWa" class="btn-verde" style="padding:6px 10px; font-size:0.75rem;" title="Copia un resumen ejecutivo corto sin el detalle largo de obras">📋 WhatsApp (Resumen)</button>
+          <button type="button" id="btnCopiarIncidenciasWa" class="btn-verde" style="padding:6px 10px; font-size:0.75rem;" title="Copia resumen por estado + listado de obras afectadas (con contacto y hallazgos, sin reporte puntual)">📋 Copiar para WhatsApp</button>
           <button type="button" id="btnCsvIncidencias" class="btn-azul" style="padding:6px 10px; font-size:0.75rem;">Excel (.csv)</button>
           <button type="button" id="btnImprimirIncResumenCarta" class="btn-dorado" style="padding:6px 10px; font-size:0.75rem;" title="Imprimir o guardar solo el resumen ejecutivo en 1 hoja tamaño Carta">🖨️ Resumen (1 Hoja Carta)</button>
           <button type="button" id="btnImprimirIncDetalle" class="btn-primario" style="padding:6px 10px; font-size:0.75rem;" title="Imprimir o guardar aparte solo el detalle de obras afectadas">🖨️ Solo Detalle</button>
@@ -3182,7 +3182,18 @@
           if (d.leve) partes.push(`${d.leve} Leve`);
           lineas.push(`• *${est}:* ${d.total}${partes.length ? ` (${partes.join(" · ")})` : ""}`);
         });
-        lineas.push(``, `📄 _Detalle individual de obras disponible en el reporte PDF._`);
+
+        lineas.push(``, `📋 *Obras con Afectaciones:*`);
+        lista.forEach((g, i) => {
+          const r = g.ultimo;
+          const ic = r.estatus_general === "DANO_GRAVE" ? "🔴" : (r.estatus_general === "DANO_MODERADO" ? "🟠" : "🟡");
+          const hallTxt = Array.isArray(r.hallazgos) && r.hallazgos.length ? `\n   • Hallazgos: ${r.hallazgos.join(", ")}` : "";
+          lineas.push(
+            `${i + 1}. ${ic} *${r.obra_nombre}* (${r.estado_geografico}${r.municipio_sector ? ` - ${r.municipio_sector}` : ""})\n` +
+            `   • Afectación: *${LABEL_SEV[r.estatus_general] || r.estatus_general}*${r.requiere_visita_urgente ? " · *🚨 VISITA URGENTE*" : ""}\n` +
+            `   • Reporta: ${r.empresa_nombre} (${r.reportante_nombre} · ${r.reportante_telefono})${hallTxt}`
+          );
+        });
       }
 
       const texto = lineas.join("\n");
@@ -3209,8 +3220,8 @@
 
       const btn = document.getElementById("btnCopiarIncidenciasWa");
       if (btn) {
-        btn.textContent = ok ? "✓ ¡Resumen Copiado!" : "No se pudo copiar";
-        setTimeout(() => { btn.textContent = "📋 WhatsApp (Resumen)"; }, 2500);
+        btn.textContent = ok ? "✓ ¡Copiado para WhatsApp!" : "No se pudo copiar";
+        setTimeout(() => { btn.textContent = "📋 Copiar para WhatsApp"; }, 2500);
       }
     }
 
