@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v14 (M4.3 · Resumen 1 Hoja Carta Horizontal Estético + Incidencias Carta Horizontal) -->
+<!-- consolidado-sismo v15 (M4.3 · 1 Botón Imprimir Consolidado + 1 Botón Imprimir Incidencias · Hoja 1 Carta Horizontal + Detalle debajo) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -1035,142 +1035,157 @@
     }
     .membrete-impresion img { height: 32px; width: auto; object-fit: contain; }
 
+    .titulo-detalle-print {
+      display: none;
+      background: #0f2c59;
+      color: #ffffff;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border-bottom: 3px solid #d4a017;
+      margin-bottom: 8px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
     @page { size: letter landscape; margin: 5mm; }
     @media print {
       body { background: #ffffff; padding: 0; }
       .barra-top, .filtros, .no-print, #vistaLoginConsolidado { display: none !important; }
       .wrap { max-width: 100%; margin: 0; padding: 0; }
-      .card { box-shadow: none; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 7px; page-break-inside: auto; }
-      .membrete-impresion {
-        display: flex !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-      .kpis { grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 7px; }
-      .kpi { padding: 5px 7px; }
-      .kpi strong { font-size: 1.08rem; }
-      .kpi .kpi-sub { font-size: 0.6rem; }
-      .graficos-principales-grid { grid-template-columns: 0.88fr 1.72fr !important; gap: 8px; }
-      .estados-grid { grid-template-columns: 1.05fr 1fr !important; gap: 8px; }
-      .franja-secundaria-grid { grid-template-columns: 1fr 1.2fr !important; gap: 8px; }
-      .bar-seg, .mini-bar-fill, .leyenda-dot, .line-swatch, .badge, th, .ficha-hero, .ficha-chip, .ficha-obs-box, .alertas-resumen-box, .pill-cobertura, .chip-part {
+      .bar-seg, .mini-bar-fill, .leyenda-dot, .line-swatch, .badge, th, .membrete-impresion, .titulo-detalle-print, .ficha-hero, .ficha-chip, .ficha-obs-box, .alertas-resumen-box, .pill-cobertura, .chip-part {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
       th { background: #0f2c59 !important; color: #ffffff !important; }
+      thead { display: table-header-group; }
+      tbody tr { break-inside: avoid; page-break-inside: avoid; }
       table { font-size: 0.67rem; }
       th, td { padding: 3.5px 5px; }
       .btn-ficha { display: none !important; }
 
-      /* === MODO IMPRESIÓN: RESUMEN EJECUTIVO EN 1 SOLA HOJA CARTA HORIZONTAL === */
-      body.imprimiendo-resumen-1hoja #cardTablaDetallada,
-      body.imprimiendo-resumen-1hoja #modalFichaObra,
-      body.imprimiendo-resumen-1hoja #modalReporteIncidencias {
-        display: none !important;
-      }
-      body.imprimiendo-resumen-1hoja #vistaConsolidadoMain {
+      /* === HOJA 1 (CARTA HORIZONTAL): RESUMEN EJECUTIVO COMPLETO, CENTRADO Y SIN CORTES === */
+      #bloquePortadaResumenPrint {
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
-        min-height: 198mm;
+        min-height: 188mm;
         gap: 6px;
-        margin: 0 !important;
-        padding: 0 !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
       }
-      body.imprimiendo-resumen-1hoja #contenidoGraficosPrincipales,
-      body.imprimiendo-resumen-1hoja #contenidoReporteEstados,
-      body.imprimiendo-resumen-1hoja #contenidoFranjaSecundaria {
+      #contenidoGraficosPrincipales,
+      #contenidoReporteEstados,
+      #contenidoFranjaSecundaria {
         display: grid !important;
       }
-      body.imprimiendo-resumen-1hoja .membrete-impresion {
+      #bloquePortadaResumenPrint .membrete-impresion {
+        display: flex !important;
         padding: 6px 12px !important;
         margin-bottom: 0 !important;
         border-radius: 7px;
       }
-      body.imprimiendo-resumen-1hoja .membrete-impresion img { height: 30px; }
-      body.imprimiendo-resumen-1hoja .kpis {
+      #bloquePortadaResumenPrint .membrete-impresion img { height: 30px; }
+      #bloquePortadaResumenPrint .kpis {
+        grid-template-columns: repeat(7, 1fr) !important;
         margin-bottom: 0 !important;
         gap: 5px;
       }
-      body.imprimiendo-resumen-1hoja .kpi {
+      #bloquePortadaResumenPrint .kpi {
         padding: 5px 6px !important;
         text-align: center;
         border-radius: 8px;
       }
-      body.imprimiendo-resumen-1hoja .kpi small { font-size: 0.6rem; }
-      body.imprimiendo-resumen-1hoja .kpi strong { font-size: 1.14rem; margin: 1px 0; }
-      body.imprimiendo-resumen-1hoja .kpi .kpi-sub { font-size: 0.58rem; margin-top: 1px; }
-      body.imprimiendo-resumen-1hoja .card,
-      body.imprimiendo-resumen-1hoja #bloqueFranjaSecundaria {
+      #bloquePortadaResumenPrint .kpi small { font-size: 0.6rem; }
+      #bloquePortadaResumenPrint .kpi strong { font-size: 1.12rem; margin: 1px 0; }
+      #bloquePortadaResumenPrint .kpi .kpi-sub { font-size: 0.58rem; margin-top: 1px; }
+      #bloquePortadaResumenPrint .card,
+      #bloquePortadaResumenPrint #bloqueFranjaSecundaria {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
         padding: 6px 9px !important;
         margin-bottom: 0 !important;
         border-radius: 8px;
         page-break-inside: avoid;
         break-inside: avoid;
       }
-      body.imprimiendo-resumen-1hoja .estados-header { margin-bottom: 4px !important; }
-      body.imprimiendo-resumen-1hoja .estados-header h2 { font-size: 0.77rem; }
-      body.imprimiendo-resumen-1hoja .pill-cobertura { padding: 1.5px 7px; font-size: 0.64rem; }
-      body.imprimiendo-resumen-1hoja .graficos-principales-grid {
+      #bloquePortadaResumenPrint .estados-header { margin-bottom: 4px !important; }
+      #bloquePortadaResumenPrint .estados-header h2 { font-size: 0.76rem; }
+      #bloquePortadaResumenPrint .pill-cobertura { padding: 1.5px 7px; font-size: 0.63rem; }
+      #bloquePortadaResumenPrint .graficos-principales-grid {
         grid-template-columns: 0.86fr 1.74fr !important;
         gap: 8px;
       }
-      body.imprimiendo-resumen-1hoja .subpanel-exec { padding: 6px 9px !important; }
-      body.imprimiendo-resumen-1hoja .subpanel-tit {
-        font-size: 0.67rem;
+      #bloquePortadaResumenPrint .subpanel-exec { padding: 6px 9px !important; }
+      #bloquePortadaResumenPrint .subpanel-tit {
+        font-size: 0.66rem;
         margin-bottom: 4px !important;
         padding-bottom: 3px !important;
       }
-      body.imprimiendo-resumen-1hoja .subpanel-tit small { font-size: 0.6rem; }
-      body.imprimiendo-resumen-1hoja .dona-wrap { gap: 10px; }
-      body.imprimiendo-resumen-1hoja .dona-svg-box { width: 92px; height: 92px; }
-      body.imprimiendo-resumen-1hoja .dona-leyenda { gap: 3px; font-size: 0.67rem; min-width: 118px; }
-      body.imprimiendo-resumen-1hoja .dona-fila { padding: 2.5px 6px; }
-      body.imprimiendo-resumen-1hoja .linechart-svg-wrap svg {
+      #bloquePortadaResumenPrint .subpanel-tit small { font-size: 0.59rem; }
+      #bloquePortadaResumenPrint .dona-wrap { gap: 10px; }
+      #bloquePortadaResumenPrint .dona-svg-box { width: 90px; height: 90px; }
+      #bloquePortadaResumenPrint .dona-leyenda { gap: 3px; font-size: 0.66rem; min-width: 118px; }
+      #bloquePortadaResumenPrint .dona-fila { padding: 2.5px 6px; }
+      #bloquePortadaResumenPrint .linechart-svg-wrap svg {
         min-width: 0;
         width: 100%;
-        max-height: 118px;
+        max-height: 112px;
         margin: 0 auto;
       }
-      body.imprimiendo-resumen-1hoja .linechart-leyenda { margin-top: 3px; padding-top: 3px; gap: 4px; }
-      body.imprimiendo-resumen-1hoja .line-leg-pill { padding: 1.5px 6px; font-size: 0.62rem; }
-      body.imprimiendo-resumen-1hoja .evol-pie-chips { margin-top: 3px; padding-top: 3px; gap: 4px; }
-      body.imprimiendo-resumen-1hoja .evol-chip { padding: 1.5px 6px; font-size: 0.61rem; }
-      body.imprimiendo-resumen-1hoja .estados-grid {
+      #bloquePortadaResumenPrint .linechart-leyenda { margin-top: 3px; padding-top: 3px; gap: 4px; }
+      #bloquePortadaResumenPrint .line-leg-pill { padding: 1.5px 6px; font-size: 0.61rem; }
+      #bloquePortadaResumenPrint .evol-pie-chips { margin-top: 3px; padding-top: 3px; gap: 4px; }
+      #bloquePortadaResumenPrint .evol-chip { padding: 1.5px 6px; font-size: 0.6rem; }
+      #bloquePortadaResumenPrint .estados-grid {
         grid-template-columns: 1.04fr 1fr !important;
         gap: 8px;
         align-items: stretch;
       }
-      body.imprimiendo-resumen-1hoja .grafico-box {
-        padding: 6px 8px !important;
+      #bloquePortadaResumenPrint .grafico-box {
+        padding: 5px 8px !important;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
       }
-      body.imprimiendo-resumen-1hoja .bar-row { margin-bottom: 2px; padding: 1.5px 4px; }
-      body.imprimiendo-resumen-1hoja .bar-top { font-size: 0.66rem; margin-bottom: 1.5px; }
-      body.imprimiendo-resumen-1hoja .bar-track { height: 7.5px; }
-      body.imprimiendo-resumen-1hoja .leyenda-grafico { margin-top: 4px; padding-top: 3px; font-size: 0.61rem; gap: 9px; }
-      body.imprimiendo-resumen-1hoja .tabla-estados-resumen { font-size: 0.66rem; }
-      body.imprimiendo-resumen-1hoja .tabla-estados-resumen th,
-      body.imprimiendo-resumen-1hoja .tabla-estados-resumen td { padding: 3px 5px; }
-      body.imprimiendo-resumen-1hoja #graficoBarrasEstados.muchos-estados {
+      #bloquePortadaResumenPrint .bar-row { margin-bottom: 2px; padding: 1.5px 4px; }
+      #bloquePortadaResumenPrint .bar-top { font-size: 0.65rem; margin-bottom: 1.5px; }
+      #bloquePortadaResumenPrint .bar-track { height: 7.5px; }
+      #bloquePortadaResumenPrint .leyenda-grafico { margin-top: 4px; padding-top: 3px; font-size: 0.6rem; gap: 9px; }
+      #bloquePortadaResumenPrint .tabla-estados-resumen { font-size: 0.65rem; }
+      #bloquePortadaResumenPrint .tabla-estados-resumen th,
+      #bloquePortadaResumenPrint .tabla-estados-resumen td { padding: 3px 5px; }
+      #bloquePortadaResumenPrint #graficoBarrasEstados.muchos-estados {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 2px 10px;
       }
-      body.imprimiendo-resumen-1hoja .franja-secundaria-grid {
+      #bloquePortadaResumenPrint .franja-secundaria-grid {
         grid-template-columns: 1fr 1.25fr !important;
         gap: 8px;
       }
-      body.imprimiendo-resumen-1hoja .subpanel-compacto { padding: 5px 8px !important; }
-      body.imprimiendo-resumen-1hoja .subpanel-compacto-tit { font-size: 0.63rem; margin-bottom: 4px; }
-      body.imprimiendo-resumen-1hoja .chips-participantes { gap: 4px; }
-      body.imprimiendo-resumen-1hoja .chip-part { padding: 3px 7px; font-size: 0.65rem; }
-      body.imprimiendo-resumen-1hoja .mini-bar-row { gap: 8px; margin-bottom: 4px; }
-      body.imprimiendo-resumen-1hoja .mini-bar-top { font-size: 0.64rem; margin-bottom: 2px; }
-      body.imprimiendo-resumen-1hoja .mini-bar-track { height: 6px; }
-      body.imprimiendo-resumen-1hoja .alertas-resumen-box { padding: 4px 7px; font-size: 0.64rem; line-height: 1.28; }
+      #bloquePortadaResumenPrint .subpanel-compacto { padding: 5px 8px !important; }
+      #bloquePortadaResumenPrint .subpanel-compacto-tit { font-size: 0.62rem; margin-bottom: 4px; }
+      #bloquePortadaResumenPrint .chips-participantes { gap: 4px; }
+      #bloquePortadaResumenPrint .chip-part { padding: 3px 7px; font-size: 0.64rem; }
+      #bloquePortadaResumenPrint .mini-bar-row { gap: 8px; margin-bottom: 4px; }
+      #bloquePortadaResumenPrint .mini-bar-top { font-size: 0.63rem; margin-bottom: 2px; }
+      #bloquePortadaResumenPrint .mini-bar-track { height: 6px; }
+      #bloquePortadaResumenPrint .alertas-resumen-box { padding: 4px 7px; font-size: 0.63rem; line-height: 1.26; }
+
+      /* === HOJA 2+: CUADRO DETALLADO DE OBRAS DEBAJO EN PÁGINA NUEVA === */
+      #cardTablaDetallada {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        page-break-before: always !important;
+        break-before: page !important;
+      }
+      .titulo-detalle-print {
+        display: flex !important;
+      }
 
       /* === MODO IMPRESIÓN: FICHA INDIVIDUAL === */
       body.imprimiendo-ficha #vistaConsolidadoMain,
@@ -1259,7 +1274,7 @@
       body.imprimiendo-inc-resumen #incBloqueDetalle { display: none !important; }
       body.imprimiendo-inc-resumen #incBloqueResumen,
       body.imprimiendo-inc-completo #incBloqueResumen {
-        min-height: 193mm;
+        min-height: 186mm;
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
@@ -1396,8 +1411,7 @@
     <div id="barraAccionesConsolidado" class="acciones-top oculto">
       <button type="button" id="btnActualizarDatos" class="btn-gris">Actualizar</button>
       <button type="button" id="btnExportarCsv" class="btn-verde">Excel (.csv)</button>
-      <button type="button" id="btnImprimirResumen1Hoja" class="btn-dorado">🖨️ Imprimir Resumen (1 Hoja)</button>
-      <button type="button" id="btnImprimirCuadro" class="btn-gris">Imprimir Completo</button>
+      <button type="button" id="btnImprimirCuadro" class="btn-dorado" title="Carta Horizontal · Hoja 1: Resumen Ejecutivo · Hoja 2+: Cuadro Detallado">🖨️ Imprimir / Guardar PDF</button>
       <button type="button" id="btnReporteIncidencias" class="btn-incidencias oculto" title="Generar reporte sencillo únicamente con las obras que presentaron afectaciones">⚠️ Incidencias (0)</button>
       <button type="button" id="btnSalirConsolidado" class="btn-rojo">Salir</button>
     </div>
@@ -1419,6 +1433,7 @@
   </section>
 
   <main id="vistaConsolidadoMain" class="wrap oculto">
+    <div id="bloquePortadaResumenPrint">
     <div class="membrete-impresion">
       <div style="display:flex; align-items:center; gap:12px;">
         <img src="./logo-fvr-blanco.png" alt="FVR" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
@@ -1533,8 +1548,14 @@
       </div>
     </section>
 
+    </div><!-- /#bloquePortadaResumenPrint -->
+
     <!-- BLOQUE 4: CUADRO DETALLADO DE OBRAS -->
     <div id="cardTablaDetallada" class="card">
+      <div class="titulo-detalle-print">
+        <span>FUNDACIÓN VENEZUELA RENACE · CUADRO DETALLADO DE OBRAS REPORTADAS</span>
+        <span id="fechaDetalleImpresion">—</span>
+      </div>
       <div class="filtros no-print">
         <select id="filModoVista" class="sel-modo-vista" title="Cambiar entre vista agrupada por obra o historial completo de cortes">
           <option value="CONSOLIDADA">Vista Consolidada (1 fila por obra)</option>
@@ -1592,9 +1613,7 @@
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" id="btnCopiarIncidenciasWa" class="btn-verde" style="padding:6px 10px; font-size:0.75rem;" title="Copia resumen por estado + listado de obras afectadas (con contacto y hallazgos, sin reporte puntual)">📋 Copiar para WhatsApp</button>
           <button type="button" id="btnCsvIncidencias" class="btn-azul" style="padding:6px 10px; font-size:0.75rem;">Excel (.csv)</button>
-          <button type="button" id="btnImprimirIncCompleto" class="btn-dorado" style="padding:6px 11px; font-size:0.76rem;" title="Carta Horizontal · Hoja 1: Resumen centrado · Hoja 2+: Detalle de obras">🖨️ Imprimir Reporte (Carta Horizontal)</button>
-          <button type="button" id="btnImprimirIncResumenCarta" class="btn-primario" style="padding:6px 10px; font-size:0.75rem;" title="Imprimir solo la Hoja 1 de Resumen en Carta Horizontal">🖨️ Solo Resumen</button>
-          <button type="button" id="btnImprimirIncDetalle" class="btn-gris" style="padding:6px 10px; font-size:0.75rem;" title="Imprimir solo las hojas de Detalle en Carta Horizontal">🖨️ Solo Detalle</button>
+          <button type="button" id="btnImprimirIncCompleto" class="btn-dorado" style="padding:6px 12px; font-size:0.76rem;" title="Carta Horizontal · Hoja 1: Resumen · Hoja 2+: Detalle de obras afectadas">🖨️ Imprimir / Guardar PDF</button>
           <button type="button" id="btnCerrarModalIncidencias" class="btn-gris" style="padding:6px 10px; font-size:0.75rem;">✕ Cerrar</button>
         </div>
       </div>
@@ -3543,24 +3562,19 @@
     document.getElementById("btnActualizarDatos").addEventListener("click", () => cargarReportes(false));
     document.getElementById("btnExportarCsv").addEventListener("click", descargarCsv);
 
-    document.getElementById("btnImprimirResumen1Hoja").addEventListener("click", () => {
-      limpiarModosImpresion();
-      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 5mm; }");
-      document.body.classList.add("imprimiendo-resumen-1hoja");
-      const corteSel = obtenerInfoCorteSeleccionado();
-      const prefCorte = corteSel ? `CORTE #${corteSel.numero} (${corteSel.fechaCorta.toUpperCase()} · ${corteSel.franja.toUpperCase()})` : "RESUMEN EJECUTIVO (1 HOJA)";
-      document.getElementById("tituloMembreteImp").textContent =
-        `${prefCorte} — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)`;
-      document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
-      setTimeout(() => window.print(), 60);
-    });
-
     document.getElementById("btnImprimirCuadro").addEventListener("click", () => {
       limpiarModosImpresion();
       establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 5mm; }");
+      const corteSel = obtenerInfoCorteSeleccionado();
+      const prefCorte = corteSel
+        ? `CORTE #${corteSel.numero} (${corteSel.fechaCorta.toUpperCase()} · ${corteSel.franja.toUpperCase()})`
+        : "REPORTE CONSOLIDADO";
+      const ahoraStr = new Date().toLocaleString("es-VE");
       document.getElementById("tituloMembreteImp").textContent =
-        "CUADRO CONSOLIDADO COMPLETO — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)";
-      document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
+        `${prefCorte} — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)`;
+      document.getElementById("fechaCorteImpresion").textContent = ahoraStr;
+      const fDet = document.getElementById("fechaDetalleImpresion");
+      if (fDet) fDet.textContent = `Corte: ${ahoraStr}`;
       setTimeout(() => window.print(), 60);
     });
 
@@ -3576,23 +3590,9 @@
     document.getElementById("btnCopiarIncidenciasWa")?.addEventListener("click", copiarResumenIncidenciasWhatsApp);
     document.getElementById("btnCsvIncidencias")?.addEventListener("click", descargarCsvIncidencias);
 
-    document.getElementById("btnImprimirIncResumenCarta")?.addEventListener("click", () => {
-      limpiarModosImpresion();
-      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 8mm; }");
-      document.body.classList.add("imprimiendo-inc-resumen");
-      setTimeout(() => window.print(), 60);
-    });
-
-    document.getElementById("btnImprimirIncDetalle")?.addEventListener("click", () => {
-      limpiarModosImpresion();
-      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 8mm; }");
-      document.body.classList.add("imprimiendo-inc-detalle");
-      setTimeout(() => window.print(), 60);
-    });
-
     document.getElementById("btnImprimirIncCompleto")?.addEventListener("click", () => {
       limpiarModosImpresion();
-      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 8mm; }");
+      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 6mm; }");
       document.body.classList.add("imprimiendo-inc-completo");
       setTimeout(() => window.print(), 60);
     });
