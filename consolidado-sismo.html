@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v16 (M4.3 · Tabla Detallada Ajustada 100% en Visual e Impresión) -->
+<!-- consolidado-sismo v17 (M4.3 · Incidencias en Lista Vertical 1 Columna + Sincronizado con Visor Público) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -1430,7 +1430,7 @@
       body.imprimiendo-inc-detalle .inc-detalle-hero { display: flex !important; }
       body.imprimiendo-inc-detalle .inc-detalle-subtit-pantalla { display: none !important; }
 
-      /* COMPLETO: HOJA 1 RESUMEN CENTRADO + SALTO DE PÁGINA + HOJA 2+ DETALLE EN 2 COLUMNAS */
+      /* COMPLETO: HOJA 1 RESUMEN CENTRADO + SALTO DE PÁGINA + HOJA 2+ DETALLE EN LISTA VERTICAL (UNO BAJO OTRO) */
       body.imprimiendo-inc-completo #incBloqueDetalle {
         border-top: none !important;
         padding: 0 !important;
@@ -1442,26 +1442,26 @@
 
       body.imprimiendo-inc-detalle .inc-lista,
       body.imprimiendo-inc-completo .inc-lista {
-        display: grid !important;
-        grid-template-columns: repeat(2, 1fr) !important;
-        gap: 9px !important;
-        align-items: start;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
       }
       body.imprimiendo-inc-detalle .inc-item,
       body.imprimiendo-inc-completo .inc-item {
-        padding: 8px 10px;
+        width: 100%;
+        padding: 9px 12px;
         margin: 0;
         break-inside: avoid;
         page-break-inside: avoid;
       }
       body.imprimiendo-inc-detalle .inc-item-titulo,
-      body.imprimiendo-inc-completo .inc-item-titulo { font-size: 0.84rem; }
+      body.imprimiendo-inc-completo .inc-item-titulo { font-size: 0.88rem; }
       body.imprimiendo-inc-detalle .inc-item-meta,
-      body.imprimiendo-inc-completo .inc-item-meta { font-size: 0.7rem; }
+      body.imprimiendo-inc-completo .inc-item-meta { font-size: 0.73rem; }
       body.imprimiendo-inc-detalle .inc-item-obs,
-      body.imprimiendo-inc-completo .inc-item-obs { font-size: 0.74rem; padding: 6px 8px; }
+      body.imprimiendo-inc-completo .inc-item-obs { font-size: 0.78rem; padding: 6px 9px; }
       body.imprimiendo-inc-detalle .inc-fotos-strip img,
-      body.imprimiendo-inc-completo .inc-fotos-strip img { width: 96px; height: 70px; }
+      body.imprimiendo-inc-completo .inc-fotos-strip img { width: 112px; height: 80px; }
     }
   </style>
   <style id="estiloPaginaPrint"></style>
