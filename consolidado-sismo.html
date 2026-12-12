@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v13 (M4.3 · Incidencias Hoja Carta Horizontal: Resumen Centrado Hoja 1 + Detalle 2 Cols Hoja 2+) -->
+<!-- consolidado-sismo v14 (M4.3 · Resumen 1 Hoja Carta Horizontal Estético + Incidencias Carta Horizontal) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -1035,7 +1035,7 @@
     }
     .membrete-impresion img { height: 32px; width: auto; object-fit: contain; }
 
-    @page { size: landscape; margin: 6mm; }
+    @page { size: letter landscape; margin: 5mm; }
     @media print {
       body { background: #ffffff; padding: 0; }
       .barra-top, .filtros, .no-print, #vistaLoginConsolidado { display: none !important; }
@@ -1062,11 +1062,20 @@
       th, td { padding: 3.5px 5px; }
       .btn-ficha { display: none !important; }
 
-      /* === MODO IMPRESIÓN: RESUMEN EJECUTIVO EN 1 SOLA HOJA === */
+      /* === MODO IMPRESIÓN: RESUMEN EJECUTIVO EN 1 SOLA HOJA CARTA HORIZONTAL === */
       body.imprimiendo-resumen-1hoja #cardTablaDetallada,
       body.imprimiendo-resumen-1hoja #modalFichaObra,
       body.imprimiendo-resumen-1hoja #modalReporteIncidencias {
         display: none !important;
+      }
+      body.imprimiendo-resumen-1hoja #vistaConsolidadoMain {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        min-height: 198mm;
+        gap: 6px;
+        margin: 0 !important;
+        padding: 0 !important;
       }
       body.imprimiendo-resumen-1hoja #contenidoGraficosPrincipales,
       body.imprimiendo-resumen-1hoja #contenidoReporteEstados,
@@ -1074,46 +1083,94 @@
         display: grid !important;
       }
       body.imprimiendo-resumen-1hoja .membrete-impresion {
-        padding: 6px 11px;
-        margin-bottom: 6px;
+        padding: 6px 12px !important;
+        margin-bottom: 0 !important;
+        border-radius: 7px;
       }
-      body.imprimiendo-resumen-1hoja .kpis { margin-bottom: 6px; }
-      body.imprimiendo-resumen-1hoja .card {
-        padding: 6px 8px;
-        margin-bottom: 6px;
+      body.imprimiendo-resumen-1hoja .membrete-impresion img { height: 30px; }
+      body.imprimiendo-resumen-1hoja .kpis {
+        margin-bottom: 0 !important;
+        gap: 5px;
+      }
+      body.imprimiendo-resumen-1hoja .kpi {
+        padding: 5px 6px !important;
+        text-align: center;
+        border-radius: 8px;
+      }
+      body.imprimiendo-resumen-1hoja .kpi small { font-size: 0.6rem; }
+      body.imprimiendo-resumen-1hoja .kpi strong { font-size: 1.14rem; margin: 1px 0; }
+      body.imprimiendo-resumen-1hoja .kpi .kpi-sub { font-size: 0.58rem; margin-top: 1px; }
+      body.imprimiendo-resumen-1hoja .card,
+      body.imprimiendo-resumen-1hoja #bloqueFranjaSecundaria {
+        padding: 6px 9px !important;
+        margin-bottom: 0 !important;
+        border-radius: 8px;
         page-break-inside: avoid;
+        break-inside: avoid;
       }
-      body.imprimiendo-resumen-1hoja .estados-header { margin-bottom: 5px; }
-      body.imprimiendo-resumen-1hoja .estados-header h2 { font-size: 0.79rem; }
-      body.imprimiendo-resumen-1hoja .subpanel-exec { padding: 7px 9px; }
-      body.imprimiendo-resumen-1hoja .subpanel-tit { font-size: 0.68rem; margin-bottom: 5px; padding-bottom: 3px; }
-      body.imprimiendo-resumen-1hoja .dona-svg-box { width: 100px; height: 100px; }
-      body.imprimiendo-resumen-1hoja .dona-leyenda { gap: 3px; font-size: 0.67rem; min-width: 120px; }
-      body.imprimiendo-resumen-1hoja .dona-fila { padding: 2px 5px; }
-      body.imprimiendo-resumen-1hoja .linechart-svg-wrap svg { min-width: 0; max-height: 158px; }
-      body.imprimiendo-resumen-1hoja .linechart-leyenda { margin-top: 4px; padding-top: 4px; gap: 4px; }
-      body.imprimiendo-resumen-1hoja .line-leg-pill { padding: 1.5px 6px; font-size: 0.63rem; }
-      body.imprimiendo-resumen-1hoja .evol-pie-chips { margin-top: 4px; padding-top: 4px; gap: 4px; }
-      body.imprimiendo-resumen-1hoja .evol-chip { padding: 1.5px 6px; font-size: 0.63rem; }
-      body.imprimiendo-resumen-1hoja .grafico-box { padding: 6px 8px; }
-      body.imprimiendo-resumen-1hoja .bar-row { margin-bottom: 2.5px; padding: 1.5px 4px; }
+      body.imprimiendo-resumen-1hoja .estados-header { margin-bottom: 4px !important; }
+      body.imprimiendo-resumen-1hoja .estados-header h2 { font-size: 0.77rem; }
+      body.imprimiendo-resumen-1hoja .pill-cobertura { padding: 1.5px 7px; font-size: 0.64rem; }
+      body.imprimiendo-resumen-1hoja .graficos-principales-grid {
+        grid-template-columns: 0.86fr 1.74fr !important;
+        gap: 8px;
+      }
+      body.imprimiendo-resumen-1hoja .subpanel-exec { padding: 6px 9px !important; }
+      body.imprimiendo-resumen-1hoja .subpanel-tit {
+        font-size: 0.67rem;
+        margin-bottom: 4px !important;
+        padding-bottom: 3px !important;
+      }
+      body.imprimiendo-resumen-1hoja .subpanel-tit small { font-size: 0.6rem; }
+      body.imprimiendo-resumen-1hoja .dona-wrap { gap: 10px; }
+      body.imprimiendo-resumen-1hoja .dona-svg-box { width: 92px; height: 92px; }
+      body.imprimiendo-resumen-1hoja .dona-leyenda { gap: 3px; font-size: 0.67rem; min-width: 118px; }
+      body.imprimiendo-resumen-1hoja .dona-fila { padding: 2.5px 6px; }
+      body.imprimiendo-resumen-1hoja .linechart-svg-wrap svg {
+        min-width: 0;
+        width: 100%;
+        max-height: 118px;
+        margin: 0 auto;
+      }
+      body.imprimiendo-resumen-1hoja .linechart-leyenda { margin-top: 3px; padding-top: 3px; gap: 4px; }
+      body.imprimiendo-resumen-1hoja .line-leg-pill { padding: 1.5px 6px; font-size: 0.62rem; }
+      body.imprimiendo-resumen-1hoja .evol-pie-chips { margin-top: 3px; padding-top: 3px; gap: 4px; }
+      body.imprimiendo-resumen-1hoja .evol-chip { padding: 1.5px 6px; font-size: 0.61rem; }
+      body.imprimiendo-resumen-1hoja .estados-grid {
+        grid-template-columns: 1.04fr 1fr !important;
+        gap: 8px;
+        align-items: stretch;
+      }
+      body.imprimiendo-resumen-1hoja .grafico-box {
+        padding: 6px 8px !important;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      body.imprimiendo-resumen-1hoja .bar-row { margin-bottom: 2px; padding: 1.5px 4px; }
       body.imprimiendo-resumen-1hoja .bar-top { font-size: 0.66rem; margin-bottom: 1.5px; }
-      body.imprimiendo-resumen-1hoja .bar-track { height: 8px; }
-      body.imprimiendo-resumen-1hoja .leyenda-grafico { margin-top: 4px; padding-top: 3px; font-size: 0.62rem; }
-      body.imprimiendo-resumen-1hoja .tabla-estados-resumen { font-size: 0.64rem; }
+      body.imprimiendo-resumen-1hoja .bar-track { height: 7.5px; }
+      body.imprimiendo-resumen-1hoja .leyenda-grafico { margin-top: 4px; padding-top: 3px; font-size: 0.61rem; gap: 9px; }
+      body.imprimiendo-resumen-1hoja .tabla-estados-resumen { font-size: 0.66rem; }
       body.imprimiendo-resumen-1hoja .tabla-estados-resumen th,
-      body.imprimiendo-resumen-1hoja .tabla-estados-resumen td { padding: 2.5px 4px; }
+      body.imprimiendo-resumen-1hoja .tabla-estados-resumen td { padding: 3px 5px; }
       body.imprimiendo-resumen-1hoja #graficoBarrasEstados.muchos-estados {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 2px 10px;
       }
-      body.imprimiendo-resumen-1hoja .subpanel-compacto { padding: 5px 8px; }
-      body.imprimiendo-resumen-1hoja .subpanel-compacto-tit { font-size: 0.64rem; margin-bottom: 4px; }
-      body.imprimiendo-resumen-1hoja .chip-part { padding: 3px 6px; font-size: 0.65rem; }
-      body.imprimiendo-resumen-1hoja .mini-bar-top { font-size: 0.64rem; }
+      body.imprimiendo-resumen-1hoja .franja-secundaria-grid {
+        grid-template-columns: 1fr 1.25fr !important;
+        gap: 8px;
+      }
+      body.imprimiendo-resumen-1hoja .subpanel-compacto { padding: 5px 8px !important; }
+      body.imprimiendo-resumen-1hoja .subpanel-compacto-tit { font-size: 0.63rem; margin-bottom: 4px; }
+      body.imprimiendo-resumen-1hoja .chips-participantes { gap: 4px; }
+      body.imprimiendo-resumen-1hoja .chip-part { padding: 3px 7px; font-size: 0.65rem; }
+      body.imprimiendo-resumen-1hoja .mini-bar-row { gap: 8px; margin-bottom: 4px; }
+      body.imprimiendo-resumen-1hoja .mini-bar-top { font-size: 0.64rem; margin-bottom: 2px; }
       body.imprimiendo-resumen-1hoja .mini-bar-track { height: 6px; }
-      body.imprimiendo-resumen-1hoja .alertas-resumen-box { padding: 4px 7px; font-size: 0.64rem; }
+      body.imprimiendo-resumen-1hoja .alertas-resumen-box { padding: 4px 7px; font-size: 0.64rem; line-height: 1.28; }
 
       /* === MODO IMPRESIÓN: FICHA INDIVIDUAL === */
       body.imprimiendo-ficha #vistaConsolidadoMain,
@@ -2534,7 +2591,7 @@
         return;
       }
 
-      contGraf.classList.toggle("muchos-estados", listaEst.length > 10);
+      contGraf.classList.toggle("muchos-estados", listaEst.length > 8);
       const maxObras = Math.max(...listaEst.map((x) => x.obras), 1);
 
       contGraf.innerHTML = listaEst.map((e) => {
@@ -3488,7 +3545,7 @@
 
     document.getElementById("btnImprimirResumen1Hoja").addEventListener("click", () => {
       limpiarModosImpresion();
-      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 6mm; }");
+      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 5mm; }");
       document.body.classList.add("imprimiendo-resumen-1hoja");
       const corteSel = obtenerInfoCorteSeleccionado();
       const prefCorte = corteSel ? `CORTE #${corteSel.numero} (${corteSel.fechaCorta.toUpperCase()} · ${corteSel.franja.toUpperCase()})` : "RESUMEN EJECUTIVO (1 HOJA)";
@@ -3500,7 +3557,7 @@
 
     document.getElementById("btnImprimirCuadro").addEventListener("click", () => {
       limpiarModosImpresion();
-      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 6mm; }");
+      establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 5mm; }");
       document.getElementById("tituloMembreteImp").textContent =
         "CUADRO CONSOLIDADO COMPLETO — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)";
       document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
