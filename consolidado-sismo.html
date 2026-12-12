@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v15 (M4.3 · 1 Botón Imprimir Consolidado + 1 Botón Imprimir Incidencias · Hoja 1 Carta Horizontal + Detalle debajo) -->
+<!-- consolidado-sismo v16 (M4.3 · Tabla Detallada Ajustada 100% en Visual e Impresión) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -343,7 +343,7 @@
     }
     .btn-ficha:hover { background: #1e40af; }
 
-    .wrap { max-width: 1420px; margin: 14px auto 0; padding: 0 14px; }
+    .wrap { max-width: 1480px; margin: 14px auto 0; padding: 0 14px; }
     .card {
       background: #ffffff;
       border-radius: 12px;
@@ -794,6 +794,49 @@
       letter-spacing: 0.3px;
     }
     tr:nth-child(even) td { background: #f8fafc; }
+
+    /* === ANCHOS CONTROLADOS PARA QUE EL CUADRO DETALLADO ENTRE COMPLETO EN PANTALLA E IMPRESIÓN === */
+    .tabla-detalle-obras {
+      table-layout: fixed;
+      width: 100%;
+      font-size: 0.76rem;
+    }
+    @media (max-width: 980px) {
+      .tabla-detalle-obras { min-width: 940px; }
+    }
+    .tabla-detalle-obras th,
+    .tabla-detalle-obras td {
+      padding: 6px 6px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .tabla-detalle-obras th {
+      font-size: 0.69rem;
+      line-height: 1.2;
+    }
+    .tabla-detalle-obras th.col-ticket { width: 9.5%; }
+    .tabla-detalle-obras th.col-estado { width: 11.5%; }
+    .tabla-detalle-obras th.col-obra { width: 12%; }
+    .tabla-detalle-obras th.col-reporta { width: 13%; }
+    .tabla-detalle-obras th.col-situacion { width: 9%; }
+    .tabla-detalle-obras th.col-hallazgos { width: 11%; }
+    .tabla-detalle-obras th.col-obs { width: 17%; }
+    .tabla-detalle-obras th.col-fotos { width: 7.5%; }
+    .tabla-detalle-obras th.col-fecha { width: 9.5%; }
+    .tabla-detalle-obras th.col-acc-admin { width: 3%; text-align: center; padding: 5px 2px; }
+    .tabla-detalle-obras.con-col-admin th.col-obs { width: 14.5%; }
+    .tabla-detalle-obras.con-col-admin th.col-reporta { width: 12.5%; }
+    .tabla-detalle-obras .badge {
+      font-size: 0.65rem;
+      padding: 2.5px 6px;
+      white-space: normal;
+      line-height: 1.2;
+      text-align: center;
+    }
+    .tabla-detalle-obras .btn-ficha {
+      padding: 4px 7px;
+      font-size: 0.7rem;
+    }
     .badge {
       display: inline-block;
       padding: 3px 8px;
@@ -1183,6 +1226,32 @@
         page-break-before: always !important;
         break-before: page !important;
       }
+      #cardTablaDetallada > div[style*="overflow-x"] {
+        overflow: visible !important;
+      }
+      .tabla-detalle-obras {
+        table-layout: fixed !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        font-size: 0.64rem !important;
+      }
+      .tabla-detalle-obras th,
+      .tabla-detalle-obras td {
+        padding: 3px 4px !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+      }
+      .tabla-detalle-obras th { font-size: 0.62rem !important; }
+      .tabla-detalle-obras th.col-ticket { width: 9% !important; }
+      .tabla-detalle-obras th.col-estado { width: 12% !important; }
+      .tabla-detalle-obras th.col-obra { width: 13% !important; }
+      .tabla-detalle-obras th.col-reporta { width: 14% !important; }
+      .tabla-detalle-obras th.col-situacion { width: 9% !important; }
+      .tabla-detalle-obras th.col-hallazgos { width: 11.5% !important; }
+      .tabla-detalle-obras th.col-obs { width: 18% !important; }
+      .tabla-detalle-obras th.col-fotos { width: 5.5% !important; }
+      .tabla-detalle-obras th.col-fecha { width: 8% !important; }
+      .tabla-detalle-obras .badge { font-size: 0.58rem !important; padding: 1.5px 4.5px !important; }
       .titulo-detalle-print {
         display: flex !important;
       }
@@ -1582,19 +1651,19 @@
       </div>
 
       <div style="overflow-x:auto;">
-        <table>
+        <table id="tablaConsolidadoDetalle" class="tabla-detalle-obras">
           <thead>
             <tr>
-              <th>N° / Ticket</th>
-              <th>Estado / Sector</th>
-              <th>Obra / Urbanismo</th>
-              <th>Reporta</th>
-              <th>Situación Actual</th>
-              <th>Hallazgos</th>
-              <th>Observaciones / Reporte Puntual</th>
-              <th>Fotos / Ficha</th>
-              <th>Último Reporte</th>
-              <th class="no-print" id="colAccAdmin"></th>
+              <th class="col-ticket">N° / Ticket</th>
+              <th class="col-estado">Estado / Sector</th>
+              <th class="col-obra">Obra / Urbanismo</th>
+              <th class="col-reporta">Reporta</th>
+              <th class="col-situacion">Situación Actual</th>
+              <th class="col-hallazgos">Hallazgos</th>
+              <th class="col-obs">Observaciones / Reporte Puntual</th>
+              <th class="col-fotos">Fotos / Ficha</th>
+              <th class="col-fecha">Último Reporte</th>
+              <th class="no-print col-acc-admin" id="colAccAdmin"></th>
             </tr>
           </thead>
           <tbody id="tbodyConsolidado">
@@ -1746,6 +1815,7 @@
       document.getElementById("vistaConsolidadoMain").classList.remove("oculto");
       document.getElementById("barraAccionesConsolidado").classList.remove("oculto");
       document.getElementById("colAccAdmin")?.classList.toggle("oculto", !esSuperAdmin);
+      document.getElementById("tablaConsolidadoDetalle")?.classList.toggle("con-col-admin", esSuperAdmin);
       document.getElementById("btnReporteIncidencias")?.classList.toggle("oculto", !esSuperAdmin);
 
       await cargarReportes(false);
@@ -2769,7 +2839,7 @@
 
           return `
             <tr>
-              <td style="white-space:nowrap;">
+              <td>
                 <strong>${i + 1}</strong><br/>
                 <small style="color:var(--suave); font-weight:700;">${escaparHtml(g.codigo)}</small><br/>
                 <span class="badge b-cortes">${g.totalCortes} reporte${g.totalCortes === 1 ? "" : "s"}</span>${g.ticketColisionado ? `<br/><span class="badge b-colision" title="Otra obra distinta recibió el mismo ticket por azar; se muestran separadas">⚠️ Ticket repetido</span>` : ""}
@@ -2789,12 +2859,12 @@
                 ${r.requiere_visita_urgente ? `<br/><span class="badge b-urgente">VISITA URGENTE</span>` : ""}
               </td>
               <td>${escaparHtml(hall)}</td>
-              <td style="white-space:pre-wrap;">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales.")}</td>
-              <td style="white-space:nowrap;">
+              <td style="white-space:pre-wrap; overflow-wrap:anywhere;">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales.")}</td>
+              <td style="text-align:center;">
                 ${fotoInfoHtml}
                 <button type="button" class="btn-ficha" data-key="${escaparHtml(g.key)}">Ver Ficha</button>
               </td>
-              <td style="white-space:nowrap;">
+              <td>
                 ${escaparHtml(formatearFecha(r.created_at))}<br/>
                 ${estadoTiempoHtml}
               </td>
@@ -2819,7 +2889,7 @@
 
           return `
             <tr>
-              <td style="white-space:nowrap;"><strong>${i + 1}</strong><br/><small style="color:var(--suave); font-weight:700;">${escaparHtml(cod)}</small></td>
+              <td><strong>${i + 1}</strong><br/><small style="color:var(--suave); font-weight:700;">${escaparHtml(cod)}</small></td>
               <td>
                 <strong>${escaparHtml(r.estado_geografico)}</strong>
                 ${r.municipio_sector ? `<br/><small style="color:var(--suave);">${escaparHtml(r.municipio_sector)}</small>` : ""}
@@ -2835,12 +2905,12 @@
                 ${r.requiere_visita_urgente ? `<br/><span class="badge b-urgente">VISITA URGENTE</span>` : ""}
               </td>
               <td>${escaparHtml(hall)}</td>
-              <td style="white-space:pre-wrap;">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales.")}</td>
-              <td style="white-space:nowrap;">
+              <td style="white-space:pre-wrap; overflow-wrap:anywhere;">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales.")}</td>
+              <td style="text-align:center;">
                 ${fotoInfoHtml}
                 <button type="button" class="btn-ficha" data-key="${escaparHtml(claveUnicaObra(r))}">Ver Ficha</button>
               </td>
-              <td style="white-space:nowrap;">${escaparHtml(formatearFecha(r.created_at))}</td>
+              <td>${escaparHtml(formatearFecha(r.created_at))}</td>
               ${(!esVisorSoloLectura && esSuperAdmin) ? `<td class="no-print"><button type="button" class="btn-del-rep btn-rojo" data-modo="row" data-id="${r.id}" style="padding:3px 7px; font-size:0.7rem;" title="Eliminar este corte">✕</button></td>` : ""}
             </tr>
           `;
