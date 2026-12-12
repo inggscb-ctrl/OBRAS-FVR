@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v17 (M4.3 · Incidencias en Lista Vertical 1 Columna + Sincronizado con Visor Público) -->
+<!-- consolidado-sismo v18 (M4.3 · KPIs Clicables con Quitar Filtros + Indicador Contratadas vs 3 Entes Adscritos en Incidencias) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -320,6 +320,70 @@
       border-radius: 999px;
       font-size: 0.69rem;
     }
+    .inc-ejec-bloque {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed #cbd5e1;
+    }
+    .inc-ejec-bar {
+      width: 100%;
+      height: 11px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e2e8f0;
+      display: flex;
+      margin: 5px 0 6px;
+    }
+    .inc-ejec-seg-cont { background: #0f2c59; height: 100%; }
+    .inc-ejec-seg-ente { background: #0284c7; height: 100%; }
+    .inc-ejec-ley {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--suave);
+      margin-bottom: 8px;
+    }
+    .inc-ejec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+    @media (max-width: 520px) {
+      .inc-ejec-grid { grid-template-columns: 1fr; }
+    }
+    .inc-ejec-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #0f2c59;
+      border-radius: 8px;
+      padding: 6px 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .inc-ejec-card-nom {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--primario);
+      line-height: 1.2;
+    }
+    .inc-ejec-card-sub {
+      font-size: 0.65rem;
+      color: var(--suave);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .inc-ejec-card-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--texto);
+      white-space: nowrap;
+      line-height: 1;
+    }
     .inc-pie-carta {
       padding: 9px 20px 12px;
       border-top: 1px solid #e2e8f0;
@@ -363,10 +427,85 @@
       border-top: 4px solid var(--primario);
       border-radius: 10px;
       padding: 10px 12px;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      position: relative;
+      user-select: none;
+    }
+    .kpi:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(15, 44, 89, 0.12);
+      border-color: #93c5fd;
+    }
+    .kpi:focus-visible {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
+    .kpi.kpi-activa {
+      background: #eff6ff;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
+    }
+    .kpi-tag-activo {
+      position: absolute;
+      top: 6px;
+      right: 7px;
+      font-size: 0.58rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      background: #1d4ed8;
+      color: #ffffff;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      letter-spacing: 0.25px;
     }
     .kpi small { display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--suave); font-weight: 700; }
     .kpi strong { font-size: 1.42rem; color: var(--texto); display: block; line-height: 1.15; margin-top: 2px; }
     .kpi .kpi-sub { font-size: 0.7rem; color: var(--suave); margin-top: 2px; display: block; font-weight: 600; }
+
+    .barra-filtro-activo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-left: 4px solid #1d4ed8;
+      border-radius: 9px;
+      padding: 7px 12px;
+      margin: -6px 0 12px;
+      font-size: 0.78rem;
+      color: #1e3a8a;
+    }
+    .barra-filtro-activo-der {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .btn-quitar-filtros {
+      background: #ffffff;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-quitar-filtros:hover { background: #fef2f2; border-color: #dc2626; }
+    .btn-ir-lista {
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-ir-lista:hover { background: #1e40af; }
 
     /* === BLOQUE PRINCIPAL: TORTA GENERAL + GRÁFICO DE LÍNEAS 6H POR ESTADO === */
     .graficos-principales-grid {
@@ -1139,7 +1278,11 @@
         padding: 5px 6px !important;
         text-align: center;
         border-radius: 8px;
+        background: #ffffff !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: none !important;
       }
+      .kpi-tag-activo { display: none !important; }
       #bloquePortadaResumenPrint .kpi small { font-size: 0.6rem; }
       #bloquePortadaResumenPrint .kpi strong { font-size: 1.12rem; margin: 1px 0; }
       #bloquePortadaResumenPrint .kpi .kpi-sub { font-size: 0.58rem; margin-top: 1px; }
@@ -1332,6 +1475,12 @@
       body.imprimiendo-inc-completo .inc-resumen-tabla-box,
       body.imprimiendo-inc-completo .inc-hall-pill,
       body.imprimiendo-inc-completo .inc-hall-pill strong,
+      body.imprimiendo-inc-resumen .inc-ejec-seg-cont,
+      body.imprimiendo-inc-resumen .inc-ejec-seg-ente,
+      body.imprimiendo-inc-resumen .inc-ejec-card,
+      body.imprimiendo-inc-completo .inc-ejec-seg-cont,
+      body.imprimiendo-inc-completo .inc-ejec-seg-ente,
+      body.imprimiendo-inc-completo .inc-ejec-card,
       body.imprimiendo-inc-completo .inc-pie-carta,
       body.imprimiendo-inc-completo .inc-item,
       body.imprimiendo-inc-completo .inc-item-obs {
@@ -1414,7 +1563,13 @@
       body.imprimiendo-inc-resumen .tabla-estados-resumen th,
       body.imprimiendo-inc-resumen .tabla-estados-resumen td,
       body.imprimiendo-inc-completo .tabla-estados-resumen th,
-      body.imprimiendo-inc-completo .tabla-estados-resumen td { padding: 6px 8px; }
+      body.imprimiendo-inc-completo .tabla-estados-resumen td { padding: 5px 7px; }
+      body.imprimiendo-inc-resumen .inc-ejec-bloque,
+      body.imprimiendo-inc-completo .inc-ejec-bloque { margin-top: 10px; padding-top: 8px; }
+      body.imprimiendo-inc-resumen .inc-ejec-card,
+      body.imprimiendo-inc-completo .inc-ejec-card { padding: 5px 8px; }
+      body.imprimiendo-inc-resumen .inc-ejec-card-val,
+      body.imprimiendo-inc-completo .inc-ejec-card-val { font-size: 1.08rem; }
       body.imprimiendo-inc-resumen .inc-pie-carta,
       body.imprimiendo-inc-completo .inc-pie-carta {
         padding: 9px 20px;
@@ -1519,6 +1674,7 @@
     </div>
 
     <div id="kpisConsolidado" class="kpis"></div>
+    <div id="barraFiltroActivo" class="barra-filtro-activo no-print oculto"></div>
 
     <!-- BLOQUE 1 (PROTAGONISTA): GRÁFICO DE TORTA + GRÁFICO DE LÍNEAS POR CORTES DE 6 HORAS -->
     <section id="bloqueGraficosPrincipales" class="card">
@@ -1638,6 +1794,7 @@
           <option value="DANO_MODERADO">Daño Moderado / Servicios</option>
           <option value="NOVEDAD_LEVE">Novedad Leve / Preventiva</option>
           <option value="SIN_NOVEDAD">Sin Novedad</option>
+          <option value="SOLO_URGENTE">Visita Técnica Urgente</option>
           <option value="ATRASADAS">Pendientes de Corte (&gt; 6 h)</option>
         </select>
         <select id="filReportante">
@@ -1648,6 +1805,7 @@
           <option value="SUPERVISOR_FVR">Supervisor FVR</option>
         </select>
         <input id="filBuscar" type="search" placeholder="Buscar ticket, obra, ente, empresa, persona u observación..." style="flex:1; min-width:210px;" />
+        <button type="button" id="btnLimpiarFiltrosTabla" class="btn-quitar-filtros no-print oculto" title="Quitar todos los filtros activos">✕ Quitar filtros</button>
       </div>
 
       <div style="overflow-x:auto;">
@@ -2085,14 +2243,17 @@
       document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
     }
 
-    function coincideFiltrosSinEstado(reg, esAtrasado = false) {
+    function coincideFiltrosSinEstado(reg, esAtrasado = false, ignorarSeveridad = false) {
       const fSev = document.getElementById("filSeveridad").value;
       const fRep = document.getElementById("filReportante").value;
       const q = document.getElementById("filBuscar").value.toLowerCase().trim();
 
-      if (fSev === "SOLO_DANOS" && reg.estatus_general === "SIN_NOVEDAD") return false;
-      if (fSev === "ATRASADAS" && !esAtrasado) return false;
-      if (fSev && fSev !== "SOLO_DANOS" && fSev !== "ATRASADAS" && reg.estatus_general !== fSev) return false;
+      if (!ignorarSeveridad) {
+        if (fSev === "SOLO_DANOS" && reg.estatus_general === "SIN_NOVEDAD") return false;
+        if (fSev === "ATRASADAS" && !esAtrasado) return false;
+        if (fSev === "SOLO_URGENTE" && !reg.requiere_visita_urgente) return false;
+        if (fSev && !["SOLO_DANOS", "ATRASADAS", "SOLO_URGENTE"].includes(fSev) && reg.estatus_general !== fSev) return false;
+      }
       if (fRep && reg.tipo_reportante !== fRep) return false;
       if (q) {
         const blob = `${reg.codigo_reporte || ""} ${reg.estado_geografico || ""} ${reg.municipio_sector || ""} ${reg.obra_nombre || ""} ${reg.empresa_nombre || ""} ${reg.reportante_nombre || ""} ${reg.observacion_puntual || ""} ${(reg.hallazgos || []).join(" ")}`.toLowerCase();
@@ -2101,12 +2262,83 @@
       return true;
     }
 
-    function obtenerGruposFiltrados(incluirFiltroEstado = true) {
+    function obtenerGruposFiltrados(incluirFiltroEstado = true, ignorarSeveridad = false) {
       const fEst = document.getElementById("filEstado").value;
       const base = obtenerBaseDelCorteActivo();
       return base.grupos.filter((g) => {
         if (incluirFiltroEstado && fEst && g.ultimo.estado_geografico !== fEst) return false;
-        return coincideFiltrosSinEstado(g.ultimo, g.atrasado);
+        return coincideFiltrosSinEstado(g.ultimo, g.atrasado, ignorarSeveridad);
+      });
+    }
+
+    const LABEL_FILTRO_SEV = {
+      SIN_NOVEDAD: "Sin Novedad",
+      NOVEDAD_LEVE: "Novedad Leve",
+      DANO_MODERADO: "Daño Moderado",
+      DANO_GRAVE: "Daño Grave",
+      SOLO_URGENTE: "Visita Urgente",
+      ATRASADAS: "Pendientes de Corte (>6 h)",
+      SOLO_DANOS: "Solo con Novedad / Daños"
+    };
+
+    function limpiarTodosLosFiltros() {
+      const selEst = document.getElementById("filEstado");
+      const selSev = document.getElementById("filSeveridad");
+      const selRep = document.getElementById("filReportante");
+      const inpBus = document.getElementById("filBuscar");
+      const selCor = document.getElementById("filCorte");
+      if (selEst) selEst.value = "";
+      if (selSev) selSev.value = "";
+      if (selRep) selRep.value = "";
+      if (inpBus) inpBus.value = "";
+      if (selCor && selCor.value !== "TODOS") {
+        selCor.value = "TODOS";
+        vistaGraficoEvol = bloquesDisponibles.length <= 1 ? "HORA" : "BLOQUES";
+        actualizarBotonesVisualGrafico();
+      }
+      renderizarTodo();
+    }
+
+    function actualizarBarraFiltrosActivos(cantidadMostrada) {
+      const fSev = document.getElementById("filSeveridad")?.value || "";
+      const fEst = document.getElementById("filEstado")?.value || "";
+      const fRep = document.getElementById("filReportante")?.value || "";
+      const fBus = document.getElementById("filBuscar")?.value.trim() || "";
+      const corteSel = obtenerInfoCorteSeleccionado();
+
+      const etiquetas = [];
+      if (corteSel) etiquetas.push(`Corte #${corteSel.numero} (${corteSel.franja})`);
+      if (fSev) etiquetas.push(`Estatus: ${LABEL_FILTRO_SEV[fSev] || fSev}`);
+      if (fEst) etiquetas.push(`Estado: ${fEst}`);
+      if (fRep) etiquetas.push(`Reportante: ${LABEL_TIPO[fRep] || fRep}`);
+      if (fBus) etiquetas.push(`Búsqueda: "${fBus}"`);
+
+      const hayFiltros = etiquetas.length > 0;
+      const barra = document.getElementById("barraFiltroActivo");
+      const btnTab = document.getElementById("btnLimpiarFiltrosTabla");
+      if (btnTab) btnTab.classList.toggle("oculto", !hayFiltros);
+
+      if (!barra) return;
+      if (!hayFiltros) {
+        barra.classList.add("oculto");
+        barra.innerHTML = "";
+        return;
+      }
+
+      barra.classList.remove("oculto");
+      barra.innerHTML = `
+        <div>
+          <strong>🔎 Filtro activo:</strong> ${escaparHtml(etiquetas.join(" · "))}
+          <span style="color:#475569;">(${cantidadMostrada} obra${cantidadMostrada === 1 ? "" : "s"})</span>
+        </div>
+        <div class="barra-filtro-activo-der">
+          <button type="button" id="btnIrListaFiltrada" class="btn-ir-lista">↓ Ver lista</button>
+          <button type="button" id="btnLimpiarFiltrosKpi" class="btn-quitar-filtros">✕ Quitar filtros</button>
+        </div>
+      `;
+      document.getElementById("btnLimpiarFiltrosKpi")?.addEventListener("click", limpiarTodosLosFiltros);
+      document.getElementById("btnIrListaFiltrada")?.addEventListener("click", () => {
+        document.getElementById("cardTablaDetallada")?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     }
 
@@ -2764,56 +2996,86 @@
     function renderizarTodo() {
       const modo = document.getElementById("filModoVista").value || "CONSOLIDADA";
       const gruposFilt = obtenerGruposFiltrados(true);
+      const gruposKpi = obtenerGruposFiltrados(true, true);
+      const fSevAct = document.getElementById("filSeveridad")?.value || "";
       renderizarResumenGeneral(gruposFilt);
       renderizarGraficoEstados();
       actualizarContadorBotonIncidencias();
+      actualizarBarraFiltrosActivos(gruposFilt.length);
 
-      const totalObras = gruposFilt.length;
-      const totalCortes = gruposFilt.reduce((acc, g) => acc + g.totalCortes, 0);
-      const sinNov = gruposFilt.filter((g) => g.ultimo.estatus_general === "SIN_NOVEDAD").length;
-      const leve = gruposFilt.filter((g) => g.ultimo.estatus_general === "NOVEDAD_LEVE").length;
-      const mod = gruposFilt.filter((g) => g.ultimo.estatus_general === "DANO_MODERADO").length;
-      const grave = gruposFilt.filter((g) => g.ultimo.estatus_general === "DANO_GRAVE").length;
-      const urg = gruposFilt.filter((g) => g.ultimo.requiere_visita_urgente).length;
-      const atrasadas = gruposFilt.filter((g) => g.atrasado).length;
+      const totalObras = gruposKpi.length;
+      const totalCortes = gruposKpi.reduce((acc, g) => acc + g.totalCortes, 0);
+      const sinNov = gruposKpi.filter((g) => g.ultimo.estatus_general === "SIN_NOVEDAD").length;
+      const leve = gruposKpi.filter((g) => g.ultimo.estatus_general === "NOVEDAD_LEVE").length;
+      const mod = gruposKpi.filter((g) => g.ultimo.estatus_general === "DANO_MODERADO").length;
+      const grave = gruposKpi.filter((g) => g.ultimo.estatus_general === "DANO_GRAVE").length;
+      const urg = gruposKpi.filter((g) => g.ultimo.requiere_visita_urgente).length;
+      const atrasadas = gruposKpi.filter((g) => g.atrasado).length;
 
-      document.getElementById("kpisConsolidado").innerHTML = `
-        <div class="kpi">
+      const clsKpi = (val) => (val && fSevAct === val ? "kpi kpi-activa" : "kpi");
+      const tagAct = (val) => (val && fSevAct === val ? `<span class="kpi-tag-activo no-print">Activo</span>` : "");
+
+      const kpisEl = document.getElementById("kpisConsolidado");
+      kpisEl.innerHTML = `
+        <div class="kpi" data-kpi-sev="" role="button" tabindex="0" title="Mostrar todas las obras reportadas">
           <small>Obras Reportadas</small>
           <strong>${totalObras}</strong>
           <span class="kpi-sub">${totalCortes} reporte${totalCortes === 1 ? "" : "s"} recibido${totalCortes === 1 ? "" : "s"}</span>
         </div>
-        <div class="kpi" style="border-top-color:#16a34a;">
+        <div class="${clsKpi("SIN_NOVEDAD")}" data-kpi-sev="SIN_NOVEDAD" role="button" tabindex="0" style="border-top-color:#16a34a;" title="Filtrar obras Sin Novedad">
+          ${tagAct("SIN_NOVEDAD")}
           <small>Sin Novedad</small>
           <strong style="color:#15803d;">${sinNov}</strong>
           <span class="kpi-sub">Obras operativas</span>
         </div>
-        <div class="kpi" style="border-top-color:#eab308;">
+        <div class="${clsKpi("NOVEDAD_LEVE")}" data-kpi-sev="NOVEDAD_LEVE" role="button" tabindex="0" style="border-top-color:#eab308;" title="Filtrar obras con Novedad Leve">
+          ${tagAct("NOVEDAD_LEVE")}
           <small>Novedad Leve</small>
           <strong style="color:#a16207;">${leve}</strong>
           <span class="kpi-sub">Preventivo</span>
         </div>
-        <div class="kpi" style="border-top-color:#ea580c;">
+        <div class="${clsKpi("DANO_MODERADO")}" data-kpi-sev="DANO_MODERADO" role="button" tabindex="0" style="border-top-color:#ea580c;" title="Filtrar obras con Daño Moderado">
+          ${tagAct("DANO_MODERADO")}
           <small>Daño Moderado</small>
           <strong style="color:#c2410c;">${mod}</strong>
           <span class="kpi-sub">Tabiquería / Servicios</span>
         </div>
-        <div class="kpi" style="border-top-color:#dc2626;">
+        <div class="${clsKpi("DANO_GRAVE")}" data-kpi-sev="DANO_GRAVE" role="button" tabindex="0" style="border-top-color:#dc2626;" title="Filtrar obras con Daño Grave">
+          ${tagAct("DANO_GRAVE")}
           <small>Daño Grave</small>
           <strong style="color:#dc2626;">${grave}</strong>
           <span class="kpi-sub">Alerta estructural</span>
         </div>
-        <div class="kpi" style="border-top-color:#991b1b;">
+        <div class="${clsKpi("SOLO_URGENTE")}" data-kpi-sev="SOLO_URGENTE" role="button" tabindex="0" style="border-top-color:#991b1b;" title="Filtrar obras con Visita Técnica Urgente">
+          ${tagAct("SOLO_URGENTE")}
           <small>Visita Urgente</small>
           <strong style="color:#991b1b;">${urg}</strong>
           <span class="kpi-sub">Evaluación prioritaria</span>
         </div>
-        <div class="kpi" style="border-top-color:${atrasadas > 0 ? "#d97706" : "#16a34a"};">
+        <div class="${clsKpi("ATRASADAS")}" data-kpi-sev="ATRASADAS" role="button" tabindex="0" style="border-top-color:${atrasadas > 0 ? "#d97706" : "#16a34a"};" title="Filtrar obras sin actualizar hace más de 6 horas">
+          ${tagAct("ATRASADAS")}
           <small>Pend. Corte (&gt;6h)</small>
           <strong style="color:${atrasadas > 0 ? "#b45309" : "#15803d"};">${atrasadas}</strong>
           <span class="kpi-sub">${atrasadas > 0 ? "Sin actualizar >6h" : "Todas al día"}</span>
         </div>
       `;
+
+      kpisEl.querySelectorAll(".kpi[data-kpi-sev]").forEach((card) => {
+        const aplicarFiltroKpi = () => {
+          const val = card.getAttribute("data-kpi-sev") || "";
+          const sel = document.getElementById("filSeveridad");
+          if (!sel) return;
+          sel.value = (val && sel.value === val) ? "" : val;
+          renderizarTodo();
+        };
+        card.addEventListener("click", aplicarFiltroKpi);
+        card.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            aplicarFiltroKpi();
+          }
+        });
+      });
 
       const tbody = document.getElementById("tbodyConsolidado");
       const colsTotal = (!esVisorSoloLectura && esSuperAdmin) ? 10 : 9;
@@ -3112,6 +3374,59 @@
       btn.textContent = `⚠️ Incidencias (${totInc})`;
     }
 
+    const CATALOGO_EJECUTORES = [
+      { key: "CONTRATADAS", nombre: "Obras Contratadas", color: "#0f2c59", esEnte: false },
+      { key: "JUNTOS", nombre: "Corp. Juntos Todo es Posible", color: "#0284c7", esEnte: true },
+      { key: "BNBT", nombre: "G.M. Barrio Nuevo Barrio Tricolor", color: "#d97706", esEnte: true },
+      { key: "VZLA_BELLA", nombre: "G.M. Venezuela Bella", color: "#7c3aed", esEnte: true }
+    ];
+
+    function clasificarEjecutorObra(reg) {
+      const emp = normalizarTextoClave(reg.empresa_nombre || "");
+      const empSinEsp = emp.replace(/\s+/g, "");
+      if (emp.includes("JUNTOS") || emp.includes("TODO ES POSIBLE") || empSinEsp.includes("CJTEP")) return "JUNTOS";
+      if (emp.includes("BARRIO NUEVO") || emp.includes("TRICOLOR") || empSinEsp.includes("GMBNBT") || empSinEsp.includes("BNBT")) return "BNBT";
+      if (emp.includes("VENEZUELA BELLA") || emp.includes("VZLA BELLA") || empSinEsp.includes("GMVB")) return "VZLA_BELLA";
+      if (reg.tipo_reportante === "ENTE_ADSCRITO") return "OTROS_ENTES";
+      return "CONTRATADAS";
+    }
+
+    function calcularResumenEjecutores(universoGrupos, incidenciasGrupos) {
+      const totRep = { CONTRATADAS: 0, JUNTOS: 0, BNBT: 0, VZLA_BELLA: 0, OTROS_ENTES: 0 };
+      const totInc = { CONTRATADAS: 0, JUNTOS: 0, BNBT: 0, VZLA_BELLA: 0, OTROS_ENTES: 0 };
+      for (const g of universoGrupos) {
+        const k = clasificarEjecutorObra(g.ultimo);
+        totRep[k] = (totRep[k] || 0) + 1;
+      }
+      for (const g of incidenciasGrupos) {
+        const k = clasificarEjecutorObra(g.ultimo);
+        totInc[k] = (totInc[k] || 0) + 1;
+      }
+      const incContratadas = totInc.CONTRATADAS || 0;
+      const incEntes = (totInc.JUNTOS || 0) + (totInc.BNBT || 0) + (totInc.VZLA_BELLA || 0) + (totInc.OTROS_ENTES || 0);
+      const tarjetas = CATALOGO_EJECUTORES.map((c) => {
+        const inc = totInc[c.key] || 0;
+        const rep = totRep[c.key] || 0;
+        const tasa = rep ? Math.round((inc / rep) * 100) : 0;
+        return { ...c, inc, rep, tasa };
+      });
+      if ((totInc.OTROS_ENTES || 0) > 0) {
+        const inc = totInc.OTROS_ENTES || 0;
+        const rep = totRep.OTROS_ENTES || 0;
+        tarjetas.push({
+          key: "OTROS_ENTES",
+          nombre: "Otros Entes Adscritos",
+          color: "#64748b",
+          esEnte: true,
+          inc,
+          rep,
+          tasa: rep ? Math.round((inc / rep) * 100) : 0,
+          anchoCompleto: true
+        });
+      }
+      return { incContratadas, incEntes, tarjetas };
+    }
+
     function renderizarModalIncidencias() {
       const cont = document.getElementById("contenidoReporteIncidencias");
       if (!cont) return;
@@ -3121,7 +3436,13 @@
       const mostrarFotos = Boolean(document.getElementById("chkIncMostrarFotos")?.checked);
       const base = obtenerBaseDelCorteActivo();
       const fEst = document.getElementById("filEstado")?.value || "";
-      const totalUniverso = base.grupos.filter((g) => !fEst || g.ultimo.estado_geografico === fEst).length;
+      const fRep = document.getElementById("filReportante")?.value || "";
+      const universoGrupos = base.grupos.filter((g) => {
+        if (fEst && g.ultimo.estado_geografico !== fEst) return false;
+        if (fRep && g.ultimo.tipo_reportante !== fRep) return false;
+        return true;
+      });
+      const totalUniverso = universoGrupos.length;
 
       const lista = obtenerIncidenciasActivas(nivel);
       const nTotal = lista.length;
@@ -3233,6 +3554,35 @@
               </tfoot>
             </table>
           </div>
+          ${(() => {
+            const ej = calcularResumenEjecutores(universoGrupos, lista);
+            const pCont = nTotal ? Math.round((ej.incContratadas / nTotal) * 100) : 0;
+            const pEnte = nTotal ? (100 - pCont) : 0;
+            return `
+              <div class="inc-ejec-bloque">
+                <div class="inc-subtit" style="margin:0 0 4px;">Incidencias: Contratadas vs. Entes Adscritos</div>
+                <div class="inc-ejec-bar">
+                  ${ej.incContratadas > 0 ? `<div class="inc-ejec-seg-cont" style="width:${(ej.incContratadas / nTotal) * 100}%"></div>` : ""}
+                  ${ej.incEntes > 0 ? `<div class="inc-ejec-seg-ente" style="width:${(ej.incEntes / nTotal) * 100}%"></div>` : ""}
+                </div>
+                <div class="inc-ejec-ley">
+                  <span class="leyenda-item"><span class="leyenda-dot" style="background:#0f2c59;"></span>Contratadas: ${ej.incContratadas} (${pCont}%)</span>
+                  <span class="leyenda-item"><span class="leyenda-dot" style="background:#0284c7;"></span>Entes Adscritos: ${ej.incEntes} (${pEnte}%)</span>
+                </div>
+                <div class="inc-ejec-grid">
+                  ${ej.tarjetas.map((t) => `
+                    <div class="inc-ejec-card" style="border-left-color:${t.color};${t.anchoCompleto ? " grid-column: 1 / -1;" : ""}">
+                      <div>
+                        <div class="inc-ejec-card-nom">${escaparHtml(t.nombre)}</div>
+                        <div class="inc-ejec-card-sub">${t.rep > 0 ? `de ${t.rep} reportada${t.rep === 1 ? "" : "s"} (${t.tasa}%)` : "0 obras reportadas"}</div>
+                      </div>
+                      <div class="inc-ejec-card-val" style="color:${t.inc > 0 ? t.color : "#94a3b8"};">${t.inc}</div>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            `;
+          })()}
         </div>
       ` : "";
 
@@ -3425,6 +3775,14 @@
           if (d.mod) partes.push(`${d.mod} Mod.`);
           if (d.leve) partes.push(`${d.leve} Leve`);
           lineas.push(`• *${est}:* ${d.total}${partes.length ? ` (${partes.join(" · ")})` : ""}`);
+        });
+
+        const fRepWa = document.getElementById("filReportante")?.value || "";
+        const univWa = base.grupos.filter((g) => (!fEst || g.ultimo.estado_geografico === fEst) && (!fRepWa || g.ultimo.tipo_reportante === fRepWa));
+        const ejWa = calcularResumenEjecutores(univWa, lista);
+        lineas.push(``, `🏗️ *Afectaciones por Ejecutor (Afectadas / Reportadas):*`);
+        ejWa.tarjetas.forEach((t) => {
+          lineas.push(`• *${t.nombre}:* ${t.inc}${t.rep > 0 ? ` de ${t.rep} (${t.tasa}%)` : ""}`);
         });
 
         lineas.push(``, `📋 *Obras con Afectaciones:*`);
@@ -3725,6 +4083,8 @@
       actualizarBotonesVisualGrafico();
       renderizarGraficoLineas6h();
     });
+
+    document.getElementById("btnLimpiarFiltrosTabla")?.addEventListener("click", limpiarTodosLosFiltros);
 
     ["filModoVista", "filEstado", "filSeveridad", "filReportante"].forEach((id) => {
       document.getElementById(id).addEventListener("change", renderizarTodo);
