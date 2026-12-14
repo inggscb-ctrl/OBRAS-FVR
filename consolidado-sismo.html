@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v21 (M4.3 · Proporción Consolidado por Estado 39%/61% + Encabezados Completos Sin Abreviaturas) -->
+<!-- consolidado-sismo v22 (M4.3 · Botón WhatsApp por Obra para Solicitar Actualización y Seguimiento de Novedades) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -406,6 +406,30 @@
       display: inline-block;
     }
     .btn-ficha:hover { background: #1e40af; }
+    .btn-wa-solicitar {
+      background: #16a34a;
+      color: #ffffff;
+      padding: 4px 7px;
+      font-size: 0.67rem;
+      font-weight: 800;
+      border-radius: 7px;
+      margin-top: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
+      border: 1px solid #15803d;
+      line-height: 1.2;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+    .btn-wa-solicitar:hover { background: #15803d; transform: translateY(-1px); }
+    .btn-wa-solicitar.enviado {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #86efac;
+    }
+    .btn-wa-solicitar.enviado:hover { background: #bbf7d0; }
 
     .wrap { max-width: 1480px; margin: 14px auto 0; padding: 0 14px; }
     .card {
@@ -1420,7 +1444,7 @@
       tbody tr { break-inside: avoid; page-break-inside: avoid; }
       table { font-size: 0.67rem; }
       th, td { padding: 3.5px 5px; }
-      .btn-ficha { display: none !important; }
+      .btn-ficha, .btn-wa-solicitar { display: none !important; }
 
       /* === HOJA 1 (CARTA HORIZONTAL): RESUMEN EJECUTIVO COMPLETO, CENTRADO Y SIN CORTES === */
       #bloquePortadaResumenPrint {
@@ -2078,6 +2102,7 @@
       <div class="modal-ficha-barra no-print">
         <strong style="font-size:0.86rem; color:var(--primario);">Ficha Sencilla de Obra — Contingencia Sísmica</strong>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnWaFichaUnica" class="btn-verde" style="padding:6px 12px; font-size:0.78rem;" title="Enviar solicitud de actualización al WhatsApp registrado con el enlace precargado">📲 Solicitar Actualización (WhatsApp)</button>
           <button type="button" id="btnImprimirFichaUnica" class="btn-dorado" style="padding:6px 12px; font-size:0.78rem;">🖨️ Imprimir / Guardar Ficha (PDF)</button>
           <button type="button" id="btnCerrarModalFicha" class="btn-gris" style="padding:6px 12px; font-size:0.78rem;">✕ Cerrar</button>
         </div>
@@ -2142,6 +2167,8 @@
     let escalaGrafica = "DIA"; // "DIA" | "BLOQUE_12H" | "BLOQUE_6H" | "HORA" | "SEMANA" | "MES"
     let offsetVentanaGraf = 0; // 0 = más recientes; >0 = desplazado hacia atrás
     let rangoPersonalizado = { desdeMs: null, hastaMs: null, desdeStr: "", hastaStr: "" };
+    const URL_FORMULARIO_REPORTE = "https://inggscb-ctrl.github.io/REPORTE-POST-SISMO-10DIC/";
+    const recordatoriosWaEnviados = new Set();
     let fichaAbiertaCodigo = "";
     const esVisorSoloLectura = false;
     let esSuperAdmin = false;
@@ -2223,6 +2250,134 @@
       const dias = Math.floor(horas / 24);
       const remH = Math.floor(horas % 24);
       return `Hace ${dias}d ${remH}h`;
+    }
+
+    function textoTiempoTranscurridoDetallado(horas) {
+      if (horas < 1) {
+        const mins = Math.max(1, Math.round(horas * 60));
+        return `${mins} minuto${mins === 1 ? "" : "s"}`;
+      }
+      if (horas < 24) {
+        const h = Math.floor(horas);
+        const m = Math.floor((horas - h) * 60);
+        if (h < 6 && m > 0) {
+          return `${h} hora${h === 1 ? "" : "s"} y ${m} minuto${m === 1 ? "" : "s"}`;
+        }
+        return `${h} hora${h === 1 ? "" : "s"}`;
+      }
+      const dias = Math.floor(horas / 24);
+      const remH = Math.floor(horas % 24);
+      const txtDias = `${dias} día${dias === 1 ? "" : "s"}`;
+      if (remH > 0) {
+        return `${txtDias} y ${remH} hora${remH === 1 ? "" : "s"}`;
+      }
+      return txtDias;
+    }
+
+    function normalizarTelefonoWa(raw) {
+      const primeraParte = String(raw || "").split(/[\/,;|]/)[0].trim();
+      let d = primeraParte.replace(/\D/g, "");
+      if (!d) return "";
+      if (d.startsWith("00")) d = d.slice(2);
+      if (d.startsWith("580") && d.length === 13) {
+        d = "58" + d.slice(3);
+      } else if (d.startsWith("0") && d.length === 11) {
+        d = "58" + d.slice(1);
+      } else if (d.length === 10 && /^[24]/.test(d)) {
+        d = "58" + d;
+      }
+      if (d.length < 10 || d.length > 15) return "";
+      return d;
+    }
+
+    function construirMensajeSolicitudWa(g) {
+      const r = g.ultimo;
+      const horasAhora = horasTranscurridas(r.created_at);
+      const atrasadoAhora = horasAhora > 6;
+      const tiempoDet = textoTiempoTranscurridoDetallado(horasAhora);
+      const fechaUlt = formatearFecha(r.created_at);
+      const ubic = r.municipio_sector
+        ? `*${r.estado_geografico}* (${r.municipio_sector})`
+        : `*${r.estado_geografico}*`;
+      const nombreResp = (r.reportante_nombre || "Responsable").trim();
+      const empresaTxt = r.empresa_nombre ? ` (${r.empresa_nombre.trim()})` : "";
+      const tieneTicketReal = Boolean(r.codigo_reporte) && !g.ticketColisionado;
+      const enlaceReporte = tieneTicketReal
+        ? `${URL_FORMULARIO_REPORTE}?ticket=${encodeURIComponent(g.codigo)}`
+        : URL_FORMULARIO_REPORTE;
+
+      const tieneNovedad = r.estatus_general !== "SIN_NOVEDAD" || Boolean(r.requiere_visita_urgente);
+      const hallList = Array.isArray(r.hallazgos) && r.hallazgos.length ? r.hallazgos.join(", ") : "";
+      const sevLabel = LABEL_SEV[r.estatus_general] || r.estatus_general;
+
+      const bloqueTiempo = atrasadoAhora
+        ? `han transcurrido *${tiempoDet}* desde su último reporte recibido el ${fechaUlt} (superando el lapso de corte de 6 horas).`
+        : `han transcurrido *${tiempoDet}* desde su último reporte recibido el ${fechaUlt}.`;
+
+      let bloqueNovedad = "";
+      if (tieneNovedad) {
+        const extraUrg = r.requiere_visita_urgente ? " — *VISITA TÉCNICA URGENTE*" : "";
+        const extraHall = hallList ? ` (${hallList})` : "";
+        bloqueNovedad =
+          `⚠️ *Seguimiento de novedad registrada:* En su último reporte indicó *${sevLabel}*${extraUrg}${extraHall}. ` +
+          `Es indispensable que en esta actualización reporte expresamente *si dicha novedad ya fue resuelta* ` +
+          `(adjuntando evidencia fotográfica de la solución si aplica) o indique el estatus actual de atención.`;
+      } else {
+        bloqueNovedad =
+          `Por favor confirme si la obra continúa *Sin Novedad* o reporte cualquier novedad presentada.`;
+      }
+
+      const etiquetaEnlace = tieneTicketReal
+        ? `🔗 *Actualice su reporte aquí (datos precargados con su ticket ${g.codigo}):*`
+        : `🔗 *Actualice su reporte aquí (Ticket ${g.codigo}):*`;
+
+      return [
+        `🏛️ *FUNDACIÓN VENEZUELA RENACE*`,
+        `📋 *SOLICITUD DE ACTUALIZACIÓN DE REPORTE — CONTINGENCIA SÍSMICA*`,
+        ``,
+        `Estimado(a) *${nombreResp}*${empresaTxt}:`,
+        ``,
+        `Le solicitamos actualizar a la brevedad el estatus de la obra *${r.obra_nombre}* en ${ubic}, ya que ${bloqueTiempo}`,
+        ``,
+        bloqueNovedad,
+        ``,
+        etiquetaEnlace,
+        enlaceReporte,
+        ``,
+        `Agradecemos su pronta gestión para mantener actualizado el cuadro consolidado.`
+      ].join("\n");
+    }
+
+    function abrirSolicitudWhatsAppObra(claveObra, btnEl = null) {
+      const g = gruposPorTicket.find((x) => x.key === claveObra || x.codigo === claveObra);
+      if (!g) return;
+      const r = g.ultimo;
+      const telNorm = normalizarTelefonoWa(r.reportante_telefono);
+      const mensaje = construirMensajeSolicitudWa(g);
+      const urlWa = telNorm
+        ? `https://wa.me/${telNorm}?text=${encodeURIComponent(mensaje)}`
+        : `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+
+      if (!telNorm) {
+        const continuar = confirm(
+          `El número registrado ("${r.reportante_telefono || "vacío"}") no tiene un formato telefónico válido.\n\n¿Deseas abrir WhatsApp con el mensaje listo para elegir el contacto manualmente?`
+        );
+        if (!continuar) return;
+      }
+
+      window.open(urlWa, "_blank", "noopener");
+      recordatoriosWaEnviados.add(g.key);
+
+      if (btnEl && btnEl.classList.contains("btn-wa-solicitar")) {
+        btnEl.classList.add("enviado");
+        btnEl.textContent = "✓ Solicitado";
+      }
+      document.querySelectorAll(`.btn-wa-solicitar[data-key]`).forEach((b) => {
+        if (b.getAttribute("data-key") === g.key) {
+          b.classList.add("enviado");
+          b.textContent = "✓ Solicitado";
+        }
+      });
     }
 
     // === MOTOR TEMPORAL EN HORA DE VENEZUELA (UTC-4) ===
@@ -3978,7 +4133,8 @@
               </td>
               <td>
                 ${escaparHtml(formatearFecha(r.created_at))}<br/>
-                ${estadoTiempoHtml}
+                ${estadoTiempoHtml}<br/>
+                <button type="button" class="btn-wa-solicitar no-print${recordatoriosWaEnviados.has(g.key) ? " enviado" : ""}" data-key="${escaparHtml(g.key)}" title="Enviar solicitud de actualización al WhatsApp registrado (${escaparHtml(r.reportante_telefono || "sin teléfono")})">${recordatoriosWaEnviados.has(g.key) ? "✓ Solicitado" : "📲 Solicitar act."}</button>
               </td>
               ${(!esVisorSoloLectura && esSuperAdmin) ? `<td class="no-print"><button type="button" class="btn-del-rep btn-rojo" data-modo="grupo" data-ids="${escaparHtml(idsGrupo)}" data-cod="${escaparHtml(g.codigo)}" style="padding:3px 7px; font-size:0.7rem;" title="Eliminar obra / ticket">✕</button></td>` : ""}
             </tr>
@@ -4022,7 +4178,10 @@
                 ${fotoInfoHtml}
                 <button type="button" class="btn-ficha" data-key="${escaparHtml(claveUnicaObra(r))}">Ver Ficha</button>
               </td>
-              <td>${escaparHtml(formatearFecha(r.created_at))}</td>
+              <td>
+                ${escaparHtml(formatearFecha(r.created_at))}<br/>
+                <button type="button" class="btn-wa-solicitar no-print${recordatoriosWaEnviados.has(claveUnicaObra(r)) ? " enviado" : ""}" data-key="${escaparHtml(claveUnicaObra(r))}" title="Enviar solicitud de actualización al WhatsApp registrado (${escaparHtml(r.reportante_telefono || "sin teléfono")})">${recordatoriosWaEnviados.has(claveUnicaObra(r)) ? "✓ Solicitado" : "📲 Solicitar act."}</button>
+              </td>
               ${(!esVisorSoloLectura && esSuperAdmin) ? `<td class="no-print"><button type="button" class="btn-del-rep btn-rojo" data-modo="row" data-id="${r.id}" style="padding:3px 7px; font-size:0.7rem;" title="Eliminar este corte">✕</button></td>` : ""}
             </tr>
           `;
@@ -4031,6 +4190,9 @@
 
       tbody.querySelectorAll(".btn-ficha").forEach((btn) => {
         btn.addEventListener("click", () => abrirFichaPorCodigo(btn.getAttribute("data-key") || ""));
+      });
+      tbody.querySelectorAll(".btn-wa-solicitar").forEach((btn) => {
+        btn.addEventListener("click", () => abrirSolicitudWhatsAppObra(btn.getAttribute("data-key") || "", btn));
       });
       enlazarBotonesEliminarTabla();
     }
@@ -4852,6 +5014,10 @@
       const fDet = document.getElementById("fechaDetalleImpresion");
       if (fDet) fDet.textContent = periodoSel ? `${periodoSel.etiqueta} · Emitido: ${ahoraStr}` : `Corte: ${ahoraStr}`;
       setTimeout(() => window.print(), 60);
+    });
+
+    document.getElementById("btnWaFichaUnica")?.addEventListener("click", () => {
+      if (fichaAbiertaCodigo) abrirSolicitudWhatsAppObra(fichaAbiertaCodigo);
     });
 
     document.getElementById("btnImprimirFichaUnica").addEventListener("click", () => {
