@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v19 (M4.3 · Gráfica Temporal Multi-Escala Hora/6h/12h/Día/Sem/Mes + Rango Fecha/Hora + Cumplimiento por Estado) -->
+<!-- consolidado-sismo v20 (M4.3 · Columna Reportes Reactivada en Consolidado por Estado) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -1184,7 +1184,6 @@
     }
 
     .oculto { display: none !important; }
-    .col-oculto-reportes { display: none !important; }
 
 
     .login-card {
@@ -1946,7 +1945,7 @@
                 <tr>
                   <th>Estado</th>
                   <th>Obras</th>
-                  <th class="col-oculto-reportes">Reportes</th>
+                  <th title="Total de reportes recibidos">Rep.</th>
                   <th>Sin Nov.</th>
                   <th>Leve</th>
                   <th>Mod.</th>
@@ -1955,7 +1954,7 @@
                 </tr>
               </thead>
               <tbody id="tbodyEstadosResumen">
-                <tr><td colspan="7">Cargando...</td></tr>
+                <tr><td colspan="8">Cargando...</td></tr>
               </tbody>
               <tfoot id="tfootEstadosResumen"></tfoot>
             </table>
@@ -3685,7 +3684,7 @@
       if (!listaEst.length) {
         contGraf.classList.remove("muchos-estados");
         contGraf.innerHTML = `<small style="color:var(--suave);">Aún no hay estados con reportes para los filtros activos.</small>`;
-        tbodyEst.innerHTML = `<tr><td colspan="7">Sin datos para mostrar.</td></tr>`;
+        tbodyEst.innerHTML = `<tr><td colspan="8">Sin datos para mostrar.</td></tr>`;
         tfootEst.innerHTML = "";
         if (cumplEl) cumplEl.innerHTML = `<small style="color:var(--suave);">Sin datos de cumplimiento por estado para los filtros activos.</small>`;
         return;
@@ -3734,7 +3733,7 @@
           <tr${activoCls} data-est="${escaparHtml(e.estado)}" title="Clic para filtrar por ${escaparHtml(e.estado)}">
             <td><strong>${escaparHtml(e.estado)}</strong></td>
             <td><strong>${e.obras}</strong></td>
-            <td class="col-oculto-reportes">${e.cortes}</td>
+            <td style="color:var(--suave); font-weight:600;">${e.cortes}</td>
             <td style="color:#15803d; font-weight:700;">${e.SIN_NOVEDAD}</td>
             <td style="color:#a16207; font-weight:700;">${e.NOVEDAD_LEVE}</td>
             <td style="color:#c2410c; font-weight:700;">${e.DANO_MODERADO}</td>
@@ -3748,7 +3747,7 @@
         <tr>
           <td>TOTAL GENERAL (${listaEst.length} est.)</td>
           <td>${totObras}</td>
-          <td class="col-oculto-reportes">${totCortes}</td>
+          <td>${totCortes}</td>
           <td>${totSin}</td>
           <td>${totLev}</td>
           <td>${totMod}</td>
