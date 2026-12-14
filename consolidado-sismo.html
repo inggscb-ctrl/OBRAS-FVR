@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v18 (M4.3 · KPIs Clicables con Quitar Filtros + Indicador Contratadas vs 3 Entes Adscritos en Incidencias) -->
+<!-- consolidado-sismo v19 (M4.3 · Gráfica Temporal Multi-Escala Hora/6h/12h/Día/Sem/Mes + Rango Fecha/Hora + Cumplimiento por Estado) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -692,29 +692,204 @@
       font-weight: 800;
       cursor: pointer;
     }
-    .tabs-visual-graf {
-      display: inline-flex;
-      background: #e2e8f0;
+    .sel-escala-graf {
+      padding: 5px 9px;
       border-radius: 8px;
-      padding: 2px;
-      gap: 2px;
-    }
-    .tab-vis-btn {
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: none;
-      background: transparent;
-      color: #475569;
-      font-size: 0.72rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .tab-vis-btn:hover { color: #0f2c59; }
-    .tab-vis-btn.activo {
+      border: 1.5px solid #0f2c59;
       background: #0f2c59;
       color: #ffffff;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sel-escala-graf option {
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .btn-rango-fecha {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f2c59;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-rango-fecha:hover { border-color: #1d4ed8; background: #eff6ff; }
+    .btn-rango-fecha.activo {
+      border-color: #d97706;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .panel-rango-fecha {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: 9px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 0.76rem;
+      color: #78350f;
+    }
+    .panel-rango-fecha label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+    }
+    .panel-rango-fecha input[type="datetime-local"] {
+      padding: 4px 7px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-family: inherit;
+      font-size: 0.75rem;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .nav-ventana-graf {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-nav-graf {
+      padding: 2.5px 7px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f2c59;
+      font-size: 0.7rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-nav-graf:hover:not(:disabled) { border-color: #1d4ed8; background: #eff6ff; color: #1d4ed8; }
+    .btn-nav-graf:disabled { opacity: 0.4; cursor: default; }
+    .nav-ventana-lbl {
+      font-size: 0.67rem;
+      font-weight: 700;
+      color: var(--suave);
+      padding: 0 2px;
+      white-space: nowrap;
+    }
+    .evol-pie-linea {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 0.71rem;
+      color: var(--suave);
+    }
+    .evol-pie-linea strong { color: var(--primario); }
+    .btn-ver-todo-mini {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #fca5a5;
+      background: #ffffff;
+      color: #b91c1c;
+      font-size: 0.68rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-ver-todo-mini:hover { background: #fef2f2; border-color: #dc2626; }
+    .svg-bar-click { cursor: pointer; }
+    .svg-bar-click:hover rect { fill-opacity: 0.44 !important; }
+
+    /* === CUMPLIMIENTO DE CORTES POR ESTADO (DEBAJO DE TABLA ESTADAL) === */
+    .estados-col-der {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cumpl-est-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+    .cumpl-est-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 7px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .cumpl-est-head strong {
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--primario);
+    }
+    .cumpl-est-ley {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.67rem;
+      color: var(--suave);
+      font-weight: 700;
+    }
+    .cumpl-est-lista {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 10px;
+    }
+    @media (max-width: 620px) {
+      .cumpl-est-lista { grid-template-columns: 1fr; }
+    }
+    .cumpl-est-item {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .cumpl-est-item:hover { border-color: #2563eb; background: #eff6ff; }
+    .cumpl-est-item.activo { border-color: #d97706; background: #fef3c7; }
+    .cumpl-est-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 0.72rem;
+      margin-bottom: 3px;
+    }
+    .cumpl-est-top strong { color: var(--texto); }
+    .cumpl-est-meta {
+      font-size: 0.67rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .cumpl-track {
+      width: 100%;
+      height: 7px;
+      background: #fef3c7;
+      border: 1px solid #fde68a;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+    .cumpl-seg-ok { background: #16a34a; height: 100%; }
+    .cumpl-seg-pend { background: #f59e0b; height: 100%; }
+    .cumpl-est-nota {
+      margin-top: 6px;
+      font-size: 0.66rem;
+      color: var(--suave);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     /* === GRÁFICO Y RESUMEN POR ESTADO === */
@@ -1236,7 +1411,7 @@
       body { background: #ffffff; padding: 0; }
       .barra-top, .filtros, .no-print, #vistaLoginConsolidado { display: none !important; }
       .wrap { max-width: 100%; margin: 0; padding: 0; }
-      .bar-seg, .mini-bar-fill, .leyenda-dot, .line-swatch, .badge, th, .membrete-impresion, .titulo-detalle-print, .ficha-hero, .ficha-chip, .ficha-obs-box, .alertas-resumen-box, .pill-cobertura, .chip-part {
+      .bar-seg, .mini-bar-fill, .cumpl-seg-ok, .cumpl-seg-pend, .cumpl-track, .leyenda-dot, .line-swatch, .badge, th, .membrete-impresion, .titulo-detalle-print, .ficha-hero, .ficha-chip, .ficha-obs-box, .alertas-resumen-box, .pill-cobertura, .chip-part {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
@@ -1322,8 +1497,19 @@
       }
       #bloquePortadaResumenPrint .linechart-leyenda { margin-top: 3px; padding-top: 3px; gap: 4px; }
       #bloquePortadaResumenPrint .line-leg-pill { padding: 1.5px 6px; font-size: 0.61rem; }
-      #bloquePortadaResumenPrint .evol-pie-chips { margin-top: 3px; padding-top: 3px; gap: 4px; }
-      #bloquePortadaResumenPrint .evol-chip { padding: 1.5px 6px; font-size: 0.6rem; }
+      #bloquePortadaResumenPrint .evol-pie-linea { margin-top: 3px; padding-top: 3px; font-size: 0.61rem; }
+      #bloquePortadaResumenPrint .estados-col-der { gap: 5px; justify-content: space-between; }
+      #bloquePortadaResumenPrint .cumpl-est-box { padding: 4px 7px !important; }
+      #bloquePortadaResumenPrint .cumpl-est-head { margin-bottom: 3px; padding-bottom: 2px; }
+      #bloquePortadaResumenPrint .cumpl-est-head strong { font-size: 0.61rem; }
+      #bloquePortadaResumenPrint .cumpl-est-ley { font-size: 0.57rem; }
+      #bloquePortadaResumenPrint .cumpl-est-lista { gap: 3px 6px; }
+      #bloquePortadaResumenPrint .cumpl-est-item { padding: 2.5px 5px; }
+      #bloquePortadaResumenPrint .cumpl-est-top { font-size: 0.6rem; margin-bottom: 2px; }
+      #bloquePortadaResumenPrint .cumpl-est-meta { font-size: 0.57rem; }
+      #bloquePortadaResumenPrint .cumpl-track { height: 5px; }
+      #bloquePortadaResumenPrint .cumpl-est-nota { margin-top: 2px; font-size: 0.56rem; }
+      #bloquePortadaResumenPrint .cumpl-est-box.ocultar-print-muchos { display: none !important; }
       #bloquePortadaResumenPrint .estados-grid {
         grid-template-columns: 1.04fr 1fr !important;
         gap: 8px;
@@ -1676,20 +1862,36 @@
     <div id="kpisConsolidado" class="kpis"></div>
     <div id="barraFiltroActivo" class="barra-filtro-activo no-print oculto"></div>
 
-    <!-- BLOQUE 1 (PROTAGONISTA): GRÁFICO DE TORTA + GRÁFICO DE LÍNEAS POR CORTES DE 6 HORAS -->
+    <!-- BLOQUE 1 (PROTAGONISTA): GRÁFICO DE TORTA + GRÁFICO TEMPORAL MULTI-ESCALA -->
     <section id="bloqueGraficosPrincipales" class="card">
       <div class="estados-header">
         <h2>
-          Panel Ejecutivo: Situación General y Evolución por Cortes (Cada 6 Horas)
+          Panel Ejecutivo: Situación General y Evolución Temporal
           <span id="badgeAlcanceGeneral" class="pill-cobertura">Alcance: Consolidado Nacional</span>
           <button type="button" id="btnQuitarFiltroEstadoPrin" class="btn-gris no-print oculto" style="padding:3px 9px; font-size:0.72rem;">✕ Quitar filtro de estado</button>
         </h2>
         <div class="controles-panel-prin no-print">
-          <select id="filCorte" class="sel-corte-global" title="Seleccionar un corte específico de 6 horas o ver todos los cortes">
-            <option value="TODOS">Todos los cortes (General)</option>
+          <select id="selEscalaGrafica" class="sel-escala-graf" title="Cambiar la escala de agrupación del gráfico">
+            <option value="DIA" selected>Vista: Por Día</option>
+            <option value="BLOQUE_12H">Vista: Bloques 12 h</option>
+            <option value="BLOQUE_6H">Vista: Cortes 6 h</option>
+            <option value="HORA">Vista: Por Hora</option>
+            <option value="SEMANA">Vista: Semanal</option>
+            <option value="MES">Vista: Mensual</option>
           </select>
+          <select id="filCorte" class="sel-corte-global" title="Filtrar todo el consolidado y el cuadro de obras por periodo">
+            <option value="TODOS">Todo el histórico</option>
+          </select>
+          <button type="button" id="btnToggleRangoFecha" class="btn-rango-fecha" title="Filtrar por intervalo exacto de fecha y hora">📅 Rango</button>
           <button type="button" id="btnToggleGraficosPrincipales" class="btn-gris" style="padding:5px 10px; font-size:0.75rem;">Ocultar panel</button>
         </div>
+      </div>
+      <div id="panelRangoFecha" class="panel-rango-fecha no-print oculto">
+        <strong>📅 Intervalo exacto:</strong>
+        <label>Desde <input type="datetime-local" id="inpFechaDesde" /></label>
+        <label>Hasta <input type="datetime-local" id="inpFechaHasta" /></label>
+        <button type="button" id="btnAplicarRangoFecha" class="btn-azul" style="padding:5px 10px; font-size:0.74rem;">Aplicar</button>
+        <button type="button" id="btnLimpiarRangoFecha" class="btn-gris" style="padding:5px 9px; font-size:0.74rem;">Limpiar</button>
       </div>
       <div id="contenidoGraficosPrincipales" class="graficos-principales-grid">
         <div class="subpanel-exec">
@@ -1702,12 +1904,13 @@
         <div class="subpanel-exec">
           <div class="subpanel-tit">
             <div>
-              <span id="titGraficoEvolucion">Ritmo de Reportes por Corte (Cada 6 Horas)</span>
-              <small id="subGraficoEvolucion" style="display:block; margin-top:2px;">11am–5pm · 5pm–11pm · 11pm–5am · 5am–11am</small>
+              <span id="titGraficoEvolucion">Obras Reportadas por Día</span>
+              <small id="subGraficoEvolucion" style="display:block; margin-top:2px;">Total de obras únicas reportadas cada día calendario</small>
             </div>
-            <div class="tabs-visual-graf no-print" role="tablist" aria-label="Tipo de visual del gráfico">
-              <button type="button" id="btnVisPorHora" class="tab-vis-btn activo" data-vis="HORA">Por Hora</button>
-              <button type="button" id="btnVisPorBloques" class="tab-vis-btn" data-vis="BLOQUES">Por Bloques 6 h</button>
+            <div id="navVentanaGraf" class="nav-ventana-graf no-print oculto">
+              <button type="button" id="btnGrafPrev" class="btn-nav-graf" title="Ver periodos anteriores">◀</button>
+              <span id="lblVentanaGraf" class="nav-ventana-lbl"></span>
+              <button type="button" id="btnGrafNext" class="btn-nav-graf" title="Ver periodos más recientes">▶</button>
             </div>
           </div>
           <div id="graficoLineasCortes6h"></div>
@@ -1736,25 +1939,28 @@
             <span class="leyenda-item no-print" style="margin-left:auto; color:#1d4ed8;">Clic en un estado para filtrar</span>
           </div>
         </div>
-        <div style="overflow-x:auto;">
-          <table class="tabla-estados-resumen">
-            <thead>
-              <tr>
-                <th>Estado</th>
-                <th>Obras</th>
-                <th class="col-oculto-reportes">Reportes</th>
-                <th>Sin Nov.</th>
-                <th>Leve</th>
-                <th>Mod.</th>
-                <th>Grave</th>
-                <th>Urg.</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyEstadosResumen">
-              <tr><td colspan="7">Cargando...</td></tr>
-            </tbody>
-            <tfoot id="tfootEstadosResumen"></tfoot>
-          </table>
+        <div class="estados-col-der">
+          <div style="overflow-x:auto;">
+            <table class="tabla-estados-resumen">
+              <thead>
+                <tr>
+                  <th>Estado</th>
+                  <th>Obras</th>
+                  <th class="col-oculto-reportes">Reportes</th>
+                  <th>Sin Nov.</th>
+                  <th>Leve</th>
+                  <th>Mod.</th>
+                  <th>Grave</th>
+                  <th>Urg.</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyEstadosResumen">
+                <tr><td colspan="7">Cargando...</td></tr>
+              </tbody>
+              <tfoot id="tfootEstadosResumen"></tfoot>
+            </table>
+          </div>
+          <div id="panelCumplimientoEstados" class="cumpl-est-box"></div>
         </div>
       </div>
     </section>
@@ -1917,15 +2123,24 @@
       "#65a30d", "#9333ea"
     ];
     const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    const DIAS_SEMANA_CORTOS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
     const VE_OFFSET_MS = 4 * 3600000; // UTC-4 (Venezuela)
     const ANCLA_BLOQUE_MS = Date.UTC(2026, 11, 11, 15, 0, 0); // 11 Dic 2026 11:00 a.m. VE
+    const ANCLA_BLOQUE_12H_MS = Date.UTC(2026, 11, 11, 9, 0, 0); // 11 Dic 2026 05:00 a.m. VE (5am–5pm / 5pm–5am)
     const SEIS_HORAS_MS = 6 * 3600000;
+    const DOCE_HORAS_MS = 12 * 3600000;
+    const UN_DIA_MS = 24 * 3600000;
 
     let reportesCrudos = [];
     let gruposPorTicket = [];
     let bloquesDisponibles = [];
-    let vistaGraficoEvol = "HORA"; // "HORA" | "BLOQUES"
-    let visualManualElegida = false;
+    let bloques12hDisponibles = [];
+    let diasDisponibles = [];
+    let semanasDisponibles = [];
+    let mesesDisponibles = [];
+    let escalaGrafica = "DIA"; // "DIA" | "BLOQUE_12H" | "BLOQUE_6H" | "HORA" | "SEMANA" | "MES"
+    let offsetVentanaGraf = 0; // 0 = más recientes; >0 = desplazado hacia atrás
+    let rangoPersonalizado = { desdeMs: null, hastaMs: null, desdeStr: "", hastaStr: "" };
     let fichaAbiertaCodigo = "";
     const esVisorSoloLectura = false;
     let esSuperAdmin = false;
@@ -2009,14 +2224,105 @@
       return `Hace ${dias}d ${remH}h`;
     }
 
+    // === MOTOR TEMPORAL EN HORA DE VENEZUELA (UTC-4) ===
+    function pad2(n) { return String(n).padStart(2, "0"); }
+
+    function aFechaVE(msUtc) {
+      return new Date(msUtc - VE_OFFSET_MS);
+    }
+
+    function inicioDiaVE(msUtc) {
+      const d = aFechaVE(msUtc);
+      return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0) + VE_OFFSET_MS;
+    }
+
+    function claveDiaVE(msUtc) {
+      const d = aFechaVE(msUtc);
+      return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+    }
+
+    function inicioDiaDesdeClaveVE(claveYmd) {
+      const [y, m, d] = String(claveYmd || "").split("-").map(Number);
+      if (!y || !m || !d) return NaN;
+      return Date.UTC(y, m - 1, d, 0, 0, 0) + VE_OFFSET_MS;
+    }
+
+    function describirDiaVE(claveYmd) {
+      const inicioMs = inicioDiaDesdeClaveVE(claveYmd);
+      const d = aFechaVE(inicioMs);
+      const dia = d.getUTCDate();
+      const mes = MESES_CORTOS[d.getUTCMonth()] || "";
+      const dow = DIAS_SEMANA_CORTOS[d.getUTCDay()] || "";
+      const esHoy = claveYmd === claveDiaVE(Date.now());
+      return {
+        clave: claveYmd,
+        inicioMs,
+        finMs: inicioMs + UN_DIA_MS,
+        fechaCorta: `${dia} ${mes}`,
+        subEtq: esHoy ? "Hoy (en curso)" : dow,
+        etiquetaCompleta: `${dia} ${mes} (${esHoy ? "Hoy" : dow})`,
+        enCurso: esHoy
+      };
+    }
+
+    function inicioSemanaLunesVE(msUtc) {
+      const d = aFechaVE(msUtc);
+      const diaSem = d.getUTCDay(); // 0=Dom..6=Sáb
+      const diffLunes = diaSem === 0 ? -6 : (1 - diaSem);
+      return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + diffLunes, 0, 0, 0) + VE_OFFSET_MS;
+    }
+
+    function describirSemanaVE(inicioMs) {
+      const finMs = inicioMs + 7 * UN_DIA_MS;
+      const dIni = aFechaVE(inicioMs);
+      const dFin = aFechaVE(finMs - 1000);
+      const clave = claveDiaVE(inicioMs);
+      const mismoMes = dIni.getUTCMonth() === dFin.getUTCMonth();
+      const rangoCorto = mismoMes
+        ? `${dIni.getUTCDate()}–${dFin.getUTCDate()} ${MESES_CORTOS[dFin.getUTCMonth()]}`
+        : `${dIni.getUTCDate()} ${MESES_CORTOS[dIni.getUTCMonth()]}–${dFin.getUTCDate()} ${MESES_CORTOS[dFin.getUTCMonth()]}`;
+      const esActual = inicioMs === inicioSemanaLunesVE(Date.now());
+      return {
+        clave,
+        inicioMs,
+        finMs,
+        rangoCorto,
+        subEtq: esActual ? "Sem. actual" : `${dIni.getUTCFullYear()}`,
+        etiquetaCompleta: `Semana ${rangoCorto}`,
+        enCurso: esActual
+      };
+    }
+
+    function claveMesVE(msUtc) {
+      const d = aFechaVE(msUtc);
+      return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}`;
+    }
+
+    function describirMesVE(claveYm) {
+      const [y, m] = String(claveYm || "").split("-").map(Number);
+      const inicioMs = Date.UTC(y, m - 1, 1, 0, 0, 0) + VE_OFFSET_MS;
+      const finMs = Date.UTC(y, m, 1, 0, 0, 0) + VE_OFFSET_MS;
+      const esActual = claveYm === claveMesVE(Date.now());
+      const nombreCorto = `${MESES_CORTOS[m - 1] || ""} ${y}`;
+      return {
+        clave: claveYm,
+        inicioMs,
+        finMs,
+        nombreCorto,
+        subEtq: esActual ? "En curso" : "Cerrado",
+        etiquetaCompleta: nombreCorto,
+        enCurso: esActual
+      };
+    }
+
     // Bloques exactos de 6 horas en hora de Venezuela (UTC-4): 11am-5pm, 5pm-11pm, 11pm-5am, 5am-11am
     function obtenerIndiceBloque6h(msUtc) {
       return Math.floor((msUtc - ANCLA_BLOQUE_MS) / SEIS_HORAS_MS);
     }
 
     function describirBloque6h(idx) {
-      const inicioUtcMs = ANCLA_BLOQUE_MS + idx * SEIS_HORAS_MS;
-      const dVe = new Date(inicioUtcMs - VE_OFFSET_MS);
+      const inicioMs = ANCLA_BLOQUE_MS + idx * SEIS_HORAS_MS;
+      const dVe = aFechaVE(inicioMs);
       const dia = dVe.getUTCDate();
       const mes = MESES_CORTOS[dVe.getUTCMonth()] || "";
       const hora = dVe.getUTCHours();
@@ -2026,10 +2332,46 @@
       else if (hora === 5) franja = "5am–11am";
       return {
         idx,
+        inicioMs,
+        finMs: inicioMs + SEIS_HORAS_MS,
         fechaCorta: `${dia} ${mes}`,
         franja,
         etiquetaCompleta: `${dia} ${mes} · ${franja}`
       };
+    }
+
+    // Bloques exactos de 12 horas alineados a las 5 (UTC-4): 5am–5pm (Diurno) y 5pm–5am (Nocturno)
+    function obtenerIndiceBloque12h(msUtc) {
+      return Math.floor((msUtc - ANCLA_BLOQUE_12H_MS) / DOCE_HORAS_MS);
+    }
+
+    function describirBloque12h(idx) {
+      const inicioMs = ANCLA_BLOQUE_12H_MS + idx * DOCE_HORAS_MS;
+      const dVe = aFechaVE(inicioMs);
+      const dia = dVe.getUTCDate();
+      const mes = MESES_CORTOS[dVe.getUTCMonth()] || "";
+      const hora = dVe.getUTCHours();
+      const esDiurno = hora === 5;
+      const franja = esDiurno ? "5am–5pm" : "5pm–5am";
+      const turno = esDiurno ? "Diurno" : "Nocturno";
+      return {
+        idx,
+        inicioMs,
+        finMs: inicioMs + DOCE_HORAS_MS,
+        fechaCorta: `${dia} ${mes}`,
+        franja,
+        turno,
+        etiquetaCompleta: `${dia} ${mes} · ${franja} (${turno})`
+      };
+    }
+
+    function formatearRangoCortoMs(desdeMs, hastaMs) {
+      const fmt = (ms) => {
+        if (!ms || Number.isNaN(ms)) return "…";
+        const d = new Date(ms);
+        return d.toLocaleString("es-VE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      };
+      return `${fmt(desdeMs)} → ${fmt(hastaMs)}`;
     }
 
     function normalizarTextoClave(s) {
@@ -2112,91 +2454,303 @@
       return grupos;
     }
 
-    function obtenerBloquesDisponibles() {
-      const mapa = new Map();
+    function calcularIndicesTemporales() {
+      const m6 = new Map();
+      const m12 = new Map();
+      const mDia = new Map();
+      const mSem = new Map();
+      const mMes = new Map();
+
       for (const r of reportesCrudos) {
         const ms = new Date(r.created_at).getTime();
         if (Number.isNaN(ms)) continue;
-        const bIdx = obtenerIndiceBloque6h(ms);
         const kObra = claveUnicaObra(r);
-        if (!mapa.has(bIdx)) mapa.set(bIdx, { idx: bIdx, obrasSet: new Set(), envios: 0 });
-        const it = mapa.get(bIdx);
-        it.obrasSet.add(kObra);
-        it.envios += 1;
+
+        const i6 = obtenerIndiceBloque6h(ms);
+        if (!m6.has(i6)) m6.set(i6, { idx: i6, obras: new Set(), envios: 0 });
+        m6.get(i6).obras.add(kObra);
+        m6.get(i6).envios += 1;
+
+        const i12 = obtenerIndiceBloque12h(ms);
+        if (!m12.has(i12)) m12.set(i12, { idx: i12, obras: new Set(), envios: 0 });
+        m12.get(i12).obras.add(kObra);
+        m12.get(i12).envios += 1;
+
+        const kDia = claveDiaVE(ms);
+        if (!mDia.has(kDia)) mDia.set(kDia, { clave: kDia, obras: new Set(), envios: 0 });
+        mDia.get(kDia).obras.add(kObra);
+        mDia.get(kDia).envios += 1;
+
+        const iniSem = inicioSemanaLunesVE(ms);
+        if (!mSem.has(iniSem)) mSem.set(iniSem, { inicioMs: iniSem, obras: new Set(), envios: 0 });
+        mSem.get(iniSem).obras.add(kObra);
+        mSem.get(iniSem).envios += 1;
+
+        const kMes = claveMesVE(ms);
+        if (!mMes.has(kMes)) mMes.set(kMes, { clave: kMes, obras: new Set(), envios: 0 });
+        mMes.get(kMes).obras.add(kObra);
+        mMes.get(kMes).envios += 1;
       }
-      const ordenados = Array.from(mapa.values()).sort((a, b) => a.idx - b.idx);
-      const idxAhora = obtenerIndiceBloque6h(Date.now());
-      return ordenados.map((it, pos) => {
-        const info = describirBloque6h(it.idx);
-        return {
-          ...info,
+
+      const idx6Ahora = obtenerIndiceBloque6h(Date.now());
+      bloquesDisponibles = Array.from(m6.values())
+        .sort((a, b) => a.idx - b.idx)
+        .map((it, pos) => ({
+          ...describirBloque6h(it.idx),
           numero: pos + 1,
-          obras: it.obrasSet.size,
+          obras: it.obras.size,
           envios: it.envios,
-          enCurso: it.idx === idxAhora
+          enCurso: it.idx === idx6Ahora
+        }));
+
+      const idx12Ahora = obtenerIndiceBloque12h(Date.now());
+      bloques12hDisponibles = Array.from(m12.values())
+        .sort((a, b) => a.idx - b.idx)
+        .map((it, pos) => ({
+          ...describirBloque12h(it.idx),
+          numero: pos + 1,
+          obras: it.obras.size,
+          envios: it.envios,
+          enCurso: it.idx === idx12Ahora
+        }));
+
+      diasDisponibles = Array.from(mDia.values())
+        .sort((a, b) => a.clave.localeCompare(b.clave))
+        .map((it) => ({
+          ...describirDiaVE(it.clave),
+          obras: it.obras.size,
+          envios: it.envios
+        }));
+
+      semanasDisponibles = Array.from(mSem.values())
+        .sort((a, b) => a.inicioMs - b.inicioMs)
+        .map((it) => ({
+          ...describirSemanaVE(it.inicioMs),
+          obras: it.obras.size,
+          envios: it.envios
+        }));
+
+      mesesDisponibles = Array.from(mMes.values())
+        .sort((a, b) => a.clave.localeCompare(b.clave))
+        .map((it) => ({
+          ...describirMesVE(it.clave),
+          obras: it.obras.size,
+          envios: it.envios
+        }));
+    }
+
+    function obtenerPeriodoActivo() {
+      const val = document.getElementById("filCorte")?.value || "TODOS";
+      if (val === "TODOS") return null;
+
+      if (val === "RANGO") {
+        const dMs = rangoPersonalizado.desdeMs;
+        const hMs = rangoPersonalizado.hastaMs;
+        if (!dMs && !hMs) return null;
+        const etq = formatearRangoCortoMs(dMs, hMs);
+        return {
+          valor: "RANGO",
+          tipo: "RANGO",
+          inicioMs: dMs || 0,
+          finMs: hMs ? (hMs + 59999) : (Date.now() + UN_DIA_MS),
+          etiqueta: `Rango: ${etq}`,
+          etiquetaCorta: etq,
+          esZoomExacto: true
         };
-      });
+      }
+
+      const ahora = Date.now();
+      if (val.startsWith("RAPIDO:")) {
+        const sub = val.slice(7);
+        if (sub === "HOY") {
+          const ini = inicioDiaVE(ahora);
+          return { valor: val, tipo: "DIA", clave: claveDiaVE(ahora), inicioMs: ini, finMs: ini + UN_DIA_MS, etiqueta: "Hoy (día actual)", etiquetaCorta: "Hoy", esZoomExacto: false };
+        }
+        if (sub === "AYER") {
+          const ini = inicioDiaVE(ahora) - UN_DIA_MS;
+          return { valor: val, tipo: "DIA", clave: claveDiaVE(ini), inicioMs: ini, finMs: ini + UN_DIA_MS, etiqueta: "Ayer", etiquetaCorta: "Ayer", esZoomExacto: false };
+        }
+        if (sub === "ULT_6H") {
+          return { valor: val, tipo: "RANGO", inicioMs: ahora - SEIS_HORAS_MS, finMs: ahora + 60000, etiqueta: "Últimas 6 horas", etiquetaCorta: "Últimas 6 h", esZoomExacto: true };
+        }
+        if (sub === "ULT_12H") {
+          return { valor: val, tipo: "RANGO", inicioMs: ahora - DOCE_HORAS_MS, finMs: ahora + 60000, etiqueta: "Últimas 12 horas", etiquetaCorta: "Últimas 12 h", esZoomExacto: true };
+        }
+        if (sub === "ULT_24H") {
+          return { valor: val, tipo: "RANGO", inicioMs: ahora - UN_DIA_MS, finMs: ahora + 60000, etiqueta: "Últimas 24 horas", etiquetaCorta: "Últimas 24 h", esZoomExacto: true };
+        }
+        if (sub === "ULT_7D") {
+          return { valor: val, tipo: "RANGO", inicioMs: inicioDiaVE(ahora) - 6 * UN_DIA_MS, finMs: ahora + 60000, etiqueta: "Últimos 7 días", etiquetaCorta: "Últimos 7 días", esZoomExacto: true };
+        }
+        if (sub === "MES_ACTUAL") {
+          const info = describirMesVE(claveMesVE(ahora));
+          return { valor: val, tipo: "MES", clave: info.clave, inicioMs: info.inicioMs, finMs: info.finMs, etiqueta: `Mes actual (${info.nombreCorto})`, etiquetaCorta: info.nombreCorto, esZoomExacto: false };
+        }
+      }
+
+      if (val.startsWith("DIA:")) {
+        const clave = val.slice(4);
+        const info = describirDiaVE(clave);
+        return { valor: val, tipo: "DIA", clave, inicioMs: info.inicioMs, finMs: info.finMs, etiqueta: `Día ${info.etiquetaCompleta}`, etiquetaCorta: info.fechaCorta, esZoomExacto: false };
+      }
+
+      if (val.startsWith("B12:")) {
+        const idx = Number(val.slice(4));
+        const b = bloques12hDisponibles.find((x) => x.idx === idx) || describirBloque12h(idx);
+        return { valor: val, tipo: "BLOQUE_12H", idx, inicioMs: b.inicioMs, finMs: b.finMs, etiqueta: `Bloque 12 h · ${b.etiquetaCompleta}`, etiquetaCorta: `${b.fechaCorta} ${b.franja}`, esZoomExacto: false };
+      }
+
+      if (val.startsWith("B6:")) {
+        const idx = Number(val.slice(3));
+        const b = bloquesDisponibles.find((x) => x.idx === idx) || describirBloque6h(idx);
+        const pref = b.numero ? `Corte #${b.numero} · ` : "Corte 6 h · ";
+        return { valor: val, tipo: "BLOQUE_6H", idx, inicioMs: b.inicioMs, finMs: b.finMs, etiqueta: `${pref}${b.etiquetaCompleta}`, etiquetaCorta: `${b.fechaCorta} ${b.franja}`, esZoomExacto: false };
+      }
+
+      if (val.startsWith("SEM:")) {
+        const clave = val.slice(4);
+        const ini = inicioDiaDesdeClaveVE(clave);
+        const info = describirSemanaVE(ini);
+        return { valor: val, tipo: "SEMANA", clave: info.clave, inicioMs: info.inicioMs, finMs: info.finMs, etiqueta: info.etiquetaCompleta, etiquetaCorta: info.rangoCorto, esZoomExacto: false };
+      }
+
+      if (val.startsWith("MES:")) {
+        const clave = val.slice(4);
+        const info = describirMesVE(clave);
+        return { valor: val, tipo: "MES", clave, inicioMs: info.inicioMs, finMs: info.finMs, etiqueta: `Mes ${info.nombreCorto}`, etiquetaCorta: info.nombreCorto, esZoomExacto: false };
+      }
+
+      return null;
     }
 
     function obtenerInfoCorteSeleccionado() {
-      const val = document.getElementById("filCorte")?.value || "TODOS";
-      if (val === "TODOS") return null;
-      const numIdx = Number(val);
-      return bloquesDisponibles.find((b) => b.idx === numIdx) || null;
+      return obtenerPeriodoActivo();
     }
 
     function poblarSelectCortes() {
-      bloquesDisponibles = obtenerBloquesDisponibles();
+      calcularIndicesTemporales();
       const sel = document.getElementById("filCorte");
       if (!sel) return;
       const prev = sel.value || "TODOS";
       const totalUnicas = gruposPorTicket.length;
-      const opts = [
-        `<option value="TODOS">Todos los cortes (${totalUnicas} obras)</option>`,
-        ...bloquesDisponibles.map((b) => {
-          const suf = b.enCurso ? " · En curso" : "";
-          return `<option value="${b.idx}">Corte #${b.numero} · ${escaparHtml(b.fechaCorta)} · ${escaparHtml(b.franja)} (${b.obras} obras)${suf}</option>`;
-        })
+
+      const partes = [
+        `<option value="TODOS">Todo el histórico (${totalUnicas} obras)</option>`
       ];
-      sel.innerHTML = opts.join("");
-      if (prev !== "TODOS" && bloquesDisponibles.some((b) => String(b.idx) === String(prev))) {
-        sel.value = prev;
-      } else {
-        sel.value = "TODOS";
+
+      if (rangoPersonalizado.desdeMs || rangoPersonalizado.hastaMs) {
+        partes.push(`<option value="RANGO">📅 ${escaparHtml(formatearRangoCortoMs(rangoPersonalizado.desdeMs, rangoPersonalizado.hastaMs))}</option>`);
       }
+
+      partes.push(`
+        <optgroup label="Accesos Rápidos">
+          <option value="RAPIDO:HOY">Hoy (día actual)</option>
+          <option value="RAPIDO:AYER">Ayer</option>
+          <option value="RAPIDO:ULT_6H">Últimas 6 horas</option>
+          <option value="RAPIDO:ULT_12H">Últimas 12 horas</option>
+          <option value="RAPIDO:ULT_24H">Últimas 24 horas</option>
+          <option value="RAPIDO:ULT_7D">Últimos 7 días</option>
+          <option value="RAPIDO:MES_ACTUAL">Este mes</option>
+        </optgroup>
+      `);
+
+      if (diasDisponibles.length) {
+        partes.push(
+          `<optgroup label="Por Día (${diasDisponibles.length})">` +
+          diasDisponibles.slice().reverse().slice(0, 31).map((d) =>
+            `<option value="DIA:${d.clave}">${escaparHtml(d.etiquetaCompleta)} (${d.obras} obras)</option>`
+          ).join("") +
+          `</optgroup>`
+        );
+      }
+
+      if (bloques12hDisponibles.length) {
+        partes.push(
+          `<optgroup label="Bloques 12 h · 5am–5pm / 5pm–5am">` +
+          bloques12hDisponibles.slice().reverse().slice(0, 20).map((b) =>
+            `<option value="B12:${b.idx}">${escaparHtml(b.fechaCorta)} · ${escaparHtml(b.franja)} (${b.obras} obras)${b.enCurso ? " · En curso" : ""}</option>`
+          ).join("") +
+          `</optgroup>`
+        );
+      }
+
+      if (bloquesDisponibles.length) {
+        partes.push(
+          `<optgroup label="Cortes 6 h (Últimos 16)">` +
+          bloquesDisponibles.slice().reverse().slice(0, 16).map((b) =>
+            `<option value="B6:${b.idx}">Corte #${b.numero} · ${escaparHtml(b.fechaCorta)} · ${escaparHtml(b.franja)} (${b.obras} obras)${b.enCurso ? " · En curso" : ""}</option>`
+          ).join("") +
+          `</optgroup>`
+        );
+      }
+
+      if (semanasDisponibles.length) {
+        partes.push(
+          `<optgroup label="Por Semana (${semanasDisponibles.length})">` +
+          semanasDisponibles.slice().reverse().slice(0, 12).map((s) =>
+            `<option value="SEM:${s.clave}">${escaparHtml(s.etiquetaCompleta)} (${s.obras} obras)${s.enCurso ? " · Actual" : ""}</option>`
+          ).join("") +
+          `</optgroup>`
+        );
+      }
+
+      if (mesesDisponibles.length) {
+        partes.push(
+          `<optgroup label="Por Mes (${mesesDisponibles.length})">` +
+          mesesDisponibles.slice().reverse().slice(0, 12).map((m) =>
+            `<option value="MES:${m.clave}">${escaparHtml(m.nombreCorto)} (${m.obras} obras)${m.enCurso ? " · Actual" : ""}</option>`
+          ).join("") +
+          `</optgroup>`
+        );
+      }
+
+      sel.innerHTML = partes.join("");
+      const existePrev = Array.from(sel.options).some((o) => o.value === prev);
+      sel.value = existePrev ? prev : "TODOS";
     }
 
     function obtenerBaseDelCorteActivo() {
-      const corteSel = obtenerInfoCorteSeleccionado();
-      if (!corteSel) {
-        return { filas: reportesCrudos, grupos: gruposPorTicket, corte: null };
+      const periodo = obtenerPeriodoActivo();
+      if (!periodo) {
+        return { filas: reportesCrudos, grupos: gruposPorTicket, corte: null, periodo: null };
       }
-      const filasCorte = reportesCrudos.filter((r) => {
+      const filasFilt = reportesCrudos.filter((r) => {
         const ms = new Date(r.created_at).getTime();
-        return !Number.isNaN(ms) && obtenerIndiceBloque6h(ms) === corteSel.idx;
+        return !Number.isNaN(ms) && ms >= periodo.inicioMs && ms < periodo.finMs;
       });
       return {
-        filas: filasCorte,
-        grupos: construirGruposPorTicket(filasCorte),
-        corte: corteSel
+        filas: filasFilt,
+        grupos: construirGruposPorTicket(filasFilt),
+        corte: periodo,
+        periodo
       };
     }
 
-    function actualizarBotonesVisualGrafico() {
-      const btnH = document.getElementById("btnVisPorHora");
-      const btnB = document.getElementById("btnVisPorBloques");
-      if (btnH) btnH.classList.toggle("activo", vistaGraficoEvol === "HORA");
-      if (btnB) btnB.classList.toggle("activo", vistaGraficoEvol === "BLOQUES");
-    }
-
-    function seleccionarCorteGlobal(valor, cambiarVisual = true) {
+    function asegurarOpcionPeriodoEnSelect(valor, etiqueta) {
       const sel = document.getElementById("filCorte");
       if (!sel) return;
-      sel.value = String(valor);
-      if (cambiarVisual) {
-        vistaGraficoEvol = String(valor) === "TODOS" ? "BLOQUES" : "HORA";
-        actualizarBotonesVisualGrafico();
+      if (!Array.from(sel.options).some((o) => o.value === valor)) {
+        const opt = document.createElement("option");
+        opt.value = valor;
+        opt.textContent = etiqueta || valor;
+        sel.insertBefore(opt, sel.options[1] || null);
       }
+      sel.value = valor;
+    }
+
+    function seleccionarPeriodoGlobal(valor, etiquetaFallback = "") {
+      const sel = document.getElementById("filCorte");
+      if (!sel) return;
+      if (valor !== "RANGO") {
+        rangoPersonalizado = { desdeMs: null, hastaMs: null, desdeStr: "", hastaStr: "" };
+        document.getElementById("btnToggleRangoFecha")?.classList.remove("activo");
+      }
+      if (valor === "TODOS") {
+        sel.value = "TODOS";
+      } else {
+        asegurarOpcionPeriodoEnSelect(valor, etiquetaFallback);
+      }
+      offsetVentanaGraf = 0;
       renderizarTodo();
     }
 
@@ -2206,11 +2760,8 @@
 
       poblarSelectCortes();
 
-      // Si aún no se eligió manualmente una visual: si solo hay 1 corte, mostrar Por Hora; si hay >=2 cortes y el actual recién abrió, dejar Por Bloques (con línea punteada en curso) pero conservando ambos botones
-      if (!visualManualElegida) {
-        vistaGraficoEvol = bloquesDisponibles.length <= 1 ? "HORA" : "BLOQUES";
-      }
-      actualizarBotonesVisualGrafico();
+      const selEsc = document.getElementById("selEscalaGrafica");
+      if (selEsc) selEsc.value = escalaGrafica;
 
       const estados = [...new Set(gruposPorTicket.map((g) => g.ultimo.estado_geografico).filter(Boolean))].sort();
       const selEst = document.getElementById("filEstado");
@@ -2228,18 +2779,30 @@
         tbody.innerHTML = `<tr><td colspan="10">Actualizando cuadro consolidado...</td></tr>`;
       }
 
-      const { data, error } = await supabase
-        .from("reportes_contingencia_sismo")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(1000);
+      // Carga paginada por lotes de 1000 para soportar histórico semanal/mensual sin recortes
+      const LOTE = 1000;
+      const MAX_REGISTROS = 15000;
+      const acumulado = [];
+      let desde = 0;
 
-      if (error) {
-        tbody.innerHTML = `<tr><td colspan="10" style="color:#dc2626;">Error: ${escaparHtml(error.message)}</td></tr>`;
-        return;
+      while (desde < MAX_REGISTROS) {
+        const { data, error } = await supabase
+          .from("reportes_contingencia_sismo")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .range(desde, desde + LOTE - 1);
+
+        if (error) {
+          tbody.innerHTML = `<tr><td colspan="10" style="color:#dc2626;">Error: ${escaparHtml(error.message)}</td></tr>`;
+          return;
+        }
+        const lote = data || [];
+        acumulado.push(...lote);
+        if (lote.length < LOTE) break;
+        desde += LOTE;
       }
 
-      procesarDatosCargados(data || []);
+      procesarDatosCargados(acumulado);
       document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
     }
 
@@ -2287,15 +2850,20 @@
       const selRep = document.getElementById("filReportante");
       const inpBus = document.getElementById("filBuscar");
       const selCor = document.getElementById("filCorte");
+      const inpD = document.getElementById("inpFechaDesde");
+      const inpH = document.getElementById("inpFechaHasta");
       if (selEst) selEst.value = "";
       if (selSev) selSev.value = "";
       if (selRep) selRep.value = "";
       if (inpBus) inpBus.value = "";
-      if (selCor && selCor.value !== "TODOS") {
-        selCor.value = "TODOS";
-        vistaGraficoEvol = bloquesDisponibles.length <= 1 ? "HORA" : "BLOQUES";
-        actualizarBotonesVisualGrafico();
-      }
+      if (inpD) inpD.value = "";
+      if (inpH) inpH.value = "";
+      rangoPersonalizado = { desdeMs: null, hastaMs: null, desdeStr: "", hastaStr: "" };
+      document.getElementById("btnToggleRangoFecha")?.classList.remove("activo");
+      document.getElementById("panelRangoFecha")?.classList.add("oculto");
+      if (selCor) selCor.value = "TODOS";
+      offsetVentanaGraf = 0;
+      poblarSelectCortes();
       renderizarTodo();
     }
 
@@ -2304,10 +2872,10 @@
       const fEst = document.getElementById("filEstado")?.value || "";
       const fRep = document.getElementById("filReportante")?.value || "";
       const fBus = document.getElementById("filBuscar")?.value.trim() || "";
-      const corteSel = obtenerInfoCorteSeleccionado();
+      const periodoSel = obtenerPeriodoActivo();
 
       const etiquetas = [];
-      if (corteSel) etiquetas.push(`Corte #${corteSel.numero} (${corteSel.franja})`);
+      if (periodoSel) etiquetas.push(`Periodo: ${periodoSel.etiqueta}`);
       if (fSev) etiquetas.push(`Estatus: ${LABEL_FILTRO_SEV[fSev] || fSev}`);
       if (fEst) etiquetas.push(`Estado: ${fEst}`);
       if (fRep) etiquetas.push(`Reportante: ${LABEL_TIPO[fRep] || fRep}`);
@@ -2430,169 +2998,345 @@
       const cont = document.getElementById("graficoLineasCortes6h");
       const titGraf = document.getElementById("titGraficoEvolucion");
       const subGraf = document.getElementById("subGraficoEvolucion");
+      const navBox = document.getElementById("navVentanaGraf");
+      const btnPrev = document.getElementById("btnGrafPrev");
+      const btnNext = document.getElementById("btnGrafNext");
+      const lblNav = document.getElementById("lblVentanaGraf");
       if (!cont) return;
 
-      actualizarBotonesVisualGrafico();
-
       const estadoSel = document.getElementById("filEstado").value;
-      const corteSel = obtenerInfoCorteSeleccionado();
-      // Siempre leemos todos los cortes (respetando estado/severidad/reportante) para poder mostrar las dos visuales y las píldoras de corte
-      const todosLosReportesFilt = obtenerCortesFiltrados(Boolean(estadoSel), true);
+      const periodoSel = obtenerPeriodoActivo();
+      // Para la gráfica leemos todo el histórico (respetando estado/severidad/reportante/búsqueda)
+      // y solo acotamos a ventana cuando el usuario eligió un rango personalizado o una vista de menor granularidad dentro de un periodo mayor
+      const todosFilt = obtenerCortesFiltrados(Boolean(estadoSel), true);
 
-      if (!todosLosReportesFilt.length) {
-        if (titGraf) titGraf.textContent = "Ritmo de Reportes por Corte (Cada 6 Horas)";
-        if (subGraf) subGraf.textContent = "11am–5pm · 5pm–11pm · 11pm–5am · 5am–11am";
+      if (!todosFilt.length) {
+        if (navBox) navBox.classList.add("oculto");
+        if (titGraf) titGraf.textContent = "Evolución Temporal de Obras Reportadas";
+        if (subGraf) subGraf.textContent = "Sin registros para los filtros seleccionados";
         cont.innerHTML = `<div style="padding:28px 12px; text-align:center; color:var(--suave); font-size:0.82rem;">Aún no hay reportes registrados para mostrar la evolución.</div>`;
         return;
       }
 
-      const idxAhora = obtenerIndiceBloque6h(Date.now());
-      const mapaBloquesObras = new Map();
-      const mapaBloquesEnvios = new Map();
-      let minIdx = idxAhora;
-      let maxDatoIdx = -999999;
+      const ahoraMs = Date.now();
+      const sufEst = estadoSel ? ` — ${estadoSel}` : "";
 
-      for (const r of todosLosReportesFilt) {
-        const ms = new Date(r.created_at).getTime();
-        if (Number.isNaN(ms)) continue;
-        const bIdx = obtenerIndiceBloque6h(ms);
-        if (bIdx < minIdx) minIdx = bIdx;
-        if (bIdx > maxDatoIdx) maxDatoIdx = bIdx;
-        const kObra = claveUnicaObra(r);
-        if (!mapaBloquesObras.has(bIdx)) mapaBloquesObras.set(bIdx, new Set());
-        mapaBloquesObras.get(bIdx).add(kObra);
-        mapaBloquesEnvios.set(bIdx, (mapaBloquesEnvios.get(bIdx) || 0) + 1);
+      // Determinar si debemos recortar el eje al periodo activo (ej: rango personalizado o vista fina dentro de un periodo mayor)
+      const ordenGran = { HORA: 1, BLOQUE_6H: 2, BLOQUE_12H: 3, DIA: 4, SEMANA: 5, MES: 6 };
+      const filtrarEjeAlPeriodo = Boolean(
+        periodoSel && (
+          periodoSel.esZoomExacto ||
+          (ordenGran[escalaGrafica] && ordenGran[periodoSel.tipo] && ordenGran[escalaGrafica] < ordenGran[periodoSel.tipo])
+        )
+      );
+
+      const fuenteGraf = filtrarEjeAlPeriodo
+        ? todosFilt.filter((r) => {
+            const ms = new Date(r.created_at).getTime();
+            return !Number.isNaN(ms) && ms >= periodoSel.inicioMs && ms < periodoSel.finMs;
+          })
+        : todosFilt;
+
+      if (!fuenteGraf.length) {
+        if (navBox) navBox.classList.add("oculto");
+        if (titGraf) titGraf.textContent = `Sin reportes en el periodo${sufEst}`;
+        if (subGraf) subGraf.textContent = periodoSel ? periodoSel.etiqueta : "";
+        cont.innerHTML = `
+          <div style="padding:26px 12px; text-align:center; color:var(--suave); font-size:0.82rem;">
+            No se registraron reportes dentro de <strong>${escaparHtml(periodoSel ? periodoSel.etiqueta : "este rango")}</strong>.
+          </div>
+          <div class="evol-pie-linea">
+            <span>Periodo activo: <strong>${escaparHtml(periodoSel ? periodoSel.etiqueta : "—")}</strong></span>
+            <button type="button" class="btn-ver-todo-mini no-print" id="btnLimpiarPeriodoGraf">✕ Ver todo el histórico</button>
+          </div>
+        `;
+        document.getElementById("btnLimpiarPeriodoGraf")?.addEventListener("click", () => seleccionarPeriodoGlobal("TODOS"));
+        return;
       }
 
-      const bloquesConDatos = Array.from(mapaBloquesObras.keys()).sort((a, b) => a - b);
-      const usarModoHoraPorHora = vistaGraficoEvol === "HORA";
+      let todosPuntos = [];
+      let esModoAcumuladoHora = false;
+      let maxVisibles = 7;
 
-      // Píldoras interactivas para cambiar rápido entre Todos / Corte #1 / Corte #2...
-      const chipsCortesHtml =
-        `<button type="button" class="evol-chip evol-chip-btn${!corteSel ? " activo" : ""}" data-corte-val="TODOS" title="Ver todos los cortes consolidados">Todos (${bloquesDisponibles.length})</button>` +
-        bloquesDisponibles.map((b) => {
-          const nFilt = mapaBloquesObras.get(b.idx)?.size || 0;
-          const esAct = corteSel && corteSel.idx === b.idx;
-          const cls = `evol-chip evol-chip-btn${b.enCurso ? " encurso" : ""}${esAct ? " activo" : ""}`;
-          return `<button type="button" class="${cls}" data-corte-val="${b.idx}" title="Ver solo Corte #${b.numero} (${escaparHtml(b.etiquetaCompleta)})">Corte #${b.numero} · ${escaparHtml(b.franja)} (<strong>${nFilt}</strong>)${b.enCurso ? " · En curso" : ""}</button>`;
-        }).join("");
-
-      const puntosGraf = [];
-      let bloqueHoraElegido = null;
-
-      if (usarModoHoraPorHora) {
-        // MODO A: Por Hora (exactamente como estaba originalmente para el 1er corte o el corte elegido)
-        if (corteSel) {
-          bloqueHoraElegido = corteSel.idx;
+      if (escalaGrafica === "HORA") {
+        esModoAcumuladoHora = true;
+        maxVisibles = 12;
+        // Determinar ventana horaria:
+        // - Si hay un periodo <= 36h (Corte 6h, Bloque 12h, Día o Rango <= 36h): mostrar sus horas
+        // - Si no, mostrar las 12 horas del bloque 12h más reciente con actividad
+        let iniWinMs, finWinMs, descVentana;
+        if (periodoSel && (periodoSel.finMs - periodoSel.inicioMs) <= 36 * 3600000) {
+          iniWinMs = Math.floor(periodoSel.inicioMs / 3600000) * 3600000;
+          finWinMs = Math.ceil(periodoSel.finMs / 3600000) * 3600000;
+          descVentana = periodoSel.etiqueta;
         } else {
-          // Si está en "Todos" y eligió "Por Hora", elegir el bloque más reciente que tenga buena actividad (o el 1ro si el actual recién abrió con pocos reportes)
-          const ultimoB = bloquesConDatos[bloquesConDatos.length - 1];
-          const prevB = bloquesConDatos.length > 1 ? bloquesConDatos[bloquesConDatos.length - 2] : null;
-          if (ultimoB === idxAhora && prevB !== null && (mapaBloquesObras.get(ultimoB)?.size || 0) < 5 && (mapaBloquesObras.get(prevB)?.size || 0) >= 5) {
-            bloqueHoraElegido = prevB;
-          } else {
-            bloqueHoraElegido = ultimoB;
+          // Bloque 12h más reciente con datos en fuenteGraf
+          let maxMsDato = 0;
+          for (const r of fuenteGraf) {
+            const ms = new Date(r.created_at).getTime();
+            if (!Number.isNaN(ms) && ms > maxMsDato) maxMsDato = ms;
+          }
+          const idx12Ult = obtenerIndiceBloque12h(maxMsDato || ahoraMs);
+          const info12 = describirBloque12h(idx12Ult);
+          iniWinMs = info12.inicioMs;
+          finWinMs = info12.finMs;
+          descVentana = `Último bloque 12 h · ${info12.etiquetaCompleta}`;
+        }
+
+        const totalHoras = Math.max(1, Math.min(36, Math.round((finWinMs - iniWinMs) / 3600000)));
+        const obrasPorHora = Array.from({ length: totalHoras }, () => new Set());
+        let maxSlotDato = -1;
+
+        for (const r of fuenteGraf) {
+          const ms = new Date(r.created_at).getTime();
+          if (Number.isNaN(ms) || ms < iniWinMs || ms >= finWinMs) continue;
+          const s = Math.floor((ms - iniWinMs) / 3600000);
+          if (s >= 0 && s < totalHoras) {
+            obrasPorHora[s].add(claveUnicaObra(r));
+            if (s > maxSlotDato) maxSlotDato = s;
           }
         }
 
-        const infoMeta = bloquesDisponibles.find((b) => b.idx === bloqueHoraElegido);
-        const numCorteTxt = infoMeta ? `Corte #${infoMeta.numero}` : "Corte";
-        const infoB = describirBloque6h(bloqueHoraElegido);
-        const inicioBloqueUtc = ANCLA_BLOQUE_MS + bloqueHoraElegido * SEIS_HORAS_MS;
-        const ahoraMs = Date.now();
-        const esBloqueEnCurso = bloqueHoraElegido === idxAhora;
+        const esVentanaEnCurso = ahoraMs >= iniWinMs && ahoraMs < finWinMs;
+        const slotAhora = esVentanaEnCurso ? Math.floor((ahoraMs - iniWinMs) / 3600000) : (totalHoras - 1);
+        const limiteSlot = esVentanaEnCurso ? Math.max(slotAhora, maxSlotDato) : (totalHoras - 1);
 
-        const reportesDelBloque = todosLosReportesFilt.filter((r) => {
-          const ms = new Date(r.created_at).getTime();
-          return !Number.isNaN(ms) && obtenerIndiceBloque6h(ms) === bloqueHoraElegido;
-        });
-
-        if (titGraf) {
-          titGraf.textContent = estadoSel
-            ? `Ritmo por Hora — ${estadoSel} (${numCorteTxt} · ${infoB.franja})`
-            : `Ritmo de Reportes por Hora (${numCorteTxt} · ${infoB.franja})`;
-        }
-        if (subGraf) {
-          subGraf.textContent = `Obras reportadas acumuladas · ${infoB.fechaCorta}${esBloqueEnCurso ? " (en curso)" : " (cerrado)"} · Barras doradas = nuevas por hora`;
-        }
-
-        const obrasPorSlot = Array.from({ length: 6 }, () => new Set());
-        let maxSlotDato = 0;
-
-        for (const r of reportesDelBloque) {
-          const ms = new Date(r.created_at).getTime();
-          if (Number.isNaN(ms)) continue;
-          const slot = Math.min(5, Math.max(0, Math.floor((ms - inicioBloqueUtc) / 3600000)));
-          if (slot > maxSlotDato) maxSlotDato = slot;
-          const kObra = claveUnicaObra(r);
-          obrasPorSlot[slot].add(kObra);
-        }
-
-        const limiteSlot = esBloqueEnCurso
-          ? Math.max(Math.min(5, Math.max(0, Math.floor((ahoraMs - inicioBloqueUtc) / 3600000))), maxSlotDato)
-          : 5;
-
-        const acumuladoSet = new Set();
-        for (let s = 0; s < 6; s++) {
-          const slotUtc = inicioBloqueUtc + s * 3600000;
-          const dVe = new Date(slotUtc - VE_OFFSET_MS);
-          const hVe = dVe.getUTCHours();
+        const acum = new Set();
+        for (let s = 0; s < totalHoras; s++) {
+          const hStart = iniWinMs + s * 3600000;
+          const dVe = aFechaVE(hStart);
+          const hLabel = formatearHoraCortaVE(dVe.getUTCHours());
           const esFuturo = s > limiteSlot;
-          const nuevasHora = obrasPorSlot[s].size;
-          if (!esFuturo) {
-            obrasPorSlot[s].forEach((c) => acumuladoSet.add(c));
-          }
-          puntosGraf.push({
-            etq1: formatearHoraCortaVE(hVe),
-            etq2: esFuturo ? "próx." : (nuevasHora > 0 ? `+${nuevasHora}` : "—"),
-            valor: esFuturo ? null : acumuladoSet.size,
-            nuevas: esFuturo ? 0 : nuevasHora,
+          const nuevas = obrasPorHora[s].size;
+          if (!esFuturo) obrasPorHora[s].forEach((k) => acum.add(k));
+          todosPuntos.push({
+            etq1: hLabel,
+            etq2: esFuturo ? "próx." : (nuevas > 0 ? `+${nuevas}` : "—"),
+            valor: esFuturo ? null : acum.size,
+            nuevas: esFuturo ? 0 : nuevas,
             detalle: esFuturo
-              ? `${formatearHoraCortaVE(hVe)}: próximo`
-              : `${formatearHoraCortaVE(hVe)}: ${acumuladoSet.size} obra(s) acumulada(s) (+${nuevasHora} en esta hora)`,
+              ? `${hLabel}: próxima hora`
+              : `${hLabel}: ${acum.size} obra(s) acumulada(s) (+${nuevas} en esta hora)`,
             esActual: s === limiteSlot,
-            esEnCurso: esBloqueEnCurso && s === limiteSlot,
+            esEnCurso: esVentanaEnCurso && s === limiteSlot,
             esSeleccionado: false,
             esFuturo,
-            bloqueIdx: null
+            filtroValor: null
           });
         }
-      } else {
-        // MODO B: Por Bloques de 6 Horas (comparativo entre cortes)
-        const ultimoActivoIdx = Math.max(idxAhora, maxDatoIdx);
-        const inicioEje = Math.max(minIdx, ultimoActivoIdx - 5);
-        const finEje = Math.max(ultimoActivoIdx, inicioEje + 3);
 
-        if (titGraf) {
-          titGraf.textContent = estadoSel
-            ? `Obras Reportadas por Bloques de 6 Horas — ${estadoSel}`
-            : "Obras Reportadas por Corte (Bloques de 6 Horas)";
+        if (titGraf) titGraf.textContent = `Ritmo Acumulado por Hora${sufEst}`;
+        if (subGraf) subGraf.textContent = `${descVentana} · Barras doradas = obras nuevas en cada hora`;
+      } else if (escalaGrafica === "BLOQUE_6H") {
+        maxVisibles = 6;
+        const mapaObras = new Map();
+        const mapaEnvios = new Map();
+        let minIdx = Infinity, maxIdx = -Infinity;
+        for (const r of fuenteGraf) {
+          const ms = new Date(r.created_at).getTime();
+          if (Number.isNaN(ms)) continue;
+          const idx = obtenerIndiceBloque6h(ms);
+          if (idx < minIdx) minIdx = idx;
+          if (idx > maxIdx) maxIdx = idx;
+          if (!mapaObras.has(idx)) mapaObras.set(idx, new Set());
+          mapaObras.get(idx).add(claveUnicaObra(r));
+          mapaEnvios.set(idx, (mapaEnvios.get(idx) || 0) + 1);
         }
-        if (subGraf) {
-          subGraf.textContent = "Total de obras únicas reportadas en cada bloque oficial de 6 h (el bloque abierto se marca en curso)";
-        }
+        const idxAhora = obtenerIndiceBloque6h(ahoraMs);
+        if (!filtrarEjeAlPeriodo && idxAhora > maxIdx && (idxAhora - maxIdx) <= 2) maxIdx = idxAhora;
 
-        for (let b = inicioEje; b <= finEje; b++) {
+        for (let b = minIdx; b <= maxIdx; b++) {
           const info = describirBloque6h(b);
-          const esFuturo = b > ultimoActivoIdx;
-          const esEnCurso = b === idxAhora && !esFuturo;
-          const nObras = mapaBloquesObras.get(b)?.size || 0;
-          const nEnvios = mapaBloquesEnvios.get(b) || 0;
-          const esSel = Boolean(corteSel && corteSel.idx === b);
-          puntosGraf.push({
+          const nObras = mapaObras.get(b)?.size || 0;
+          const nEnv = mapaEnvios.get(b) || 0;
+          const esEnCurso = b === idxAhora;
+          const esSel = Boolean(periodoSel && periodoSel.tipo === "BLOQUE_6H" && periodoSel.idx === b);
+          todosPuntos.push({
             etq1: info.franja,
-            etq2: esFuturo ? `${info.fechaCorta} (próx.)` : (esEnCurso ? `${info.fechaCorta} (en curso)` : info.fechaCorta),
-            valor: esFuturo ? null : nObras,
+            etq2: esEnCurso ? `${info.fechaCorta} · curso` : info.fechaCorta,
+            valor: nObras,
             nuevas: nObras,
-            detalle: esFuturo
-              ? `${info.etiquetaCompleta}: próximo corte`
-              : `${info.etiquetaCompleta}${esEnCurso ? " (en curso)" : ""}: ${nObras} obra(s) (${nEnvios} reporte${nEnvios === 1 ? "" : "s"})`,
-            esActual: b === ultimoActivoIdx,
+            detalle: `${info.etiquetaCompleta}${esEnCurso ? " (en curso)" : ""}: ${nObras} obra(s) · ${nEnv} reporte(s) — Clic para filtrar`,
+            esActual: b === maxIdx,
             esEnCurso,
             esSeleccionado: esSel,
-            esFuturo,
-            bloqueIdx: b
+            esFuturo: false,
+            filtroValor: `B6:${b}`,
+            filtroLabel: `${info.etiquetaCompleta} (${nObras} obras)`
           });
+        }
+        if (titGraf) titGraf.textContent = `Obras Reportadas por Corte (6 Horas)${sufEst}`;
+        if (subGraf) subGraf.textContent = "Cortes oficiales: 11am–5pm · 5pm–11pm · 11pm–5am · 5am–11am";
+      } else if (escalaGrafica === "BLOQUE_12H") {
+        maxVisibles = 6;
+        const mapaObras = new Map();
+        const mapaEnvios = new Map();
+        let minIdx = Infinity, maxIdx = -Infinity;
+        for (const r of fuenteGraf) {
+          const ms = new Date(r.created_at).getTime();
+          if (Number.isNaN(ms)) continue;
+          const idx = obtenerIndiceBloque12h(ms);
+          if (idx < minIdx) minIdx = idx;
+          if (idx > maxIdx) maxIdx = idx;
+          if (!mapaObras.has(idx)) mapaObras.set(idx, new Set());
+          mapaObras.get(idx).add(claveUnicaObra(r));
+          mapaEnvios.set(idx, (mapaEnvios.get(idx) || 0) + 1);
+        }
+        const idxAhora = obtenerIndiceBloque12h(ahoraMs);
+        if (!filtrarEjeAlPeriodo && idxAhora > maxIdx && (idxAhora - maxIdx) <= 1) maxIdx = idxAhora;
+
+        for (let b = minIdx; b <= maxIdx; b++) {
+          const info = describirBloque12h(b);
+          const nObras = mapaObras.get(b)?.size || 0;
+          const nEnv = mapaEnvios.get(b) || 0;
+          const esEnCurso = b === idxAhora;
+          const esSel = Boolean(periodoSel && periodoSel.tipo === "BLOQUE_12H" && periodoSel.idx === b);
+          todosPuntos.push({
+            etq1: info.franja,
+            etq2: esEnCurso ? `${info.fechaCorta} · curso` : `${info.fechaCorta} · ${info.turno === "Diurno" ? "Día" : "Noc"}`,
+            valor: nObras,
+            nuevas: nObras,
+            detalle: `${info.etiquetaCompleta}${esEnCurso ? " (en curso)" : ""}: ${nObras} obra(s) · ${nEnv} reporte(s) — Clic para filtrar`,
+            esActual: b === maxIdx,
+            esEnCurso,
+            esSeleccionado: esSel,
+            esFuturo: false,
+            filtroValor: `B12:${b}`,
+            filtroLabel: `${info.etiquetaCompleta} (${nObras} obras)`
+          });
+        }
+        if (titGraf) titGraf.textContent = `Obras Reportadas por Bloques de 12 Horas${sufEst}`;
+        if (subGraf) subGraf.textContent = "2 bloques diarios alineados a las 5: 5am–5pm (Diurno) · 5pm–5am (Nocturno)";
+      } else if (escalaGrafica === "DIA") {
+        maxVisibles = 7;
+        const mapaObras = new Map();
+        const mapaEnvios = new Map();
+        let minDiaMs = Infinity, maxDiaMs = -Infinity;
+        for (const r of fuenteGraf) {
+          const ms = new Date(r.created_at).getTime();
+          if (Number.isNaN(ms)) continue;
+          const dMs = inicioDiaVE(ms);
+          if (dMs < minDiaMs) minDiaMs = dMs;
+          if (dMs > maxDiaMs) maxDiaMs = dMs;
+          const kDia = claveDiaVE(ms);
+          if (!mapaObras.has(kDia)) mapaObras.set(kDia, new Set());
+          mapaObras.get(kDia).add(claveUnicaObra(r));
+          mapaEnvios.set(kDia, (mapaEnvios.get(kDia) || 0) + 1);
+        }
+        const hoyMs = inicioDiaVE(ahoraMs);
+        if (!filtrarEjeAlPeriodo && hoyMs > maxDiaMs && (hoyMs - maxDiaMs) <= 2 * UN_DIA_MS) maxDiaMs = hoyMs;
+
+        for (let dMs = minDiaMs; dMs <= maxDiaMs; dMs += UN_DIA_MS) {
+          const kDia = claveDiaVE(dMs);
+          const info = describirDiaVE(kDia);
+          const nObras = mapaObras.get(kDia)?.size || 0;
+          const nEnv = mapaEnvios.get(kDia) || 0;
+          const esSel = Boolean(periodoSel && periodoSel.tipo === "DIA" && periodoSel.clave === kDia);
+          todosPuntos.push({
+            etq1: info.fechaCorta,
+            etq2: info.enCurso ? "Hoy · curso" : info.subEtq,
+            valor: nObras,
+            nuevas: nObras,
+            detalle: `${info.etiquetaCompleta}: ${nObras} obra(s) · ${nEnv} reporte(s) — Clic para filtrar este día`,
+            esActual: dMs === maxDiaMs,
+            esEnCurso: info.enCurso,
+            esSeleccionado: esSel,
+            esFuturo: false,
+            filtroValor: `DIA:${kDia}`,
+            filtroLabel: `${info.etiquetaCompleta} (${nObras} obras)`
+          });
+        }
+        if (titGraf) titGraf.textContent = `Obras Reportadas por Día${sufEst}`;
+        if (subGraf) subGraf.textContent = "Obras únicas con al menos un reporte en cada día calendario (clic en una barra para filtrar)";
+      } else if (escalaGrafica === "SEMANA") {
+        maxVisibles = 6;
+        const mapaObras = new Map();
+        const mapaEnvios = new Map();
+        let minSem = Infinity, maxSem = -Infinity;
+        for (const r of fuenteGraf) {
+          const ms = new Date(r.created_at).getTime();
+          if (Number.isNaN(ms)) continue;
+          const iniS = inicioSemanaLunesVE(ms);
+          if (iniS < minSem) minSem = iniS;
+          if (iniS > maxSem) maxSem = iniS;
+          if (!mapaObras.has(iniS)) mapaObras.set(iniS, new Set());
+          mapaObras.get(iniS).add(claveUnicaObra(r));
+          mapaEnvios.set(iniS, (mapaEnvios.get(iniS) || 0) + 1);
+        }
+        for (let sMs = minSem; sMs <= maxSem; sMs += 7 * UN_DIA_MS) {
+          const info = describirSemanaVE(sMs);
+          const nObras = mapaObras.get(sMs)?.size || 0;
+          const nEnv = mapaEnvios.get(sMs) || 0;
+          const esSel = Boolean(periodoSel && periodoSel.tipo === "SEMANA" && periodoSel.clave === info.clave);
+          todosPuntos.push({
+            etq1: info.rangoCorto,
+            etq2: info.enCurso ? "Sem. en curso" : info.subEtq,
+            valor: nObras,
+            nuevas: nObras,
+            detalle: `${info.etiquetaCompleta}: ${nObras} obra(s) · ${nEnv} reporte(s) — Clic para filtrar`,
+            esActual: sMs === maxSem,
+            esEnCurso: info.enCurso,
+            esSeleccionado: esSel,
+            esFuturo: false,
+            filtroValor: `SEM:${info.clave}`,
+            filtroLabel: `${info.etiquetaCompleta} (${nObras} obras)`
+          });
+        }
+        if (titGraf) titGraf.textContent = `Obras Reportadas por Semana${sufEst}`;
+        if (subGraf) subGraf.textContent = "Acumulado semanal (lunes a domingo) · Clic en una barra para filtrar la semana";
+      } else if (escalaGrafica === "MES") {
+        maxVisibles = 6;
+        const mapaObras = new Map();
+        const mapaEnvios = new Map();
+        for (const r of fuenteGraf) {
+          const ms = new Date(r.created_at).getTime();
+          if (Number.isNaN(ms)) continue;
+          const kMes = claveMesVE(ms);
+          if (!mapaObras.has(kMes)) mapaObras.set(kMes, new Set());
+          mapaObras.get(kMes).add(claveUnicaObra(r));
+          mapaEnvios.set(kMes, (mapaEnvios.get(kMes) || 0) + 1);
+        }
+        const clavesMes = Array.from(mapaObras.keys()).sort();
+        clavesMes.forEach((kMes, idx) => {
+          const info = describirMesVE(kMes);
+          const nObras = mapaObras.get(kMes)?.size || 0;
+          const nEnv = mapaEnvios.get(kMes) || 0;
+          const esSel = Boolean(periodoSel && periodoSel.tipo === "MES" && periodoSel.clave === kMes);
+          todosPuntos.push({
+            etq1: info.nombreCorto,
+            etq2: info.enCurso ? "Mes en curso" : "Cerrado",
+            valor: nObras,
+            nuevas: nObras,
+            detalle: `${info.etiquetaCompleta}: ${nObras} obra(s) · ${nEnv} reporte(s) — Clic para filtrar`,
+            esActual: idx === clavesMes.length - 1,
+            esEnCurso: info.enCurso,
+            esSeleccionado: esSel,
+            esFuturo: false,
+            filtroValor: `MES:${kMes}`,
+            filtroLabel: `${info.nombreCorto} (${nObras} obras)`
+          });
+        });
+        if (titGraf) titGraf.textContent = `Obras Reportadas por Mes${sufEst}`;
+        if (subGraf) subGraf.textContent = "Consolidado mensual de obras reportadas · Clic en una barra para filtrar el mes";
+      }
+
+      // Ventana deslizante (máximo maxVisibles barras para nunca sobrecargar la visual ni la impresión)
+      const totalPts = todosPuntos.length;
+      const maxOffset = Math.max(0, totalPts - maxVisibles);
+      if (offsetVentanaGraf > maxOffset) offsetVentanaGraf = maxOffset;
+      if (offsetVentanaGraf < 0) offsetVentanaGraf = 0;
+
+      const finSlice = totalPts - offsetVentanaGraf;
+      const iniSlice = Math.max(0, finSlice - maxVisibles);
+      const puntosGraf = todosPuntos.slice(iniSlice, finSlice);
+
+      if (navBox) {
+        const requiereNav = totalPts > maxVisibles;
+        navBox.classList.toggle("oculto", !requiereNav);
+        if (requiereNav) {
+          if (btnPrev) btnPrev.disabled = offsetVentanaGraf >= maxOffset;
+          if (btnNext) btnNext.disabled = offsetVentanaGraf <= 0;
+          if (lblNav) lblNav.textContent = `${iniSlice + 1}–${finSlice} de ${totalPts}`;
         }
       }
 
@@ -2601,12 +3345,12 @@
       const pasoY = maxVal <= 4 ? 1 : maxVal <= 12 ? 3 : maxVal <= 24 ? 6 : maxVal <= 40 ? 10 : Math.ceil(maxVal / 4 / 5) * 5;
       const yMax = Math.max(pasoY * 4, Math.ceil((maxVal * 1.15) / pasoY) * pasoY);
 
-      const W = 620;
-      const H = 200;
-      const padL = 36;
-      const padR = 26;
+      const W = 640;
+      const H = 198;
+      const padL = 38;
+      const padR = 46;
       const padT = 22;
-      const padB = 40;
+      const padB = 38;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
       const baseLineY = padT + plotH;
@@ -2624,39 +3368,49 @@
         `;
       }
 
-      const colW = Math.min(46, Math.max(24, Math.round(plotW / (puntosGraf.length * 2.1))));
+      const colW = Math.min(48, Math.max(18, Math.round(plotW / (Math.max(puntosGraf.length, 3) * 2.05))));
       let colsHtml = "";
       let ejeXHtml = "";
       const coordsActivos = [];
 
       puntosGraf.forEach((p, i) => {
         const x = xDe(i);
+        const clickAttrs = p.filtroValor
+          ? ` class="svg-bar-click" data-bucket-val="${escaparHtml(p.filtroValor)}" data-bucket-lbl="${escaparHtml(p.filtroLabel || p.etq1)}"`
+          : "";
         if (p.valor !== null) {
           const y = yDe(p.valor);
           const hCol = Math.max(0, baseLineY - y);
           coordsActivos.push({ x, y, p });
-          if (!usarModoHoraPorHora && hCol > 0) {
+          if (!esModoAcumuladoHora) {
             const fillCol = p.esSeleccionado ? "#d4a017" : (p.esEnCurso ? "#f59e0b" : "#1d4ed8");
-            const opCol = p.esSeleccionado ? "0.34" : (p.esEnCurso ? "0.18" : "0.22");
-            const strokeCol = p.esEnCurso ? ' stroke="#d97706" stroke-width="1.4" stroke-dasharray="4 3"' : (p.esSeleccionado ? ' stroke="#b45309" stroke-width="1.5"' : "");
-            colsHtml += `<rect x="${(x - colW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${colW}" height="${Math.max(4, hCol).toFixed(1)}" rx="6" fill="${fillCol}" fill-opacity="${opCol}"${strokeCol} />`;
-          } else if (usarModoHoraPorHora && p.nuevas > 0) {
+            const opCol = p.esSeleccionado ? "0.38" : (p.esEnCurso ? "0.2" : "0.22");
+            const strokeCol = p.esSeleccionado
+              ? ' stroke="#b45309" stroke-width="1.8"'
+              : (p.esEnCurso ? ' stroke="#d97706" stroke-width="1.4" stroke-dasharray="4 3"' : "");
+            const hDib = p.valor > 0 ? Math.max(5, hCol) : 3;
+            const yDib = baseLineY - hDib;
+            colsHtml += `<g${clickAttrs}><rect x="${(x - colW / 2).toFixed(1)}" y="${yDib.toFixed(1)}" width="${colW}" height="${hDib.toFixed(1)}" rx="6" fill="${fillCol}" fill-opacity="${opCol}"${strokeCol}><title>${escaparHtml(p.detalle)}</title></rect></g>`;
+          } else if (p.nuevas > 0) {
             const hNew = Math.max(4, (p.nuevas / yMax) * plotH);
-            colsHtml += `<rect x="${(x - colW / 2).toFixed(1)}" y="${(baseLineY - hNew).toFixed(1)}" width="${colW}" height="${hNew.toFixed(1)}" rx="5" fill="#d4a017" opacity="0.24"><title>+${p.nuevas} obra(s) nueva(s) a las ${escaparHtml(p.etq1)}</title></rect>`;
+            colsHtml += `<rect x="${(x - colW / 2).toFixed(1)}" y="${(baseLineY - hNew).toFixed(1)}" width="${colW}" height="${hNew.toFixed(1)}" rx="5" fill="#d4a017" opacity="0.26"><title>+${p.nuevas} obra(s) nueva(s) a las ${escaparHtml(p.etq1)}</title></rect>`;
           }
         }
         const colorX1 = p.esSeleccionado ? "#b45309" : (p.esEnCurso ? "#d97706" : (p.esActual ? "#1d4ed8" : (p.esFuturo ? "#94a3b8" : "#0f2c59")));
         const colorX2 = p.esFuturo ? "#cbd5e1" : (p.esEnCurso ? "#b45309" : (p.etq2.startsWith("+") ? "#b45309" : "#64748b"));
+        const fontX1 = puntosGraf.length > 9 ? "8.8" : "9.8";
+        const fontX2 = puntosGraf.length > 9 ? "7.6" : "8.2";
         ejeXHtml += `
-          <text x="${x.toFixed(1)}" y="${baseLineY + 15}" text-anchor="middle" font-size="10" font-weight="${(p.esActual || p.esSeleccionado) ? "800" : p.esFuturo ? "500" : "700"}" fill="${colorX1}">${escaparHtml(p.etq1)}</text>
-          <text x="${x.toFixed(1)}" y="${baseLineY + 28}" text-anchor="middle" font-size="8.4" font-weight="${(p.etq2.startsWith("+") || p.esEnCurso) ? "700" : "500"}" fill="${colorX2}">${escaparHtml(p.etq2)}</text>
+          <g${clickAttrs}>
+            <text x="${x.toFixed(1)}" y="${baseLineY + 14}" text-anchor="middle" font-size="${fontX1}" font-weight="${(p.esActual || p.esSeleccionado) ? "800" : p.esFuturo ? "500" : "700"}" fill="${colorX1}">${escaparHtml(p.etq1)}</text>
+            <text x="${x.toFixed(1)}" y="${baseLineY + 26}" text-anchor="middle" font-size="${fontX2}" font-weight="${(p.etq2.startsWith("+") || p.esEnCurso) ? "700" : "500"}" fill="${colorX2}">${escaparHtml(p.etq2)}</text>
+          </g>
         `;
       });
 
-      // Curva suave + área degradada (tramo hacia el corte en curso en línea punteada en modo Bloques)
       let curvaAreaHtml = "";
       if (coordsActivos.length > 1) {
-        if (!usarModoHoraPorHora && coordsActivos[coordsActivos.length - 1].p.esEnCurso) {
+        if (!esModoAcumuladoHora && coordsActivos[coordsActivos.length - 1].p.esEnCurso) {
           const cerrados = coordsActivos.slice(0, -1);
           const ultimoCerr = cerrados[cerrados.length - 1];
           const enCursoPt = coordsActivos[coordsActivos.length - 1];
@@ -2664,37 +3418,49 @@
             const pathCerr = construirPathSuave(cerrados);
             const pathAreaCerr = `${pathCerr} L ${ultimoCerr.x.toFixed(1)} ${baseLineY.toFixed(1)} L ${cerrados[0].x.toFixed(1)} ${baseLineY.toFixed(1)} Z`;
             curvaAreaHtml += `<path d="${pathAreaCerr}" fill="url(#fvrAreaGrad)" />`;
-            curvaAreaHtml += `<path d="${pathCerr}" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+            curvaAreaHtml += `<path d="${pathCerr}" fill="none" stroke="#1d4ed8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />`;
           }
-          // Línea punteada suave hacia el corte actualmente abierto
-          curvaAreaHtml += `<line x1="${ultimoCerr.x.toFixed(1)}" y1="${ultimoCerr.y.toFixed(1)}" x2="${enCursoPt.x.toFixed(1)}" y2="${enCursoPt.y.toFixed(1)}" stroke="#d97706" stroke-width="2.2" stroke-dasharray="6 4" opacity="0.85" />`;
+          curvaAreaHtml += `<line x1="${ultimoCerr.x.toFixed(1)}" y1="${ultimoCerr.y.toFixed(1)}" x2="${enCursoPt.x.toFixed(1)}" y2="${enCursoPt.y.toFixed(1)}" stroke="#d97706" stroke-width="2.2" stroke-dasharray="6 4" opacity="0.88" />`;
         } else {
           const pathLinea = construirPathSuave(coordsActivos);
           const primero = coordsActivos[0];
           const ultimo = coordsActivos[coordsActivos.length - 1];
           const pathArea = `${pathLinea} L ${ultimo.x.toFixed(1)} ${baseLineY.toFixed(1)} L ${primero.x.toFixed(1)} ${baseLineY.toFixed(1)} Z`;
           curvaAreaHtml += `<path d="${pathArea}" fill="url(#fvrAreaGrad)" />`;
-          curvaAreaHtml += `<path d="${pathLinea}" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+          curvaAreaHtml += `<path d="${pathLinea}" fill="none" stroke="#1d4ed8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />`;
         }
       }
 
       let puntosHtml = "";
       coordsActivos.forEach(({ x, y, p }) => {
-        const rDot = (p.esActual || p.esSeleccionado) ? 6 : 4.8;
-        const fillDot = p.esSeleccionado ? "#d4a017" : (p.esEnCurso && !usarModoHoraPorHora ? "#d97706" : (p.esActual ? "#0f2c59" : "#1d4ed8"));
-        const haloColor = (p.esEnCurso && !usarModoHoraPorHora) ? "#d97706" : "#1d4ed8";
+        const clickAttrs = p.filtroValor
+          ? ` class="svg-bar-click" data-bucket-val="${escaparHtml(p.filtroValor)}" data-bucket-lbl="${escaparHtml(p.filtroLabel || p.etq1)}"`
+          : "";
+        const rDot = (p.esActual || p.esSeleccionado) ? 5.8 : 4.5;
+        const fillDot = p.esSeleccionado ? "#d4a017" : (p.esEnCurso && !esModoAcumuladoHora ? "#d97706" : (p.esActual ? "#0f2c59" : "#1d4ed8"));
+        const haloColor = p.esSeleccionado ? "#d4a017" : ((p.esEnCurso && !esModoAcumuladoHora) ? "#d97706" : "#1d4ed8");
         puntosHtml += `
-          ${(p.esActual || p.esSeleccionado) ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="${haloColor}" opacity="0.16" />` : ""}
-          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rDot}" fill="${fillDot}" stroke="#ffffff" stroke-width="2">
-            <title>${escaparHtml(p.detalle)}</title>
-          </circle>
-          <text x="${x.toFixed(1)}" y="${(y - 10).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${p.esEnCurso && !usarModoHoraPorHora ? "#b45309" : "#0f2c59"}">${p.valor}</text>
+          <g${clickAttrs}>
+            ${(p.esActual || p.esSeleccionado) ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9.5" fill="${haloColor}" opacity="0.18" />` : ""}
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rDot}" fill="${fillDot}" stroke="#ffffff" stroke-width="2">
+              <title>${escaparHtml(p.detalle)}</title>
+            </circle>
+            <text x="${x.toFixed(1)}" y="${(y - 9.5).toFixed(1)}" text-anchor="middle" font-size="10.2" font-weight="800" fill="${p.esSeleccionado ? "#92400e" : (p.esEnCurso && !esModoAcumuladoHora ? "#b45309" : "#0f2c59")}">${p.valor}</text>
+          </g>
         `;
       });
 
+      const resumenPieIzq = periodoSel
+        ? `Periodo filtrado: <strong>${escaparHtml(periodoSel.etiqueta)}</strong>`
+        : `Histórico completo: <strong>${diasDisponibles.length} día${diasDisponibles.length === 1 ? "" : "s"}</strong> · ${bloques12hDisponibles.length} bloques 12 h · ${bloquesDisponibles.length} cortes 6 h`;
+
+      const resumenPieDer = periodoSel
+        ? `<button type="button" class="btn-ver-todo-mini no-print" id="btnLimpiarPeriodoGraf">✕ Ver todo el histórico</button>`
+        : `<span class="no-print" style="color:#1d4ed8; font-weight:700;">Clic en cualquier barra para filtrar</span>`;
+
       cont.innerHTML = `
         <div class="linechart-svg-wrap">
-          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de obras reportadas">
+          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución temporal de obras reportadas">
             <defs>
               <linearGradient id="fvrAreaGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.28" />
@@ -2708,14 +3474,21 @@
             ${ejeXHtml}
           </svg>
         </div>
-        <div class="evol-pie-chips">${chipsCortesHtml}</div>
+        <div class="evol-pie-linea">
+          <span>${resumenPieIzq}</span>
+          ${resumenPieDer}
+        </div>
       `;
 
-      cont.querySelectorAll(".evol-chip-btn[data-corte-val]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const val = btn.getAttribute("data-corte-val") || "TODOS";
-          visualManualElegida = true;
-          seleccionarCorteGlobal(val, true);
+      document.getElementById("btnLimpiarPeriodoGraf")?.addEventListener("click", () => seleccionarPeriodoGlobal("TODOS"));
+
+      cont.querySelectorAll("[data-bucket-val]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const val = el.getAttribute("data-bucket-val") || "";
+          const lbl = el.getAttribute("data-bucket-lbl") || val;
+          if (!val) return;
+          const actual = document.getElementById("filCorte")?.value || "TODOS";
+          seleccionarPeriodoGlobal(actual === val ? "TODOS" : val, lbl);
         });
       });
     }
@@ -2729,13 +3502,13 @@
       const btnQuitarPrin = document.getElementById("btnQuitarFiltroEstadoPrin");
       if (btnQuitarPrin) btnQuitarPrin.classList.toggle("oculto", !fEst);
 
-      const corteSel = obtenerInfoCorteSeleccionado();
+      const periodoSel = obtenerPeriodoActivo();
       const partesAlcance = [];
-      if (corteSel) partesAlcance.push(`Corte #${corteSel.numero} (${corteSel.fechaCorta} · ${corteSel.franja})`);
+      if (periodoSel) partesAlcance.push(periodoSel.etiqueta);
       if (fEst) partesAlcance.push(`Estado: ${fEst}`);
       if (fRep) partesAlcance.push(`Reportante: ${LABEL_TIPO[fRep] || fRep}`);
-      if (fSev) partesAlcance.push(`Filtro estatus activo`);
-      const alcanceTxt = partesAlcance.length ? partesAlcance.join(" · ") : "Consolidado Nacional (Todos los cortes)";
+      if (fSev) partesAlcance.push(`Estatus: ${LABEL_FILTRO_SEV[fSev] || fSev}`);
+      const alcanceTxt = partesAlcance.length ? partesAlcance.join(" · ") : "Consolidado Nacional (Histórico completo)";
 
       const badgeAlc = document.getElementById("badgeAlcanceGeneral");
       if (badgeAlc) badgeAlc.textContent = `Alcance: ${alcanceTxt}`;
@@ -2876,7 +3649,9 @@
             NOVEDAD_LEVE: 0,
             DANO_MODERADO: 0,
             DANO_GRAVE: 0,
-            urgentes: 0
+            urgentes: 0,
+            alDia: 0,
+            pendientes: 0
           });
         }
         const item = mapaEst.get(est);
@@ -2886,6 +3661,8 @@
           item[g.ultimo.estatus_general] += 1;
         }
         if (g.ultimo.requiere_visita_urgente) item.urgentes += 1;
+        if (g.atrasado) item.pendientes += 1;
+        else item.alDia += 1;
       }
 
       const listaEst = Array.from(mapaEst.values()).sort((a, b) => {
@@ -2904,11 +3681,13 @@
       const tbodyEst = document.getElementById("tbodyEstadosResumen");
       const tfootEst = document.getElementById("tfootEstadosResumen");
 
+      const cumplEl = document.getElementById("panelCumplimientoEstados");
       if (!listaEst.length) {
         contGraf.classList.remove("muchos-estados");
         contGraf.innerHTML = `<small style="color:var(--suave);">Aún no hay estados con reportes para los filtros activos.</small>`;
         tbodyEst.innerHTML = `<tr><td colspan="7">Sin datos para mostrar.</td></tr>`;
         tfootEst.innerHTML = "";
+        if (cumplEl) cumplEl.innerHTML = `<small style="color:var(--suave);">Sin datos de cumplimiento por estado para los filtros activos.</small>`;
         return;
       }
 
@@ -2991,6 +3770,76 @@
       tbodyEst.querySelectorAll("tr[data-est]").forEach((el) => {
         el.addEventListener("click", () => alternarEstado(el.getAttribute("data-est") || ""));
       });
+
+      // Indicador: Cumplimiento de Cortes por Estado (Al Día <= 6h vs Pendientes > 6h)
+      if (cumplEl) {
+        // Ocultar en impresión solo si hay demasiados estados (>11) para proteger la Hoja 1 Carta Horizontal
+        cumplEl.classList.toggle("ocultar-print-muchos", listaEst.length > 11);
+        const fSevAct = document.getElementById("filSeveridad")?.value || "";
+        const ordenCumpl = listaEst.slice().sort((a, b) => {
+          if (b.pendientes !== a.pendientes) return b.pendientes - a.pendientes;
+          if (b.obras !== a.obras) return b.obras - a.obras;
+          return a.estado.localeCompare(b.estado, "es");
+        });
+        const maxMostrar = 6;
+        const visibles = ordenCumpl.slice(0, maxMostrar);
+        const extras = ordenCumpl.length - visibles.length;
+
+        cumplEl.innerHTML = `
+          <div class="cumpl-est-head">
+            <strong>Cumplimiento de Cortes por Estado (&le; 6 h)</strong>
+            <span class="cumpl-est-ley">
+              <span class="leyenda-item"><span class="leyenda-dot" style="background:#16a34a;"></span>Al día</span>
+              <span class="leyenda-item"><span class="leyenda-dot" style="background:#f59e0b;"></span>Pend. (&gt;6 h)</span>
+            </span>
+          </div>
+          <div class="cumpl-est-lista">
+            ${visibles.map((e) => {
+              const pOk = e.obras ? Math.round((e.alDia / e.obras) * 100) : 0;
+              const pPend = 100 - pOk;
+              const activo = estadoSel === e.estado && (e.pendientes === 0 || fSevAct === "ATRASADAS");
+              return `
+                <div class="cumpl-est-item${activo ? " activo" : ""}" data-cumpl-est="${escaparHtml(e.estado)}" data-cumpl-pend="${e.pendientes}" title="${e.pendientes > 0 ? `Clic para ver las ${e.pendientes} obra(s) pendientes (>6 h) de ${escaparHtml(e.estado)}` : `Todas las obras de ${escaparHtml(e.estado)} están al día · Clic para filtrar estado`}">
+                  <div class="cumpl-est-top">
+                    <strong>${escaparHtml(e.estado)}</strong>
+                    <span class="cumpl-est-meta">
+                      <span style="color:#15803d;">${e.alDia} ok</span> ·
+                      <span style="color:${e.pendientes > 0 ? "#b45309" : "#64748b"};">${e.pendientes} pend.</span>
+                    </span>
+                  </div>
+                  <div class="cumpl-track">
+                    ${pOk > 0 ? `<div class="cumpl-seg-ok" style="width:${pOk}%"></div>` : ""}
+                    ${pPend > 0 ? `<div class="cumpl-seg-pend" style="width:${pPend}%"></div>` : ""}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <div class="cumpl-est-nota">
+            <span>${extras > 0 ? `Mostrando los ${visibles.length} estados con más pendientes (+${extras} más)` : `Ordenado por mayor volumen pendiente de corte`}</span>
+            <span class="no-print" style="color:#1d4ed8; font-weight:700;">Clic para ver pendientes del estado</span>
+          </div>
+        `;
+
+        cumplEl.querySelectorAll(".cumpl-est-item[data-cumpl-est]").forEach((card) => {
+          card.addEventListener("click", () => {
+            const est = card.getAttribute("data-cumpl-est") || "";
+            const pend = Number(card.getAttribute("data-cumpl-pend") || "0");
+            const selEst = document.getElementById("filEstado");
+            const selSev = document.getElementById("filSeveridad");
+            if (!selEst || !selSev) return;
+            const yaActivo = selEst.value === est && (pend === 0 || selSev.value === "ATRASADAS");
+            if (yaActivo) {
+              selEst.value = "";
+              if (selSev.value === "ATRASADAS") selSev.value = "";
+            } else {
+              selEst.value = est;
+              if (pend > 0) selSev.value = "ATRASADAS";
+            }
+            renderizarTodo();
+          });
+        });
+      }
     }
 
     function renderizarTodo() {
@@ -3452,10 +4301,10 @@
       const nUrg = lista.filter((g) => g.ultimo.requiere_visita_urgente).length;
       const pctAfec = totalUniverso ? ((nTotal / totalUniverso) * 100).toFixed(1) : "0.0";
 
-      const corteSel = obtenerInfoCorteSeleccionado();
+      const periodoSel = obtenerPeriodoActivo();
       const partesAlc = [];
-      if (corteSel) partesAlc.push(`Corte #${corteSel.numero} (${corteSel.fechaCorta} · ${corteSel.franja})`);
-      else partesAlc.push("Todos los cortes consolidados");
+      if (periodoSel) partesAlc.push(periodoSel.etiqueta);
+      else partesAlc.push("Histórico completo consolidado");
       if (fEst) partesAlc.push(`Estado: ${fEst}`);
       else partesAlc.push("Alcance Nacional");
       const alcanceStr = partesAlc.join(" · ");
@@ -3729,10 +4578,8 @@
       const base = obtenerBaseDelCorteActivo();
       const fEst = document.getElementById("filEstado")?.value || "";
       const totalUniverso = base.grupos.filter((g) => !fEst || g.ultimo.estado_geografico === fEst).length;
-      const corteSel = obtenerInfoCorteSeleccionado();
-      const alcance = corteSel
-        ? `Corte #${corteSel.numero} (${corteSel.fechaCorta} · ${corteSel.franja})`
-        : "Consolidado General";
+      const periodoSel = obtenerPeriodoActivo();
+      const alcance = periodoSel ? periodoSel.etiqueta : "Consolidado General";
 
       const nGrave = lista.filter((g) => g.ultimo.estatus_general === "DANO_GRAVE").length;
       const nMod = lista.filter((g) => g.ultimo.estatus_general === "DANO_MODERADO").length;
@@ -3993,16 +4840,16 @@
     document.getElementById("btnImprimirCuadro").addEventListener("click", () => {
       limpiarModosImpresion();
       establecerTamanoPaginaPrint("@page { size: letter landscape; margin: 5mm; }");
-      const corteSel = obtenerInfoCorteSeleccionado();
-      const prefCorte = corteSel
-        ? `CORTE #${corteSel.numero} (${corteSel.fechaCorta.toUpperCase()} · ${corteSel.franja.toUpperCase()})`
+      const periodoSel = obtenerPeriodoActivo();
+      const prefCorte = periodoSel
+        ? `PERIODO: ${periodoSel.etiqueta.toUpperCase()}`
         : "REPORTE CONSOLIDADO";
       const ahoraStr = new Date().toLocaleString("es-VE");
       document.getElementById("tituloMembreteImp").textContent =
         `${prefCorte} — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)`;
       document.getElementById("fechaCorteImpresion").textContent = ahoraStr;
       const fDet = document.getElementById("fechaDetalleImpresion");
-      if (fDet) fDet.textContent = `Corte: ${ahoraStr}`;
+      if (fDet) fDet.textContent = periodoSel ? `${periodoSel.etiqueta} · Emitido: ${ahoraStr}` : `Corte: ${ahoraStr}`;
       setTimeout(() => window.print(), 60);
     });
 
@@ -4065,22 +4912,84 @@
       });
     });
 
-    document.getElementById("filCorte")?.addEventListener("change", (ev) => {
-      visualManualElegida = true;
-      seleccionarCorteGlobal(ev.target.value || "TODOS", true);
-    });
-
-    document.getElementById("btnVisPorHora")?.addEventListener("click", () => {
-      visualManualElegida = true;
-      vistaGraficoEvol = "HORA";
-      actualizarBotonesVisualGrafico();
+    document.getElementById("selEscalaGrafica")?.addEventListener("change", (ev) => {
+      escalaGrafica = ev.target.value || "DIA";
+      offsetVentanaGraf = 0;
       renderizarGraficoLineas6h();
     });
 
-    document.getElementById("btnVisPorBloques")?.addEventListener("click", () => {
-      visualManualElegida = true;
-      vistaGraficoEvol = "BLOQUES";
-      actualizarBotonesVisualGrafico();
+    document.getElementById("filCorte")?.addEventListener("change", (ev) => {
+      const val = ev.target.value || "TODOS";
+      if (val !== "RANGO") {
+        rangoPersonalizado = { desdeMs: null, hastaMs: null, desdeStr: "", hastaStr: "" };
+        document.getElementById("btnToggleRangoFecha")?.classList.remove("activo");
+      }
+      offsetVentanaGraf = 0;
+      renderizarTodo();
+    });
+
+    document.getElementById("btnToggleRangoFecha")?.addEventListener("click", () => {
+      const panel = document.getElementById("panelRangoFecha");
+      if (!panel) return;
+      const abierto = !panel.classList.toggle("oculto");
+      if (abierto) {
+        const inpD = document.getElementById("inpFechaDesde");
+        const inpH = document.getElementById("inpFechaHasta");
+        if (inpD && !inpD.value) {
+          const dIni = new Date(Date.now() - DOCE_HORAS_MS);
+          inpD.value = `${dIni.getFullYear()}-${pad2(dIni.getMonth() + 1)}-${pad2(dIni.getDate())}T${pad2(dIni.getHours())}:${pad2(dIni.getMinutes())}`;
+        }
+        if (inpH && !inpH.value) {
+          const dFin = new Date();
+          inpH.value = `${dFin.getFullYear()}-${pad2(dFin.getMonth() + 1)}-${pad2(dFin.getDate())}T${pad2(dFin.getHours())}:${pad2(dFin.getMinutes())}`;
+        }
+      }
+    });
+
+    document.getElementById("btnAplicarRangoFecha")?.addEventListener("click", () => {
+      const dStr = document.getElementById("inpFechaDesde")?.value || "";
+      const hStr = document.getElementById("inpFechaHasta")?.value || "";
+      if (!dStr && !hStr) {
+        alert("Selecciona al menos una fecha y hora de inicio o fin.");
+        return;
+      }
+      const dMs = dStr ? new Date(dStr).getTime() : null;
+      const hMs = hStr ? new Date(hStr).getTime() : null;
+      if (dMs && hMs && hMs < dMs) {
+        alert("La fecha/hora 'Hasta' debe ser igual o posterior a 'Desde'.");
+        return;
+      }
+      rangoPersonalizado = { desdeMs: dMs, hastaMs: hMs, desdeStr: dStr, hastaStr: hStr };
+      document.getElementById("btnToggleRangoFecha")?.classList.add("activo");
+      poblarSelectCortes();
+      const sel = document.getElementById("filCorte");
+      if (sel) sel.value = "RANGO";
+      offsetVentanaGraf = 0;
+      renderizarTodo();
+    });
+
+    document.getElementById("btnLimpiarRangoFecha")?.addEventListener("click", () => {
+      const inpD = document.getElementById("inpFechaDesde");
+      const inpH = document.getElementById("inpFechaHasta");
+      if (inpD) inpD.value = "";
+      if (inpH) inpH.value = "";
+      rangoPersonalizado = { desdeMs: null, hastaMs: null, desdeStr: "", hastaStr: "" };
+      document.getElementById("btnToggleRangoFecha")?.classList.remove("activo");
+      document.getElementById("panelRangoFecha")?.classList.add("oculto");
+      poblarSelectCortes();
+      const sel = document.getElementById("filCorte");
+      if (sel && sel.value === "RANGO") sel.value = "TODOS";
+      offsetVentanaGraf = 0;
+      renderizarTodo();
+    });
+
+    document.getElementById("btnGrafPrev")?.addEventListener("click", () => {
+      offsetVentanaGraf += 1;
+      renderizarGraficoLineas6h();
+    });
+
+    document.getElementById("btnGrafNext")?.addEventListener("click", () => {
+      offsetVentanaGraf = Math.max(0, offsetVentanaGraf - 1);
       renderizarGraficoLineas6h();
     });
 
