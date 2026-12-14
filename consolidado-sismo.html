@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- consolidado-sismo v20 (M4.3 · Columna Reportes Reactivada en Consolidado por Estado) -->
+<!-- consolidado-sismo v21 (M4.3 · Proporción Consolidado por Estado 39%/61% + Encabezados Completos Sin Abreviaturas) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -922,7 +922,7 @@
     }
     .estados-grid {
       display: grid;
-      grid-template-columns: 1.05fr 1fr;
+      grid-template-columns: 0.78fr 1.22fr;
       gap: 14px;
       align-items: start;
     }
@@ -969,11 +969,11 @@
     .leyenda-grafico {
       display: flex;
       flex-wrap: wrap;
-      gap: 11px;
+      gap: 8px;
       margin-top: 8px;
       padding-top: 7px;
       border-top: 1px solid #e2e8f0;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: var(--suave);
       font-weight: 600;
     }
@@ -985,6 +985,7 @@
       padding: 5px 6px;
       text-align: center;
     }
+    .tabla-estados-resumen th { white-space: nowrap; font-size: 0.71rem; }
     .tabla-estados-resumen th:first-child, .tabla-estados-resumen td:first-child { text-align: left; }
     .tabla-estados-resumen tbody tr { cursor: pointer; }
     .tabla-estados-resumen tbody tr:hover td { background: #eff6ff; }
@@ -1510,7 +1511,7 @@
       #bloquePortadaResumenPrint .cumpl-est-nota { margin-top: 2px; font-size: 0.56rem; }
       #bloquePortadaResumenPrint .cumpl-est-box.ocultar-print-muchos { display: none !important; }
       #bloquePortadaResumenPrint .estados-grid {
-        grid-template-columns: 1.04fr 1fr !important;
+        grid-template-columns: 0.8fr 1.2fr !important;
         gap: 8px;
         align-items: stretch;
       }
@@ -1524,9 +1525,10 @@
       #bloquePortadaResumenPrint .bar-top { font-size: 0.65rem; margin-bottom: 1.5px; }
       #bloquePortadaResumenPrint .bar-track { height: 7.5px; }
       #bloquePortadaResumenPrint .leyenda-grafico { margin-top: 4px; padding-top: 3px; font-size: 0.6rem; gap: 9px; }
-      #bloquePortadaResumenPrint .tabla-estados-resumen { font-size: 0.65rem; }
+      #bloquePortadaResumenPrint .tabla-estados-resumen { font-size: 0.64rem; }
+      #bloquePortadaResumenPrint .tabla-estados-resumen th { font-size: 0.61rem; }
       #bloquePortadaResumenPrint .tabla-estados-resumen th,
-      #bloquePortadaResumenPrint .tabla-estados-resumen td { padding: 3px 5px; }
+      #bloquePortadaResumenPrint .tabla-estados-resumen td { padding: 3px 4px; }
       #bloquePortadaResumenPrint #graficoBarrasEstados.muchos-estados {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -1945,12 +1947,12 @@
                 <tr>
                   <th>Estado</th>
                   <th>Obras</th>
-                  <th title="Total de reportes recibidos">Rep.</th>
-                  <th>Sin Nov.</th>
+                  <th>Reportes</th>
+                  <th>Sin Novedad</th>
                   <th>Leve</th>
-                  <th>Mod.</th>
+                  <th>Moderado</th>
                   <th>Grave</th>
-                  <th>Urg.</th>
+                  <th>Urgente</th>
                 </tr>
               </thead>
               <tbody id="tbodyEstadosResumen">
@@ -3745,7 +3747,7 @@
 
       tfootEst.innerHTML = `
         <tr>
-          <td>TOTAL GENERAL (${listaEst.length} est.)</td>
+          <td>TOTAL GENERAL (${listaEst.length} ${listaEst.length === 1 ? "estado" : "estados"})</td>
           <td>${totObras}</td>
           <td>${totCortes}</td>
           <td>${totSin}</td>
@@ -3802,8 +3804,8 @@
                   <div class="cumpl-est-top">
                     <strong>${escaparHtml(e.estado)}</strong>
                     <span class="cumpl-est-meta">
-                      <span style="color:#15803d;">${e.alDia} ok</span> ·
-                      <span style="color:${e.pendientes > 0 ? "#b45309" : "#64748b"};">${e.pendientes} pend.</span>
+                      <span style="color:#15803d;">${e.alDia} al día</span> ·
+                      <span style="color:${e.pendientes > 0 ? "#b45309" : "#64748b"};">${e.pendientes} pendientes</span>
                     </span>
                   </div>
                   <div class="cumpl-track">
