@@ -282,6 +282,7 @@ function crearInterfazCronograma() {
               <div>
                 <label for="alertaTipo">Tipo de Incidencia *</label>
                 <select id="alertaTipo" required style="width:100%;">
+                  <option value="">— Selecciona tipo de incidencia —</option>
                   <option value="PARALIZACION">Paralización de Obra</option>
                   <option value="PATOLOGIA_ESTRUCTURAL">Riesgo / Patología Estructural</option>
                   <option value="ESTUDIOS_PERMISOS">Estudios Previos / Permisos (Geotecnia, Ensayos)</option>
@@ -294,14 +295,16 @@ function crearInterfazCronograma() {
               <div>
                 <label for="alertaSeveridad">Nivel de Severidad *</label>
                 <select id="alertaSeveridad" required style="width:100%;">
+                  <option value="">— Selecciona nivel de severidad —</option>
                   <option value="CRITICA">CRÍTICA (Detiene ejecución o riesgo estructural)</option>
-                  <option value="ALTA" selected>ALTA (Afecta ruta crítica o servicios)</option>
+                  <option value="ALTA">ALTA (Afecta ruta crítica o servicios)</option>
                   <option value="MEDIA">MEDIA (Requiere seguimiento preventivo)</option>
                 </select>
               </div>
               <div>
                 <label for="alertaEstatus">Estatus de la Alerta *</label>
                 <select id="alertaEstatus" required style="width:100%;">
+                  <option value="">— Selecciona estatus —</option>
                   <option value="ACTIVA">ACTIVA</option>
                   <option value="EN_GESTION">EN GESTIÓN</option>
                   <option value="RESUELTA">RESUELTA</option>
@@ -457,7 +460,8 @@ function crearInterfazCronograma() {
     document.getElementById("formAlertaObra").addEventListener("submit", guardarAlertaFormulario);
 
     document.getElementById("edCronoObraSelect").addEventListener("change", () => {
-      cargarObraEnEditor(Number(document.getElementById("edCronoObraSelect").value));
+      const val = document.getElementById("edCronoObraSelect").value;
+      cargarObraEnEditor(val ? Number(val) : null);
     });
     ["edCronoEstatus", "edCronoInicio", "edCronoCulminacion"].forEach((id) => {
       document.getElementById(id)?.addEventListener("change", pintarResumenEditorVisual);
@@ -485,9 +489,8 @@ function limpiarFormularioAlerta() {
   const fInicio = document.getElementById("alertaFechaInicio");
   if (fInicio) fInicio.value = hoyIso;
 
-  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual;
   const sel = document.getElementById("alertaObraSelect");
-  if (sel && obraActual) sel.value = String(obraActual.id);
+  if (sel) sel.value = "";
 
   const chk = document.getElementById("alertaSyncParalizada");
   if (chk) chk.checked = document.getElementById("alertaTipo")?.value === "PARALIZACION";
@@ -499,36 +502,48 @@ function limpiarFormularioAlerta() {
 
 function poblarSelectoresObras() {
   const mapaApp = obtenerMapaApp();
-  const opciones = listaObrasDb
-    .map((o) => {
-      const cod = mapaApp[String(o.id)]?.codigo || (o.nro_seguimiento ? `SEG-${String(o.nro_seguimiento).padStart(3, "0")}` : `OBR-${o.id}`);
-      return `<option value="${escaparHtml(o.id)}">${escaparHtml(cod)} — ${escaparHtml(o.estado_geografico || "—")} — ${escaparHtml((o.nombre || "").slice(0, 75))}</option>`;
-    })
-    .join("");
+  const opciones =
+    `<option value="">— Selecciona una obra (${listaObrasDb.length} disponibles) —</option>` +
+    listaObrasDb
+      .map((o) => {
+        const cod = mapaApp[String(o.id)]?.codigo || (o.nro_seguimiento ? `SEG-${String(o.nro_seguimiento).padStart(3, "0")}` : `OBR-${o.id}`);
+        return `<option value="${escaparHtml(o.id)}">${escaparHtml(cod)} — ${escaparHtml(o.estado_geografico || "—")} — ${escaparHtml((o.nombre || "").slice(0, 75))}</option>`;
+      })
+      .join("");
 
   const selAlerta = document.getElementById("alertaObraSelect");
   const selEditor = document.getElementById("edCronoObraSelect");
-  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual;
 
   if (selAlerta) {
     const prev = selAlerta.value;
     selAlerta.innerHTML = opciones;
-    if (obraActual) selAlerta.value = String(obraActual.id);
-    else if (prev) selAlerta.value = prev;
+    selAlerta.value =
+      prev && Array.from(selAlerta.options).some((o) => o.value === prev) ? prev : "";
   }
 
   if (selEditor) {
     const prev = selEditor.value;
     selEditor.innerHTML = opciones;
-    if (obraActual) selEditor.value = String(obraActual.id);
-    else if (prev) selEditor.value = prev;
-    if (selEditor.value) cargarObraEnEditor(Number(selEditor.value));
+    selEditor.value =
+      prev && Array.from(selEditor.options).some((o) => o.value === prev) ? prev : "";
+    cargarObraEnEditor(selEditor.value ? Number(selEditor.value) : null);
   }
 }
 
 function cargarObraEnEditor(obraId) {
-  const obra = listaObrasDb.find((o) => Number(o.id) === Number(obraId));
-  if (!obra) return;
+  const obra = obraId ? listaObrasDb.find((o) => Number(o.id) === Number(obraId)) : null;
+  if (!obra) {
+    const sel = document.getElementById("edCronoObraSelect");
+    if (sel) sel.value = "";
+    document.getElementById("edCronoEstatus").value = "";
+    document.getElementById("edCronoInicio").value = "";
+    document.getElementById("edCronoCulminacion").value = "";
+    document.getElementById("edCronoEntrega").value = "";
+    document.getElementById("edCronoNota").value = "";
+    const box = document.getElementById("edCronoResumenVisual");
+    if (box) box.innerHTML = "";
+    return;
+  }
 
   const sel = document.getElementById("edCronoObraSelect");
   if (sel) sel.value = String(obra.id);
@@ -930,12 +945,20 @@ async function cargarDatosCronograma() {
 
 async function guardarAlertaFormulario(e) {
   e.preventDefault();
-  const obraId = Number(document.getElementById("alertaObraSelect").value);
+  const obraVal = String(document.getElementById("alertaObraSelect").value || "").trim();
+  const obraId = obraVal ? Number(obraVal) : 0;
+  const tipoInc = document.getElementById("alertaTipo").value;
+  const sevInc = document.getElementById("alertaSeveridad").value;
   const estatus = document.getElementById("alertaEstatus").value;
   const syncParalizada = Boolean(document.getElementById("alertaSyncParalizada")?.checked);
 
   if (!obraId) {
     alert("Selecciona la obra afectada.");
+    document.getElementById("alertaObraSelect")?.focus();
+    return;
+  }
+  if (!tipoInc || !sevInc || !estatus) {
+    alert("Selecciona el tipo de incidencia, el nivel de severidad y el estatus de la alerta.");
     return;
   }
 
@@ -984,8 +1007,13 @@ async function guardarAlertaFormulario(e) {
 
 async function guardarCronogramaEditor(e) {
   e.preventDefault();
-  const obraId = Number(document.getElementById("edCronoObraSelect").value);
-  if (!obraId) return;
+  const obraVal = String(document.getElementById("edCronoObraSelect").value || "").trim();
+  const obraId = obraVal ? Number(obraVal) : 0;
+  if (!obraId) {
+    alert("Selecciona primero la obra a actualizar.");
+    document.getElementById("edCronoObraSelect")?.focus();
+    return;
+  }
 
   const payload = {
     estado_obra: document.getElementById("edCronoEstatus").value || null,
@@ -1013,14 +1041,6 @@ window.addEventListener("fvr:obra-seleccionada", () => {
   const seccion = document.getElementById("panelCronogramaAlertas");
   if (seccion && !seccion.classList.contains("oculto")) {
     actualizarSubtituloCrono();
-    const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual;
-    if (obraActual) {
-      if (alertaEditandoId === null) {
-        const selA = document.getElementById("alertaObraSelect");
-        if (selA) selA.value = String(obraActual.id);
-      }
-      cargarObraEnEditor(Number(obraActual.id));
-    }
     if (document.getElementById("alertaFiltroAlcance")?.value === "ACTUAL") {
       renderizarTablaAlertas();
     }

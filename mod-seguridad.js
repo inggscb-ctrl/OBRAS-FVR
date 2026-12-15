@@ -1010,6 +1010,7 @@ function crearInterfazSeguridad() {
             <div>
               <label for="admNuevoRol">Rol en el Sistema *</label>
               <select id="admNuevoRol" required style="width:100%;">
+                <option value="">— Selecciona un rol —</option>
                 ${Object.entries(ROLES_CATALOGO)
                   .filter(([k]) => k !== "PENDIENTE")
                   .map(([k, v]) => `<option value="${k}">${escaparHtml(v.etiqueta)}</option>`)
@@ -1017,8 +1018,9 @@ function crearInterfazSeguridad() {
               </select>
             </div>
             <div>
-              <label for="admNuevoEstado">Entidad Federal Asignada (24 Estados)</label>
-              <select id="admNuevoEstado" data-ve-estados-ok="24" style="width:100%;">
+              <label for="admNuevoEstado">Entidad Federal Asignada (24 Estados) *</label>
+              <select id="admNuevoEstado" required data-ve-estados-ok="24" style="width:100%;">
+                <option value="">— Selecciona alcance / estado —</option>
                 ${ESTADOS_FVR.map((e) => `<option value="${e}">${escaparHtml(etiquetaEstadoSeg(e))}</option>`).join("")}
               </select>
             </div>
@@ -1939,14 +1941,16 @@ function renderizarBandejaAdmin() {
               <td>CI: ${escaparHtml(u.cedula || "—")}<br/><small>${escaparHtml(u.telefono || "—")}</small></td>
               <td>
                 <select class="sel-aprob-rol" style="padding:4px 6px; font-size:0.78rem; max-width:200px;">
+                  <option value="">— Selecciona rol —</option>
                   ${Object.entries(ROLES_CATALOGO)
                     .filter(([k]) => k !== "PENDIENTE")
-                    .map(([k, v]) => `<option value="${k}" ${k === "INGENIERO_SUPERVISOR" ? "selected" : ""}>${escaparHtml(v.etiqueta)}</option>`)
+                    .map(([k, v]) => `<option value="${k}">${escaparHtml(v.etiqueta)}</option>`)
                     .join("")}
                 </select>
               </td>
               <td>
-                <select class="sel-aprob-est" style="padding:4px 6px; font-size:0.78rem; max-width:150px;">
+                <select class="sel-aprob-est" data-ve-estados-ok="24" style="padding:4px 6px; font-size:0.78rem; max-width:150px;">
+                  <option value="">— Selecciona estado —</option>
                   ${ESTADOS_FVR.map((e) => `<option value="${e}">${escaparHtml(etiquetaEstadoSeg(e))}</option>`).join("")}
                 </select>
               </td>
@@ -1965,8 +1969,20 @@ function renderizarBandejaAdmin() {
         const uid = tr?.getAttribute("data-pend-uid");
         const usr = pendientesReg.find((x) => x.id === uid);
         if (!uid || !usr) return;
-        const rolAsig = tr.querySelector(".sel-aprob-rol")?.value || "INGENIERO_SUPERVISOR";
-        const estAsig = tr.querySelector(".sel-aprob-est")?.value || "TODOS";
+        const selRolEl = tr.querySelector(".sel-aprob-rol");
+        const selEstEl = tr.querySelector(".sel-aprob-est");
+        const rolAsig = selRolEl?.value || "";
+        const estAsig = selEstEl?.value || "";
+        if (!rolAsig) {
+          alert("Selecciona primero el Rol que deseas asignar a este usuario.");
+          selRolEl?.focus();
+          return;
+        }
+        if (!estAsig) {
+          alert("Selecciona primero el alcance territorial (TODOS o un Estado).");
+          selEstEl?.focus();
+          return;
+        }
 
         btn.disabled = true;
         const { error } = await supabase
@@ -2201,6 +2217,16 @@ async function crearUsuarioDesdeAdmin(e) {
   const req2fa = Boolean(document.getElementById("admNuevo2FA").checked);
   const btn = document.getElementById("btnCrearUsuarioAdmin");
 
+  if (!rol) {
+    alert("Selecciona el rol del usuario.");
+    document.getElementById("admNuevoRol")?.focus();
+    return;
+  }
+  if (!estado) {
+    alert("Selecciona la Entidad Federal asignada (o TODOS para alcance nacional).");
+    document.getElementById("admNuevoEstado")?.focus();
+    return;
+  }
   if (!cedulaVis || telefonoNorm.length < 10 || pin.length < 6) {
     alert("Verifica cédula, teléfono (mín. 10 dígitos) y PIN (mín. 6 caracteres).");
     return;

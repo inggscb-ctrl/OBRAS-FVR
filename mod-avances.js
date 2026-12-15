@@ -384,6 +384,7 @@ function crearInterfazAvances() {
               <div>
                 <label for="avTipoReporte">Motivo / Tipo de Reporte *</label>
                 <select id="avTipoReporte" required style="width:100%;">
+                  <option value="">— Selecciona motivo / tipo de reporte —</option>
                   <option value="SEMANAL">Semanal Ordinario (Corte de la semana)</option>
                   <option value="SIGNIFICATIVO">Avance Significativo / Novedad Relevante</option>
                   <option value="ESPECIAL">Respuesta a Solicitud Especial</option>
@@ -482,9 +483,10 @@ function crearInterfazAvances() {
             <div class="grid-2">
               <div>
                 <label for="solEspPrioridad">Prioridad *</label>
-                <select id="solEspPrioridad" style="width:100%;">
+                <select id="solEspPrioridad" required style="width:100%;">
+                  <option value="">— Selecciona prioridad —</option>
                   <option value="URGENTE">URGENTE (Atención inmediata)</option>
-                  <option value="ALTA" selected>ALTA (Requerimiento directivo)</option>
+                  <option value="ALTA">ALTA (Requerimiento directivo)</option>
                   <option value="NORMAL">NORMAL</option>
                 </select>
               </div>
@@ -1003,7 +1005,12 @@ async function guardarAvanceSemanal(e) {
   }
 
   const fecha = document.getElementById("avFechaCorte").value || new Date().toISOString().slice(0, 10);
-  const tipo = document.getElementById("avTipoReporte").value || "SEMANAL";
+  const tipo = document.getElementById("avTipoReporte").value || "";
+  if (!tipo) {
+    alert("Selecciona el motivo / tipo de reporte.");
+    document.getElementById("avTipoReporte")?.focus();
+    return;
+  }
   const solId = tipo === "ESPECIAL" ? (Number(document.getElementById("avSolicitudSelect").value) || null) : null;
   const pct = Number(document.getElementById("avPorcentajeInput").value);
   const personal = document.getElementById("avPersonalInput").value ? Number(document.getElementById("avPersonalInput").value) : null;
@@ -1317,6 +1324,12 @@ async function crearSolicitudEspecial(e) {
   const auth = obtenerAuth();
   if (!obra || !puedeSolicitarEspecial(auth, obra)) return;
 
+  const prioridadSel = document.getElementById("solEspPrioridad").value;
+  if (!prioridadSel) {
+    alert("Selecciona la prioridad de la solicitud.");
+    document.getElementById("solEspPrioridad")?.focus();
+    return;
+  }
   const limiteRaw = document.getElementById("solEspLimite").value;
   if (limiteRaw) {
     const msLimite = new Date(limiteRaw).getTime();

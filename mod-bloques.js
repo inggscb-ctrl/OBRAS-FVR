@@ -33,7 +33,8 @@ function obtenerAuth() {
 }
 
 function textoEmisorBloque(color) {
-  const c = String(color || "GRIS").toUpperCase();
+  const c = String(color || "").toUpperCase().trim();
+  if (!c) return "Selecciona una etiqueta de habitabilidad para ver su emisor correspondiente.";
   if (c === "BLANCA") return "Emisor: Fundación Venezuela Renace (Certificado de Habitabilidad — Viviendas Intervenidas)";
   if (["ROJO", "AMARILLO", "VERDE"].includes(c)) return "Emisor: Comisión Presidencial de Habitabilidad (CPH)";
   return "Sin etiqueta — Pendiente evaluación por la Comisión Presidencial de Habitabilidad";
@@ -127,16 +128,20 @@ function inyectarEstilosBloques() {
 }
 
 function actualizarEtiquetasTipoUnidad() {
-  const tipo = String(document.getElementById("blqTipoUnidad")?.value || "Edificio").toLowerCase();
+  const tipo = String(document.getElementById("blqTipoUnidad")?.value || "").toLowerCase();
   const esCasa = tipo.includes("casa");
   const wrapMod = document.getElementById("wrapBlqModulos");
   const lblTot = document.getElementById("lblBlqUnidadesTotal");
   const titCont = document.getElementById("titBlqContadorViv");
 
   if (wrapMod) wrapMod.classList.toggle("oculto", esCasa);
-  if (lblTot) lblTot.textContent = esCasa ? "Total Casas" : "Total Apartamentos";
+  if (lblTot) {
+    lblTot.textContent = !tipo ? "Total Viviendas (Aptos / Casas)" : esCasa ? "Total Casas" : "Total Apartamentos";
+  }
   if (titCont) {
-    titCont.textContent = esCasa
+    titCont.textContent = !tipo
+      ? "Contador de Viviendas de esta Estructura"
+      : esCasa
       ? "Contador de Casas a Intervenir (Viviendas)"
       : "Contador de Apartamentos de este Edificio / Torre / Bloque (Viviendas)";
   }
@@ -286,6 +291,7 @@ function crearInterfazBloques() {
             <div>
               <label for="blqTipoUnidad">Tipo de Estructura *</label>
               <select id="blqTipoUnidad" required style="width:100%;">
+                <option value="">— Selecciona tipo de estructura —</option>
                 <option value="Edificio">Edificio / Torre / Bloque (Apartamentos)</option>
                 <option value="Casa">Casa Individual</option>
                 <option value="Grupo de Casas">Grupo de Casas / Manzana / Terraza</option>
@@ -298,6 +304,7 @@ function crearInterfazBloques() {
             <div>
               <label for="blqEtiqueta">Etiqueta de Habitabilidad *</label>
               <select id="blqEtiqueta" required style="width:100%;">
+                <option value="">— Selecciona etiqueta de habitabilidad —</option>
                 <option value="GRIS">GRIS — Sin etiqueta (Pendiente evaluación CPH)</option>
                 <option value="ROJO">ROJA — Crítico / Daño severo (CPH)</option>
                 <option value="AMARILLO">AMARILLA — Alerta / Daño moderado (CPH)</option>
@@ -308,7 +315,7 @@ function crearInterfazBloques() {
             <div>
               <label for="blqCertificado">N° de Certificado de Etiqueta (actualiza color y mapa)</label>
               <input id="blqCertificado" type="text" placeholder="Ej. CPH-2026-014 o FVR-HAB-009" style="width:100%;" />
-              <small id="blqEmisorHint" style="display:block; margin-top:3px; color:var(--texto-suave);">${textoEmisorBloque("GRIS")}</small>
+              <small id="blqEmisorHint" style="display:block; margin-top:3px; color:var(--texto-suave);">${textoEmisorBloque("")}</small>
             </div>
             <div id="wrapBlqModulos">
               <label for="blqModulos">Cantidad de Módulos del Edificio (opcional)</label>
@@ -513,10 +520,12 @@ function crearInterfazBloques() {
 function limpiarFormularioBloque() {
   bloqueEditandoId = null;
   document.getElementById("formBloqueObra")?.reset();
+  const selTipo = document.getElementById("blqTipoUnidad");
+  if (selTipo) selTipo.value = "";
   const selEtq = document.getElementById("blqEtiqueta");
-  if (selEtq) selEtq.value = "GRIS";
+  if (selEtq) selEtq.value = "";
   const hint = document.getElementById("blqEmisorHint");
-  if (hint) hint.textContent = textoEmisorBloque("GRIS");
+  if (hint) hint.textContent = textoEmisorBloque("");
   document.getElementById("wrapMapaBloque")?.classList.add("oculto");
   actualizarEtiquetasTipoUnidad();
   recalcularCamposUnidades();
@@ -788,7 +797,18 @@ async function guardarBloqueFormulario(e) {
     return;
   }
 
-  const etqVal = document.getElementById("blqEtiqueta").value || "GRIS";
+  const tipoValCheck = document.getElementById("blqTipoUnidad").value;
+  if (!tipoValCheck) {
+    alert("Selecciona el tipo de estructura (Edificio, Casa o Grupo de Casas).");
+    document.getElementById("blqTipoUnidad")?.focus();
+    return;
+  }
+  const etqVal = document.getElementById("blqEtiqueta").value;
+  if (!etqVal) {
+    alert("Selecciona la etiqueta de habitabilidad.");
+    document.getElementById("blqEtiqueta")?.focus();
+    return;
+  }
   const certVal = document.getElementById("blqCertificado").value.trim();
   if (certVal && etqVal === "GRIS") {
     alert("Ingresaste un N° de Certificado de Etiqueta. Selecciona el color correspondiente (Roja, Amarilla, Verde o Blanca) para actualizar automáticamente el registro y el mapa.");

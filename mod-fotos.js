@@ -351,8 +351,9 @@ function crearInterfazFotos() {
             <div>
               <label for="fotoEtapaInput">Etapa de la Obra *</label>
               <select id="fotoEtapaInput" required style="width:100%;">
+                <option value="">— Selecciona etapa de la obra —</option>
                 <option value="antes">Antes (Estado Inicial / Diagnóstico)</option>
-                <option value="durante" selected>Durante (En Ejecución / Avance)</option>
+                <option value="durante">Durante (En Ejecución / Avance)</option>
                 <option value="despues">Después (Obra Culminada / Entrega)</option>
               </select>
             </div>
@@ -727,7 +728,13 @@ async function guardarFotosFormulario(e) {
     .map((u) => u.trim())
     .filter(Boolean);
 
-  const etapaElegida = normalizarEtapa(document.getElementById("fotoEtapaInput")?.value);
+  const etapaRaw = document.getElementById("fotoEtapaInput")?.value || "";
+  if (!etapaRaw) {
+    alert("Selecciona la etapa de la obra (Antes, Durante o Después).");
+    document.getElementById("fotoEtapaInput")?.focus();
+    return;
+  }
+  const etapaElegida = normalizarEtapa(etapaRaw);
   const mostrarEnFicha = Boolean(document.getElementById("fotoMostrarFichaInput")?.checked);
   const leyendaBase = document.getElementById("fotoLeyendaInput")?.value.trim() || "Evidencia de obra";
   const estado = document.getElementById("fotoEstadoSubida");
@@ -808,6 +815,7 @@ async function guardarFotosFormulario(e) {
 
     archivosSeleccionados = [];
     renderizarPreviaSeleccion();
+    document.getElementById("fotoEtapaInput").value = "";
     document.getElementById("fotoLeyendaInput").value = "";
     document.getElementById("fotoUrlInput").value = "";
     if (estado) {

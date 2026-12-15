@@ -258,6 +258,7 @@ function crearInterfazPartidas() {
             <div>
               <label for="partTipoSel">Tipo de Modificación Contractual *</label>
               <select id="partTipoSel" required style="width:100%;">
+                <option value="">— Selecciona tipo de modificación —</option>
                 ${Object.entries(TIPOS_MODIFICACION).map(([k, v]) => `<option value="${k}">${escaparHtml(v)}</option>`).join("")}
               </select>
             </div>
@@ -278,8 +279,9 @@ function crearInterfazPartidas() {
               <input id="partCantidadInp" type="number" step="0.01" min="0" placeholder="0.00" style="width:100%;" />
             </div>
             <div>
-              <label for="partMonedaSel">Moneda</label>
-              <select id="partMonedaSel" style="width:100%;">
+              <label for="partMonedaSel">Moneda *</label>
+              <select id="partMonedaSel" required style="width:100%;">
+                <option value="">— Selecciona moneda —</option>
                 <option value="USD">USD ($)</option>
                 <option value="VES">VES (Bs.)</option>
                 <option value="EUR">EUR (€)</option>
@@ -312,7 +314,13 @@ function crearInterfazPartidas() {
     document.getElementById("tabPartPendientes")?.addEventListener("click", () => cambiarTabPartidas("pendientes"));
     document.getElementById("tabPartTodas")?.addEventListener("click", () => cambiarTabPartidas("todas"));
     document.getElementById("tabPartNueva")?.addEventListener("click", () => cambiarTabPartidas("nueva"));
-    document.getElementById("btnCancelarSolicitudPartida")?.addEventListener("click", () => cambiarTabPartidas("pendientes"));
+    document.getElementById("btnCancelarSolicitudPartida")?.addEventListener("click", () => {
+      document.getElementById("formNuevaSolicitudPartida")?.reset();
+      const selO = document.getElementById("partObraSel");
+      if (selO) selO.value = "";
+      actualizarInfoSupervisorNueva();
+      cambiarTabPartidas("pendientes");
+    });
     document.getElementById("chkPartSoloObraActual")?.addEventListener("change", (e) => {
       filtroSoloObraActual = Boolean(e.target.checked);
       renderizarListaPartidas();
@@ -347,10 +355,14 @@ function cambiarTabPartidas(tab) {
 function poblarSelectObrasNuevaSolicitud() {
   const sel = document.getElementById("partObraSel");
   if (!sel) return;
-  const { todas, obraActual } = obtenerEstadoApp();
-  sel.innerHTML = (todas || [])
-    .map((o) => `<option value="${o.id}" ${obraActual && Number(obraActual.id) === Number(o.id) ? "selected" : ""}>${escaparHtml(o.codigo)} — ${escaparHtml(o.ubicacion?.estado || "")} — ${escaparHtml(o.nombre)}</option>`)
-    .join("");
+  const { todas } = obtenerEstadoApp();
+  const lista = todas || [];
+  sel.innerHTML =
+    `<option value="">— Selecciona una obra (${lista.length} disponibles) —</option>` +
+    lista
+      .map((o) => `<option value="${o.id}">${escaparHtml(o.codigo)} — ${escaparHtml(o.ubicacion?.estado || "")} — ${escaparHtml(o.nombre)}</option>`)
+      .join("");
+  sel.value = "";
   actualizarInfoSupervisorNueva();
 }
 
@@ -390,11 +402,25 @@ async function guardarNuevaSolicitud(e) {
   const auth = obtenerAuth();
   if (!auth.sesion) return;
 
-  const obraId = Number(document.getElementById("partObraSel")?.value);
+  const obraVal = String(document.getElementById("partObraSel")?.value || "").trim();
+  const obraId = obraVal ? Number(obraVal) : 0;
   const { todas } = obtenerEstadoApp();
-  const obra = (todas || []).find((o) => Number(o.id) === obraId);
+  const obra = obraId ? (todas || []).find((o) => Number(o.id) === obraId) : null;
   if (!obra) {
     alert("Selecciona una obra válida.");
+    document.getElementById("partObraSel")?.focus();
+    return;
+  }
+  const tipoMod = document.getElementById("partTipoSel")?.value || "";
+  if (!tipoMod) {
+    alert("Selecciona el tipo de modificación contractual.");
+    document.getElementById("partTipoSel")?.focus();
+    return;
+  }
+  const monedaSel = document.getElementById("partMonedaSel")?.value || "";
+  if (!monedaSel) {
+    alert("Selecciona la moneda.");
+    document.getElementById("partMonedaSel")?.focus();
     return;
   }
 
@@ -426,12 +452,12 @@ async function guardarNuevaSolicitud(e) {
 
     const payload = {
       obra_id: obraId,
-      tipo_modificacion: document.getElementById("partTipoSel").value,
+      tipo_modificacion: tipoMod,
       titulo: document.getElementById("partTituloInp").value.trim(),
       justificacion_tecnica: document.getElementById("partJustificacionInp").value.trim(),
       unidad_medida: document.getElementById("partUnidadInp").value.trim() || null,
       cantidad_estimada: document.getElementById("partCantidadInp").value ? Number(document.getElementById("partCantidadInp").value) : null,
-      moneda: document.getElementById("partMonedaSel").value || "USD",
+      moneda: monedaSel,
       monto_estimado: Number(document.getElementById("partMontoInp").value) || 0,
       impacto_plazo_dias: Number(document.getElementById("partPlazoInp").value) || 0,
       estatus: estatusInicial,
@@ -450,6 +476,9 @@ async function guardarNuevaSolicitud(e) {
 
     alert("Solicitud registrada exitosamente. Se envió notificación automática al Ingeniero Supervisor responsable.");
     e.target.reset();
+    const selO = document.getElementById("partObraSel");
+    if (selO) selO.value = "";
+    actualizarInfoSupervisorNueva();
     await cargarSolicitudesPartidas();
     cambiarTabPartidas("pendientes");
   } catch (err) {

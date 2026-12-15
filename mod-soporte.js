@@ -142,6 +142,7 @@ function crearInterfazSoporte() {
           <div>
             <label for="sopTipoSel">Tipo de Novedad *</label>
             <select id="sopTipoSel" required style="width:100%;">
+              <option value="">— Selecciona tipo de novedad —</option>
               <option value="FALLA">Falla / Error técnico en la plataforma</option>
               <option value="SUGERENCIA">Sugerencia de mejora</option>
               <option value="DUDA">Duda sobre cómo usar un módulo</option>
@@ -198,6 +199,13 @@ async function enviarTicketSoporte(e) {
   const auth = window.FVR_AUTH || {};
   if (!auth.sesion?.user?.id) {
     alert("Debes iniciar sesión para enviar un reporte de soporte.");
+    return;
+  }
+
+  const tipoSop = document.getElementById("sopTipoSel")?.value || "";
+  if (!tipoSop) {
+    alert("Selecciona el tipo de novedad.");
+    document.getElementById("sopTipoSel")?.focus();
     return;
   }
 

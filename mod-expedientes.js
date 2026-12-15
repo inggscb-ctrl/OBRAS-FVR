@@ -479,6 +479,7 @@ function crearInterfazExpedientes() {
               <div>
                 <label for="expTipoInput">Tipo de Documento *</label>
                 <select id="expTipoInput" required style="width:100%;">
+                  <option value="">— Selecciona tipo de documento —</option>
                   ${TIPOS_DOCUMENTO.map((t) => `<option value="${t.tipo}" data-cat="${t.categoria}">${escaparHtml(t.nombre)}</option>`).join("")}
                 </select>
               </div>
@@ -489,6 +490,7 @@ function crearInterfazExpedientes() {
               <div>
                 <label for="expEstatusInput">Estatus Documental *</label>
                 <select id="expEstatusInput" required style="width:100%;">
+                  <option value="">— Selecciona estatus documental —</option>
                   <option value="APROBADO">Aprobado / Cargado</option>
                   <option value="EN_GESTION">En Gestión (en trámite)</option>
                   <option value="OBSERVADO">Observado (requiere subsanación)</option>
@@ -623,6 +625,7 @@ function crearInterfazExpedientes() {
     document.getElementById("expFiltroAlertaGlobal")?.addEventListener("change", renderizarAlertasGlobales);
 
     document.getElementById("expTipoInput")?.addEventListener("change", (e) => {
+      if (!e.target.value) return;
       const opt = e.target.selectedOptions?.[0];
       const catSug = opt?.getAttribute("data-cat");
       const selCat = document.getElementById("expCategoriaInput");
@@ -956,10 +959,12 @@ function prepararFormularioExpediente(obra) {
   }
 
   const valActual = selCat.value;
-  selCat.innerHTML = cats
-    .map((k) => `<option value="${k}">${escaparHtml(CATEGORIAS_DOC[k]?.etiqueta || k)}</option>`)
-    .join("");
-  if (valActual && cats.includes(valActual)) selCat.value = valActual;
+  selCat.innerHTML =
+    `<option value="">— Selecciona categoría —</option>` +
+    cats
+      .map((k) => `<option value="${k}">${escaparHtml(CATEGORIAS_DOC[k]?.etiqueta || k)}</option>`)
+      .join("");
+  selCat.value = valActual && cats.includes(valActual) ? valActual : "";
 
   const wrapComp = document.getElementById("wrapCompartirContratista");
   if (wrapComp) {
@@ -970,6 +975,10 @@ function prepararFormularioExpediente(obra) {
 function resetearFormularioDoc() {
   docEditandoId = null;
   document.getElementById("formExpedienteDoc")?.reset();
+  ["expCategoriaInput", "expTipoInput", "expEstatusInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
   document.getElementById("expFormTitulo").textContent = "Registrar / Subir Documento al Expediente";
   document.getElementById("expArchivoActualTxt").textContent = "Opcional si registras el estatus 'En Gestión' o 'Faltante'.";
   document.getElementById("btnGuardarDocExp").textContent = "Guardar en Expediente";
@@ -1009,8 +1018,19 @@ async function guardarDocumentoExpediente(e) {
   }
 
   const categoria = document.getElementById("expCategoriaInput").value;
+  const tipoDoc = document.getElementById("expTipoInput").value;
+  const estatusDoc = document.getElementById("expEstatusInput").value;
+  if (!categoria) {
+    alert("Selecciona la categoría de pertinencia.");
+    document.getElementById("expCategoriaInput")?.focus();
+    return;
+  }
   if (!cats.includes(categoria)) {
     alert("Tu rol no está autorizado para subir documentos en esa categoría.");
+    return;
+  }
+  if (!tipoDoc || !estatusDoc) {
+    alert("Selecciona el tipo de documento y el estatus documental.");
     return;
   }
 

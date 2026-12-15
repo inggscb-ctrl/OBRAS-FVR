@@ -545,15 +545,22 @@ export function poblarSelectEstadosVE(
     incluirTodos = false,
     valorTodos = "",
     etiquetaTodos = "Todos los Estados",
-    valorActual = ""
+    valorActual = "",
+    incluirPlaceholder = !incluirTodos,
+    etiquetaPlaceholder = "— Selecciona un Estado —"
   } = {}
 ) {
   if (!selectEl) return;
   const claves = Object.keys(VE_ESTADOS_ETIQUETAS).sort((a, b) =>
     VE_ESTADOS_ETIQUETAS[a].localeCompare(VE_ESTADOS_ETIQUETAS[b], "es")
   );
+  const primeraOpcion = incluirTodos
+    ? `<option value="${valorTodos}">${etiquetaTodos}</option>`
+    : incluirPlaceholder
+    ? `<option value="">${etiquetaPlaceholder}</option>`
+    : "";
   selectEl.innerHTML =
-    (incluirTodos ? `<option value="${valorTodos}">${etiquetaTodos}</option>` : "") +
+    primeraOpcion +
     claves
       .map((k) => `<option value="${k}">${VE_ESTADOS_ETIQUETAS[k]}</option>`)
       .join("");
@@ -568,11 +575,13 @@ export function poblarSelectEstadosVE(
       selectEl.value = norm;
     } else if (Array.from(selectEl.options).some((o) => o.value === valorActual)) {
       selectEl.value = valorActual;
+    } else if (incluirPlaceholder) {
+      selectEl.value = "";
     }
   } else if (incluirTodos) {
     selectEl.value = valorTodos;
-  } else {
-    selectEl.value = "CARACAS";
+  } else if (incluirPlaceholder) {
+    selectEl.value = "";
   }
 }
 
@@ -628,9 +637,8 @@ export function poblarSelectMunicipiosVE(
     }
   } else if (incluirTodos) {
     selectEl.value = valorTodos;
-  } else if (munis.length === 1) {
-    // Ej. Caracas (Libertador) o La Guaira (Vargas): autoselecciona el único municipio para habilitar Parroquias de inmediato
-    selectEl.value = munis[0];
+  } else {
+    selectEl.value = "";
   }
 }
 

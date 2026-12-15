@@ -421,7 +421,8 @@ function urlImagenSegura(url) {
 }
 
 function textoEmisorPorColor(color) {
-  const c = String(color || "GRIS").toUpperCase();
+  const c = String(color || "").toUpperCase().trim();
+  if (!c) return "Selecciona un color de etiqueta si ya posee evaluación (si queda vacío se registrará como GRIS · Pendiente CPH).";
   if (c === "BLANCA") return "Emisor: Fundación Venezuela Renace (Certificado de Habitabilidad — Viviendas Intervenidas)";
   if (["ROJO", "AMARILLO", "VERDE"].includes(c)) return "Emisor: Comisión Presidencial de Habitabilidad (CPH)";
   return "Sin etiqueta asignada — Pendiente evaluación por la Comisión Presidencial de Habitabilidad";
@@ -659,7 +660,9 @@ function actualizarSelectEtiquetas(selectId, incluirTodos = false) {
   if (!sel) return;
   const valPrev = sel.value;
   const opciones = [
-    ...(incluirTodos ? [`<option value="">Todos los Semáforos / Etiquetas</option>`] : []),
+    incluirTodos
+      ? `<option value="">Todos los Semáforos / Etiquetas</option>`
+      : `<option value="">— Selecciona una etiqueta —</option>`,
     `<option value="GRIS">GRIS — Sin etiqueta (Pendiente evaluación CPH)</option>`,
     `<option value="ROJO">ROJA — Crítico / Daño severo (CPH)</option>`,
     `<option value="AMARILLO">AMARILLA — Alerta / Daño moderado (CPH)</option>`,
@@ -669,8 +672,8 @@ function actualizarSelectEtiquetas(selectId, incluirTodos = false) {
   sel.innerHTML = opciones.join("");
   if (valPrev && Array.from(sel.options).some((o) => o.value === valPrev)) {
     sel.value = valPrev;
-  } else if (!incluirTodos) {
-    sel.value = "GRIS";
+  } else {
+    sel.value = "";
   }
 }
 
@@ -1069,7 +1072,7 @@ function adaptarInterfazAjustesIntegrales() {
   // 1. Filtro superior: Cascada automática Estado → Municipio → Parroquia
   const selFiltroEstado = document.getElementById("filtroEstado");
   poblarSelectEstadosVE(selFiltroEstado, { incluirTodos: true, valorTodos: "", etiquetaTodos: "Todos los Estados" });
-  poblarSelectEstadosVE(document.getElementById("newObraEstado"), { incluirTodos: false, valorActual: "CARACAS" });
+  poblarSelectEstadosVE(document.getElementById("newObraEstado"), { incluirTodos: false, valorActual: "" });
 
   if (selFiltroEstado && !document.getElementById("filtroMunicipio")) {
     const selFiltroMuni = document.createElement("select");
@@ -1149,7 +1152,7 @@ function adaptarInterfazAjustesIntegrales() {
     divCert.innerHTML = `
       <label for="newObraCertificado">N° de Certificado de Etiqueta (opcional)</label>
       <input id="newObraCertificado" type="text" placeholder="Ej. CPH-2026-014 o FVR-HAB-009" style="width:100%;" />
-      <small id="newObraEmisorHint" style="display:block; margin-top:3px; color:var(--texto-suave);">${textoEmisorPorColor("GRIS")}</small>
+      <small id="newObraEmisorHint" style="display:block; margin-top:3px; color:var(--texto-suave);">${textoEmisorPorColor("")}</small>
     `;
     selNewSem.closest("div")?.insertAdjacentElement("afterend", divCert);
 
@@ -1166,6 +1169,7 @@ function adaptarInterfazAjustesIntegrales() {
     divTipo.innerHTML = `
       <label for="newObraCategoria">Tipo de Obra *</label>
       <select id="newObraCategoria" required style="width:100%;">
+        <option value="">— Selecciona tipo de obra —</option>
         ${CATEGORIAS_TIPO_OBRA.map((c) => `<option value="${escaparHtml(c)}">${escaparHtml(c)}</option>`).join("")}
       </select>
     `;
@@ -1173,6 +1177,7 @@ function adaptarInterfazAjustesIntegrales() {
     divUso.innerHTML = `
       <label for="newObraUso">Uso / Destino de la Obra *</label>
       <select id="newObraUso" required style="width:100%;">
+        <option value="">— Selecciona uso / destino —</option>
         ${USOS_OBRA_CATALOGO.map((u) => `<option value="${escaparHtml(u)}">${escaparHtml(u)}</option>`).join("")}
       </select>
     `;
@@ -1487,12 +1492,14 @@ function adaptarInterfazAjustesIntegrales() {
             <div>
               <label for="editObraCategoria">Tipo de Obra *</label>
               <select id="editObraCategoria" required style="width:100%;">
+                <option value="">— Selecciona tipo de obra —</option>
                 ${CATEGORIAS_TIPO_OBRA.map((c) => `<option value="${escaparHtml(c)}">${escaparHtml(c)}</option>`).join("")}
               </select>
             </div>
             <div>
               <label for="editObraUso">Uso / Destino de la Obra *</label>
               <select id="editObraUso" required style="width:100%;">
+                <option value="">— Selecciona uso / destino —</option>
                 ${USOS_OBRA_CATALOGO.map((u) => `<option value="${escaparHtml(u)}">${escaparHtml(u)}</option>`).join("")}
               </select>
             </div>
@@ -2956,8 +2963,9 @@ function inicializarEventos() {
       }, 0);
       document.getElementById("newObraNro").value = maxNro + 1;
       const sem = document.getElementById("newObraSemaforo");
-      if (sem && !sem.value) sem.value = "GRIS";
-      const estN = document.getElementById("newObraEstado")?.value || "CARACAS";
+      const hintSem = document.getElementById("newObraEmisorHint");
+      if (hintSem) hintSem.textContent = textoEmisorPorColor(sem?.value || "");
+      const estN = document.getElementById("newObraEstado")?.value || "";
       const selMunN = document.getElementById("newObraMunicipioSel");
       const selParN = document.getElementById("newObraParroquiaSel");
       poblarSelectMunicipiosVE(selMunN, estN, selMunN?.value || "");
@@ -3127,10 +3135,14 @@ function inicializarEventos() {
     );
 
     e.target.reset();
-    poblarSelectEstadosVE(document.getElementById("newObraEstado"), { incluirTodos: false, valorActual: "CARACAS" });
+    poblarSelectEstadosVE(document.getElementById("newObraEstado"), { incluirTodos: false, valorActual: "" });
     const selMunR = document.getElementById("newObraMunicipioSel");
-    poblarSelectMunicipiosVE(selMunR, "CARACAS");
-    poblarSelectParroquiasVE(document.getElementById("newObraParroquiaSel"), "CARACAS", selMunR?.value || "", "", { opcional: true });
+    poblarSelectMunicipiosVE(selMunR, "", "");
+    poblarSelectParroquiasVE(document.getElementById("newObraParroquiaSel"), "", "", "", { opcional: true });
+    const semR = document.getElementById("newObraSemaforo");
+    if (semR) semR.value = "";
+    const hintR = document.getElementById("newObraEmisorHint");
+    if (hintR) hintR.textContent = textoEmisorPorColor("");
     panelNuevaObra.classList.add("oculto");
     refrescarTamanoMapa();
 
