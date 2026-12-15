@@ -183,19 +183,21 @@ function obtenerAuth() {
 
 function puedeConfigurarPesos(auth = obtenerAuth()) {
   const rol = String(auth.rolEfectivo || "").toUpperCase();
-  return [
-    "SUPER_ADMIN", "PRESIDENCIA", "DIRECTOR_GENERAL",
-    "DIRECTORA_CONTRATACIONES", "DIRECTOR_ESTADAL",
-    "INGENIERO_SUPERVISOR", "INSPECCION"
-  ].includes(rol);
+  // Únicamente el Director de Ejecución de Seguimiento y Control (Ing. Osmel Mejías) y Super Admin modifican pesos y frentes
+  return ["SUPER_ADMIN", "DIRECTOR_GENERAL"].includes(rol);
+}
+
+function puedeEditarUnidadesEnAvance(auth = obtenerAuth()) {
+  const rol = String(auth.rolEfectivo || "").toUpperCase();
+  // Empresa Contratista e Inspección solo modifican porcentajes de avance (no cantidades de viviendas/edificios)
+  return ["SUPER_ADMIN", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR"].includes(rol);
 }
 
 function puedeCargarComponentes(auth = obtenerAuth()) {
   const rol = String(auth.rolEfectivo || "").toUpperCase();
   return [
-    "SUPER_ADMIN", "PRESIDENCIA", "DIRECTOR_GENERAL",
-    "DIRECTOR_ESTADAL", "INGENIERO_SUPERVISOR",
-    "INSPECCION", "CONTRATISTA"
+    "SUPER_ADMIN", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR",
+    "INSPECCION", "CONTRATISTA", "RESPONSABLE_ENTE"
   ].includes(rol);
 }
 
@@ -1174,7 +1176,10 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
     return;
   }
 
-  const { config, rows } = await cargarDatosFichaMaestraParaObra(o.id, forzarRecarga);
+  const esEnteAdscrito = Boolean(o.esEnteAdscrito);
+  const { config, rows } = esEnteAdscrito
+    ? { config: construirConfigDefecto(), rows: [] }
+    : await cargarDatosFichaMaestraParaObra(o.id, forzarRecarga);
   const bloquesObra = o.bloques || [];
   const bloqueSelObj =
     bloqueVistaFicha !== "CONSOLIDADO"
@@ -1237,7 +1242,8 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
 
   const actoresLineas = [];
   if (togglesFicha.contratista) {
-    actoresLineas.push(`<div><strong>Contratista:</strong> ${escaparHtml(o.actores?.contratista || "Por asignar")}</div>`);
+    const lblEjec = esEnteAdscrito ? "Ente Ejecutor:" : "Contratista:";
+    actoresLineas.push(`<div><strong>${lblEjec}</strong> ${escaparHtml(o.actores?.contratista || "Por asignar")}</div>`);
   }
   if (togglesFicha.inspeccion) {
     actoresLineas.push(`<div><strong>Inspección:</strong> ${escaparHtml(o.actores?.inspectora || "Sin asignar")}</div>`);
@@ -1728,6 +1734,8 @@ export async function renderizarCargadorComponentesEnContenedor(containerId, blo
   const { config, rows } = await cargarDatosFichaMaestraParaObra(obra.id, true);
   const bloques = obra.bloques || [];
   const puedeEd = puedeCargarComponentes();
+  const puedeUnid = puedeEditarUnidadesEnAvance();
+  const puedePesos = puedeConfigurarPesos();
 
   const opcionesBloques = bloques.length > 0
     ? bloques.map((b) => ({
@@ -1754,7 +1762,7 @@ export async function renderizarCargadorComponentesEnContenedor(containerId, blo
             <small style="display:block; color:var(--texto-suave);">Haz clic en <strong>Actualizar Frentes</strong> para precargar sus avances abajo o en <strong>Generar Ficha</strong> para abrir su lámina 16:9 lista para PDF.</small>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" id="btnCompIrRegistrarEdif" class="secundario" style="padding:5px 10px; font-size:0.76rem; border-color:#0f2c59; color:#0f2c59;">+ Registrar Edificio / Casa</button>
+            ${puedeUnid ? `<button type="button" id="btnCompIrRegistrarEdif" class="secundario" style="padding:5px 10px; font-size:0.76rem; border-color:#0f2c59; color:#0f2c59;">+ Registrar Edificio / Casa</button>` : ""}
             <button type="button" id="btnCompFichaConsolidada" style="background:#0f2c59; padding:5px 10px; font-size:0.76rem;">Ficha Consolidada Obra</button>
           </div>
         </div>
@@ -1802,7 +1810,7 @@ export async function renderizarCargadorComponentesEnContenedor(containerId, blo
     : `
       <div style="margin-bottom:12px; padding:10px 12px; border-radius:9px; background:#fef9c3; border:1px solid #fde047; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.81rem;">
         <span><strong>Esta obra aún no tiene edificios o casas registrados individualmente.</strong> Registra cada edificio/casa con su propia etiqueta para generar una ficha independiente por cada uno.</span>
-        <button type="button" id="btnCompIrRegistrarEdif" style="background:#0f2c59; padding:5px 11px; font-size:0.76rem;">+ Registrar Edificios / Casas</button>
+        ${puedeUnid ? `<button type="button" id="btnCompIrRegistrarEdif" style="background:#0f2c59; padding:5px 11px; font-size:0.76rem;">+ Registrar Edificios / Casas</button>` : `<small style="color:#854d0e;">El Ingeniero Supervisor registra los edificios/casas.</small>`}
       </div>
     `;
 
@@ -1852,19 +1860,19 @@ export async function renderizarCargadorComponentesEnContenedor(containerId, blo
         </div>
         <div class="grid-2" style="gap:8px;">
           <div>
-            <label for="compUnidEjecInp">Viviendas En Ejecución (Edif.)</label>
-            <input id="compUnidEjecInp" type="number" min="0" value="0" style="width:100%;" ${puedeEd ? "" : "disabled"} />
+            <label for="compUnidEjecInp">Viviendas En Ejecución (Edif.)${puedeUnid ? "" : " · Solo Supervisor"}</label>
+            <input id="compUnidEjecInp" type="number" min="0" value="0" style="width:100%;" ${puedeUnid ? "" : "disabled"} />
           </div>
           <div>
-            <label for="compUnidCulmInp">Viviendas Culminadas (Edif.)</label>
-            <input id="compUnidCulmInp" type="number" min="0" value="0" style="width:100%;" ${puedeEd ? "" : "disabled"} />
+            <label for="compUnidCulmInp">Viviendas Culminadas (Edif.)${puedeUnid ? "" : " · Solo Supervisor"}</label>
+            <input id="compUnidCulmInp" type="number" min="0" value="0" style="width:100%;" ${puedeUnid ? "" : "disabled"} />
           </div>
         </div>
       </div>
 
-      ${puedeEd
+      ${puedePesos
         ? `<div style="margin-bottom:12px; padding:9px 11px; border:1px dashed #15803d; border-radius:8px; background:var(--superficie); display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
-            <strong style="font-size:0.76rem; color:#15803d;">+ Sumar Frente de Trabajo:</strong>
+            <strong style="font-size:0.76rem; color:#15803d;">+ Sumar Frente de Trabajo (Dir. General):</strong>
             <select id="compQuickExtraComp" style="padding:4px 7px; font-size:0.76rem;">
               ${COMPONENTES_CATALOGO_FVR.map((c) => `<option value="${c.clave}">${escaparHtml(c.nombre)}</option>`).join("")}
             </select>
@@ -2036,8 +2044,13 @@ export async function renderizarCargadorComponentesEnContenedor(containerId, blo
       if (c.activo) compMap[c.clave] = c.avancePct;
     });
 
-    const unidEjec = Math.max(0, Number(document.getElementById("compUnidEjecInp")?.value) || 0);
-    const unidCulm = Math.max(0, Number(document.getElementById("compUnidCulmInp")?.value) || 0);
+    const prevRow = rows.find((r) => Number(r.bloque_id) === bid);
+    const unidEjec = puedeUnid
+      ? Math.max(0, Number(document.getElementById("compUnidEjecInp")?.value) || 0)
+      : (prevRow?.unidades_en_ejecucion ?? blqEntry?.bloqueObj?.enEjecucion ?? null);
+    const unidCulm = puedeUnid
+      ? Math.max(0, Number(document.getElementById("compUnidCulmInp")?.value) || 0)
+      : (prevRow?.unidades_culminadas ?? blqEntry?.bloqueObj?.culminadas ?? null);
 
     const btn = document.getElementById("btnGuardarAvanceCompBloque");
     const btn2 = document.getElementById("btnGuardarYGenerarFicha");
@@ -2071,13 +2084,14 @@ export async function renderizarCargadorComponentesEnContenedor(containerId, blo
     }
 
     if (bid > 0) {
+      const updBlq = { avance_fisico_bloque: `${live.avanceGeneral.toFixed(2).replace(".", ",")}%` };
+      if (puedeUnid) {
+        updBlq.unidades_en_ejecucion = unidEjec;
+        updBlq.unidades_culminadas = unidCulm;
+      }
       await supabase
-        .from("obras_bloques")
-        .update({
-          avance_fisico_bloque: live.avanceGeneral,
-          unidades_en_ejecucion: unidEjec,
-          unidades_culminadas: unidCulm
-        })
+        .from("seguimiento_edificaciones_bloques")
+        .update(updBlq)
         .eq("id", bid);
     }
 
@@ -2143,8 +2157,17 @@ function abrirCargadorDeBloque(bloqueId = null) {
   }, 120);
 }
 
+async function abrirFichaObraEnteAdscrito(obraAdaptada) {
+  if (!obraAdaptada) return;
+  bloqueVistaFicha = "CONSOLIDADO";
+  document.getElementById("fichaEjecutiva")?.classList.remove("oculto");
+  await renderizarFichaMaestra(obraAdaptada, { forzarRecarga: false });
+  document.getElementById("fichaEjecutiva")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 window.FVR_FICHA_MAESTRA = {
   renderizar: renderizarFichaMaestra,
+  abrirFichaObraEnteAdscrito,
   renderizarCargadorComponentes: renderizarCargadorComponentesEnContenedor,
   refrescarCargadorComponentes: () => renderizarCargadorComponentesEnContenedor("vistaAvComponentesCont", bloqueSeleccionadoCargador),
   abrirFichaDeBloque,

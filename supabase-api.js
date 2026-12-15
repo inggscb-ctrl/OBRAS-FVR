@@ -295,6 +295,13 @@ export async function actualizarObraGeneral(obraId, datos) {
     cantidad_personal: datos.cantidad_personal !== undefined ? (Number(datos.cantidad_personal) || 0) : undefined,
     familias_beneficiadas: datos.familias_beneficiadas !== undefined ? (Number(datos.familias_beneficiadas) || 0) : undefined,
     habitantes_beneficiados: datos.habitantes_beneficiados !== undefined ? (Number(datos.habitantes_beneficiados) || 0) : undefined,
+    residente_nombre: datos.residente_nombre !== undefined ? (datos.residente_nombre?.trim() || null) : undefined,
+    residente_telefono: datos.residente_telefono !== undefined ? (datos.residente_telefono?.trim() || null) : undefined,
+    inspector_contacto: datos.inspector_contacto !== undefined ? (datos.inspector_contacto?.trim() || null) : undefined,
+    inspector_telefono: datos.inspector_telefono !== undefined ? (datos.inspector_telefono?.trim() || null) : undefined,
+    vocera_comunal: datos.vocera_comunal !== undefined ? (datos.vocera_comunal?.trim() || null) : undefined,
+    vocera_telefono: datos.vocera_telefono !== undefined ? (datos.vocera_telefono?.trim() || null) : undefined,
+    frentes_trabajo: datos.frentes_trabajo !== undefined ? (datos.frentes_trabajo?.trim() || null) : undefined,
     latitud: datos.latitud !== undefined ? limpiarCoord(datos.latitud) : undefined,
     longitud: datos.longitud !== undefined ? limpiarCoord(datos.longitud) : undefined
   };

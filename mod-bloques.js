@@ -44,28 +44,50 @@ function puedeEditarBloquesEnObra(auth, obra) {
   if (!obra) return false;
   if (window.FVR_PERMISOS?.puede && !window.FVR_PERMISOS.puede("bloques")) return false;
   const rol = auth.rolEfectivo;
-  if (rol === "SUPER_ADMIN") return true;
-  if (rol === "DIRECTOR_ESTADAL") {
-    const estObra = String(obra.ubicacion?.estado || "").toUpperCase();
-    return auth.estadoEfectivo === "TODOS" || estObra === auth.estadoEfectivo;
-  }
-  if (rol === "INGENIERO_SUPERVISOR") {
-    return true;
-  }
-  if (rol === "INSPECCION") {
-    return Boolean(auth.inspectoraEfectivaId && Number(obra.actores?.inspectoraId) === Number(auth.inspectoraEfectivaId));
-  }
+  if (["SUPER_ADMIN", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR"].includes(rol)) return true;
   return Boolean(window.FVR_PERMISOS?.tieneOverride?.("bloques"));
 }
 
 function puedeEliminarBloquesEnObra(auth, obra) {
   if (!obra) return false;
-  if (auth.rolEfectivo === "SUPER_ADMIN") return true;
-  if (auth.rolEfectivo === "DIRECTOR_ESTADAL") {
-    const estObra = String(obra.ubicacion?.estado || "").toUpperCase();
-    return auth.estadoEfectivo === "TODOS" || estObra === auth.estadoEfectivo;
+  return ["SUPER_ADMIN", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR"].includes(auth.rolEfectivo);
+}
+
+// Sincroniza automáticamente la sumatoria exacta de edificios/casas hacia la tabla obras para coincidir 100% con la Ficha
+async function sincronizarSumatoriaBloquesEnObra(obraId) {
+  const { data: blqs, error } = await supabase
+    .from("seguimiento_edificaciones_bloques")
+    .select("tipo_unidad, n_modulos, unidades_total, familias, personas")
+    .eq("id_obra", Number(obraId));
+  if (error || !Array.isArray(blqs) || blqs.length === 0) return;
+
+  let nEdif = 0;
+  let nMod = 0;
+  let nAptos = 0;
+  let nCasas = 0;
+  let nFam = 0;
+  let nPers = 0;
+  for (const b of blqs) {
+    const esCasa = String(b.tipo_unidad || "Edificio").toLowerCase().includes("casa");
+    const tot = enteroPositivo(b.unidades_total);
+    if (esCasa) nCasas += tot;
+    else {
+      nEdif += 1;
+      nAptos += tot;
+    }
+    nMod += enteroPositivo(b.n_modulos);
+    nFam += enteroPositivo(b.familias);
+    nPers += enteroPositivo(b.personas);
   }
-  return false;
+  const cambios = {
+    n_edificios: nEdif,
+    n_modulos: nMod,
+    n_apartamentos: nAptos,
+    n_casas: nCasas
+  };
+  if (nFam > 0) cambios.familias_beneficiadas = nFam;
+  if (nPers > 0) cambios.habitantes_beneficiados = nPers;
+  await supabase.from("obras").update(cambios).eq("id", Number(obraId));
 }
 
 function claseEtiqueta(texto) {
@@ -644,7 +666,7 @@ async function cargarBloquesDeObraActual() {
   form?.classList.toggle("oculto", !puedeEditar);
   if (avisoLect) {
     avisoLect.classList.toggle("oculto", puedeEditar);
-    avisoLect.textContent = `Modo consulta de Edificios y Casas (${auth.rolEfectivo}). La carga de edificios, módulos, apartamentos, casas, etiquetas y coordenadas está habilitada para el Ingeniero Supervisor, Director Estadal, Inspección y Super Admin.`;
+    avisoLect.textContent = `Modo consulta de Edificios y Casas (${auth.rolEfectivo}). La carga de edificios, módulos, apartamentos, casas, etiquetas y coordenadas está habilitada para el Ingeniero Supervisor, Director General y Super Admin.`;
   }
 
   const btnMapBlq = document.getElementById("btnToggleMapaBloque");
@@ -794,6 +816,7 @@ async function cargarBloquesDeObraActual() {
         alert("No se pudo eliminar: " + errDel.message);
         return;
       }
+      await sincronizarSumatoriaBloquesEnObra(obraActual.id);
       await cargarBloquesDeObraActual();
       await window.FVR_APP.recargarDatos();
     });
@@ -917,7 +940,8 @@ async function guardarBloqueFormulario(e) {
       .eq("estatus", "PENDIENTE");
   }
 
-  alert(bloqueEditandoId !== null ? "Registro actualizado (etiqueta y mapa sincronizados)." : "Edificio / Casa guardado y sincronizado en el mapa.");
+  await sincronizarSumatoriaBloquesEnObra(obraActual.id);
+  alert(bloqueEditandoId !== null ? "Registro actualizado (sumatoria de ficha, etiqueta y mapa sincronizados)." : "Edificio / Casa guardado y sumatoria de ficha sincronizada.");
   limpiarFormularioBloque();
   await cargarBloquesDeObraActual();
   await window.FVR_APP.recargarDatos();

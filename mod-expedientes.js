@@ -185,6 +185,9 @@ function categoriasPermitidasParaSubir(auth, obra) {
     const esSuEstado = auth.estadoEfectivo === "TODOS" || estObra === auth.estadoEfectivo;
     return esSuEstado ? ["DIAGNOSTICO_TERRITORIAL", "TECNICO_OBRA"] : [];
   }
+  if (rol === "INGENIERO_SUPERVISOR") {
+    return ["DIAGNOSTICO_TERRITORIAL", "TECNICO_OBRA"];
+  }
   if (rol === "INSPECCION") {
     return estaVinculadoAObra(auth, obra) ? ["TECNICO_OBRA"] : [];
   }

@@ -102,15 +102,43 @@ function puedeCargarEnObra(auth, obra) {
 
 function puedeSolicitarEspecial(auth, obra) {
   if (!obra) return false;
-  if (["SUPER_ADMIN", "DIRECTOR_GENERAL"].includes(auth.rolEfectivo)) return true;
-  if (auth.rolEfectivo === "DIRECTOR_ESTADAL") {
-    const estObra = String(obra.ubicacion?.estado || "").toUpperCase();
-    return auth.estadoEfectivo === "TODOS" || estObra === auth.estadoEfectivo;
-  }
+  if (["SUPER_ADMIN", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR"].includes(auth.rolEfectivo)) return true;
   if (auth.rolEfectivo === "INSPECCION") {
     return Boolean(auth.inspectoraEfectivaId && Number(obra.actores?.inspectoraId) === Number(auth.inspectoraEfectivaId));
   }
   return false;
+}
+
+function construirUrlWhatsAppAvance(obra, motivoExtra = "") {
+  const auth = obtenerAuth();
+  const remitente = auth.perfil?.nombre_completo || auth.rolEfectivo || "Seguimiento y Control FVR";
+  const telRaw = (obra?.actores?.residenteTelefono && obra.actores.residenteTelefono !== "—")
+    ? obra.actores.residenteTelefono
+    : "";
+  let tel = String(telRaw).replace(/\D/g, "");
+  if (tel.startsWith("0")) tel = "58" + tel.slice(1);
+  else if (tel && !tel.startsWith("58") && tel.length === 10) tel = "58" + tel;
+
+  const contratista = obra?.actores?.contratista || "Empresa Contratista";
+  const insp = obra?.actores?.inspectora && obra.actores.inspectora !== "—" ? ` (${obra.actores.inspectora})` : "";
+  const msg =
+    `Hola ${contratista}, les escribe ${remitente} desde el Sistema de Control de Obras FVR.
+
+` +
+    `Solicitamos cargar la *actualización del avance de la obra*:
+` +
+    `• Obra: *${obra?.codigo || ""} — ${obra?.nombre || ""}*
+` +
+    `• Estado: ${obra?.ubicacion?.estado || ""}
+` +
+    (motivoExtra ? `• Requerimiento: ${motivoExtra}
+` : "") +
+    `
+Recuerden que el corte cargado en la plataforma debe quedar *validado por la Gerencia de Inspección${insp}*. Gracias.`;
+
+  return tel
+    ? `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`
+    : `https://wa.me/?text=${encodeURIComponent(msg)}`;
 }
 
 function puedeValidarAvance(auth, obra, avance) {
@@ -122,15 +150,7 @@ function puedeValidarAvance(auth, obra, avance) {
   if (avance.val_dg_estado) {
     return { ok: false, razon: "Dictamen firme de Dirección General" };
   }
-  if (rol === "DIRECTOR_ESTADAL") {
-    const estObra = String(obra.ubicacion?.estado || "").toUpperCase();
-    const enEstado = auth.estadoEfectivo === "TODOS" || estObra === auth.estadoEfectivo;
-    return enEstado ? { ok: true, nivel: "DIRECTOR_ESTADAL" } : { ok: false, razon: "Obra de otro estado" };
-  }
   if (rol === "INSPECCION") {
-    if (avance.val_estadal_estado) {
-      return { ok: false, razon: "Ya revisado por Dirección Estadal" };
-    }
     const enInsp = Boolean(auth.inspectoraEfectivaId && Number(obra.actores?.inspectoraId) === Number(auth.inspectoraEfectivaId));
     return enInsp ? { ok: true, nivel: "INSPECCION" } : { ok: false, razon: "Obra de otra inspectora" };
   }
@@ -334,6 +354,7 @@ function crearInterfazAvances() {
             <small id="avSubtituloObra" style="color:var(--texto-suave);">Selecciona una obra arriba</small>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btnAvSolicitarWhatsApp" class="oculto" style="background:#16a34a;">📲 Solicitar Avance (WhatsApp)</button>
             <button type="button" id="btnRapidoPedirEspecial" class="oculto" style="background:#dc2626;">Solicitar Reporte Especial</button>
             <button type="button" id="btnCerrarPanelAvances" class="secundario">Cerrar</button>
           </div>
@@ -460,7 +481,7 @@ function crearInterfazAvances() {
               </select>
             </div>
             <small style="color:var(--texto-suave);">
-              Jerarquía oficial: <strong>Inspección → Director Estadal → Director General (prevalece)</strong>.
+              Jerarquía oficial: <strong>Inspección → Director General (prevalece)</strong>.
             </small>
           </div>
 
@@ -575,6 +596,16 @@ function crearInterfazAvances() {
     contenedor.appendChild(sec);
 
     document.getElementById("btnCerrarPanelAvances").addEventListener("click", () => sec.classList.add("oculto"));
+    document.getElementById("btnAvSolicitarWhatsApp")?.addEventListener("click", () => {
+      const obra = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+      if (!obra) {
+        alert("Selecciona primero una obra en el menú superior.");
+        return;
+      }
+      const url = construirUrlWhatsAppAvance(obra);
+      window.open(url, "_blank", "noopener");
+    });
+
     document.getElementById("btnRapidoPedirEspecial").addEventListener("click", () => {
       cambiarTabAvances("especiales");
       const inpLim = document.getElementById("solEspLimite");
@@ -1287,6 +1318,7 @@ function renderizarSolicitudesEspeciales(obra) {
   const puedePedir = puedeSolicitarEspecial(auth, obra);
   document.getElementById("formSolicitudEspecial")?.classList.toggle("oculto", !puedePedir);
   document.getElementById("btnRapidoPedirEspecial")?.classList.toggle("oculto", !puedePedir);
+  document.getElementById("btnAvSolicitarWhatsApp")?.classList.toggle("oculto", !puedePedir);
 
   const inpLim = document.getElementById("solEspLimite");
   if (inpLim) inpLim.min = obtenerDatetimeLocalActual();
@@ -1458,6 +1490,7 @@ function limpiarPanelAvancesSinObra() {
   if (kpis) kpis.innerHTML = "";
 
   document.getElementById("btnRapidoPedirEspecial")?.classList.add("oculto");
+  document.getElementById("btnAvSolicitarWhatsApp")?.classList.add("oculto");
 
   const avisoDisc = document.getElementById("avAlertaDiscrepancia");
   if (avisoDisc) {

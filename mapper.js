@@ -269,15 +269,24 @@ export function mapObraReal(
   const lngVal = numeroOpcional(raw.longitud) ?? numeroOpcional(ultimoAvanceCualquiera?.longitud);
   const tieneGps = latVal !== null && lngVal !== null;
 
-  const aptos = Number(raw.n_apartamentos) || 0;
-  const casas = Number(raw.n_casas) || 0;
-  const edificios = Number(raw.n_edificios) || 0;
+  const aptosRaw = Number(raw.n_apartamentos) || 0;
+  const casasRaw = Number(raw.n_casas) || 0;
+  const edificiosRaw = Number(raw.n_edificios) || 0;
   const instituciones = Number(raw.n_instituciones) || 0;
   const aulas = Number(raw.n_aulas) || 0;
   const personal = Number(raw.cantidad_personal) || 0;
 
-  const viviendas = calcularConteoViviendas(bloques, aptos, casas);
-  const modulos = enteroPos(raw.n_modulos) || viviendas.modulosEnBloques;
+  const viviendas = calcularConteoViviendas(bloques, aptosRaw, casasRaw);
+
+  // Cuando el Ingeniero Supervisor carga edificios/casas, la sumatoria exacta manda en la Ficha
+  const tieneBloques = Array.isArray(bloques) && bloques.length > 0;
+  const edifsEnBloques = tieneBloques
+    ? bloques.filter((b) => !String(b.tipo_unidad || "Edificio").toLowerCase().includes("casa")).length
+    : 0;
+  const aptos = tieneBloques && viviendas.totalBloques > 0 ? viviendas.aptosEnBloques : aptosRaw;
+  const casas = tieneBloques && viviendas.totalBloques > 0 ? viviendas.casasEnBloques : casasRaw;
+  const edificios = tieneBloques && edifsEnBloques > 0 ? edifsEnBloques : edificiosRaw;
+  const modulos = tieneBloques && viviendas.modulosEnBloques > 0 ? viviendas.modulosEnBloques : enteroPos(raw.n_modulos);
   const totalViviendas = aptos + casas;
 
   const sumaFamiliasBloques = bloques.reduce((acc, b) => acc + enteroPos(b.familias), 0);
@@ -286,12 +295,17 @@ export function mapObraReal(
   const listaBloques = bloques.map((b, idx) => {
     const cert = String(b.numero_certificado || "").trim();
     const bEtq = detectarEtiqueta(b.etiqueta_habitabilidad, cert);
+    const totU = enteroPos(b.unidades_total);
+    const sinIntU = enteroPos(b.unidades_sin_intervenir);
+    const ejecU = enteroPos(b.unidades_en_ejecucion);
     const culm = enteroPos(b.unidades_culminadas);
     const entr = Math.min(culm, enteroPos(b.unidades_entregadas));
     const pendEnt = Math.max(0, culm - entr);
+    const porIntU = Math.max(0, totU - sinIntU - (ejecU + culm));
     const nMod = enteroPos(b.n_modulos);
     const bLat = numeroOpcional(b.latitud);
     const bLng = numeroOpcional(b.longitud);
+    const avNumB = normalizarPorcentaje(b.avance_fisico_bloque);
     const modTxt = nMod > 0 ? ` · ${nMod} mód.` : "";
     const resumenEntrega = culm > 0 ? ` · Culm: ${culm} / Entr: ${entr} (Pend: ${pendEnt})` : "";
 
@@ -306,11 +320,17 @@ export function mapObraReal(
       clasificacion: b.clasificacion_detallada || "—",
       sector: b.sector_informe || "—",
       avanceTexto: b.avance_fisico_bloque || "—",
-      unidadesTotal: enteroPos(b.unidades_total),
+      avanceNum: avNumB,
+      unidadesTotal: totU,
+      sinIntervenir: sinIntU,
+      porIntervenir: porIntU,
+      enEjecucion: ejecU,
       modulos: nMod,
       culminadas: culm,
       entregadas: entr,
       pendientesEntregar: pendEnt,
+      familias: enteroPos(b.familias),
+      personas: enteroPos(b.personas),
       lat: bLat,
       lng: bLng,
       tieneGps: bLat !== null && bLng !== null,

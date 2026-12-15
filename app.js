@@ -285,13 +285,6 @@ function esObraVisibleParaUsuario(o, authObj = window.FVR_AUTH) {
     return true;
   }
 
-  // Responsable de Estado (Director Estadal): obras de su estado asignado (+ las que supervise directamente)
-  if (rolEf === "DIRECTOR_ESTADAL") {
-    const estEf = normalizarEstadoVE(auth.estadoEfectivo || "TODOS");
-    if (!estEf || estEf === "TODOS") return true;
-    return normalizarEstadoVE(o.ubicacion?.estado) === estEf;
-  }
-
   // Oficina de Atención al Ciudadano (OAC): nacional si tiene TODOS, o filtrado a su estado asignado
   if (rolEf === "GESTION_SOCIAL") {
     const estEf = normalizarEstadoVE(auth.estadoEfectivo || "TODOS");
@@ -342,7 +335,7 @@ function sincronizarBloqueoEstadoPorRol(authObj = window.FVR_AUTH) {
   const rolEf = String(auth.rolEfectivo || "").toUpperCase();
   const estEf = normalizarEstadoVE(auth.estadoEfectivo || "TODOS");
 
-  if ((rolEf === "DIRECTOR_ESTADAL" || rolEf === "GESTION_SOCIAL") && estEf && estEf !== "TODOS") {
+  if (rolEf === "GESTION_SOCIAL" && estEf && estEf !== "TODOS") {
     if (selEst.value !== estEf) {
       selEst.value = estEf;
       poblarFiltroMunicipioPrincipal(false);
@@ -380,6 +373,7 @@ window.FVR_APP = {
     if (abrirVista) mostrarVistaPrincipal(abrirVista);
   },
   actualizarResumenMapa: () => renderizarResumenMapaInicio(),
+  organizarMenu: () => organizarMenuPorCategorias(),
   puedeAsignarSupervisor: () => {
     const rol = String(window.FVR_AUTH?.rolEfectivo || "").toUpperCase();
     return ROLES_ASIGNAR_SUPERVISOR.has(rol);
@@ -787,6 +781,7 @@ function inyectarEstiloBarraConMunicipio() {
     body:not(.sin-sesion).ocultar-barra-filtros .controles-barra,
     body.ocultar-barra-filtros #panelLogPublicoObra,
     body.ocultar-barra-filtros #bannerReporteEspecialObra,
+    body.ocultar-barra-filtros #bandejaFlujoObrasFVR,
     body.ocultar-barra-filtros #avisoAlcanceRol {
       display: none !important;
     }
@@ -821,8 +816,401 @@ function inyectarEstiloBarraConMunicipio() {
         padding: 7px 8px;
       }
     }
+    .menu-cat-titulo-fvr {
+      width: 100%;
+      flex-basis: 100%;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #fde68a;
+      padding: 6px 4px 2px;
+      margin-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .menu-cat-titulo-fvr:first-of-type {
+      border-top: none;
+      margin-top: 0;
+    }
+    .bandeja-flujo-fvr {
+      width: calc(100% - 24px);
+      max-width: 1356px;
+      margin: 10px auto 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--superficie, #ffffff);
+      border: 1px solid var(--borde, #cbd5e1);
+      border-left: 5px solid #d4a017;
+      box-shadow: 0 3px 12px rgba(15, 44, 89, 0.08);
+      font-size: 0.82rem;
+    }
+    .bandeja-flujo-fvr.modo-sup {
+      border-left-color: #16a34a;
+      background: #f0fdf4;
+    }
+    .bandeja-flujo-fvr table {
+      margin-top: 8px;
+      font-size: 0.79rem;
+    }
+    @media print {
+      .bandeja-flujo-fvr { display: none !important; }
+    }
   `;
   document.head.appendChild(st);
+}
+
+
+const CATEGORIAS_MENU_FVR = [
+  {
+    id: "menuCatVistas",
+    titulo: "1. Vistas y Sala Situacional",
+    btnIds: ["btnVistaMapaInicio", "btnToggleSalaSituacional", "btnVistaEjecutiva", "btnVistaTecnica", "btnImprimir"]
+  },
+  {
+    id: "menuCatObras",
+    titulo: "2. Gestión y Control de Obras",
+    btnIds: [
+      "btnToggleNuevaObra", "btnEditarObraGeneral", "btnToggleBloques",
+      "btnToggleAvancesSemanales", "btnToggleFotos", "btnToggleExpedientes",
+      "btnTogglePartidas", "btnToggleCronograma", "btnToggleSinEtiqueta",
+      "btnToggleReportesRapidos"
+    ]
+  },
+  {
+    id: "menuCatEntesSocial",
+    titulo: "3. Entes Adscritos y Atención Ciudadana",
+    btnIds: ["btnToggleEntesProcura", "btnToggleOAC", "btnTogglePsicosocial"]
+  },
+  {
+    id: "menuCatSistema",
+    titulo: "4. Directorio y Administración",
+    btnIds: ["btnToggleDirectorio", "btnToggleDashboard", "btnTogglePersonalizar", "btnPanelUsuariosAdmin", "btnTogglePermisosAdmin", "btnAccesoSeguridad"]
+  }
+];
+
+function organizarMenuPorCategorias() {
+  const barra = document.getElementById("barraBotonesHeader");
+  if (!barra) return;
+
+  const ctrlMultivista = document.getElementById("barraControlMultivista");
+  const frag = document.createDocumentFragment();
+  if (ctrlMultivista) frag.appendChild(ctrlMultivista);
+
+  const yaColocados = new Set();
+
+  for (const cat of CATEGORIAS_MENU_FVR) {
+    const btnsExistentes = cat.btnIds
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+
+    const hayAlgunoVisible = btnsExistentes.some(
+      (b) => b.style.display !== "none" && !b.classList.contains("oculto")
+    );
+
+    let hdr = document.getElementById(cat.id);
+    if (!hdr) {
+      hdr = document.createElement("div");
+      hdr.id = cat.id;
+      hdr.className = "menu-cat-titulo-fvr";
+      hdr.textContent = cat.titulo;
+    }
+    hdr.classList.toggle("oculto", !hayAlgunoVisible);
+    frag.appendChild(hdr);
+
+    for (const b of btnsExistentes) {
+      frag.appendChild(b);
+      yaColocados.add(b.id);
+    }
+  }
+
+  // Preservar cualquier botón extra no listado al final
+  Array.from(barra.querySelectorAll(":scope > button")).forEach((b) => {
+    if (!yaColocados.has(b.id)) {
+      frag.appendChild(b);
+    }
+  });
+
+  barra.appendChild(frag);
+}
+
+function simplificarFormularioAsignarObra() {
+  const btnNueva = document.getElementById("btnToggleNuevaObra");
+  if (btnNueva) btnNueva.textContent = "Asignar Obra";
+
+  const panel = document.getElementById("panelNuevaObra");
+  if (!panel || panel.dataset.fvrSimplificado === "1") return;
+  panel.dataset.fvrSimplificado = "1";
+
+  const h3 = panel.querySelector("h3");
+  if (h3) h3.textContent = "Asignar Nueva Obra (Contrataciones)";
+
+  const form = document.getElementById("formNuevaObra");
+  if (!form) return;
+
+  if (!document.getElementById("avisoFlujoAsignarObra")) {
+    const aviso = document.createElement("div");
+    aviso.id = "avisoFlujoAsignarObra";
+    aviso.style.cssText = "padding:10px 12px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; font-size:0.81rem;";
+    aviso.innerHTML =
+      `<strong>Flujo Oficial de Alta de Obra:</strong> Contrataciones registra únicamente <strong>1. Identificación y Ubicación</strong> y <strong>2. Empresa Contratista y Gerencia Técnica de Inspección</strong>. ` +
+      `Al guardar, la obra llegará automáticamente al <strong>Director de Ejecución de Seguimiento y Control (Ing. Osmel Mejías)</strong> para asignar al Ingeniero Supervisor y activar la carga completa de detalles.`;
+    form.insertBefore(aviso, form.firstChild);
+  }
+
+  const fieldsets = Array.from(form.querySelectorAll("fieldset"));
+  // Fieldset 0: 1. Identificación y Ubicación (SE MANTIENE)
+  // Fieldset 1: 2. Estado, Habitabilidad y Cronograma (OCULTO en Contrataciones)
+  // Fieldset 2: 3. Actores (SOLO se mantiene Empresa Contratista + Gerencia Técnica de Inspección)
+  // Fieldset 3: 4. Metas Físicas y GPS (OCULTO en Contrataciones)
+  [fieldsets[1], fieldsets[3]].forEach((fs) => {
+    if (!fs) return;
+    fs.classList.add("oculto");
+    fs.querySelectorAll("[required]").forEach((el) => el.removeAttribute("required"));
+  });
+
+  if (fieldsets[2]) {
+    const leg = fieldsets[2].querySelector("legend");
+    if (leg) leg.innerHTML = "<strong>2. Asignación de Empresa Contratista y Gerencia Técnica de Inspección</strong>";
+
+    [
+      "colSupervisorNuevaObra",
+      "avisoSupNuevaSoloDG",
+      "newObraResidente",
+      "newObraResidenteTlf",
+      "newObraInspector",
+      "newObraInspectorTlf",
+      "newObraVocera",
+      "newObraVoceraTlf"
+    ].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (id === "colSupervisorNuevaObra" || id === "avisoSupNuevaSoloDG") {
+        el.classList.add("oculto");
+      } else {
+        el.closest("div")?.classList.add("oculto");
+      }
+      el.removeAttribute("required");
+    });
+  }
+
+  const btnSubmit = form.querySelector('button[type="submit"]');
+  if (btnSubmit) btnSubmit.textContent = "Asignar Obra y Enviar a Seguimiento y Control";
+}
+
+function esObraPendienteDetallesSupervisor(o) {
+  if (!o) return false;
+  const sinGps = !o.ubicacion?.esCoordenadaExacta;
+  const sinInicio = !o.cronograma?.inicio || o.cronograma.inicio === "Por definir" || o.cronograma.inicio === "—";
+  const sinMetas =
+    (Number(o.metricas?.totalViviendas) || 0) === 0 &&
+    (Number(o.metricas?.edificios) || 0) === 0 &&
+    (Number(o.metricas?.instituciones) || 0) === 0;
+  return sinGps || sinInicio || sinMetas;
+}
+
+function renderizarBandejaFlujoObras() {
+  let box = document.getElementById("bandejaFlujoObrasFVR");
+  if (!box) {
+    box = document.createElement("section");
+    box.id = "bandejaFlujoObrasFVR";
+    box.className = "bandeja-flujo-fvr oculto";
+    const barraFiltros = document.querySelector(".controles-barra");
+    if (barraFiltros && barraFiltros.parentNode) {
+      barraFiltros.parentNode.insertBefore(box, barraFiltros.nextSibling);
+    }
+  }
+
+  if (!tieneSesionOperativa() || !datosCargadosParaSesion || document.body.classList.contains("sin-sesion")) {
+    box.classList.add("oculto");
+    return;
+  }
+
+  const auth = window.FVR_AUTH || {};
+  const rolEf = String(auth.rolEfectivo || "").toUpperCase();
+
+  // 1. BANDEJA DEL DIRECTOR GENERAL (Ing. Osmel Mejías) y SUPER ADMIN: Obras creadas por Contrataciones pendientes de asignar Supervisor
+  if (rolEf === "DIRECTOR_GENERAL" || rolEf === "SUPER_ADMIN") {
+    const pendientesSup = (autorizadas || []).filter(
+      (o) => !o.actores?.supervisorCatalogoId && (!o.actores?.ingenieroSupervisor || o.actores.ingenieroSupervisor === "Por asignar")
+    );
+    if (!pendientesSup.length) {
+      box.classList.add("oculto");
+      return;
+    }
+
+    box.classList.remove("oculto", "modo-sup");
+    const optsSup =
+      `<option value="">— Selecciona Ingeniero Supervisor —</option>` +
+      (catalogos.supervisores || [])
+        .map(
+          (s) =>
+            `<option value="${escaparHtml(s.id)}" data-nombre="${escaparHtml(s.nombre)}" data-tlf="${escaparHtml(s.telefono || "")}" data-profile="${escaparHtml(s.profile_id || "")}">${escaparHtml(s.nombre)}</option>`
+        )
+        .join("");
+
+    box.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <strong style="color:#0f2c59; font-size:0.9rem;">🔔 Obras Nuevas por Asignar Ingeniero Supervisor (${pendientesSup.length})</strong>
+          <small style="display:block; color:var(--texto-suave);">Obras creadas por Contrataciones esperando asignación para activar la carga de detalles al Supervisor.</small>
+        </div>
+        <button type="button" id="btnToggleTablaPendSup" class="secundario" style="padding:4px 10px; font-size:0.76rem;">Mostrar / Ocultar Lista</button>
+      </div>
+      <div id="wrapTablaPendSup" class="${pendientesSup.length <= 5 ? "" : "oculto"}" style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Obra / Ubicación</th>
+              <th>Empresa / Inspección</th>
+              <th>Asignar Ingeniero Supervisor</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pendientesSup
+              .slice(0, 25)
+              .map(
+                (o) => `
+              <tr>
+                <td>
+                  <strong>${escaparHtml(o.codigo)}</strong> · ${escaparHtml(o.ubicacion?.estado)}
+                  <small style="display:block; color:var(--texto-suave);">${escaparHtml(o.nombre.slice(0, 62))}</small>
+                </td>
+                <td style="font-size:0.76rem;">
+                  <div><strong>Emp:</strong> ${escaparHtml(o.actores?.contratista || "Por asignar")}</div>
+                  <div><strong>Insp:</strong> ${escaparHtml(o.actores?.inspectora || "Sin asignar")}</div>
+                </td>
+                <td>
+                  <select class="sel-asig-sup-rapido" data-oid="${o.id}" style="min-width:210px; padding:4px 7px; font-size:0.78rem;">
+                    ${optsSup}
+                  </select>
+                </td>
+                <td style="white-space:nowrap;">
+                  <button type="button" class="btn-asig-sup-rapido" data-oid="${o.id}" style="background:#0f2c59; padding:5px 10px; font-size:0.76rem;">Asignar y Activar</button>
+                </td>
+              </tr>
+            `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    document.getElementById("btnToggleTablaPendSup")?.addEventListener("click", () => {
+      document.getElementById("wrapTablaPendSup")?.classList.toggle("oculto");
+    });
+
+    box.querySelectorAll(".btn-asig-sup-rapido").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const oid = Number(btn.getAttribute("data-oid"));
+        const sel = box.querySelector(`.sel-asig-sup-rapido[data-oid="${oid}"]`);
+        if (!sel || !sel.value) {
+          alert("Selecciona primero el Ingeniero Supervisor.");
+          sel?.focus();
+          return;
+        }
+        const opt = sel.selectedOptions?.[0];
+        btn.disabled = true;
+        const res = await actualizarObraGeneral(oid, {
+          supervisor_catalogo_id: sel.value,
+          ingeniero_supervisor_nombre: opt?.getAttribute("data-nombre") || opt?.textContent || "",
+          ingeniero_supervisor_telefono: opt?.getAttribute("data-tlf") || null,
+          ingeniero_supervisor_id: opt?.getAttribute("data-profile") || null
+        });
+        btn.disabled = false;
+        if (!res.ok) {
+          alert("Error asignando supervisor: " + (res.error || "Revisa permisos"));
+          return;
+        }
+        alert(`Supervisor "${opt?.textContent || ""}" asignado. La obra ya quedó activada en su bandeja para cargar todos los detalles.`);
+        const recarga = await cargarSistemaFVR();
+        todas = recarga.obras || [];
+        aplicarFiltros(oid);
+      });
+    });
+    return;
+  }
+
+  // 2. NOTIFICACIÓN Y ACTIVACIÓN PARA EL INGENIERO SUPERVISOR: obras recién asignadas pendientes por completar detalles
+  if (rolEf === "INGENIERO_SUPERVISOR") {
+    const pendientesDet = (autorizadas || []).filter((o) => esObraPendienteDetallesSupervisor(o));
+    if (!pendientesDet.length) {
+      box.classList.add("oculto");
+      return;
+    }
+
+    box.classList.remove("oculto");
+    box.classList.add("modo-sup");
+    box.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <strong style="color:#15803d; font-size:0.9rem;">✅ Obras Activadas Asignadas a Ti — Pendientes por Cargar Detalles (${pendientesDet.length})</strong>
+          <small style="display:block; color:#166534;">El Director General te asignó estas obras. Pulsa <strong>Completar Detalles</strong> para cargar GPS, fechas, metas, edificios/casas, contactos y residentes.</small>
+        </div>
+        <button type="button" id="btnToggleTablaPendDetSup" class="secundario" style="padding:4px 10px; font-size:0.76rem;">Mostrar / Ocultar</button>
+      </div>
+      <div id="wrapTablaPendDetSup" style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Obra / Estado</th>
+              <th>Empresa / Inspección</th>
+              <th>Pendiente por Cargar</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pendientesDet
+              .slice(0, 15)
+              .map((o) => {
+                const faltas = [];
+                if (!o.ubicacion?.esCoordenadaExacta) faltas.push("GPS en mapa");
+                if (!o.cronograma?.inicio || o.cronograma.inicio === "Por definir") faltas.push("Fechas");
+                if ((o.metricas?.totalViviendas || 0) === 0 && (o.metricas?.edificios || 0) === 0 && (o.metricas?.instituciones || 0) === 0) faltas.push("Metas / Edificios");
+                return `
+                  <tr>
+                    <td><strong>${escaparHtml(o.codigo)}</strong> · ${escaparHtml(o.ubicacion?.estado)}<small style="display:block; color:var(--texto-suave);">${escaparHtml(o.nombre.slice(0, 58))}</small></td>
+                    <td style="font-size:0.76rem;">${escaparHtml(o.actores?.contratista || "Por asignar")} / ${escaparHtml(o.actores?.inspectora || "—")}</td>
+                    <td><span class="badge badge-AMARILLO" style="font-size:0.7rem;">${escaparHtml(faltas.join(" · "))}</span></td>
+                    <td style="white-space:nowrap;">
+                      <button type="button" class="btn-completar-det-sup" data-oid="${o.id}" style="background:#15803d; padding:5px 10px; font-size:0.76rem;">Completar Detalles</button>
+                    </td>
+                  </tr>
+                `;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    document.getElementById("btnToggleTablaPendDetSup")?.addEventListener("click", () => {
+      document.getElementById("wrapTablaPendDetSup")?.classList.toggle("oculto");
+    });
+
+    box.querySelectorAll(".btn-completar-det-sup").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const oid = Number(btn.getAttribute("data-oid"));
+        window.FVR_APP.seleccionarObraPorId(oid);
+        const panelEd = document.getElementById("panelEditarObraGeneral");
+        if (panelEd && obraActual) {
+          if (!multivistaActiva) {
+            inicioMapaActivo = false;
+            aplicarVisibilidadInicioMapa();
+            cerrarPanelesSecundarios(["panelEditarObraGeneral"]);
+          }
+          panelEd.classList.remove("oculto");
+          poblarFormularioEditarObra(obraActual);
+          sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true });
+          panelEd.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    });
+    return;
+  }
+
+  box.classList.add("oculto");
 }
 
 function adaptarInterfazAjustesIntegrales() {
@@ -860,6 +1248,7 @@ function adaptarInterfazAjustesIntegrales() {
       btnMenu.classList.toggle("abierto", abierto);
       btnMenu.setAttribute("aria-expanded", abierto ? "true" : "false");
       if (abierto) {
+        organizarMenuPorCategorias();
         sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: false });
       }
       actualizarEtiquetaBotonMenu();
@@ -1562,6 +1951,24 @@ function adaptarInterfazAjustesIntegrales() {
               <label for="editObraCulminacion">Fecha de Culminación Contractual</label>
               <input id="editObraCulminacion" type="date" style="width:100%;" />
             </div>
+            <div>
+              <label for="editObraEstadoObra">Estatus de Ejecución</label>
+              <select id="editObraEstadoObra" style="width:100%;">
+                <option value="planificada">Planificada</option>
+                <option value="en_ejecucion">En ejecución</option>
+                <option value="paralizada">Paralizada</option>
+                <option value="culminada">Culminada</option>
+                <option value="entregada">Entregada</option>
+              </select>
+            </div>
+            <div>
+              <label for="editObraFrentes">Frentes de Trabajo Activos</label>
+              <input id="editObraFrentes" type="text" placeholder="Ej. Impermeabilización, friso, pintura" style="width:100%;" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label for="editObraObjeto">Objeto / Alcance General de la Obra</label>
+              <textarea id="editObraObjeto" rows="2" style="width:100%;"></textarea>
+            </div>
           </div>
 
           <div style="padding:12px; border:1px solid var(--borde); border-radius:9px; background:var(--superficie-suave);">
@@ -1581,6 +1988,30 @@ function adaptarInterfazAjustesIntegrales() {
               <div>
                 <label for="editObraInspectora">Gerencia Técnica / Inspectora</label>
                 <select id="editObraInspectora" style="width:100%;"></select>
+              </div>
+              <div>
+                <label for="editObraResidente">Ingeniero Residente</label>
+                <input id="editObraResidente" type="text" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraResidenteTlf">Teléfono Residente (WhatsApp)</label>
+                <input id="editObraResidenteTlf" type="text" placeholder="Ej. 0414-0000000" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraInspector">Ingeniero Inspector (Contacto)</label>
+                <input id="editObraInspector" type="text" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraInspectorTlf">Teléfono Inspector</label>
+                <input id="editObraInspectorTlf" type="text" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraVocera">Vocera Comunal</label>
+                <input id="editObraVocera" type="text" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraVoceraTlf">Teléfono Vocera</label>
+                <input id="editObraVoceraTlf" type="text" style="width:100%;" />
               </div>
             </div>
           </div>
@@ -1611,6 +2042,22 @@ function adaptarInterfazAjustesIntegrales() {
               <div>
                 <label for="editObraPersonal">Personal en Obra</label>
                 <input id="editObraPersonal" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraFamilias">Familias Beneficiadas</label>
+                <input id="editObraFamilias" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraHabitantes">Habitantes Beneficiados</label>
+                <input id="editObraHabitantes" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraInst">Instituciones</label>
+                <input id="editObraInst" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraAulas">Aulas / Ambientes</label>
+                <input id="editObraAulas" type="number" min="0" value="0" style="width:100%;" />
               </div>
             </div>
           </div>
@@ -1761,6 +2208,9 @@ function adaptarInterfazAjustesIntegrales() {
 
       const cambios = {
         nombre: document.getElementById("editObraNombre").value,
+        objeto: document.getElementById("editObraObjeto")?.value || null,
+        estado_obra: document.getElementById("editObraEstadoObra")?.value || "en_ejecucion",
+        frentes_trabajo: document.getElementById("editObraFrentes")?.value || null,
         categoria_obra: document.getElementById("editObraCategoria").value,
         uso_edificacion: document.getElementById("editObraUso").value,
         estado_geografico: document.getElementById("editObraEstado").value,
@@ -1772,11 +2222,21 @@ function adaptarInterfazAjustesIntegrales() {
         fecha_culminacion: document.getElementById("editObraCulminacion").value || null,
         contratista_id: document.getElementById("editObraContratista").value || null,
         empresa_inspeccion_id: document.getElementById("editObraInspectora").value || null,
+        residente_nombre: document.getElementById("editObraResidente")?.value || null,
+        residente_telefono: document.getElementById("editObraResidenteTlf")?.value || null,
+        inspector_contacto: document.getElementById("editObraInspector")?.value || null,
+        inspector_telefono: document.getElementById("editObraInspectorTlf")?.value || null,
+        vocera_comunal: document.getElementById("editObraVocera")?.value || null,
+        vocera_telefono: document.getElementById("editObraVoceraTlf")?.value || null,
         n_edificios: document.getElementById("editObraEdif").value,
         n_modulos: document.getElementById("editObraModulos").value,
         n_apartamentos: document.getElementById("editObraAptos").value,
         n_casas: document.getElementById("editObraCasas").value,
+        n_instituciones: document.getElementById("editObraInst")?.value || 0,
+        n_aulas: document.getElementById("editObraAulas")?.value || 0,
         cantidad_personal: document.getElementById("editObraPersonal").value,
+        familias_beneficiadas: document.getElementById("editObraFamilias")?.value || 0,
+        habitantes_beneficiados: document.getElementById("editObraHabitantes")?.value || 0,
         latitud: latVal,
         longitud: lngVal
       };
@@ -1808,6 +2268,9 @@ function adaptarInterfazAjustesIntegrales() {
       aplicarFiltros(idEditado);
     });
   }
+
+  simplificarFormularioAsignarObra();
+  organizarMenuPorCategorias();
 }
 
 function poblarFormularioEditarObra(o) {
@@ -1844,12 +2307,30 @@ function poblarFormularioEditarObra(o) {
   renderizarSelectContratistas(catalogos.contratistas, o.actores?.contratistaId || "");
   renderizarSelectInspectoras(catalogos.inspectoras, o.actores?.inspectoraId || "");
 
+  const limpiarGuion = (v) => (!v || v === "—" ? "" : v);
+  if (document.getElementById("editObraObjeto")) document.getElementById("editObraObjeto").value = limpiarGuion(o.objeto);
+  if (document.getElementById("editObraEstadoObra")) {
+    const estOb = String(o.estatus || "planificada").toLowerCase();
+    document.getElementById("editObraEstadoObra").value = ["planificada", "en_ejecucion", "paralizada", "culminada", "entregada"].includes(estOb) ? estOb : "en_ejecucion";
+  }
+  if (document.getElementById("editObraFrentes")) document.getElementById("editObraFrentes").value = limpiarGuion(o.tecnico?.frentesTrabajo);
+  if (document.getElementById("editObraResidente")) document.getElementById("editObraResidente").value = limpiarGuion(o.actores?.residente);
+  if (document.getElementById("editObraResidenteTlf")) document.getElementById("editObraResidenteTlf").value = limpiarGuion(o.actores?.residenteTelefono);
+  if (document.getElementById("editObraInspector")) document.getElementById("editObraInspector").value = limpiarGuion(o.actores?.inspector);
+  if (document.getElementById("editObraInspectorTlf")) document.getElementById("editObraInspectorTlf").value = limpiarGuion(o.actores?.inspectorTelefono);
+  if (document.getElementById("editObraVocera")) document.getElementById("editObraVocera").value = limpiarGuion(o.actores?.vocera);
+  if (document.getElementById("editObraVoceraTlf")) document.getElementById("editObraVoceraTlf").value = limpiarGuion(o.actores?.telefonoVocera);
+
   document.getElementById("editObraEdif").value = o.metricas?.edificios || 0;
   document.getElementById("editObraModulos").value = o.metricas?.modulos || 0;
   document.getElementById("editObraAptos").value = o.metricas?.apartamentos || 0;
   document.getElementById("editObraCasas").value = o.metricas?.casas || 0;
   document.getElementById("editObraViviendasAuto").value = (o.metricas?.apartamentos || 0) + (o.metricas?.casas || 0);
   document.getElementById("editObraPersonal").value = o.metricas?.personal || 0;
+  if (document.getElementById("editObraFamilias")) document.getElementById("editObraFamilias").value = o.metricas?.familias || 0;
+  if (document.getElementById("editObraHabitantes")) document.getElementById("editObraHabitantes").value = o.metricas?.habitantes || 0;
+  if (document.getElementById("editObraInst")) document.getElementById("editObraInst").value = o.metricas?.instituciones || 0;
+  if (document.getElementById("editObraAulas")) document.getElementById("editObraAulas").value = o.metricas?.aulas || 0;
 
   const latEx = o.ubicacion?.latExacta ?? "";
   const lngEx = o.ubicacion?.lngExacta ?? "";
@@ -2562,6 +3043,7 @@ function aplicarFiltros(mantenerId = null) {
 
   sincronizarBloqueoEstadoPorRol(auth);
   const baseAutorizada = recalcularCarteraAutorizada(auth);
+  renderizarBandejaFlujoObras();
 
   const fEstado = document.getElementById("filtroEstado")?.value || "";
   const fMuni = document.getElementById("filtroMunicipio")?.value || "";
@@ -2626,7 +3108,7 @@ function aplicarFiltros(mantenerId = null) {
       ? "Tu perfil no tiene habilitado el atributo para visualizar obras"
       : ["CONTRATISTA", "INSPECCION", "INGENIERO_SUPERVISOR"].includes(rolEf)
       ? "Sin obras asignadas en tu cartera para el filtro actual"
-      : rolEf === "DIRECTOR_ESTADAL"
+      : rolEf === "GESTION_SOCIAL"
       ? "Sin obras registradas en tu estado para el filtro actual"
       : "Sin resultados para el filtro actual";
     document.getElementById("ejNombreObra").textContent = msgVacio;
@@ -3170,7 +3652,7 @@ function inicializarEventos() {
         ? "Sin conexión: obra guardada en cola local."
         : supCatId
         ? "Obra creada exitosamente en Supabase con su Ingeniero Supervisor asignado."
-        : "Obra creada exitosamente en Supabase (pendiente asignación de Ingeniero Supervisor por Seguimiento y Control)."
+        : "Obra asignada exitosamente. Ya llegó a la bandeja del Ing. Osmel Mejías para asignar Ingeniero Supervisor y activar la carga de detalles."
     );
 
     e.target.reset();
@@ -3313,6 +3795,7 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
     "panelPersonalizar",
     "panelReporteCampo",
     "bannerReporteEspecialObra",
+    "bandejaFlujoObrasFVR",
     "avisoAlcanceRol"
   ].forEach((id) => {
     document.getElementById(id)?.classList.add("oculto");
