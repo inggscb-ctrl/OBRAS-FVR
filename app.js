@@ -85,7 +85,7 @@ let restaurandoEstadoTrabajo = false;
 let recargaPendienteSW = false;
 let parroquiaPendienteRestaurar = "";
 
-const ESTADO_TRABAJO_KEY = "fvr_estado_trabajo_v1";
+const ESTADO_TRABAJO_KEY = "fvr_estado_trabajo_v2";
 const ESTADO_TRABAJO_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas de inactividad reinicia a Inicio / Mapa
 
 const MAPA_BOTON_PANELES_MENU = {
@@ -174,6 +174,7 @@ function leerEstadoTrabajoGuardado(uidEsperado) {
 function limpiarEstadoTrabajoGuardado() {
   try {
     localStorage.removeItem(ESTADO_TRABAJO_KEY);
+    localStorage.removeItem("fvr_estado_trabajo_v1");
   } catch {
     // ignorar
   }
@@ -1959,6 +1960,10 @@ function actualizarMapa({ reencuadrar = true } = {}) {
   mapa.invalidateSize(false);
   capaMarcadores.clearLayers();
 
+  if (modoMapa === "obra" && !obraActual) {
+    modoMapa = "todas";
+  }
+
   const btnTodas = document.getElementById("btnMapaVerTodas");
   const btnEnfocar = document.getElementById("btnMapaEnfocarObra");
   if (btnTodas) {
@@ -1966,7 +1971,9 @@ function actualizarMapa({ reencuadrar = true } = {}) {
     btnTodas.classList.toggle("activo", modoMapa === "todas");
   }
   if (btnEnfocar) {
-    btnEnfocar.classList.toggle("activo", modoMapa === "obra");
+    btnEnfocar.classList.toggle("activo", modoMapa === "obra" && Boolean(obraActual));
+    btnEnfocar.disabled = !obraActual;
+    btnEnfocar.title = obraActual ? `Enfocar ${obraActual.codigo} en el mapa` : "Selecciona primero una obra";
   }
 
   if (!tienePermiso("ver_obras")) {
@@ -2555,7 +2562,8 @@ function aplicarFiltros(mantenerId = null) {
 
   const sel = document.getElementById("selectorObra");
   sel.innerHTML = filtradas.length
-    ? filtradas
+    ? `<option value="">— Selecciona una obra (${filtradas.length} disponibles) —</option>` +
+      filtradas
         .map(
           (o, i) =>
             `<option value="${i}">${escaparHtml(o.codigo)} — ${escaparHtml(o.ubicacion.estado)} — ${escaparHtml(String(o.nombre || "").slice(0, 75))}</option>`
@@ -2564,15 +2572,23 @@ function aplicarFiltros(mantenerId = null) {
     : `<option value="">Sin obras en tu cartera / filtro actual</option>`;
 
   if (filtradas.length > 0) {
-    let idxSeleccion = 0;
-    if (mantenerId !== null) {
-      const encontrado = filtradas.findIndex((x) => Number(x.id) === Number(mantenerId));
-      if (encontrado >= 0) idxSeleccion = encontrado;
+    const encontrado =
+      mantenerId !== null && mantenerId !== undefined && mantenerId !== ""
+        ? filtradas.findIndex((x) => Number(x.id) === Number(mantenerId))
+        : -1;
+
+    if (encontrado >= 0) {
+      sel.value = String(encontrado);
+      renderizar(filtradas[encontrado], { enfocarEnMapa: vistaActual !== "mapa" });
+    } else {
+      limpiarSeleccionObra({ reencuadrar: true, guardarEstado: true });
     }
-    sel.value = String(idxSeleccion);
-    renderizar(filtradas[idxSeleccion], { enfocarEnMapa: vistaActual !== "mapa" });
   } else {
     obraActual = null;
+    modoMapa = "todas";
+    ["fichaEjecutiva", "fichaTecnica", "panelEditarObraGeneral"].forEach((id) => {
+      document.getElementById(id)?.classList.add("oculto");
+    });
     const msgVacio = !tienePermiso("ver_obras")
       ? "Tu perfil no tiene habilitado el atributo para visualizar obras"
       : ["CONTRATISTA", "INSPECCION", "INGENIERO_SUPERVISOR"].includes(rolEf)
@@ -2584,7 +2600,37 @@ function aplicarFiltros(mantenerId = null) {
     document.getElementById("tecNombre").textContent = msgVacio;
     actualizarMapa();
     renderizarResumenMapaInicio();
+    guardarEstadoTrabajoActual();
     emitirEvento("fvr:obra-seleccionada", { obraActual: null, filtradas: [], todas: autorizadas });
+    if (!restaurandoEstadoTrabajo) {
+      sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true });
+    }
+  }
+}
+
+function limpiarSeleccionObra({ reencuadrar = true, guardarEstado = true } = {}) {
+  obraActual = null;
+  modoMapa = "todas";
+  const sel = document.getElementById("selectorObra");
+  if (sel) sel.value = "";
+
+  ["fichaEjecutiva", "fichaTecnica", "panelEditarObraGeneral"].forEach((id) => {
+    document.getElementById(id)?.classList.add("oculto");
+  });
+
+  const ejNom = document.getElementById("ejNombreObra");
+  const tecNom = document.getElementById("tecNombre");
+  if (ejNom) ejNom.textContent = "Selecciona una obra para ver su ficha";
+  if (tecNom) tecNom.textContent = "Selecciona una obra para ver su ficha";
+
+  actualizarMapa({ reencuadrar });
+  renderizarResumenMapaInicio();
+  if (guardarEstado) {
+    guardarEstadoTrabajoActual();
+  }
+  emitirEvento("fvr:obra-seleccionada", { obraActual: null, filtradas, todas: autorizadas });
+  if (!restaurandoEstadoTrabajo) {
+    sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true });
   }
 }
 
@@ -2734,6 +2780,11 @@ export function mostrarVistaPrincipal(vista, { soloInicio = false } = {}) {
   let destino = vista || "mapa";
   if (destino === "ejecutiva" && !tienePermiso("ficha_ejecutiva")) destino = "mapa";
   if (destino === "tecnica" && !tienePermiso("ficha_tecnica")) destino = "mapa";
+  if ((destino === "ejecutiva" || destino === "tecnica") && !obraActual) {
+    alert("Selecciona primero una obra en el desplegable superior o en el mapa.");
+    document.getElementById("selectorObra")?.focus();
+    destino = "mapa";
+  }
 
   if (destino === "mapa") {
     inicioMapaActivo = true;
@@ -2816,7 +2867,12 @@ function inicializarEventos() {
   });
 
   document.getElementById("selectorObra")?.addEventListener("change", (e) => {
-    const idx = Number(e.target.value);
+    const val = String(e.target.value ?? "").trim();
+    if (val === "") {
+      limpiarSeleccionObra({ reencuadrar: true, guardarEstado: true });
+      return;
+    }
+    const idx = Number(val);
     if (!Number.isNaN(idx) && filtradas[idx]) {
       renderizar(filtradas[idx], { enfocarEnMapa: true });
     }
@@ -3290,13 +3346,18 @@ async function cargarDatosPrivadosSistema() {
           inpTxt.value = f.texto;
         }
 
-        modoMapa = estadoGuardado.modoMapa === "obra" ? "obra" : "todas";
+        const botonesARestaurar = Array.isArray(estadoGuardado.botonesActivos) ? estadoGuardado.botonesActivos : [];
+        const debeRestaurarObra = Boolean(
+          estadoGuardado.obraId !== null &&
+          estadoGuardado.obraId !== undefined &&
+          (estadoGuardado.modoMapa === "obra" || botonesARestaurar.length > 0)
+        );
+        modoMapa = debeRestaurarObra && estadoGuardado.modoMapa === "obra" ? "obra" : "todas";
         inicioMapaActivo = Boolean(estadoGuardado.inicioMapaActivo);
         multivistaActiva = Boolean(estadoGuardado.multivistaActiva);
-        aplicarFiltros(estadoGuardado.obraId ?? null);
+        aplicarFiltros(debeRestaurarObra ? estadoGuardado.obraId : null);
 
         // Restaurar módulos/vistas que estaban abiertos antes de salir o refrescar
-        const botonesARestaurar = Array.isArray(estadoGuardado.botonesActivos) ? estadoGuardado.botonesActivos : [];
         cerrarPanelesSecundarios();
         aplicarVisibilidadInicioMapa();
 
@@ -3307,13 +3368,13 @@ async function cargarDatosPrivadosSistema() {
 
           botonesARestaurar.forEach((btnId) => {
             if (btnId === "btnVistaEjecutiva") {
-              if (tienePermiso("ficha_ejecutiva")) {
+              if (obraActual && tienePermiso("ficha_ejecutiva")) {
                 document.getElementById("fichaEjecutiva")?.classList.remove("oculto");
               }
               return;
             }
             if (btnId === "btnVistaTecnica") {
-              if (tienePermiso("ficha_tecnica")) {
+              if (obraActual && tienePermiso("ficha_tecnica")) {
                 document.getElementById("fichaTecnica")?.classList.remove("oculto");
               }
               return;
@@ -3401,6 +3462,11 @@ async function iniciarAplicacion() {
       });
   }
 
+  try {
+    localStorage.removeItem("fvr_estado_trabajo_v1");
+  } catch {
+    // ignorar
+  }
   adaptarInterfazAjustesIntegrales();
   // Cargar módulos del Bloque 4 (Nuevas Partidas / Obras Extras) y Soporte Técnico sin requerir cambios en index.html
   import("./mod-partidas.js").catch((err) => console.warn("Módulo mod-partidas.js pendiente:", err));
