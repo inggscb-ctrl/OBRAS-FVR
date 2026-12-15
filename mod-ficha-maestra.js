@@ -1,6 +1,7 @@
 // mod-ficha-maestra.js — Ficha Maestra Ejecutiva 16:9 (Plan Venezuela Renace)
-// + Fórmula Estadística Jerárquica por Alcance (5 Componentes × 25 Actividades, N/A vs 0%, Pesos Personalizables por Obra)
-// + Carga de Avance por Componentes por Edificio/Bloque Individual + Mini-Mapa GPS + Toggles de Impresión
+// + Fórmula Estadística Jerárquica por Alcance (5 Componentes × 25 Actividades + Frentes de Trabajo Personalizados, N/A vs 0%)
+// + Lista de Edificios / Casas con Etiqueta Propia + Carga Precargada por Edificio Individual + Botón "Generar Ficha" por Edificio
+// + Mini-Mapa GPS + Foto de Fachada + Toggles de Impresión (Contratista, Inspección, Supervisor, Etiqueta, GPS, Fotos, Impacto, N/A)
 import { supabase } from "./supabase-api.js";
 import { VE_ESTADOS_ETIQUETAS, VE_COORDENADAS_ESTADOS, normalizarEstadoVE } from "./ve-geo.js";
 
@@ -111,11 +112,11 @@ const TOGGLES_DEFECTO = {
 const MESES_CORTOS = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
 
 let togglesFicha = leerTogglesGuardados();
-let configObraCache = new Map(); // obraId -> config
-let avancesBloquesObraCache = new Map(); // obraId -> array of rows
-let bloqueVistaFicha = "CONSOLIDADO"; // "CONSOLIDADO" | String(bloqueId)
+let configObraCache = new Map();
+let avancesBloquesObraCache = new Map();
+let bloqueVistaFicha = "CONSOLIDADO";
+let bloqueSeleccionadoCargador = null;
 let miniMapaInst = null;
-let miniMapaPin = null;
 
 function leerTogglesGuardados() {
   try {
@@ -201,7 +202,7 @@ function puedeCargarComponentes(auth = obtenerAuth()) {
 export function construirConfigDefecto(plantillaClave = "REHABILITACION_INTEGRAL") {
   const pl = PLANTILLAS_PESOS_FVR[plantillaClave] || PLANTILLAS_PESOS_FVR.REHABILITACION_INTEGRAL;
   const pesos_componentes = { ...pl.pesos };
-  const actividades_config = {};
+  const actividades_config = { _extras: [] };
   for (const comp of COMPONENTES_CATALOGO_FVR) {
     for (const act of comp.actividades) {
       actividades_config[act.clave] = { aplica: true, peso: act.peso };
@@ -218,6 +219,7 @@ export function construirConfigDefecto(plantillaClave = "REHABILITACION_INTEGRAL
 export function normalizarConfigObra(raw) {
   const base = construirConfigDefecto(raw?.plantilla || "REHABILITACION_INTEGRAL");
   if (!raw || typeof raw !== "object") return base;
+
   const pesos = { ...base.pesos_componentes };
   if (raw.pesos_componentes && typeof raw.pesos_componentes === "object") {
     for (const comp of COMPONENTES_CATALOGO_FVR) {
@@ -225,7 +227,20 @@ export function normalizarConfigObra(raw) {
       if (Number.isFinite(v) && v >= 0) pesos[comp.clave] = v;
     }
   }
+
   const acts = { ...base.actividades_config };
+  const extras = Array.isArray(raw.actividades_config?._extras)
+    ? raw.actividades_config._extras
+        .filter((x) => x && x.clave && x.compClave && x.nombre)
+        .map((x) => ({
+          clave: String(x.clave),
+          compClave: String(x.compClave),
+          nombre: String(x.nombre).trim(),
+          peso: Number.isFinite(Number(x.peso)) && Number(x.peso) >= 0 ? Number(x.peso) : 20
+        }))
+    : [];
+  acts._extras = extras;
+
   if (raw.actividades_config && typeof raw.actividades_config === "object") {
     for (const comp of COMPONENTES_CATALOGO_FVR) {
       for (const act of comp.actividades) {
@@ -238,7 +253,15 @@ export function normalizarConfigObra(raw) {
         }
       }
     }
+    for (const ex of extras) {
+      const cfg = raw.actividades_config[ex.clave];
+      acts[ex.clave] = {
+        aplica: cfg ? cfg.aplica !== false : true,
+        peso: cfg && Number.isFinite(Number(cfg.peso)) && Number(cfg.peso) >= 0 ? Number(cfg.peso) : ex.peso
+      };
+    }
   }
+
   return {
     plantilla: raw.plantilla || "REHABILITACION_INTEGRAL",
     pesos_componentes: pesos,
@@ -247,9 +270,14 @@ export function normalizarConfigObra(raw) {
   };
 }
 
-// ==============================================================================
-// FÓRMULA ESTADÍSTICA JERÁRQUICA CON RENORMALIZACIÓN AUTOMÁTICA (N/A vs 0%)
-// ==============================================================================
+function obtenerActividadesDeComponente(comp, cfg) {
+  const extrasComp = (cfg.actividades_config?._extras || []).filter((x) => x.compClave === comp.clave);
+  return [
+    ...comp.actividades.map((a) => ({ ...a, esExtra: false })),
+    ...extrasComp.map((x) => ({ clave: x.clave, nombre: x.nombre, peso: x.peso, esExtra: true }))
+  ];
+}
+
 export function calcularAvancePonderado(avancesActividades = {}, configRaw = null) {
   const cfg = normalizarConfigObra(configRaw);
   const resultadosComp = [];
@@ -261,7 +289,9 @@ export function calcularAvancePonderado(avancesActividades = {}, configRaw = nul
     let sumaPondAct = 0;
     const detalleActs = [];
 
-    for (const act of comp.actividades) {
+    const todasActsComp = obtenerActividadesDeComponente(comp, cfg);
+
+    for (const act of todasActsComp) {
       const cAct = cfg.actividades_config[act.clave] || { aplica: true, peso: act.peso };
       const aplica = cAct.aplica !== false && Number(cAct.peso) > 0;
       const valRaw = avancesActividades?.[act.clave];
@@ -270,6 +300,7 @@ export function calcularAvancePonderado(avancesActividades = {}, configRaw = nul
       detalleActs.push({
         clave: act.clave,
         nombre: act.nombre,
+        esExtra: Boolean(act.esExtra),
         aplica,
         pesoBase: Number(cAct.peso) || 0,
         pct
@@ -315,7 +346,6 @@ export function calcularAvancePonderado(avancesActividades = {}, configRaw = nul
   };
 }
 
-// Consolida los registros de avance por edificio/bloque ponderados por unidades a intervenir
 export function consolidarAvancesObra(obra, rowsBloques = [], configRaw = null) {
   const cfg = normalizarConfigObra(configRaw);
   if (!rowsBloques || !rowsBloques.length) {
@@ -328,12 +358,9 @@ export function consolidarAvancesObra(obra, rowsBloques = [], configRaw = null) 
 
   const bloquesObra = obra?.bloques || [];
   const mapaBloques = new Map(bloquesObra.map((b) => [Number(b.id), b]));
-
-  // Si existen registros de edificios específicos (bloque_id > 0), usarlos; si no, usar bloque_id === 0 (Obra General)
   const reales = rowsBloques.filter((r) => Number(r.bloque_id) > 0);
   const rowsUsadas = reales.length > 0 ? reales : rowsBloques;
 
-  // Calcular peso por edificio/bloque: unidades a intervenir (si tiene) o peso 1
   const items = rowsUsadas.map((r) => {
     const b = mapaBloques.get(Number(r.bloque_id));
     const aInt = b ? Math.max(0, (Number(b.unidadesTotal) || 0) - (Number(b.sinIntervenir) || 0)) : 0;
@@ -347,7 +374,8 @@ export function consolidarAvancesObra(obra, rowsBloques = [], configRaw = null) 
   const avancesConsolidados = {};
 
   for (const comp of COMPONENTES_CATALOGO_FVR) {
-    for (const act of comp.actividades) {
+    const actsComp = obtenerActividadesDeComponente(comp, cfg);
+    for (const act of actsComp) {
       let suma = 0;
       for (const it of items) {
         const val = Number(it.row.avances_actividades?.[act.clave]);
@@ -388,6 +416,27 @@ async function cargarDatosFichaMaestraParaObra(obraId, forzar = false) {
   } catch {
     return { config: construirConfigDefecto(), rows: [] };
   }
+}
+
+async function guardarConfigObraEnDb(obraId, cfgObj) {
+  const auth = obtenerAuth();
+  const payload = {
+    obra_id: Number(obraId),
+    plantilla: cfgObj.plantilla || "PERSONALIZADA",
+    pesos_componentes: cfgObj.pesos_componentes,
+    actividades_config: cfgObj.actividades_config,
+    nota_alcance: cfgObj.nota_alcance || null,
+    updated_by: auth.sesion?.user?.id || null,
+    updated_by_nombre: auth.perfil?.nombre_completo || auth.rolEfectivo,
+    updated_at: new Date().toISOString()
+  };
+  const { error } = await supabase
+    .from("obras_componentes_config")
+    .upsert(payload, { onConflict: "obra_id" });
+  if (!error) {
+    configObraCache.set(Number(obraId), normalizarConfigObra(payload));
+  }
+  return { error };
 }
 
 function inyectarEstilosFichaMaestra() {
@@ -435,7 +484,6 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-toggle-pill input { width: 14px; height: 14px; margin: 0; }
 
-    /* LAYOUT 16:9 PLAN VENEZUELA RENACE */
     .fm-lamina {
       display: grid;
       grid-template-columns: 270px 1fr;
@@ -569,7 +617,6 @@ function inyectarEstilosFichaMaestra() {
       border-top: 1px solid rgba(255, 255, 255, 0.14);
     }
 
-    /* DERECHA */
     .fm-main {
       display: flex;
       flex-direction: column;
@@ -661,7 +708,6 @@ function inyectarEstilosFichaMaestra() {
       letter-spacing: 0.4px;
     }
 
-    /* 4 TARJETAS DE METAS */
     .fm-metas-4 {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -701,7 +747,6 @@ function inyectarEstilosFichaMaestra() {
       margin-top: 1px;
     }
 
-    /* 5 COMPONENTES */
     .fm-comp-banner {
       background: #0f2c59;
       color: #ffffff;
@@ -791,7 +836,6 @@ function inyectarEstilosFichaMaestra() {
       justify-content: space-between;
     }
 
-    /* GALERÍA 4 FOTOS */
     .fm-fotos-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -826,7 +870,6 @@ function inyectarEstilosFichaMaestra() {
       background: rgba(15, 44, 89, 0.85);
     }
 
-    /* PIE IMPACTO + LOGO */
     .fm-impacto-bar {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr auto;
@@ -866,7 +909,6 @@ function inyectarEstilosFichaMaestra() {
       object-fit: contain;
     }
 
-    /* MODAL CONFIGURACIÓN DE PESOS */
     .fm-modal-overlay {
       position: fixed;
       inset: 0;
@@ -879,7 +921,7 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-modal-card {
       width: 100%;
-      max-width: 920px;
+      max-width: 940px;
       max-height: 92vh;
       overflow-y: auto;
       background: var(--superficie, #ffffff);
@@ -888,6 +930,11 @@ function inyectarEstilosFichaMaestra() {
       border-top: 5px solid #d4a017;
       padding: 18px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .fm-blq-row-activa {
+      background: rgba(15, 44, 89, 0.08) !important;
+      outline: 2px solid #0f2c59;
     }
 
     @media (max-width: 1080px) {
@@ -953,7 +1000,6 @@ function inyectarEstilosFichaMaestra() {
 }
 
 function determinarTarjetasMetas(obra, bloqueSelObj = null, rowBloque = null) {
-  // Si se está viendo un edificio/bloque individual
   if (bloqueSelObj) {
     const tipoStr = String(bloqueSelObj.tipoUnidad || "Edificio").toLowerCase();
     const esCasa = tipoStr.includes("casa");
@@ -967,14 +1013,13 @@ function determinarTarjetasMetas(obra, bloqueSelObj = null, rowBloque = null) {
     const plural = esCasa ? "CASAS" : "APARTAMENTOS";
 
     return [
-      { titulo: esCasa ? "TOTAL CASAS (FRENTE)" : "EDIF. / APARTAMENTOS", valor: esCasa ? fmtNum(total) : `01 / ${fmtNum(total)}`, sub: sinInt > 0 ? `A intervenir: ${fmtNum(aIntervenir)}` : bloqueSelObj.bloque, color: "#0f2c59" },
+      { titulo: esCasa ? "TOTAL CASAS" : "EDIF. / APARTAMENTOS", valor: esCasa ? fmtNum(total) : `01 / ${fmtNum(total)}`, sub: sinInt > 0 ? `A intervenir: ${fmtNum(aIntervenir)}` : bloqueSelObj.bloque, color: "#0f2c59" },
       { titulo: `${plural} POR INTERVENIR`, valor: fmtNum(porInt), sub: "Pendientes de inicio", color: "#0284c7" },
       { titulo: `${plural} EN EJECUCIÓN`, valor: fmtNum(enEjec), sub: "Trabajos en curso", color: "#eab308" },
       { titulo: `${plural} CULMINADOS`, valor: fmtNum(culm), sub: entr > 0 ? `Entregados: ${fmtNum(entr)}` : "100% terminados", color: "#16a34a" }
     ];
   }
 
-  // Vista Consolidada de la Obra completa
   const m = obra?.metricas || {};
   const v = m.viviendas || {};
   const edifs = Math.max(0, Number(m.edificios) || (obra?.bloques?.length || 0));
@@ -982,7 +1027,6 @@ function determinarTarjetasMetas(obra, bloqueSelObj = null, rowBloque = null) {
   const casas = Math.max(0, Number(m.casas) || Number(v.casasEnBloques) || 0);
   const totalUnid = aptos + casas;
 
-  // Caso No Residencial (0 viviendas)
   if (totalUnid === 0) {
     return [
       { titulo: "EDIFICACIONES / BLOQUES", valor: pad2(edifs), sub: obra?.categoriaObra || "Obra", color: "#0f2c59" },
@@ -999,10 +1043,6 @@ function determinarTarjetasMetas(obra, bloqueSelObj = null, rowBloque = null) {
   const entr = Math.max(0, Number(v.entregadas) || 0);
   const porInt = Math.max(0, aIntervenir - enEjec - culm);
 
-  // Regla exacta del usuario:
-  // Solo Apartamentos -> TOTAL EDIF. / APARTAMENTOS + APARTAMENTOS ...
-  // Solo Casas -> TOTAL CASAS + CASAS ...
-  // Ambas (Casas + Apartamentos) -> TOTAL VIVIENDAS + VIVIENDAS ...
   if (aptos > 0 && casas === 0) {
     return [
       { titulo: "TOTAL EDIF. / APARTAMENTOS", valor: `${pad2(edifs)} / ${fmtNum(aptos)}`, sub: sinInt > 0 ? `A intervenir: ${fmtNum(aIntervenir)}` : "Meta total de obra", color: "#0f2c59" },
@@ -1033,7 +1073,6 @@ function asegurarContenedorFichaMaestra() {
   const art = document.getElementById("fichaEjecutiva");
   if (!art) return null;
 
-  // Ocultar hijos legados sin eliminarlos (para no romper selectores de app.js u otros módulos)
   if (!art.dataset.fmInit) {
     Array.from(art.children).forEach((ch) => {
       if (ch.id !== "fmRootWrap") {
@@ -1061,7 +1100,6 @@ function pintarMiniMapaGPS(lat, lng, tituloPin, esExacta) {
   if (miniMapaInst) {
     miniMapaInst.remove();
     miniMapaInst = null;
-    miniMapaPin = null;
   }
 
   const latN = Number(lat);
@@ -1079,7 +1117,7 @@ function pintarMiniMapaGPS(lat, lng, tituloPin, esExacta) {
     maxZoom: 18
   }).addTo(miniMapaInst);
 
-  miniMapaPin = L.circleMarker([latN, lngN], {
+  L.circleMarker([latN, lngN], {
     radius: 7,
     fillColor: "#dc2626",
     color: "#ffffff",
@@ -1146,14 +1184,18 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
     calcData = cons.calculo;
   }
 
-  // Avance principal: si hay desglose de componentes cargado usa la fórmula exacta; si no, el avance oficial de la obra/bloque
   const avanceMostrado = tieneDesglose
     ? calcData.avanceGeneral
     : bloqueSelObj
     ? (Number(bloqueSelObj.avanceNum) || 0)
     : (Number(o.metricas?.avanceNum) || 0);
 
-  // Fecha límite de culminación: prioridad Fecha de Entrega Institucional (fecha límite), sino Fecha de Culminación Contractual
+  const etiquetaTexto = bloqueSelObj ? (bloqueSelObj.etiqueta || o.etiqueta) : o.etiqueta;
+  const etiquetaClase = bloqueSelObj ? (bloqueSelObj.etiquetaClase || o.etiquetaClase || "GRIS") : (o.etiquetaClase || "GRIS");
+
+  const famMostradas = bloqueSelObj && Number(bloqueSelObj.familias) > 0 ? Number(bloqueSelObj.familias) : (Number(o.metricas?.familias) || 0);
+  const habMostrados = bloqueSelObj && Number(bloqueSelObj.personas) > 0 ? Number(bloqueSelObj.personas) : (Number(o.metricas?.habitantes) || 0);
+
   const fechaInicioTxt = fmtFechaLamina(o.cronograma?.inicio);
   const fechaLimiteRaw =
     o.cronograma?.entrega && o.cronograma.entrega !== "Por definir" && o.cronograma.entrega !== "—"
@@ -1164,16 +1206,11 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   const estadoNombre = VE_ESTADOS_ETIQUETAS[normalizarEstadoVE(o.ubicacion?.estado)] || o.ubicacion?.estado || "VENEZUELA";
   const tarjetasMetas = determinarTarjetasMetas(o, bloqueSelObj, rowBloqueSel);
 
-  // Foto de fachada (fotoPrincipal) y 4 fotos de avance
   const urlFachada = esUrlFotoValida(o.fotoPrincipal) ? o.fotoPrincipal : (o.galeriaFotos?.[0]?.url || "");
   const fotosAvance = (o.galeriaFotos || [])
     .filter((f) => esUrlFotoValida(f.url) && f.url !== urlFachada)
     .slice(0, 4);
-  if (fotosAvance.length === 0 && esUrlFotoValida(urlFachada)) {
-    // Si solo existe 1 foto en la obra, no duplicar en galería
-  }
 
-  // GPS (bloque individual si tiene GPS propio, si no obra)
   const estNorm = normalizarEstadoVE(o.ubicacion?.estado || "CARACAS");
   const [cLat, cLng] = VE_COORDENADAS_ESTADOS[estNorm] || [10.4806, -66.9036];
   const latMapa = bloqueSelObj?.tieneGps ? bloqueSelObj.lat : (o.ubicacion?.lat ?? cLat);
@@ -1204,7 +1241,6 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   const colsCss = `repeat(${Math.max(1, Math.min(5, compsParaMostrar.length))}, minmax(0, 1fr))`;
 
   root.innerHTML = `
-    <!-- BARRA DE CONTROL Y TOGGLES DE IMPRESIÓN (NO SE IMPRIME) -->
     <div class="fm-toolbar no-print-ficha">
       <div class="fm-toggles-wrap">
         <strong style="color:#0f2c59; font-size:0.76rem;">Mostrar / Imprimir:</strong>
@@ -1221,24 +1257,22 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
       <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
         ${bloquesObra.length > 0
           ? `<select id="fmSelBloqueVista" style="padding:5px 8px; font-size:0.76rem; font-weight:700;">
-              <option value="CONSOLIDADO" ${bloqueVistaFicha === "CONSOLIDADO" ? "selected" : ""}>Vista: Obra Consolidada (${bloquesObra.length} edif./bloques)</option>
-              ${bloquesObra.map((b) => `<option value="${b.id}" ${String(bloqueVistaFicha) === String(b.id) ? "selected" : ""}>Solo: ${escaparHtml(b.bloque)} (${escaparHtml(b.tipoUnidad)})</option>`).join("")}
+              <option value="CONSOLIDADO" ${bloqueVistaFicha === "CONSOLIDADO" ? "selected" : ""}>Vista: Obra Consolidada (${bloquesObra.length} edif./casas)</option>
+              ${bloquesObra.map((b) => `<option value="${b.id}" ${String(bloqueVistaFicha) === String(b.id) ? "selected" : ""}>Ficha: ${escaparHtml(b.bloque)} (${escaparHtml(b.etiquetaClase || "GRIS")})</option>`).join("")}
             </select>`
           : ""}
-        ${puedeCargarComponentes() ? `<button type="button" id="btnFmIrCargarComp" style="background:#15803d; padding:5px 10px; font-size:0.75rem;">Cargar Avance por Edificio</button>` : ""}
-        ${puedeConfigurarPesos() ? `<button type="button" id="btnFmAbrirPesos" class="secundario" style="padding:5px 10px; font-size:0.75rem; border-color:#d4a017; color:#854d0e;">⚙ Pesos y Alcance (N/A)</button>` : ""}
+        ${puedeCargarComponentes() ? `<button type="button" id="btnFmIrCargarComp" style="background:#15803d; padding:5px 10px; font-size:0.75rem;">Actualizar Frentes</button>` : ""}
+        ${puedeConfigurarPesos() ? `<button type="button" id="btnFmAbrirPesos" class="secundario" style="padding:5px 10px; font-size:0.75rem; border-color:#d4a017; color:#854d0e;">⚙ Pesos / N/A / Frentes</button>` : ""}
         <button type="button" id="btnFmImprimir" style="background:#0f2c59; padding:5px 11px; font-size:0.76rem;">Imprimir / PDF 16:9</button>
       </div>
     </div>
 
-    <!-- LÁMINA EJECUTIVA 16:9 PLAN VENEZUELA RENACE -->
     <div class="fm-lamina">
-      <!-- COLUMNA IZQUIERDA -->
       <aside class="fm-sidebar">
         <div>
           <div class="fm-side-top">
             <div class="fm-side-estado">${escaparHtml(estadoNombre)}</div>
-            <div class="fm-side-sub">SE CONSTRUYE HOY · ${escaparHtml(o.codigo)}</div>
+            <div class="fm-side-sub">SE CONSTRUYE HOY · ${escaparHtml(o.codigo)}${bloqueSelObj ? ` · ${escaparHtml(bloqueSelObj.bloque)}` : ""}</div>
           </div>
 
           <div class="fm-fachada-box">
@@ -1252,7 +1286,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
           </div>
 
           <div class="fm-avance-box">
-            <div class="fm-avance-lbl">AVANCE GENERAL</div>
+            <div class="fm-avance-lbl">${bloqueSelObj ? `AVANCE · ${escaparHtml(bloqueSelObj.bloque.toUpperCase())}` : "AVANCE GENERAL"}</div>
             <div class="fm-avance-num">${fmtPct(avanceMostrado)}</div>
             <div class="fm-avance-bar">
               <div class="fm-avance-fill" style="width:${Math.min(100, Math.max(0, avanceMostrado)).toFixed(2)}%;"></div>
@@ -1260,7 +1294,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             <div class="fm-avance-sub">DE EJECUCIÓN${tieneDesglose ? " · PONDERADO" : ""}</div>
             ${deltaHtml}
             ${togglesFicha.etiqueta
-              ? `<div style="margin-top:8px;"><span class="badge badge-${escaparHtml(o.etiquetaClase || "GRIS")}" style="font-size:0.68rem;">${escaparHtml(o.etiqueta)}</span></div>`
+              ? `<div style="margin-top:8px;"><span class="badge badge-${escaparHtml(etiquetaClase)}" style="font-size:0.68rem;">${escaparHtml(etiquetaTexto)}</span></div>`
               : ""}
           </div>
         </div>
@@ -1279,7 +1313,6 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
         </div>
       </aside>
 
-      <!-- CUERPO DERECHO -->
       <div class="fm-main">
         <div>
           <header class="fm-header-top">
@@ -1295,7 +1328,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
 
             <div class="fm-meta-strip">
               <div class="fm-obra-ident">
-                <strong>${escaparHtml(o.nombre)}${bloqueSelObj ? ` · ${escaparHtml(bloqueSelObj.bloque)}` : ""}</strong>
+                <strong>${escaparHtml(o.nombre)}${bloqueSelObj ? ` — ${escaparHtml(bloqueSelObj.bloque)}` : ""}</strong>
                 <span style="color:#dbeafe;">${escaparHtml(o.ubicacion?.municipioParroquia || "—")}${o.ubicacion?.referencia && o.ubicacion.referencia !== "—" ? ` · ${escaparHtml(o.ubicacion.referencia)}` : ""}</span>
               </div>
 
@@ -1316,7 +1349,6 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             </div>
           </header>
 
-          <!-- 4 TARJETAS DE METAS INTELIGENTES -->
           <div class="fm-metas-4">
             ${tarjetasMetas
               .map(
@@ -1331,9 +1363,8 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
               .join("")}
           </div>
 
-          <!-- MATRIZ DE AVANCE POR COMPONENTE -->
           <div class="fm-comp-banner">
-            <span>AVANCE POR COMPONENTE ${tieneDesglose ? "" : "(SIN DESGLOSE CARGADO AÚN)"}</span>
+            <span>AVANCE POR COMPONENTE / FRENTES DE TRABAJO ${tieneDesglose ? "" : "(SIN DESGLOSE CARGADO AÚN)"}</span>
             <span style="font-size:0.7rem; color:#fde68a;">CONSTRUYENDO COMUNIDADES MÁS FUERTES</span>
           </div>
 
@@ -1375,7 +1406,6 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
               .join("")}
           </div>
 
-          <!-- GALERÍA DE 4 FOTOS DE AVANCE -->
           ${togglesFicha.fotos
             ? `
             <div class="fm-comp-banner" style="background:#102d5c;">
@@ -1401,17 +1431,16 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             : ""}
         </div>
 
-        <!-- PIE DE IMPACTO SOCIAL + LOGO -->
         ${togglesFicha.impacto
           ? `
           <footer class="fm-impacto-bar">
             <div class="fm-imp-dato">
               <small>FAMILIAS</small>
-              <strong>${fmtNum(o.metricas?.familias || 0)}</strong>
+              <strong>${fmtNum(famMostradas)}</strong>
             </div>
             <div class="fm-imp-dato">
               <small>HABITANTES</small>
-              <strong>${fmtNum(o.metricas?.habitantes || 0)}</strong>
+              <strong>${fmtNum(habMostrados)}</strong>
             </div>
             <div class="fm-imp-dato">
               <small>TRABAJADORES</small>
@@ -1429,7 +1458,6 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
     </div>
   `;
 
-  // Enlazar toggles de impresión
   root.querySelectorAll("[data-fm-tog]").forEach((chk) => {
     chk.addEventListener("change", () => {
       const k = chk.getAttribute("data-fm-tog");
@@ -1445,21 +1473,12 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   });
 
   document.getElementById("btnFmImprimir")?.addEventListener("click", imprimirFichaMaestra16x9);
-
   document.getElementById("btnFmAbrirPesos")?.addEventListener("click", () => abrirModalPesosAlcance(o, config));
 
   document.getElementById("btnFmIrCargarComp")?.addEventListener("click", () => {
-    const panelAv = document.getElementById("panelAvancesSemanales");
-    const btnAv = document.getElementById("btnToggleAvancesSemanales");
-    if (panelAv && panelAv.classList.contains("oculto") && btnAv) {
-      btnAv.click();
-    }
-    setTimeout(() => {
-      document.getElementById("tabAvComponentes")?.click();
-    }, 120);
+    abrirCargadorDeBloque(bloqueSelObj ? Number(bloqueSelObj.id) : null);
   });
 
-  // Zoom en imágenes
   root.querySelectorAll(".fm-img-zoom").forEach((img) => {
     img.addEventListener("click", () => {
       const modal = document.getElementById("visorFotoAmpliada");
@@ -1476,13 +1495,10 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   });
 
   if (togglesFicha.gps) {
-    pintarMiniMapaGPS(latMapa, lngMapa, `${o.codigo} — ${o.nombre}`, esGpsExacto);
+    pintarMiniMapaGPS(latMapa, lngMapa, `${o.codigo}${bloqueSelObj ? ` · ${bloqueSelObj.bloque}` : ""}`, esGpsExacto);
   }
 }
 
-// ==============================================================================
-// MODAL CONFIGURADOR DE PESOS Y ALCANCE (N/A vs 0%) POR OBRA
-// ==============================================================================
 function abrirModalPesosAlcance(obra, configActual) {
   let modal = document.getElementById("modalConfigPesosFVR");
   if (!modal) {
@@ -1498,17 +1514,17 @@ function abrirModalPesosAlcance(obra, configActual) {
     <div class="fm-modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
         <div>
-          <h3 style="margin:0; font-size:1.04rem; color:var(--primario);">Configurar Alcance (N/A) y Ponderación Personalizada</h3>
+          <h3 style="margin:0; font-size:1.04rem; color:var(--primario);">Configurar Alcance (N/A), Pesos y Frentes de Trabajo Extra</h3>
           <small style="color:var(--texto-suave);">${escaparHtml(obra.codigo)} — ${escaparHtml(obra.nombre)}</small>
         </div>
         <button type="button" id="btnCerrarModalPesos" class="secundario" style="padding:4px 10px;">✕</button>
       </div>
 
       <div style="padding:10px 12px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; font-size:0.79rem; color:#1e3a8a; margin-bottom:12px;">
-        <strong>Renormalización automática:</strong> Desmarca las actividades que <strong>NO forman parte del alcance (N/A)</strong> de esta obra. Sus pesos salen del denominador automáticamente y el sistema recalcula los porcentajes efectivos al 100%.
+        <strong>Renormalización automática:</strong> Desmarca lo que sea <strong>N/A</strong> y suma frentes de trabajo adicionales si esta obra tiene partidas fuera de las 25 predeterminadas. Los porcentajes se reescalan al 100% automáticamente.
       </div>
 
-      <div class="grid-2" style="margin-bottom:12px;">
+      <div class="grid-2" style="margin-bottom:10px;">
         <div>
           <label for="fmPlantillaSel">Plantilla Rápida por Tipología</label>
           <select id="fmPlantillaSel" style="width:100%;">
@@ -1517,7 +1533,19 @@ function abrirModalPesosAlcance(obra, configActual) {
         </div>
         <div>
           <label for="fmNotaAlcanceInp">Nota / Justificación del Alcance (opcional)</label>
-          <input id="fmNotaAlcanceInp" type="text" value="${escaparHtml(cfg.nota_alcance || "")}" placeholder="Ej. Pesos ajustados según presupuesto aprobado / sin ascensores" style="width:100%;" />
+          <input id="fmNotaAlcanceInp" type="text" value="${escaparHtml(cfg.nota_alcance || "")}" placeholder="Ej. Pesos según presupuesto aprobado / sin ascensores" style="width:100%;" />
+        </div>
+      </div>
+
+      <div style="padding:10px 12px; border:1px dashed #0f2c59; border-radius:9px; background:var(--superficie-suave); margin-bottom:12px;">
+        <strong style="display:block; font-size:0.8rem; color:var(--primario); margin-bottom:6px;">+ Sumar Nuevo Frente de Trabajo (Actividad Extra)</strong>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select id="fmExtraCompSel" style="min-width:155px; padding:5px 7px; font-size:0.78rem;">
+            ${COMPONENTES_CATALOGO_FVR.map((c) => `<option value="${c.clave}">${escaparHtml(c.nombre)}</option>`).join("")}
+          </select>
+          <input id="fmExtraNombreInp" type="text" placeholder="Ej. Planta Eléctrica / Tanque de Agua / Ventanas" style="flex:1; min-width:200px; padding:5px 8px; font-size:0.78rem;" />
+          <input id="fmExtraPesoInp" type="number" min="1" max="100" value="20" style="width:70px; padding:5px 6px; font-size:0.78rem;" title="Peso interno" />
+          <button type="button" id="btnFmAgregarExtraModal" style="background:#15803d; padding:6px 12px; font-size:0.77rem;">+ Agregar Frente</button>
         </div>
       </div>
 
@@ -1534,15 +1562,16 @@ function abrirModalPesosAlcance(obra, configActual) {
   `;
 
   modal.classList.remove("oculto");
-
   const estadoEdit = JSON.parse(JSON.stringify(cfg));
+  if (!Array.isArray(estadoEdit.actividades_config._extras)) estadoEdit.actividades_config._extras = [];
 
   function pintarGridEditor() {
     const grid = document.getElementById("fmEditorPesosGrid");
     if (!grid) return;
 
     const sumaComp = COMPONENTES_CATALOGO_FVR.reduce((acc, c) => {
-      const algAct = c.actividades.some((a) => estadoEdit.actividades_config[a.clave]?.aplica !== false);
+      const actsComp = obtenerActividadesDeComponente(c, estadoEdit);
+      const algAct = actsComp.some((a) => estadoEdit.actividades_config[a.clave]?.aplica !== false);
       return acc + (algAct ? (Number(estadoEdit.pesos_componentes[c.clave]) || 0) : 0);
     }, 0);
 
@@ -1551,7 +1580,8 @@ function abrirModalPesosAlcance(obra, configActual) {
 
     grid.innerHTML = COMPONENTES_CATALOGO_FVR.map((comp) => {
       const pesoC = Number(estadoEdit.pesos_componentes[comp.clave]) || 0;
-      const algAct = comp.actividades.some((a) => estadoEdit.actividades_config[a.clave]?.aplica !== false);
+      const actsComp = obtenerActividadesDeComponente(comp, estadoEdit);
+      const algAct = actsComp.some((a) => estadoEdit.actividades_config[a.clave]?.aplica !== false);
       const effC = algAct && sumaComp > 0 ? Math.round((pesoC / sumaComp) * 100) : 0;
 
       return `
@@ -1561,14 +1591,15 @@ function abrirModalPesosAlcance(obra, configActual) {
             <input type="number" min="0" max="100" step="1" class="inp-peso-comp" data-comp="${comp.clave}" value="${pesoC}" style="width:58px; padding:2px 5px; font-size:0.76rem; color:#0f172a;" title="Peso del componente" />
           </div>
           <div style="padding:8px 10px; display:flex; flex-direction:column; gap:5px;">
-            ${comp.actividades
+            ${actsComp
               .map((act) => {
                 const cA = estadoEdit.actividades_config[act.clave] || { aplica: true, peso: act.peso };
                 return `
-                  <div style="display:grid; grid-template-columns:18px 1fr 54px; gap:6px; align-items:center; font-size:0.76rem;">
+                  <div style="display:grid; grid-template-columns:18px 1fr 50px ${act.esExtra ? "22px" : ""}; gap:5px; align-items:center; font-size:0.76rem;">
                     <input type="checkbox" class="chk-act-aplica" data-act="${act.clave}" ${cA.aplica !== false ? "checked" : ""} title="Desmarca para marcar N/A" />
-                    <span style="${cA.aplica === false ? "text-decoration:line-through; color:#94a3b8;" : "font-weight:600;"}">${escaparHtml(act.nombre)}</span>
-                    <input type="number" min="0" max="100" step="1" class="inp-peso-act" data-act="${act.clave}" value="${Number(cA.peso) || 0}" ${cA.aplica === false ? "disabled" : ""} style="padding:2px 5px; font-size:0.74rem;" title="Peso interno de la actividad" />
+                    <span style="${cA.aplica === false ? "text-decoration:line-through; color:#94a3b8;" : "font-weight:600;"}">${escaparHtml(act.nombre)}${act.esExtra ? " ★" : ""}</span>
+                    <input type="number" min="0" max="100" step="1" class="inp-peso-act" data-act="${act.clave}" value="${Number(cA.peso) || 0}" ${cA.aplica === false ? "disabled" : ""} style="padding:2px 5px; font-size:0.74rem;" title="Peso interno" />
+                    ${act.esExtra ? `<button type="button" class="btn-del-extra" data-act="${act.clave}" title="Eliminar frente extra" style="padding:1px 4px; font-size:0.68rem; background:#fee2e2; color:#dc2626; border:1px solid #fecaca;">✕</button>` : ""}
                   </div>
                 `;
               })
@@ -1609,9 +1640,33 @@ function abrirModalPesosAlcance(obra, configActual) {
         pintarGridEditor();
       });
     });
+
+    grid.querySelectorAll(".btn-del-extra").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const k = btn.getAttribute("data-act");
+        estadoEdit.actividades_config._extras = estadoEdit.actividades_config._extras.filter((x) => x.clave !== k);
+        delete estadoEdit.actividades_config[k];
+        pintarGridEditor();
+      });
+    });
   }
 
   pintarGridEditor();
+
+  document.getElementById("btnFmAgregarExtraModal")?.addEventListener("click", () => {
+    const compC = document.getElementById("fmExtraCompSel")?.value || "EXTERIORES";
+    const nom = document.getElementById("fmExtraNombreInp")?.value.trim() || "";
+    const peso = Math.max(1, Number(document.getElementById("fmExtraPesoInp")?.value) || 20);
+    if (!nom) {
+      alert("Escribe el nombre del nuevo frente de trabajo.");
+      return;
+    }
+    const clave = `EXTRA_${Date.now()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    estadoEdit.actividades_config._extras.push({ clave, compClave: compC, nombre: nom, peso });
+    estadoEdit.actividades_config[clave] = { aplica: true, peso };
+    document.getElementById("fmExtraNombreInp").value = "";
+    pintarGridEditor();
+  });
 
   document.getElementById("fmPlantillaSel")?.addEventListener("change", (e) => {
     const k = e.target.value;
@@ -1628,25 +1683,12 @@ function abrirModalPesosAlcance(obra, configActual) {
   document.getElementById("btnCancelarConfigPesos")?.addEventListener("click", cerrar);
 
   document.getElementById("btnGuardarConfigPesos")?.addEventListener("click", async () => {
-    const auth = obtenerAuth();
     const btn = document.getElementById("btnGuardarConfigPesos");
     if (btn) btn.disabled = true;
+    estadoEdit.plantilla = document.getElementById("fmPlantillaSel")?.value || "PERSONALIZADA";
+    estadoEdit.nota_alcance = document.getElementById("fmNotaAlcanceInp")?.value.trim() || null;
 
-    const payload = {
-      obra_id: Number(obra.id),
-      plantilla: document.getElementById("fmPlantillaSel")?.value || "PERSONALIZADA",
-      pesos_componentes: estadoEdit.pesos_componentes,
-      actividades_config: estadoEdit.actividades_config,
-      nota_alcance: document.getElementById("fmNotaAlcanceInp")?.value.trim() || null,
-      updated_by: auth.sesion?.user?.id || null,
-      updated_by_nombre: auth.perfil?.nombre_completo || auth.rolEfectivo,
-      updated_at: new Date().toISOString()
-    };
-
-    const { error } = await supabase
-      .from("obras_componentes_config")
-      .upsert(payload, { onConflict: "obra_id" });
-
+    const { error } = await guardarConfigObraEnDb(obra.id, estadoEdit);
     if (btn) btn.disabled = false;
 
     if (error) {
@@ -1654,24 +1696,20 @@ function abrirModalPesosAlcance(obra, configActual) {
       return;
     }
 
-    configObraCache.set(Number(obra.id), normalizarConfigObra(payload));
-    alert("Alcance y ponderación guardados. La Ficha Maestra y la fórmula se recalcularon automáticamente.");
+    alert("Alcance, pesos y frentes de trabajo guardados.");
     cerrar();
     await renderizarFichaMaestra(obra, { forzarRecarga: true });
     window.FVR_FICHA_MAESTRA?.refrescarCargadorComponentes?.();
   });
 }
 
-// ==============================================================================
-// CARGADOR DE AVANCE POR COMPONENTES POR EDIFICIO INDIVIDUAL (EN MOD-AVANCES)
-// ==============================================================================
-export async function renderizarCargadorComponentesEnContenedor(containerId) {
+export async function renderizarCargadorComponentesEnContenedor(containerId, bloqueIdPreferido = null) {
   const cont = document.getElementById(containerId);
   if (!cont) return;
 
   const obra = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
   if (!obra) {
-    cont.innerHTML = `<div class="kpi-box"><small style="color:var(--texto-suave); text-transform:none;">Selecciona primero una obra en el desplegable superior para cargar el avance por componentes y por edificio individual.</small></div>`;
+    cont.innerHTML = `<div class="kpi-box"><small style="color:var(--texto-suave); text-transform:none;">Selecciona primero una obra en el desplegable superior para ver su lista de edificios/casas y actualizar los frentes de trabajo.</small></div>`;
     return;
   }
 
@@ -1679,29 +1717,98 @@ export async function renderizarCargadorComponentesEnContenedor(containerId) {
   const bloques = obra.bloques || [];
   const puedeEd = puedeCargarComponentes();
 
-  // Opciones de edificios/bloques individuales (o Obra General si aún no tiene edificios desglosados)
   const opcionesBloques = bloques.length > 0
     ? bloques.map((b) => ({
         id: Number(b.id),
         nombre: `${b.bloque} (${b.tipoUnidad}${b.unidadesTotal > 0 ? ` · ${b.unidadesTotal} unid.` : ""})`,
         bloqueObj: b
       }))
-    : [{ id: 0, nombre: "Obra General (sin edificios individuales cargados aún)", bloqueObj: null }];
+    : [{ id: 0, nombre: "Obra General (registra tus edificios o casas para llevar ficha y etiqueta individual)", bloqueObj: null }];
+
+  if (bloqueIdPreferido !== null && opcionesBloques.some((o) => o.id === Number(bloqueIdPreferido))) {
+    bloqueSeleccionadoCargador = Number(bloqueIdPreferido);
+  } else if (bloqueSeleccionadoCargador === null || !opcionesBloques.some((o) => o.id === Number(bloqueSeleccionadoCargador))) {
+    bloqueSeleccionadoCargador = opcionesBloques[0].id;
+  }
 
   const consActual = consolidarAvancesObra(obra, rows, config);
 
+  const tablaEdificiosHtml = bloques.length > 0
+    ? `
+      <div style="margin-bottom:14px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie); padding:10px 12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <div>
+            <strong style="font-size:0.88rem; color:var(--primario);">Lista de Edificios / Casas de esta Obra (${bloques.length}) — Cada uno con su Etiqueta y Ficha propia</strong>
+            <small style="display:block; color:var(--texto-suave);">Haz clic en <strong>Actualizar Frentes</strong> para precargar sus avances abajo o en <strong>Generar Ficha</strong> para abrir su lámina 16:9 lista para PDF.</small>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="btnCompIrRegistrarEdif" class="secundario" style="padding:5px 10px; font-size:0.76rem; border-color:#0f2c59; color:#0f2c59;">+ Registrar Edificio / Casa</button>
+            <button type="button" id="btnCompFichaConsolidada" style="background:#0f2c59; padding:5px 10px; font-size:0.76rem;">Ficha Consolidada Obra</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Edificio / Casa</th>
+                <th>Etiqueta Propia</th>
+                <th>Unidades (Ejec. / Culm.)</th>
+                <th>Avance Actual</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyListaEdifEnAvances">
+              ${bloques
+                .map((b) => {
+                  const row = rows.find((r) => Number(r.bloque_id) === Number(b.id));
+                  const avVal = row ? Number(row.avance_bloque_calc) : (Number(b.avanceNum) || 0);
+                  const ejVal = row?.unidades_en_ejecucion != null ? row.unidades_en_ejecucion : (b.enEjecucion || 0);
+                  const cuVal = row?.unidades_culminadas != null ? row.unidades_culminadas : (b.culminadas || 0);
+                  const activa = Number(bloqueSeleccionadoCargador) === Number(b.id);
+                  return `
+                    <tr class="${activa ? "fm-blq-row-activa" : ""}" data-blq-row="${b.id}">
+                      <td>
+                        <strong>${escaparHtml(b.bloque)}</strong>
+                        <small style="display:block; color:var(--texto-suave);">${escaparHtml(b.tipoUnidad)}${b.sector && b.sector !== "—" ? ` · ${escaparHtml(b.sector)}` : ""}</small>
+                      </td>
+                      <td><span class="badge badge-${escaparHtml(b.etiquetaClase || "GRIS")}" style="font-size:0.7rem;">${escaparHtml(b.etiqueta)}</span></td>
+                      <td style="font-size:0.79rem; white-space:nowrap;">Total: <strong>${b.unidadesTotal || 0}</strong> · Ejec: ${ejVal} · Culm: <strong style="color:#15803d;">${cuVal}</strong></td>
+                      <td><strong style="color:#0f2c59;">${fmtPct(avVal, 2)}</strong>${row ? `<small style="display:block; color:#15803d;">Precargado ✓</small>` : `<small style="display:block; color:var(--texto-suave);">Pendiente</small>`}</td>
+                      <td style="white-space:nowrap;">
+                        <button type="button" class="secundario btn-sel-edif-frentes" data-bid="${b.id}" style="padding:4px 8px; font-size:0.74rem;">Actualizar Frentes</button>
+                        <button type="button" class="btn-gen-ficha-edif" data-bid="${b.id}" style="padding:4px 9px; font-size:0.74rem; background:#0f2c59; margin-left:4px;">Generar Ficha</button>
+                      </td>
+                    </tr>
+                  `;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `
+    : `
+      <div style="margin-bottom:12px; padding:10px 12px; border-radius:9px; background:#fef9c3; border:1px solid #fde047; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.81rem;">
+        <span><strong>Esta obra aún no tiene edificios o casas registrados individualmente.</strong> Registra cada edificio/casa con su propia etiqueta para generar una ficha independiente por cada uno.</span>
+        <button type="button" id="btnCompIrRegistrarEdif" style="background:#0f2c59; padding:5px 11px; font-size:0.76rem;">+ Registrar Edificios / Casas</button>
+      </div>
+    `;
+
   cont.innerHTML = `
-    <div style="padding:13px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie-suave);">
+    ${tablaEdificiosHtml}
+
+    <div id="boxEditorFrentesEdificio" style="padding:13px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie-suave);">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <div>
-          <strong style="font-size:0.94rem; color:var(--primario);">Carga de Avance por Componentes por Edificio / Bloque Individual</strong>
+          <strong style="font-size:0.94rem; color:var(--primario);">Actualizar Frentes de Trabajo (Siempre Precargado)</strong>
           <small style="display:block; color:var(--texto-suave);">
-            Las empresas y supervisores cargan los % activos de cada edificio; la fórmula pondera automáticamente el avance del edificio y el consolidado oficial de la obra.
+            Los últimos porcentajes guardados se cargan automáticamente: solo actualiza lo que avanzó esta semana y genera la ficha al instante.
           </small>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          ${puedeConfigurarPesos() ? `<button type="button" id="btnCompConfigPesosInline" class="secundario" style="padding:5px 10px; font-size:0.76rem; border-color:#d4a017; color:#854d0e;">⚙ Configurar Pesos / N/A</button>` : ""}
-          <button type="button" id="btnCompPasarASemanal" style="background:#0f2c59; padding:5px 11px; font-size:0.76rem;">Llevar % Consolidado a Avance Semanal →</button>
+          ${puedeConfigurarPesos() ? `<button type="button" id="btnCompConfigPesosInline" class="secundario" style="padding:5px 10px; font-size:0.76rem; border-color:#d4a017; color:#854d0e;">⚙ Pesos / N/A</button>` : ""}
+          <button type="button" id="btnCompGenerarFichaActual" style="background:#0f2c59; padding:5px 11px; font-size:0.76rem;">Generar Ficha de este Edificio</button>
+          <button type="button" id="btnCompPasarASemanal" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Llevar % a Avance Semanal →</button>
         </div>
       </div>
 
@@ -1711,23 +1818,23 @@ export async function renderizarCargadorComponentesEnContenedor(containerId) {
           <div><strong id="compKpiObraTotal" style="color:#0f2c59;">${consActual.tieneDesglose ? fmtPct(consActual.calculo.avanceGeneral) : "Sin carga"}</strong></div>
         </div>
         <div class="kpi-box" style="border-top-color:#15803d;">
-          <small>Avance Calculado del Edificio Seleccionado</small>
+          <small>Avance Calculado del Edificio Activo</small>
           <div><strong id="compKpiBloqueActual" style="color:#15803d;">0,00%</strong></div>
         </div>
         <div class="kpi-box" style="border-top-color:#d4a017;">
-          <small>Edificios con Avance Cargado</small>
+          <small>Edificios con Frentes Cargados</small>
           <div><strong>${rows.filter((r) => Number(r.bloque_id) > 0).length} / ${bloques.length || 1}</strong></div>
         </div>
       </div>
 
       <div class="grid-2" style="margin-bottom:12px;">
         <div>
-          <label for="compBloqueSelector"><strong>1. Selecciona el Edificio / Bloque Individual *</strong></label>
+          <label for="compBloqueSelector"><strong>Edificio / Casa en Edición *</strong></label>
           <select id="compBloqueSelector" style="width:100%; font-weight:700;">
             ${opcionesBloques.map((op) => {
               const r = rows.find((x) => Number(x.bloque_id) === op.id);
               const pctTxt = r ? ` — ${fmtPct(r.avance_bloque_calc, 1)}` : " — Sin cargar";
-              return `<option value="${op.id}">${escaparHtml(op.nombre)}${pctTxt}</option>`;
+              return `<option value="${op.id}" ${Number(bloqueSeleccionadoCargador) === op.id ? "selected" : ""}>${escaparHtml(op.nombre)}${pctTxt}</option>`;
             }).join("")}
           </select>
         </div>
@@ -1743,10 +1850,23 @@ export async function renderizarCargadorComponentesEnContenedor(containerId) {
         </div>
       </div>
 
+      ${puedeEd
+        ? `<div style="margin-bottom:12px; padding:9px 11px; border:1px dashed #15803d; border-radius:8px; background:var(--superficie); display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+            <strong style="font-size:0.76rem; color:#15803d;">+ Sumar Frente de Trabajo:</strong>
+            <select id="compQuickExtraComp" style="padding:4px 7px; font-size:0.76rem;">
+              ${COMPONENTES_CATALOGO_FVR.map((c) => `<option value="${c.clave}">${escaparHtml(c.nombre)}</option>`).join("")}
+            </select>
+            <input id="compQuickExtraNom" type="text" placeholder="Nombre del frente adicional (ej. Tanque / Planta / Cancha)" style="flex:1; min-width:190px; padding:4px 8px; font-size:0.76rem;" />
+            <input id="compQuickExtraPeso" type="number" min="1" max="100" value="20" style="width:62px; padding:4px 6px; font-size:0.76rem;" title="Peso" />
+            <button type="button" id="btnCompSumarFrenteRapido" style="background:#15803d; padding:5px 11px; font-size:0.75rem;">Sumar Frente</button>
+          </div>`
+        : ""}
+
       <div id="compInputs5Columnas" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px;"></div>
 
       <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
         ${puedeEd ? `<button type="button" id="btnGuardarAvanceCompBloque" style="background:#15803d; padding:9px 16px;">Guardar Avance de este Edificio</button>` : `<small style="color:var(--texto-suave);">Modo solo lectura para tu perfil.</small>`}
+        <button type="button" id="btnGuardarYGenerarFicha" style="background:#0f2c59; padding:9px 16px;">${puedeEd ? "Guardar y Generar Ficha 16:9" : "Generar Ficha 16:9"}</button>
         <small id="compEstadoGuardadoTxt" style="color:var(--texto-suave);"></small>
       </div>
     </div>
@@ -1754,10 +1874,69 @@ export async function renderizarCargadorComponentesEnContenedor(containerId) {
 
   document.getElementById("btnCompConfigPesosInline")?.addEventListener("click", () => abrirModalPesosAlcance(obra, config));
 
+  document.getElementById("btnCompIrRegistrarEdif")?.addEventListener("click", () => {
+    const btnBlq = document.getElementById("btnToggleBloques");
+    if (btnBlq) btnBlq.click();
+  });
+
+  document.getElementById("btnCompFichaConsolidada")?.addEventListener("click", () => {
+    abrirFichaDeBloque("CONSOLIDADO");
+  });
+
+  cont.querySelectorAll(".btn-sel-edif-frentes").forEach((b) => {
+    b.addEventListener("click", () => {
+      const bid = Number(b.getAttribute("data-bid"));
+      bloqueSeleccionadoCargador = bid;
+      const sel = document.getElementById("compBloqueSelector");
+      if (sel) sel.value = String(bid);
+      cont.querySelectorAll("#tbodyListaEdifEnAvances tr").forEach((tr) => {
+        tr.classList.toggle("fm-blq-row-activa", Number(tr.getAttribute("data-blq-row")) === bid);
+      });
+      cargarBloqueEnInputs();
+      document.getElementById("boxEditorFrentesEdificio")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  });
+
+  cont.querySelectorAll(".btn-gen-ficha-edif").forEach((b) => {
+    b.addEventListener("click", () => {
+      abrirFichaDeBloque(Number(b.getAttribute("data-bid")));
+    });
+  });
+
+  document.getElementById("btnCompGenerarFichaActual")?.addEventListener("click", () => {
+    const bid = Number(document.getElementById("compBloqueSelector")?.value || 0);
+    abrirFichaDeBloque(bid > 0 ? bid : "CONSOLIDADO");
+  });
+
+  document.getElementById("btnCompSumarFrenteRapido")?.addEventListener("click", async () => {
+    const compC = document.getElementById("compQuickExtraComp")?.value || "EXTERIORES";
+    const nom = document.getElementById("compQuickExtraNom")?.value.trim() || "";
+    const peso = Math.max(1, Number(document.getElementById("compQuickExtraPeso")?.value) || 20);
+    if (!nom) {
+      alert("Escribe el nombre del frente de trabajo adicional.");
+      document.getElementById("compQuickExtraNom")?.focus();
+      return;
+    }
+    const nuevaCfg = JSON.parse(JSON.stringify(config));
+    if (!Array.isArray(nuevaCfg.actividades_config._extras)) nuevaCfg.actividades_config._extras = [];
+    const clave = `EXTRA_${Date.now()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    nuevaCfg.actividades_config._extras.push({ clave, compClave: compC, nombre: nom, peso });
+    nuevaCfg.actividades_config[clave] = { aplica: true, peso };
+
+    const { error } = await guardarConfigObraEnDb(obra.id, nuevaCfg);
+    if (error) {
+      alert("Error sumando frente de trabajo: " + error.message);
+      return;
+    }
+    const bidAct = Number(document.getElementById("compBloqueSelector")?.value || 0);
+    await renderizarCargadorComponentesEnContenedor(containerId, bidAct);
+  });
+
   let valoresActuales = {};
 
   function cargarBloqueEnInputs() {
     const bid = Number(document.getElementById("compBloqueSelector")?.value || 0);
+    bloqueSeleccionadoCargador = bid;
     const row = rows.find((r) => Number(r.bloque_id) === bid);
     const blqObj = opcionesBloques.find((o) => o.id === bid)?.bloqueObj || null;
 
@@ -1795,7 +1974,7 @@ export async function renderizarCargadorComponentesEnContenedor(containerId) {
                 .map(
                   (a) => `
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.76rem;">
-                    <label style="margin:0; font-weight:600; flex:1;">${escaparHtml(a.nombre)}</label>
+                    <label style="margin:0; font-weight:600; flex:1;">${escaparHtml(a.nombre)}${a.esExtra ? " ★" : ""}</label>
                     <input type="number" min="0" max="100" step="1" class="inp-pct-act-blq" data-act="${a.clave}" value="${Math.round(a.pct)}" ${puedeEd ? "" : "disabled"} style="width:66px; padding:3px 6px; font-size:0.78rem; text-align:right;" />
                     <span style="font-size:0.7rem; color:#64748b;">%</span>
                   </div>
@@ -1822,12 +2001,22 @@ export async function renderizarCargadorComponentesEnContenedor(containerId) {
     });
   }
 
-  document.getElementById("compBloqueSelector")?.addEventListener("change", cargarBloqueEnInputs);
+  document.getElementById("compBloqueSelector")?.addEventListener("change", () => {
+    cargarBloqueEnInputs();
+    cont.querySelectorAll("#tbodyListaEdifEnAvances tr").forEach((tr) => {
+      tr.classList.toggle("fm-blq-row-activa", Number(tr.getAttribute("data-blq-row")) === Number(bloqueSeleccionadoCargador));
+    });
+  });
   cargarBloqueEnInputs();
 
-  document.getElementById("btnGuardarAvanceCompBloque")?.addEventListener("click", async () => {
-    const auth = obtenerAuth();
+  async function guardarBloqueActual({ abrirFichaDespues = false } = {}) {
     const bid = Number(document.getElementById("compBloqueSelector")?.value || 0);
+    if (!puedeEd) {
+      if (abrirFichaDespues) abrirFichaDeBloque(bid > 0 ? bid : "CONSOLIDADO");
+      return;
+    }
+
+    const auth = obtenerAuth();
     const blqEntry = opcionesBloques.find((o) => o.id === bid);
     const live = calcularAvancePonderado(valoresActuales, config);
     const compMap = {};
@@ -1839,7 +2028,9 @@ export async function renderizarCargadorComponentesEnContenedor(containerId) {
     const unidCulm = Math.max(0, Number(document.getElementById("compUnidCulmInp")?.value) || 0);
 
     const btn = document.getElementById("btnGuardarAvanceCompBloque");
+    const btn2 = document.getElementById("btnGuardarYGenerarFicha");
     if (btn) btn.disabled = true;
+    if (btn2) btn2.disabled = true;
 
     const payload = {
       obra_id: Number(obra.id),
@@ -1862,11 +2053,11 @@ export async function renderizarCargadorComponentesEnContenedor(containerId) {
 
     if (error) {
       if (btn) btn.disabled = false;
+      if (btn2) btn2.disabled = false;
       alert("Error guardando avance por componentes (verifica haber ejecutado sql-ficha-maestra-psicosocial.sql): " + error.message);
       return;
     }
 
-    // Sincronizar también el avance físico y viviendas del edificio en obras_bloques si es un bloque real
     if (bid > 0) {
       await supabase
         .from("obras_bloques")
@@ -1879,14 +2070,23 @@ export async function renderizarCargadorComponentesEnContenedor(containerId) {
     }
 
     if (btn) btn.disabled = false;
+    if (btn2) btn2.disabled = false;
     const msgEl = document.getElementById("compEstadoGuardadoTxt");
-    if (msgEl) msgEl.textContent = `✓ Guardado (${fmtPct(live.avanceGeneral)}). Recalculando obra...`;
+    if (msgEl) msgEl.textContent = `✓ Guardado (${fmtPct(live.avanceGeneral)}).`;
 
     await cargarDatosFichaMaestraParaObra(obra.id, true);
     await window.FVR_APP?.recargarDatos?.();
-    await renderizarCargadorComponentesEnContenedor(containerId);
-    await renderizarFichaMaestra(window.FVR_APP?.obtenerEstado?.()?.obraActual, { forzarRecarga: true });
-  });
+
+    if (abrirFichaDespues) {
+      await abrirFichaDeBloque(bid > 0 ? bid : "CONSOLIDADO");
+    } else {
+      await renderizarCargadorComponentesEnContenedor(containerId, bid);
+      await renderizarFichaMaestra(window.FVR_APP?.obtenerEstado?.()?.obraActual, { forzarRecarga: true });
+    }
+  }
+
+  document.getElementById("btnGuardarAvanceCompBloque")?.addEventListener("click", () => guardarBloqueActual({ abrirFichaDespues: false }));
+  document.getElementById("btnGuardarYGenerarFicha")?.addEventListener("click", () => guardarBloqueActual({ abrirFichaDespues: true }));
 
   document.getElementById("btnCompPasarASemanal")?.addEventListener("click", async () => {
     const fresh = await cargarDatosFichaMaestraParaObra(obra.id, false);
@@ -1911,10 +2111,32 @@ export async function renderizarCargadorComponentesEnContenedor(containerId) {
   });
 }
 
+async function abrirFichaDeBloque(bloqueId = "CONSOLIDADO") {
+  bloqueVistaFicha = bloqueId === "CONSOLIDADO" || !bloqueId ? "CONSOLIDADO" : String(bloqueId);
+  window.FVR_APP?.mostrarVista?.("ejecutiva");
+  const obra = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  await renderizarFichaMaestra(obra, { forzarRecarga: true });
+  document.getElementById("fichaEjecutiva")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function abrirCargadorDeBloque(bloqueId = null) {
+  const panelAv = document.getElementById("panelAvancesSemanales");
+  const btnAv = document.getElementById("btnToggleAvancesSemanales");
+  if (panelAv && panelAv.classList.contains("oculto") && btnAv) {
+    btnAv.click();
+  }
+  setTimeout(() => {
+    document.getElementById("tabAvComponentes")?.click();
+    renderizarCargadorComponentesEnContenedor("vistaAvComponentesCont", bloqueId);
+  }, 120);
+}
+
 window.FVR_FICHA_MAESTRA = {
   renderizar: renderizarFichaMaestra,
   renderizarCargadorComponentes: renderizarCargadorComponentesEnContenedor,
-  refrescarCargadorComponentes: () => renderizarCargadorComponentesEnContenedor("vistaAvComponentesCont"),
+  refrescarCargadorComponentes: () => renderizarCargadorComponentesEnContenedor("vistaAvComponentesCont", bloqueSeleccionadoCargador),
+  abrirFichaDeBloque,
+  abrirCargadorDeBloque,
   abrirConfigPesos: async () => {
     const o = window.FVR_APP?.obtenerEstado?.()?.obraActual;
     if (!o) return;
@@ -1929,6 +2151,7 @@ function iniciarFichaMaestra() {
 
   window.addEventListener("fvr:obra-seleccionada", (e) => {
     bloqueVistaFicha = "CONSOLIDADO";
+    bloqueSeleccionadoCargador = null;
     const o = e.detail?.obraActual || null;
     renderizarFichaMaestra(o, { forzarRecarga: false });
   });

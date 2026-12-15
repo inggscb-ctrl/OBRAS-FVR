@@ -343,6 +343,7 @@ function crearInterfazAvances() {
 
         <div class="tabs-avances-fvr">
           <button type="button" id="tabAvGrafica" class="tab-av-btn activa">Medidor y Gráfica Histórica</button>
+          <button type="button" id="tabAvComponentes" class="tab-av-btn" style="border-color:#0f2c59;">Frentes por Edificio / Ficha</button>
           <button type="button" id="tabAvCargar" class="tab-av-btn">Cargar Avance Semanal</button>
           <button type="button" id="tabAvValidar" class="tab-av-btn">Validación Jerárquica</button>
           <button type="button" id="tabAvEspeciales" class="tab-av-btn">Reportes Especiales</button>
@@ -373,6 +374,11 @@ function crearInterfazAvances() {
               </tbody>
             </table>
           </div>
+        </div>
+
+        <!-- TAB 1B: FRENTES DE TRABAJO POR EDIFICIO INDIVIDUAL + GENERAR FICHA -->
+        <div id="vistaAvComponentes" class="oculto">
+          <div id="vistaAvComponentesCont">Cargando edificios y frentes de trabajo...</div>
         </div>
 
         <!-- TAB 2: CARGAR AVANCE SEMANAL -->
@@ -577,6 +583,10 @@ function crearInterfazAvances() {
     });
 
     document.getElementById("tabAvGrafica").addEventListener("click", () => cambiarTabAvances("grafica"));
+    document.getElementById("tabAvComponentes")?.addEventListener("click", () => {
+      cambiarTabAvances("componentes");
+      window.FVR_FICHA_MAESTRA?.renderizarCargadorComponentes?.("vistaAvComponentesCont");
+    });
     document.getElementById("tabAvCargar").addEventListener("click", () => cambiarTabAvances("cargar"));
     document.getElementById("tabAvValidar").addEventListener("click", () => cambiarTabAvances("validar"));
     document.getElementById("tabAvEspeciales").addEventListener("click", () => {
@@ -623,6 +633,7 @@ function cambiarTabAvances(tab) {
   tabActiva = tab;
   const mapa = {
     grafica: ["tabAvGrafica", "vistaAvGrafica"],
+    componentes: ["tabAvComponentes", "vistaAvComponentes"],
     cargar: ["tabAvCargar", "vistaAvCargar"],
     validar: ["tabAvValidar", "vistaAvValidar"],
     especiales: ["tabAvEspeciales", "vistaAvEspeciales"],
@@ -1579,6 +1590,9 @@ window.addEventListener("fvr:obra-seleccionada", async () => {
   const panel = document.getElementById("panelAvancesSemanales");
   if (panel && !panel.classList.contains("oculto")) {
     await cargarDatosBloque2();
+    if (tabActiva === "componentes") {
+      window.FVR_FICHA_MAESTRA?.renderizarCargadorComponentes?.("vistaAvComponentesCont");
+    }
   }
 });
 

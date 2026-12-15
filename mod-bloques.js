@@ -715,13 +715,29 @@ async function cargarBloquesDeObraActual() {
           <td style="font-size:0.75rem; white-space:nowrap;">${escaparHtml(gpsTxt)}</td>
           <td>${escaparHtml(b.avance_fisico_bloque || "—")}</td>
           <td style="white-space:nowrap;">
-            ${puedeEditar ? `<button type="button" class="secundario btn-editar-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 8px; font-size:0.78rem;">Editar</button>` : `<small style="color:var(--texto-suave);">Solo lectura</small>`}
-            ${puedeBorrar ? `<button type="button" class="secundario btn-borrar-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 8px; font-size:0.78rem; color:#dc2626; margin-left:4px;">Borrar</button>` : ""}
+            <button type="button" class="btn-ficha-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 8px; font-size:0.75rem; background:#0f2c59;" title="Generar Ficha Maestra 16:9 de este edificio/casa">Ficha</button>
+            <button type="button" class="secundario btn-frentes-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 8px; font-size:0.75rem; margin-left:3px; border-color:#15803d; color:#15803d;" title="Actualizar avance por frentes de trabajo">Frentes</button>
+            ${puedeEditar ? `<button type="button" class="secundario btn-editar-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 8px; font-size:0.75rem; margin-left:3px;">Editar</button>` : ""}
+            ${puedeBorrar ? `<button type="button" class="secundario btn-borrar-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 8px; font-size:0.75rem; color:#dc2626; margin-left:3px;">Borrar</button>` : ""}
           </td>
         </tr>
       `;
     })
     .join("");
+
+  tbody.querySelectorAll(".btn-ficha-blq").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.getAttribute("data-id"));
+      window.FVR_FICHA_MAESTRA?.abrirFichaDeBloque?.(id);
+    });
+  });
+
+  tbody.querySelectorAll(".btn-frentes-blq").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.getAttribute("data-id"));
+      window.FVR_FICHA_MAESTRA?.abrirCargadorDeBloque?.(id);
+    });
+  });
 
   tbody.querySelectorAll(".btn-editar-blq").forEach((btn) => {
     btn.addEventListener("click", () => {

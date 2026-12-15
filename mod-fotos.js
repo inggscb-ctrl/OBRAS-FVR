@@ -551,7 +551,7 @@ function renderizarTabsYGaleria() {
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
             <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
               <span class="badge" style="background:${infoEtapa.fondo}; color:${infoEtapa.color}; font-weight:700;">${infoEtapa.etiqueta}</span>
-              ${esPrincipal ? `<span class="badge badge-ROJO">FOTO PRINCIPAL</span>` : ""}
+              ${esPrincipal ? `<span class="badge badge-ROJO">FACHADA (PRINCIPAL)</span>` : ""}
               ${!enFicha ? `<span class="badge badge-NEUTRO">SOLO ARCHIVO</span>` : ""}
             </div>
             <button type="button" class="secundario btn-borrar-foto" data-id="${escaparHtml(f.id)}" style="padding:3px 7px; font-size:0.76rem; color:#dc2626;">Eliminar</button>
@@ -572,7 +572,7 @@ function renderizarTabsYGaleria() {
               <button type="button" class="btn-toggle-ficha-foto" data-id="${escaparHtml(f.id)}" data-actual="${enFicha ? "1" : "0"}" style="padding:4px 8px; font-size:0.76rem; background:${enFicha ? "#16a34a" : "#64748b"};">
                 ${enFicha ? "En Ficha: SÍ" : "En Ficha: NO"}
               </button>
-              ${!esPrincipal ? `<button type="button" class="secundario btn-principal-foto" data-id="${escaparHtml(f.id)}" style="padding:4px 8px; font-size:0.76rem;">Poner Principal</button>` : ""}
+              ${!esPrincipal ? `<button type="button" class="secundario btn-principal-foto" data-id="${escaparHtml(f.id)}" style="padding:4px 8px; font-size:0.76rem;">Fijar como Fachada</button>` : ""}
             </div>
           </div>
         </div>

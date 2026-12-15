@@ -40,7 +40,13 @@ const ROLES_CATALOGO = {
     nivel: "Nivel 3 · Estratégico",
     etiqueta: "Oficina de Atención al Ciudadano (OAC)",
     badge: "badge-VERDE",
-    desc: "Atención ciudadana, casos sociales, solicitudes desde campo y atención psicosocial."
+    desc: "Atención ciudadana, casos sociales, jornadas comunitarias y entregas de ayudas."
+  },
+  PSICOLOGIA_OAC: {
+    nivel: "Nivel 3 · Especialista Reservado",
+    etiqueta: "Atención Psicosocial (Psicólogo)",
+    badge: "badge-VERDE",
+    desc: "Módulo clínico independiente y confidencial para atención psicosocial."
   },
   DIRECTOR_ESTADAL: {
     nivel: "Nivel 2 · Operacional",

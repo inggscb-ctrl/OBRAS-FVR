@@ -28,6 +28,7 @@ const ATRIBUTOS_CATALOGO = [
   { clave: "expedientes", nombre: "Expedientes", btnIds: ["btnToggleExpedientes"] },
   { clave: "partidas", nombre: "Partidas / Obras Extras", btnIds: ["btnTogglePartidas"] },
   { clave: "oac", nombre: "Atención Ciudadano (OAC)", btnIds: ["btnToggleOAC"] },
+  { clave: "psicosocial", nombre: "Atención Psicosocial (Privado)", btnIds: ["btnTogglePsicosocial"] },
   { clave: "entes_procura", nombre: "Entes Adscritos / Procura", btnIds: ["btnToggleEntesProcura"] },
   { clave: "directorio", nombre: "Directorio", btnIds: ["btnToggleDirectorio"] },
   { clave: "personalizar", nombre: "Personalizar Diseño", btnIds: ["btnTogglePersonalizar"] },
@@ -46,7 +47,8 @@ const ROLES_INFO = [
   { clave: "DIRECTOR_GENERAL", nivel: "Nivel 3 · Estratégico", nombre: "Dir. Ejecución de Seguimiento y Control (DG)", desc: "Ing. Osmel Mejías — Validación suprema, fecha de entrega, asignación exclusiva de supervisores y criterio en partidas." },
   { clave: "DIRECTORA_CONTRATACIONES", nivel: "Nivel 3 · Estratégico", nombre: "Directora de Ejecución de Obras", desc: "Ing. Siboney Tineo — Autoridad única de aprobación definitiva de nuevas partidas/obras extras y expedientes." },
   { clave: "DIRECTOR_MATERIALES", nivel: "Nivel 3 · Estratégico", nombre: "Dir. Procura y Logística de Materiales", desc: "Ramón Narváez — Procura, logística de materiales, nóminas y catálogo de Entes Adscritos." },
-  { clave: "GESTION_SOCIAL", nivel: "Nivel 3 · Estratégico", nombre: "Oficina de Atención al Ciudadano (OAC)", desc: "Atención ciudadana, casos sociales y solicitudes levantadas en urbanismos." },
+  { clave: "GESTION_SOCIAL", nivel: "Nivel 3 · Estratégico", nombre: "Oficina de Atención al Ciudadano (OAC)", desc: "Atención ciudadana, casos sociales, jornadas y ayudas comunitarias." },
+  { clave: "PSICOLOGIA_OAC", nivel: "Nivel 3 · Especialista Reservado", nombre: "Atención Psicosocial (Psicólogo)", desc: "Módulo reservado e independiente para seguimiento psicosocial confidencial." },
   { clave: "DIRECTOR_ESTADAL", nivel: "Nivel 2 · Operacional", nombre: "Director Estadal", desc: "Ingeniero Supervisor con responsabilidad territorial estadal (+ obras asignadas directamente)." },
   { clave: "INGENIERO_SUPERVISOR", nivel: "Nivel 2 · Operacional", nombre: "Ingeniero Supervisor", desc: "Apoyo técnico de Seguimiento y Control: supervisión de obras contratadas y entes adscritos." },
   { clave: "UNIDAD_CONTRATACIONES", nivel: "Nivel 2 · Operacional", nombre: "Unidad de Apoyo de Ejecución de Obras", desc: "Alta de obras nuevas (sin asignar supervisor), directorio, expedientes y carga de adendums." },
@@ -66,98 +68,105 @@ const MATRIZ_POR_DEFECTO = {
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, reportes_rapidos: true, fotos: true, cronograma: true,
-    expedientes: true, partidas: true, oac: true, entes_procura: true, directorio: true, personalizar: true, sesion_unica: false
+    expedientes: true, partidas: true, oac: true, psicosocial: true, entes_procura: true, directorio: true, personalizar: true, sesion_unica: false
   },
   PRESIDENCIA: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: false, reportes_rapidos: true, fotos: false, cronograma: false,
-    expedientes: true, partidas: true, oac: true, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, oac: true, psicosocial: false, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_GENERAL: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: true, reportes_rapidos: true, fotos: false, cronograma: true,
-    expedientes: true, partidas: true, oac: true, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, oac: true, psicosocial: false, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTORA_CONTRATACIONES: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: false, reportes_rapidos: true, fotos: false, cronograma: true,
-    expedientes: true, partidas: true, oac: true, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, oac: true, psicosocial: false, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_MATERIALES: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, reportes_rapidos: true, fotos: false, cronograma: true,
-    expedientes: true, partidas: false, oac: true, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: false, oac: true, psicosocial: false, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   UNIDAD_CONTRATACIONES: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: true, editar_obra: true, bloques: false,
     sin_etiqueta: false, avances: false, reportes_rapidos: true, fotos: false, cronograma: false,
-    expedientes: true, partidas: true, oac: true, entes_procura: false, directorio: true, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, oac: true, psicosocial: false, entes_procura: false, directorio: true, personalizar: false, sesion_unica: false
   },
   UNIDAD_MATERIALES: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, reportes_rapidos: true, fotos: false, cronograma: true,
-    expedientes: true, partidas: false, oac: true, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: false, oac: true, psicosocial: false, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_ESTADAL: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, reportes_rapidos: true, fotos: true, cronograma: true,
-    expedientes: true, partidas: true, oac: true, entes_procura: true, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, oac: true, psicosocial: false, entes_procura: true, directorio: false, personalizar: false, sesion_unica: false
   },
   INGENIERO_SUPERVISOR: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, reportes_rapidos: true, fotos: true, cronograma: true,
-    expedientes: true, partidas: true, oac: true, entes_procura: true, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, oac: true, psicosocial: false, entes_procura: true, directorio: false, personalizar: false, sesion_unica: false
   },
   GESTION_SOCIAL: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_tecnica: false, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, reportes_rapidos: true, fotos: false, cronograma: true,
-    expedientes: true, partidas: false, oac: true, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: false, oac: true, psicosocial: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   },
   INSPECCION: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: true,
     sin_etiqueta: false, avances: true, reportes_rapidos: true, fotos: true, cronograma: true,
-    expedientes: true, partidas: true, oac: true, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, oac: true, psicosocial: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   },
   CONTRATISTA: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: true, reportes_rapidos: true, fotos: true, cronograma: true,
-    expedientes: true, partidas: true, oac: true, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: true, partidas: true, oac: true, psicosocial: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
+  },
+  PSICOLOGIA_OAC: {
+    ver_obras: false, sala_situacional: false,
+    ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
+    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
+    sin_etiqueta: false, avances: false, reportes_rapidos: false, fotos: false, cronograma: false,
+    expedientes: false, partidas: false, oac: false, psicosocial: true, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   },
   PENDIENTE: {
     ver_obras: false, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, reportes_rapidos: false, fotos: false, cronograma: false,
-    expedientes: false, partidas: false, oac: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: false, partidas: false, oac: false, psicosocial: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   },
   ANON: {
     ver_obras: false, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, reportes_rapidos: false, fotos: false, cronograma: false,
-    expedientes: false, partidas: false, oac: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
+    expedientes: false, partidas: false, oac: false, psicosocial: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   }
 };
 
@@ -276,6 +285,7 @@ function aplicarPantallaInicioNeutral() {
     "panelExpedientesFVR",
     "panelPartidasFVR",
     "panelOACFVR",
+    "panelPsicosocialFVR",
     "panelEntesProcuraFVR",
     "panelSalaSituacional",
     "panelSinEtiquetaGris",

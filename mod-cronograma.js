@@ -359,9 +359,10 @@ function crearInterfazCronograma() {
                 <textarea id="alertaMitigacion" rows="2" placeholder="Describe medidas de seguridad, gestión técnica o requerimientos para destrabar..." style="width:100%;"></textarea>
               </div>
               <div>
-                <label for="alertaAdjuntosInput">Adjuntos Multimedia (Fotos, PDF/Office o Video corto ≤ ${MAX_MB_VIDEO_ALERTA} MB)</label>
+                <label for="alertaAdjuntosInput">Adjuntos Multimedia (Fotos / PDF ≤ ${MAX_MB_DOC_ALERTA} MB)</label>
                 <input id="alertaAdjuntosInput" type="file" multiple accept="image/*,video/mp4,video/webm,video/quicktime,.pdf,.doc,.docx,.xls,.xlsx" style="width:100%;" />
-                <small style="color:var(--texto-suave);">Puedes adjuntar fotos, documentos y videos cortos de campo.</small>
+                <label for="alertaUrlDriveInput" style="margin-top:6px;">O Enlace Google Drive (recomendado para videos largos / carpetas)</label>
+                <input id="alertaUrlDriveInput" type="url" placeholder="https://drive.google.com/..." style="width:100%;" />
               </div>
               <div style="display:flex; flex-direction:column; justify-content:flex-end;">
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -892,6 +893,7 @@ function renderizarTablaAlertas() {
             ${a.descripcion_tecnica ? `<small style="display:block; color:var(--texto-suave); margin-top:2px;">${escaparHtml(a.descripcion_tecnica)}</small>` : ""}
             ${a.latitud && a.longitud ? `<div style="margin-top:3px;"><a href="https://maps.google.com/?q=${a.latitud},${a.longitud}" target="_blank" rel="noopener" style="font-size:0.74rem;">📍 GPS ${Number(a.latitud).toFixed(4)}, ${Number(a.longitud).toFixed(4)}${a.precision_gps ? ` (±${Math.round(a.precision_gps)}m)` : ""}</a></div>` : ""}
             ${Array.isArray(a.adjuntos_multimedia) && a.adjuntos_multimedia.length ? `<div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap;">${a.adjuntos_multimedia.map((m) => `<a href="${escaparHtml(m.url)}" target="_blank" rel="noopener" style="font-size:0.73rem; padding:2px 6px; border:1px solid var(--borde); border-radius:5px; text-decoration:none;">${String(m.tipo || "").startsWith("video/") ? "🎬" : String(m.tipo || "").startsWith("image/") ? "🖼" : "📎"} ${escaparHtml((m.nombre || "Archivo").slice(0, 24))}</a>`).join("")}</div>` : ""}
+            ${a.url_drive ? `<div style="margin-top:3px;"><a href="${escaparHtml(a.url_drive)}" target="_blank" rel="noopener" style="font-size:0.74rem; font-weight:700;">📁 Ver Video / Carpeta en Google Drive</a></div>` : ""}
           </td>
           <td style="font-size:0.82rem;">
             <div>${escaparHtml(a.accion_mitigacion || "Sin acción registrada.")}</div>
@@ -1101,7 +1103,8 @@ async function guardarAlertaFormulario(e) {
       latitud: gpsAlertaActual.lat,
       longitud: gpsAlertaActual.lng,
       precision_gps: gpsAlertaActual.precision,
-      adjuntos_multimedia: adjuntos
+      adjuntos_multimedia: adjuntos,
+      url_drive: document.getElementById("alertaUrlDriveInput")?.value.trim() || null
     };
 
     const ejecutar = async (obj) =>
@@ -1111,7 +1114,7 @@ async function guardarAlertaFormulario(e) {
 
     let { error: errorOp } = await ejecutar(payloadCompleto);
     // Compatibilidad si aún no se ejecutó sql-bloque5-oac-alertas.sql
-    if (errorOp && /(departamento_destino|adjuntos_multimedia|precision_gps|emisor_)/i.test(errorOp.message || "")) {
+    if (errorOp && /(departamento_destino|adjuntos_multimedia|precision_gps|emisor_|url_drive)/i.test(errorOp.message || "")) {
       const retry = await ejecutar(payloadBase);
       errorOp = retry.error;
     }
