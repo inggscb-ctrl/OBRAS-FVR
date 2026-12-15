@@ -627,10 +627,15 @@ async function cargarBloquesDeObraActual() {
   const auth = obtenerAuth();
 
   if (!obraActual) {
-    subtitulo.textContent = "No hay ninguna obra seleccionada";
-    tbody.innerHTML = `<tr><td colspan="12">Selecciona primero una obra en el menú superior.</td></tr>`;
-    pintarResumenEntregasObra([]);
+    bloquesActualesObra = [];
+    subtitulo.textContent = "Selecciona primero una obra en el menú superior.";
+    tbody.innerHTML = `<tr><td colspan="12">Selecciona primero una obra en el menú superior para consultar o registrar edificios y casas.</td></tr>`;
+    const boxU = document.getElementById("blqResumenObra");
+    const boxP = document.getElementById("blqResumenPoblacion");
+    if (boxU) boxU.innerHTML = "";
+    if (boxP) boxP.innerHTML = "";
     form?.classList.add("oculto");
+    avisoLect?.classList.add("oculto");
     return;
   }
 

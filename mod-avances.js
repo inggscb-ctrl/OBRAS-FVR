@@ -353,7 +353,7 @@ function crearInterfazAvances() {
         <div id="vistaAvGrafica">
           <div id="avAlertaDiscrepancia" class="oculto" style="margin-bottom:10px; padding:9px 12px; border-radius:8px; background:#fef9c3; border:1px solid #fde047; color:#854d0e; font-size:0.83rem;"></div>
           <div class="grafica-svg-wrap" id="contenedorGraficaAvance">
-            <small style="color:var(--texto-suave);">Cargando curva histórica de avance...</small>
+            <small style="color:var(--texto-suave);">Selecciona primero una obra en el menú superior para ver su curva histórica.</small>
           </div>
           <div style="margin-top:14px; overflow-x:auto;">
             <table>
@@ -369,7 +369,7 @@ function crearInterfazAvances() {
                 </tr>
               </thead>
               <tbody id="tbodyHistorialAvancesObra">
-                <tr><td colspan="7">Cargando historial...</td></tr>
+                <tr><td colspan="7">Selecciona primero una obra en el menú superior.</td></tr>
               </tbody>
             </table>
           </div>
@@ -1136,6 +1136,11 @@ function renderizarBandejaValidacion() {
     return true;
   });
 
+  if (alcance === "OBRA" && !obraAct) {
+    tbody.innerHTML = `<tr><td colspan="5">Selecciona primero una obra en el menú superior, o cambia el filtro a <strong>Todas las obras permitidas</strong>.</td></tr>`;
+    return;
+  }
+
   if (!filtrados.length) {
     tbody.innerHTML = `<tr><td colspan="5">No hay reportes en esta bandeja con el filtro actual.</td></tr>`;
     return;
@@ -1431,6 +1436,73 @@ async function guardarFechaHito(tipo) {
   await cargarDatosBloque2();
 }
 
+function limpiarPanelAvancesSinObra() {
+  avancesObraCache = [];
+  solicitudesObraCache = [];
+
+  const sub = document.getElementById("avSubtituloObra");
+  if (sub) sub.textContent = "Selecciona primero una obra en el menú superior.";
+
+  const kpis = document.getElementById("avKpisResumen");
+  if (kpis) kpis.innerHTML = "";
+
+  document.getElementById("btnRapidoPedirEspecial")?.classList.add("oculto");
+
+  const avisoDisc = document.getElementById("avAlertaDiscrepancia");
+  if (avisoDisc) {
+    avisoDisc.classList.add("oculto");
+    avisoDisc.innerHTML = "";
+  }
+
+  const wrapGraf = document.getElementById("contenedorGraficaAvance");
+  if (wrapGraf) {
+    wrapGraf.innerHTML = `<div style="padding:18px; text-align:center; color:var(--texto-suave);">Selecciona primero una obra en el menú superior para consultar su gráfica histórica y avance validado.</div>`;
+  }
+
+  const tbHist = document.getElementById("tbodyHistorialAvancesObra");
+  if (tbHist) {
+    tbHist.innerHTML = `<tr><td colspan="7">Selecciona primero una obra en el menú superior.</td></tr>`;
+  }
+
+  const formAv = document.getElementById("formAvanceSemanal");
+  if (formAv) {
+    formAv.reset();
+    formAv.classList.add("oculto");
+  }
+  const avisoCarga = document.getElementById("avAvisoNoCarga");
+  if (avisoCarga) {
+    avisoCarga.textContent = "Selecciona primero una obra en el menú superior para registrar un corte de avance semanal.";
+    avisoCarga.classList.remove("oculto");
+  }
+  const hintUlt = document.getElementById("avHintUltimoValidado");
+  if (hintUlt) hintUlt.textContent = "";
+
+  document.getElementById("formSolicitudEspecial")?.classList.add("oculto");
+  const tbSol = document.getElementById("tbodySolicitudesEspeciales");
+  if (tbSol) {
+    tbSol.innerHTML = `<tr><td colspan="6">Selecciona primero una obra en el menú superior.</td></tr>`;
+  }
+
+  ["f3ContractualTxt", "f3ProyectadaTxt", "f3EntregaTxt"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = "—";
+  });
+  const bProy = document.getElementById("f3ProyectadaBadge");
+  if (bProy) {
+    bProy.textContent = "Sin obra seleccionada";
+    bProy.className = "badge badge-NEUTRO";
+  }
+  const fAut = document.getElementById("f3EntregaAutor");
+  if (fAut) fAut.textContent = "";
+  ["inpFechaContractual", "inpFechaProyectada", "inpFechaEntrega"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  ["ctrlFechaContractual", "ctrlFechaProyectada", "btnValidarFProyectada", "ctrlFechaEntrega"].forEach((id) => {
+    document.getElementById(id)?.classList.add("oculto");
+  });
+}
+
 async function cargarDatosBloque2() {
   const estado = window.FVR_APP?.obtenerEstado?.() || {};
   const obra = estado.obraActual || null;
@@ -1439,7 +1511,18 @@ async function cargarDatosBloque2() {
 
   const sub = document.getElementById("avSubtituloObra");
   if (!obra) {
-    if (sub) sub.textContent = "Selecciona primero una obra en el menú superior.";
+    limpiarPanelAvancesSinObra();
+    pintarIndicadoresEnFichas();
+    await verificarBannerSolicitudesEspeciales();
+    const { data: avGlobal } = await supabase
+      .from("avances_diarios")
+      .select("*")
+      .neq("tipo_reporte", "ANCLA_FOTO")
+      .order("fecha", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(80);
+    pendientesGlobalCache = (avGlobal || []).filter((a) => a.descripcion !== "Registro de evidencia fotográfica");
+    renderizarBandejaValidacion();
     return;
   }
 

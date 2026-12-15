@@ -423,7 +423,7 @@ function crearInterfazExpedientes() {
                 </tr>
               </thead>
               <tbody id="tbodyExpChecklist">
-                <tr><td colspan="5">Cargando checklist...</td></tr>
+                <tr><td colspan="5">Selecciona primero una obra en el menú superior.</td></tr>
               </tbody>
             </table>
           </div>
@@ -460,7 +460,7 @@ function crearInterfazExpedientes() {
                 </tr>
               </thead>
               <tbody id="tbodyExpDocumentos">
-                <tr><td colspan="6">Cargando documentos...</td></tr>
+                <tr><td colspan="6">Selecciona primero una obra en el menú superior.</td></tr>
               </tbody>
             </table>
           </div>
@@ -1201,6 +1201,34 @@ function renderizarAlertasGlobales() {
     .join("");
 }
 
+function limpiarPanelExpedientesSinObra() {
+  docsObraCache = [];
+  resetearFormularioDoc();
+
+  const sub = document.getElementById("expSubtituloObra");
+  if (sub) sub.textContent = "Selecciona primero una obra en el menú superior.";
+
+  const kpis = document.getElementById("expKpisResumen");
+  if (kpis) kpis.innerHTML = "";
+
+  const tbChk = document.getElementById("tbodyExpChecklist");
+  if (tbChk) {
+    tbChk.innerHTML = `<tr><td colspan="5">Selecciona primero una obra en el menú superior para consultar su checklist documental.</td></tr>`;
+  }
+
+  const tbDocs = document.getElementById("tbodyExpDocumentos");
+  if (tbDocs) {
+    tbDocs.innerHTML = `<tr><td colspan="6">Selecciona primero una obra en el menú superior para consultar sus documentos.</td></tr>`;
+  }
+
+  document.getElementById("formExpedienteDoc")?.classList.add("oculto");
+  const aviso = document.getElementById("expAvisoNoCarga");
+  if (aviso) {
+    aviso.textContent = "Selecciona primero una obra en el menú superior para subir o gestionar documentos en su expediente.";
+    aviso.classList.remove("oculto");
+  }
+}
+
 async function cargarExpedientesBloque3() {
   const estado = window.FVR_APP?.obtenerEstado?.() || {};
   const obra = estado.obraActual || null;
@@ -1209,7 +1237,14 @@ async function cargarExpedientesBloque3() {
 
   const sub = document.getElementById("expSubtituloObra");
   if (!obra) {
-    if (sub) sub.textContent = "Selecciona primero una obra en el menú superior.";
+    limpiarPanelExpedientesSinObra();
+    const { data: docsGlobal } = await supabase
+      .from("obras_expediente_documentos")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(200);
+    docsGlobalCache = docsGlobal || [];
+    renderizarAlertasGlobales();
     return;
   }
 

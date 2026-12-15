@@ -668,13 +668,30 @@ async function cargarFotosObraActual() {
   if (!subtitulo || !grid || !window.FVR_APP) return;
 
   const { obraActual } = window.FVR_APP.obtenerEstado();
+  const formFotos = document.getElementById("formSubirFotoObra");
+  const btnComp = document.getElementById("btnToggleComparativa");
+  const panelComp = document.getElementById("fotoPanelComparativa");
+  const compCont = document.getElementById("fotoComparativaContenido");
+  const estadoSub = document.getElementById("fotoEstadoSubida");
+
   if (!obraActual) {
-    subtitulo.textContent = "No hay ninguna obra seleccionada";
+    fotosObraCache = [];
+    idsAvanceObraCache = [];
+    archivosSeleccionados = [];
+    renderizarPreviaSeleccion();
+    subtitulo.textContent = "Selecciona primero una obra en el menú superior.";
     if (tabsCont) tabsCont.innerHTML = "";
-    grid.innerHTML = `<small style="color:var(--texto-suave);">Selecciona primero una obra en el menú superior.</small>`;
+    grid.innerHTML = `<small style="color:var(--texto-suave);">Selecciona primero una obra en el menú superior para ver o cargar evidencias fotográficas.</small>`;
+    if (estadoSub) estadoSub.textContent = "";
+    if (compCont) compCont.innerHTML = "";
+    panelComp?.classList.add("oculto");
+    formFotos?.classList.add("oculto");
+    btnComp?.classList.add("oculto");
     return;
   }
 
+  formFotos?.classList.remove("oculto");
+  btnComp?.classList.remove("oculto");
   subtitulo.textContent = `Obra seleccionada: ${obraActual.codigo} — ${obraActual.nombre}`;
   grid.innerHTML = `<small style="color:var(--texto-suave);">Cargando repositorio fotográfico...</small>`;
 
