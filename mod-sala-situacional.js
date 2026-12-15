@@ -11,6 +11,7 @@ const COLORES_ETQ_SALA = {
   GRIS: { label: "Gris · Pendiente CPH", fill: "#64748b", stroke: "#334155", pillBg: "#f1f5f9", pillText: "#475569" }
 };
 
+let dominioSalaActivo = "contratadas"; // "contratadas" | "entes" | "consolidado"
 let estadoFiltroSala = "";
 let tipoFiltroSala = "";
 let etiquetaFiltroSala = "";
@@ -22,6 +23,11 @@ let partidasSalaCache = [];
 let expedientesSalaCache = [];
 let oacSolSalaCache = [];
 let oacActSalaCache = [];
+let oacPsicoAggSala = { total: 0, abiertos: 0, cerrados: 0, alto_riesgo: 0 };
+let entesCatSalaCache = [];
+let obrasEntesSalaCache = [];
+let procuraSalaCache = [];
+let nominasSalaCache = [];
 let avancesValSalaCache = [];
 let fotosAdjSalaCache = [];
 let mapaAvanceObraSala = {};
@@ -196,6 +202,50 @@ function inyectarEstilosSalaSituacional() {
       border-radius: 50%;
       background: #22c55e;
       box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.3);
+    }
+
+    .sala-dominios-bar {
+      padding: 10px 20px;
+      background: #0b2447;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px solid rgba(250, 204, 21, 0.3);
+    }
+
+    .sala-dominios-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sala-dom-btn {
+      padding: 7px 14px !important;
+      border-radius: 999px !important;
+      border: 1px solid rgba(255, 255, 255, 0.25) !important;
+      background: rgba(255, 255, 255, 0.08) !important;
+      color: #e2e8f0 !important;
+      font-size: 0.79rem !important;
+      font-weight: 800 !important;
+      cursor: pointer;
+    }
+
+    .sala-dom-btn.activa {
+      background: #d4a017 !important;
+      color: #091d3c !important;
+      border-color: #fde68a !important;
+    }
+
+    .sala-comparativa-d1-d2 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .sala-comparativa-d1-d2 { grid-template-columns: 1fr; }
     }
 
     .sala-controles-bar {
@@ -683,6 +733,17 @@ function crearInterfazSalaSituacional() {
           </div>
         </div>
 
+        <div class="sala-dominios-bar">
+          <div class="sala-dominios-tabs">
+            <button type="button" id="btnSalaDomContratadas" class="sala-dom-btn activa">1. Obras Contratadas (Dominio 1)</button>
+            <button type="button" id="btnSalaDomEntes" class="sala-dom-btn">2. Entes Adscritos y Procura (Dominio 2)</button>
+            <button type="button" id="btnSalaDomConsolidado" class="sala-dom-btn">3. Consolidado Total FVR (D1 + D2 + OAC)</button>
+          </div>
+          <small id="salaDomSubtitulo" style="color:#fde68a; font-size:0.75rem; font-weight:600;">
+            Vista activa: Dominio 1 — Obras Contratadas
+          </small>
+        </div>
+
         <div class="sala-controles-bar">
           <div class="sala-filtros-grupo">
             <select id="salaFiltroEstado" aria-label="Filtrar Sala Situacional por Estado">
@@ -713,6 +774,9 @@ function crearInterfazSalaSituacional() {
         <div class="sala-cuerpo">
           <!-- FILA 1: CINTILLO DE IMPACTO NACIONAL -->
           <div id="salaKpisPrincipales" class="sala-kpis-6"></div>
+
+          <!-- BLOQUE COMPARATIVO 3 DOMINIOS (VISIBLE EN ENTES ADSCRITOS Y CONSOLIDADO TOTAL FVR) -->
+          <div id="salaBloqueDominiosComparativa" class="oculto"></div>
 
           <!-- FILA 2: EVOLUCIÓN SEMANAL + SEMÁFORO DE HABITABILIDAD -->
           <div class="sala-grid-2">
@@ -830,6 +894,10 @@ function crearInterfazSalaSituacional() {
 
     document.getElementById("btnSalaImprimirPdf")?.addEventListener("click", imprimirSalaSituacional16x9);
 
+    document.getElementById("btnSalaDomContratadas")?.addEventListener("click", () => cambiarDominioSala("contratadas"));
+    document.getElementById("btnSalaDomEntes")?.addEventListener("click", () => cambiarDominioSala("entes"));
+    document.getElementById("btnSalaDomConsolidado")?.addEventListener("click", () => cambiarDominioSala("consolidado"));
+
     document.getElementById("salaFiltroEstado")?.addEventListener("change", (e) => {
       estadoFiltroSala = e.target.value || "";
       renderizarSalaSituacional();
@@ -921,8 +989,84 @@ function imprimirSalaSituacional16x9() {
   }, 60);
 }
 
+function cambiarDominioSala(dom) {
+  dominioSalaActivo = dom;
+  document.getElementById("btnSalaDomContratadas")?.classList.toggle("activa", dom === "contratadas");
+  document.getElementById("btnSalaDomEntes")?.classList.toggle("activa", dom === "entes");
+  document.getElementById("btnSalaDomConsolidado")?.classList.toggle("activa", dom === "consolidado");
+  const sub = document.getElementById("salaDomSubtitulo");
+  if (sub) {
+    sub.textContent =
+      dom === "entes"
+        ? "Vista activa: Dominio 2 — Obras por Entes Adscritos, Procura de Materiales y Nóminas"
+        : dom === "consolidado"
+        ? "Vista activa: Consolidado Total FVR — Obras Contratadas + Entes Adscritos + Impacto OAC"
+        : "Vista activa: Dominio 1 — Obras Contratadas";
+  }
+  poblarFiltrosSala();
+  renderizarSalaSituacional();
+}
+
+function mapearObraEnteComoSala(raw, mapaEntes) {
+  const ente = mapaEntes.get(Number(raw.ente_id));
+  const aptos = Number(raw.n_apartamentos) || 0;
+  const casas = Number(raw.n_casas) || 0;
+  const culm = Number(raw.viviendas_culminadas) || 0;
+  const entr = Math.min(culm, Number(raw.viviendas_entregadas) || 0);
+  const pct = Number(raw.avance_fisico_pct) || 0;
+  const sem = claseEtiquetaSala(raw.semaforo);
+  return {
+    id: `ENT_${raw.id}`,
+    _esEnte: true,
+    _rawEnteId: Number(raw.ente_id),
+    _enteNombre: ente?.nombre || "Ente Adscrito",
+    _enteSiglas: ente?.siglas || ente?.nombre || "Ente",
+    codigo: raw.codigo_obra || `ENT-${raw.id}`,
+    nombre: raw.nombre || "Obra Ente Adscrito",
+    estatus: raw.estatus_obra || "en_ejecucion",
+    categoriaObra: raw.categoria_obra || "Habitabilidad",
+    etiquetaClase: sem,
+    etiqueta: sem,
+    ubicacion: {
+      estado: normalizarEstadoVE(raw.estado_geografico || "CARACAS"),
+      municipioParroquia: raw.municipio || "—"
+    },
+    cronograma: {
+      inicio: raw.fecha_inicio || "Por definir",
+      culminacion: raw.fecha_culminacion || "Por definir",
+      entrega: raw.fecha_entrega || "Por definir"
+    },
+    metricas: {
+      avanceNum: pct,
+      avanceTexto: `${pct.toFixed(2).replace(".", ",")}%`,
+      deltaSemanal: null,
+      diasSinReporte: null,
+      edificios: Number(raw.n_edificios) || 0,
+      apartamentos: aptos,
+      casas,
+      totalViviendas: aptos + casas,
+      familias: Number(raw.familias_beneficiadas) || 0,
+      habitantes: Number(raw.habitantes_beneficiados) || 0,
+      personal: Number(raw.cantidad_personal) || 0,
+      viviendas: {
+        culminadas: culm,
+        entregadas: entr,
+        pendientesEntregar: Math.max(0, culm - entr)
+      }
+    },
+    bloques: [],
+    fotoPrincipal: null,
+    galeriaFotos: []
+  };
+}
+
 function obtenerObrasAutorizadasSala() {
-  return window.FVR_APP?.obtenerEstado?.()?.todas || [];
+  const contratadas = window.FVR_APP?.obtenerEstado?.()?.todas || [];
+  if (dominioSalaActivo === "contratadas") return contratadas;
+  const mapaEntes = new Map(entesCatSalaCache.map((e) => [Number(e.id), e]));
+  const entesMapeadas = (obrasEntesSalaCache || []).map((r) => mapearObraEnteComoSala(r, mapaEntes));
+  if (dominioSalaActivo === "entes") return entesMapeadas;
+  return [...contratadas, ...entesMapeadas];
 }
 
 function obtenerObrasFiltradasSala() {
@@ -983,14 +1127,18 @@ async function cargarDatosSalaSituacional() {
   if (cargandoSalaEnCurso) return;
   cargandoSalaEnCurso = true;
 
-  const todas = obtenerObrasAutorizadasSala();
-  const idsAut = new Set(todas.map((o) => Number(o.id)));
+  const todasD1 = window.FVR_APP?.obtenerEstado?.()?.todas || [];
+  const idsAut = new Set(todasD1.map((o) => Number(o.id)));
 
   poblarFiltrosSala();
   renderizarSalaSituacional(); // Pintado inmediato con data en memoria mientras llegan consultas complementarias
 
   try {
-    const [resAlertas, resPartidas, resExp, resAvances, resAdj, resOacSol, resOacAct] = await Promise.all([
+    const [
+      resAlertas, resPartidas, resExp, resAvances, resAdj,
+      resOacSol, resOacAct, resOacPsi,
+      resEntesCat, resObrasEntes, resProcura, resNominas
+    ] = await Promise.all([
       supabase.from("obras_alertas_paralizaciones").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("obras_solicitudes_partidas").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("obras_expediente_documentos").select("id, obra_id, estatus, fecha_vencimiento, titulo").limit(400),
@@ -1005,10 +1153,22 @@ async function cargarDatosSalaSituacional() {
         .order("id", { ascending: false })
         .limit(500),
       supabase.from("oac_solicitudes").select("id, obra_id, estado_geografico, estatus").limit(300),
-      supabase.from("oac_actividades").select("id, obra_id, estado_geografico, familias_atendidas, personas_atendidas, cantidad_ayudas").limit(300)
+      supabase.from("oac_actividades").select("id, obra_id, estado_geografico, familias_atendidas, personas_atendidas, cantidad_ayudas").limit(300),
+      supabase.rpc("oac_resumen_psicosocial_agregado"),
+      supabase.from("entes_adscritos").select("id, nombre, siglas, activo").order("nombre"),
+      supabase.from("obras_entes_adscritos").select("*").limit(300),
+      supabase.from("entes_procura_materiales").select("id, ente_id, obra_ente_id, estatus, moneda, monto_estimado").limit(400),
+      supabase.from("entes_nominas").select("id, ente_id, obra_ente_id, estatus, cantidad_trabajadores, moneda, monto_solicitado, monto_aprobado").limit(400)
     ]);
     oacSolSalaCache = resOacSol?.error ? [] : (resOacSol?.data || []);
     oacActSalaCache = resOacAct?.error ? [] : (resOacAct?.data || []);
+    if (!resOacPsi?.error && resOacPsi?.data && typeof resOacPsi.data === "object") {
+      oacPsicoAggSala = resOacPsi.data;
+    }
+    entesCatSalaCache = resEntesCat?.error ? [] : (resEntesCat?.data || []);
+    obrasEntesSalaCache = resObrasEntes?.error ? [] : (resObrasEntes?.data || []);
+    procuraSalaCache = resProcura?.error ? [] : (resProcura?.data || []);
+    nominasSalaCache = resNominas?.error ? [] : (resNominas?.data || []);
 
     alertasSalaCache = (resAlertas?.data || []).filter((a) => idsAut.has(Number(a.obra_id)));
     partidasSalaCache = (resPartidas?.data || []).filter((p) => idsAut.has(Number(p.obra_id)));
@@ -1065,6 +1225,7 @@ function renderizarSalaSituacional() {
   }
 
   pintarKpisSala(filtradas, idsFiltro);
+  renderizarBloqueDominiosComparativa();
   renderizarCurvaSemanalSala(filtradas, idsFiltro);
   renderizarDonutHabitabilidadSala(filtradas);
   renderizarTablaTerritorialSala(todas, filtradas);
@@ -1076,6 +1237,98 @@ function renderizarSalaSituacional() {
   if (pie) {
     pie.textContent = `${filtradas.length} obra(s) consolidadas · Generado ${fmtFechaHoraAhora(new Date())}`;
   }
+}
+
+function renderizarBloqueDominiosComparativa() {
+  const cont = document.getElementById("salaBloqueDominiosComparativa");
+  if (!cont) return;
+
+  if (dominioSalaActivo === "contratadas") {
+    cont.classList.add("oculto");
+    cont.innerHTML = "";
+    return;
+  }
+
+  cont.classList.remove("oculto");
+  const d1 = (window.FVR_APP?.obtenerEstado?.()?.todas || []).filter((o) =>
+    !estadoFiltroSala || normalizarEstadoVE(o.ubicacion?.estado) === normalizarEstadoVE(estadoFiltroSala)
+  );
+  const mapaEntes = new Map(entesCatSalaCache.map((e) => [Number(e.id), e]));
+  const d2 = (obrasEntesSalaCache || [])
+    .map((r) => mapearObraEnteComoSala(r, mapaEntes))
+    .filter((o) => !estadoFiltroSala || normalizarEstadoVE(o.ubicacion?.estado) === normalizarEstadoVE(estadoFiltroSala));
+
+  const avD1 = d1.length ? d1.reduce((a, o) => a + (Number(o.metricas?.avanceNum) || 0), 0) / d1.length : 0;
+  const vivD1 = d1.reduce((a, o) => a + (Number(o.metricas?.totalViviendas) || 0), 0);
+  const avD2 = d2.length ? d2.reduce((a, o) => a + (Number(o.metricas?.avanceNum) || 0), 0) / d2.length : 0;
+  const vivD2 = d2.reduce((a, o) => a + (Number(o.metricas?.totalViviendas) || 0), 0);
+
+  const matAprobDesp = procuraSalaCache.filter((p) => ["APROBADA", "DESPACHADA_PARCIAL", "DESPACHADA_TOTAL"].includes(p.estatus)).length;
+  const matPend = procuraSalaCache.filter((p) => ["SOLICITADA", "EN_REVISION"].includes(p.estatus)).length;
+  const nomAprobPag = nominasSalaCache.filter((n) => ["APROBADA", "PAGADA"].includes(n.estatus)).length;
+  const nomPend = nominasSalaCache.filter((n) => ["SOLICITADA", "EN_REVISION"].includes(n.estatus)).length;
+
+  const oacSolScope = oacSolSalaCache.filter((s) => !estadoFiltroSala || normalizarEstadoVE(s.estado_geografico) === normalizarEstadoVE(estadoFiltroSala));
+  const oacActScope = oacActSalaCache.filter((a) => !estadoFiltroSala || normalizarEstadoVE(a.estado_geografico) === normalizarEstadoVE(estadoFiltroSala));
+  const oacAbiertas = oacSolScope.filter((s) => ["ABIERTA", "EN_ATENCION"].includes(s.estatus)).length;
+  const oacResueltas = oacSolScope.filter((s) => ["RESUELTA", "CERRADA"].includes(s.estatus)).length;
+  const oacAyudas = oacActScope.reduce((a, x) => a + (Number(x.cantidad_ayudas) || 0), 0);
+  const oacPersonas = oacActScope.reduce((a, x) => a + (Number(x.personas_atendidas) || 0), 0);
+
+  if (dominioSalaActivo === "entes") {
+    const porEnte = {};
+    for (const o of d2) {
+      const k = o._enteNombre;
+      if (!porEnte[k]) porEnte[k] = { obras: 0, viv: 0, sumaAv: 0, pers: 0 };
+      porEnte[k].obras += 1;
+      porEnte[k].viv += o.metricas.totalViviendas;
+      porEnte[k].sumaAv += o.metricas.avanceNum;
+      porEnte[k].pers += o.metricas.personal;
+    }
+    const filasEnte = Object.entries(porEnte).sort((a, b) => b[1].obras - a[1].obras);
+
+    cont.innerHTML = `
+      <div class="sala-bloque" style="border-top:4px solid #7c3aed;">
+        <div class="sala-bloque-hdr">
+          <h4>Balance por Ente Adscrito · Procura de Materiales y Nóminas (Dominio 2)</h4>
+          <small style="color:var(--texto-suave); font-size:0.75rem;">Procura: ${matAprobDesp} aprob./desp. (${matPend} pend.) · Nóminas: ${nomAprobPag} aprob./pag. (${nomPend} pend.)</small>
+        </div>
+        ${filasEnte.length
+          ? `<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px;">
+              ${filasEnte.map(([nom, st]) => `
+                <div class="sala-mini-box" style="border-left-color:#7c3aed;">
+                  <small>${escaparHtml(nom)}</small>
+                  <strong>${st.obras} obra(s) · Avance ${fmtPct(st.obras ? st.sumaAv / st.obras : 0, 1)}</strong>
+                  <div style="color:var(--texto-suave); margin-top:2px;">${fmtNum(st.viv)} viviendas · ${fmtNum(st.pers)} trabajadores</div>
+                </div>
+              `).join("")}
+            </div>`
+          : `<small style="color:var(--texto-suave);">Aún no hay obras registradas en el Dominio 2 (Entes Adscritos). Regístralas desde <strong>☰ Menú → Entes Adscritos / Procura</strong>.</small>`}
+      </div>
+    `;
+    return;
+  }
+
+  // Vista 3: Consolidado Total FVR (Comparativa Lado a Lado D1 + D2 + Bloque OAC)
+  cont.innerHTML = `
+    <div class="sala-comparativa-d1-d2">
+      <div class="sala-bloque" style="border-top:4px solid #0f2c59;">
+        <strong style="font-size:0.86rem; color:#0f2c59;">Dominio 1 · Obras Contratadas</strong>
+        <div style="font-size:1.35rem; font-weight:900; color:#0f2c59;">${fmtNum(d1.length)} obras · ${fmtPct(avD1, 1)}</div>
+        <small style="color:var(--texto-suave);">Meta viviendas: <strong>${fmtNum(vivD1)}</strong> · Ejecución vía empresas contratistas e inspectoras</small>
+      </div>
+      <div class="sala-bloque" style="border-top:4px solid #7c3aed;">
+        <strong style="font-size:0.86rem; color:#6d28d9;">Dominio 2 · Entes Adscritos y Procura</strong>
+        <div style="font-size:1.35rem; font-weight:900; color:#6d28d9;">${fmtNum(d2.length)} obras · ${fmtPct(avD2, 1)}</div>
+        <small style="color:var(--texto-suave);">Viviendas: <strong>${fmtNum(vivD2)}</strong> · Materiales: <strong>${matAprobDesp}</strong> aprob./desp. · Nóminas: <strong>${nomAprobPag}</strong> aprob./pag.</small>
+      </div>
+      <div class="sala-bloque" style="border-top:4px solid #0d9488;">
+        <strong style="font-size:0.86rem; color:#0f766e;">Dominio 3 · Atención al Ciudadano (OAC)</strong>
+        <div style="font-size:1.35rem; font-weight:900; color:#0f766e;">${fmtNum(oacActScope.length)} jornadas · ${fmtNum(oacAyudas)} ayudas</div>
+        <small style="color:var(--texto-suave);">Casos: <strong>${oacResueltas}</strong> resueltos / <strong>${oacAbiertas}</strong> abiertos · <strong>${fmtNum(oacPersonas)}</strong> pers. atendidas · Psicosocial: <strong>${Number(oacPsicoAggSala.total || 0)}</strong></small>
+      </div>
+    </div>
+  `;
 }
 
 function pintarKpisSala(lista, idsFiltro) {
@@ -1781,9 +2034,9 @@ function renderizarVitrinaEmblematica(lista) {
               <span>Avance: <strong style="color:#0f2c59;">${escaparHtml(o.metricas.avanceTexto)}</strong></span>
               <span>Viv.: <strong>${fmtNum(o.metricas.totalViviendas)}</strong> · Fam.: <strong>${fmtNum(o.metricas.familias)}</strong></span>
             </div>
-            <button type="button" class="secundario no-print-sala btn-sala-abrir-ficha" data-oid="${o.id}" style="margin-top:4px; padding:4px 8px; font-size:0.73rem;">
-              Abrir Ficha Ejecutiva
-            </button>
+            ${!o._esEnte
+              ? `<button type="button" class="secundario no-print-sala btn-sala-abrir-ficha" data-oid="${o.id}" style="margin-top:4px; padding:4px 8px; font-size:0.73rem;">Abrir Ficha Ejecutiva</button>`
+              : `<small style="color:#6d28d9; font-weight:700;">Ente: ${escaparHtml(o._enteSiglas || "Adscrito")}</small>`}
           </div>
         </article>
       `;

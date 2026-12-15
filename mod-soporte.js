@@ -23,6 +23,7 @@ function detectarModuloActivo() {
   const candidatos = [
     ["panelSalaSituacional", "Sala Situacional Presidencial"],
     ["panelOACFVR", "Atención Ciudadano (OAC)"],
+    ["panelEntesProcuraFVR", "Entes Adscritos / Procura"],
     ["panelPartidasFVR", "Partidas / Obras Extras"],
     ["panelExpedientesFVR", "Expedientes"],
     ["panelAvancesSemanales", "Avances Semanales"],
