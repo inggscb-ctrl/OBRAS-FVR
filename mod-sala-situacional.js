@@ -20,6 +20,8 @@ let obraDestacadaIdSala = "";
 let alertasSalaCache = [];
 let partidasSalaCache = [];
 let expedientesSalaCache = [];
+let oacSolSalaCache = [];
+let oacActSalaCache = [];
 let avancesValSalaCache = [];
 let fotosAdjSalaCache = [];
 let mapaAvanceObraSala = {};
@@ -988,7 +990,7 @@ async function cargarDatosSalaSituacional() {
   renderizarSalaSituacional(); // Pintado inmediato con data en memoria mientras llegan consultas complementarias
 
   try {
-    const [resAlertas, resPartidas, resExp, resAvances, resAdj] = await Promise.all([
+    const [resAlertas, resPartidas, resExp, resAvances, resAdj, resOacSol, resOacAct] = await Promise.all([
       supabase.from("obras_alertas_paralizaciones").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("obras_solicitudes_partidas").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("obras_expediente_documentos").select("id, obra_id, estatus, fecha_vencimiento, titulo").limit(400),
@@ -1001,8 +1003,12 @@ async function cargarDatosSalaSituacional() {
         .from("avance_adjuntos")
         .select("id, avance_id, nombre, storage_path, etapa, mostrar_en_ficha, es_principal")
         .order("id", { ascending: false })
-        .limit(500)
+        .limit(500),
+      supabase.from("oac_solicitudes").select("id, obra_id, estado_geografico, estatus").limit(300),
+      supabase.from("oac_actividades").select("id, obra_id, estado_geografico, familias_atendidas, personas_atendidas, cantidad_ayudas").limit(300)
     ]);
+    oacSolSalaCache = resOacSol?.error ? [] : (resOacSol?.data || []);
+    oacActSalaCache = resOacAct?.error ? [] : (resOacAct?.data || []);
 
     alertasSalaCache = (resAlertas?.data || []).filter((a) => idsAut.has(Number(a.obra_id)));
     partidasSalaCache = (resPartidas?.data || []).filter((p) => idsAut.has(Number(p.obra_id)));
@@ -1177,14 +1183,23 @@ function pintarKpisSala(lista, idsFiltro) {
       </div>
     </div>
 
+    ${(() => {
+      const oacSolScope = oacSolSalaCache.filter((s) => !estadoFiltroSala || normalizarEstadoVE(s.estado_geografico) === normalizarEstadoVE(estadoFiltroSala));
+      const oacActScope = oacActSalaCache.filter((a) => !estadoFiltroSala || normalizarEstadoVE(a.estado_geografico) === normalizarEstadoVE(estadoFiltroSala));
+      const ayudasOac = oacActScope.reduce((acc, a) => acc + (Number(a.cantidad_ayudas) || 0), 0);
+      const oacLinea = oacSolScope.length || oacActScope.length
+        ? `<br/>OAC: <strong>${oacActScope.length}</strong> jorn. · <strong>${ayudasOac}</strong> ayudas`
+        : "";
+      return `
     <div class="sala-kpi-card" style="border-top-color:#d4a017;">
       <small>Impacto Social Directo</small>
       <div class="sala-kpi-val" style="color:#0f2c59;">${fmtNum(totFam)}</div>
       <div class="sala-kpi-sub">
         <strong>Familias beneficiadas</strong><br/>
-        <strong>${fmtNum(totHab)}</strong> habitantes protegidos
+        <strong>${fmtNum(totHab)}</strong> habitantes protegidos${oacLinea}
       </div>
-    </div>
+    </div>`;
+    })()}
 
     <div class="sala-kpi-card" style="border-top-color:#0284c7;">
       <small>Fuerza Laboral y Estructuras</small>

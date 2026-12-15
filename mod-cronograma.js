@@ -1,6 +1,23 @@
 // mod-cronograma.js — Módulo 5: Cronograma, Alertas Críticas y Paralizaciones (FVR)
 import { supabase } from "./supabase-api.js";
 
+const BUCKET_ALERTAS_MEDIA = "documentos-fvr";
+const MAX_MB_VIDEO_ALERTA = 30;
+const MAX_MB_DOC_ALERTA = 20;
+
+const DEPARTAMENTOS_ALERTA = {
+  GENERAL: "General — Todos los Departamentos",
+  DIRECTOR_GENERAL: "Dir. Ejecución de Seguimiento y Control (DG)",
+  DIRECTOR_ESTADAL: "Dirección Estadal",
+  EJECUCION_OBRAS: "Dir. de Ejecución de Obras / Contrataciones",
+  MATERIALES_PROCURA: "Dir. Procura y Logística de Materiales",
+  OAC_SOCIAL: "Oficina de Atención al Ciudadano (OAC)",
+  INSPECCION: "Gerencia Inspectora",
+  CONTRATISTA: "Empresa Contratista"
+};
+
+let gpsAlertaActual = { lat: null, lng: null, precision: null };
+
 const TIPOS_INCIDENCIA = {
   PARALIZACION: "Paralización de Obra",
   PATOLOGIA_ESTRUCTURAL: "Riesgo / Patología Estructural",
@@ -311,6 +328,13 @@ function crearInterfazCronograma() {
                 </select>
               </div>
               <div>
+                <label for="alertaDepartamento">Departamento Destinatario *</label>
+                <select id="alertaDepartamento" required style="width:100%;">
+                  <option value="">— Selecciona departamento destinatario —</option>
+                  ${Object.entries(DEPARTAMENTOS_ALERTA).map(([k, v]) => `<option value="${k}">${escaparHtml(v)}</option>`).join("")}
+                </select>
+              </div>
+              <div>
                 <label for="alertaResponsable">Responsable de Gestión</label>
                 <input id="alertaResponsable" type="text" placeholder="Ej. Gerencia Técnica / Contratista / Hidrocapital" style="width:100%;" />
               </div>
@@ -334,6 +358,17 @@ function crearInterfazCronograma() {
                 <label for="alertaMitigacion">Acción de Mitigación / Plan Correctivo</label>
                 <textarea id="alertaMitigacion" rows="2" placeholder="Describe medidas de seguridad, gestión técnica o requerimientos para destrabar..." style="width:100%;"></textarea>
               </div>
+              <div>
+                <label for="alertaAdjuntosInput">Adjuntos Multimedia (Fotos, PDF/Office o Video corto ≤ ${MAX_MB_VIDEO_ALERTA} MB)</label>
+                <input id="alertaAdjuntosInput" type="file" multiple accept="image/*,video/mp4,video/webm,video/quicktime,.pdf,.doc,.docx,.xls,.xlsx" style="width:100%;" />
+                <small style="color:var(--texto-suave);">Puedes adjuntar fotos, documentos y videos cortos de campo.</small>
+              </div>
+              <div style="display:flex; flex-direction:column; justify-content:flex-end;">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <button type="button" id="btnGpsAlertaTrans" class="secundario" style="padding:6px 10px; font-size:0.78rem;">Capturar mi GPS actual</button>
+                  <small id="txtGpsAlertaTrans" style="color:var(--texto-suave);">Georreferenciación opcional</small>
+                </div>
+              </div>
             </div>
 
             <div style="margin-top:10px; display:flex; align-items:center; gap:8px;">
@@ -353,6 +388,10 @@ function crearInterfazCronograma() {
             <select id="alertaFiltroAlcance" style="min-width:190px;">
               <option value="TODAS">Todas las obras</option>
               <option value="ACTUAL">Solo obra seleccionada arriba</option>
+            </select>
+            <select id="alertaFiltroDepto" style="min-width:210px;">
+              <option value="">Todos los departamentos</option>
+              ${Object.entries(DEPARTAMENTOS_ALERTA).map(([k, v]) => `<option value="${k}">${escaparHtml(v)}</option>`).join("")}
             </select>
             <select id="alertaFiltroEstatus" style="min-width:180px;">
               <option value="ABIERTAS">Solo Activas y En Gestión</option>
@@ -447,7 +486,30 @@ function crearInterfazCronograma() {
     document.getElementById("cronoBuscarInput").addEventListener("input", renderizarTableroCronograma);
 
     document.getElementById("alertaFiltroAlcance").addEventListener("change", renderizarTablaAlertas);
+    document.getElementById("alertaFiltroDepto")?.addEventListener("change", renderizarTablaAlertas);
     document.getElementById("alertaFiltroEstatus").addEventListener("change", renderizarTablaAlertas);
+
+    document.getElementById("btnGpsAlertaTrans")?.addEventListener("click", () => {
+      const txt = document.getElementById("txtGpsAlertaTrans");
+      if (!navigator.geolocation) {
+        if (txt) txt.textContent = "GPS no disponible en este navegador.";
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          gpsAlertaActual = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            precision: Math.round(pos.coords.accuracy || 0)
+          };
+          if (txt) txt.textContent = `GPS listo: ${gpsAlertaActual.lat.toFixed(5)}, ${gpsAlertaActual.lng.toFixed(5)} (±${gpsAlertaActual.precision} m)`;
+        },
+        () => {
+          if (txt) txt.textContent = "No se pudo obtener ubicación GPS.";
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
 
     document.getElementById("alertaTipo").addEventListener("change", (e) => {
       const chk = document.getElementById("alertaSyncParalizada");
@@ -491,6 +553,11 @@ function limpiarFormularioAlerta() {
 
   const sel = document.getElementById("alertaObraSelect");
   if (sel) sel.value = "";
+  const selDep = document.getElementById("alertaDepartamento");
+  if (selDep) selDep.value = "";
+  gpsAlertaActual = { lat: null, lng: null, precision: null };
+  const txtGps = document.getElementById("txtGpsAlertaTrans");
+  if (txtGps) txtGps.textContent = "Georreferenciación opcional";
 
   const chk = document.getElementById("alertaSyncParalizada");
   if (chk) chk.checked = document.getElementById("alertaTipo")?.value === "PARALIZACION";
@@ -775,6 +842,7 @@ function renderizarTablaAlertas() {
   }
 
   const alcance = mostrarFiltroObraSup ? (selAlcance?.value || "TODAS") : "TODAS";
+  const fDepto = document.getElementById("alertaFiltroDepto")?.value || "";
   const fEstatus = document.getElementById("alertaFiltroEstatus")?.value || "ABIERTAS";
   const mapaApp = obtenerMapaApp();
   const obrasById = Object.fromEntries(listaObrasDb.map((o) => [String(o.id), o]));
@@ -782,6 +850,7 @@ function renderizarTablaAlertas() {
 
   const filtradas = listaAlertasDb.filter((a) => {
     if (alcance === "ACTUAL" && obraActual && Number(a.obra_id) !== Number(obraActual.id)) return false;
+    if (fDepto && (a.departamento_destino || "GENERAL") !== fDepto) return false;
     if (fEstatus === "ABIERTAS" && a.estatus === "RESUELTA") return false;
     else if (["ACTIVA", "EN_GESTION", "RESUELTA"].includes(fEstatus) && a.estatus !== fEstatus) return false;
     return true;
@@ -818,13 +887,16 @@ function renderizarTablaAlertas() {
             <div style="margin-top:4px;"><span class="badge ${estClase}">${escaparHtml(a.estatus.replace("_", " "))}</span></div>
           </td>
           <td>
-            <small style="color:var(--texto-suave); font-weight:700; display:block;">${escaparHtml(tipoLabel)}</small>
+            <small style="color:var(--texto-suave); font-weight:700; display:block;">${escaparHtml(tipoLabel)} · Para: ${escaparHtml(DEPARTAMENTOS_ALERTA[a.departamento_destino || "GENERAL"] || a.departamento_destino || "General")}</small>
             <strong>${escaparHtml(a.titulo)}</strong>
             ${a.descripcion_tecnica ? `<small style="display:block; color:var(--texto-suave); margin-top:2px;">${escaparHtml(a.descripcion_tecnica)}</small>` : ""}
+            ${a.latitud && a.longitud ? `<div style="margin-top:3px;"><a href="https://maps.google.com/?q=${a.latitud},${a.longitud}" target="_blank" rel="noopener" style="font-size:0.74rem;">📍 GPS ${Number(a.latitud).toFixed(4)}, ${Number(a.longitud).toFixed(4)}${a.precision_gps ? ` (±${Math.round(a.precision_gps)}m)` : ""}</a></div>` : ""}
+            ${Array.isArray(a.adjuntos_multimedia) && a.adjuntos_multimedia.length ? `<div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap;">${a.adjuntos_multimedia.map((m) => `<a href="${escaparHtml(m.url)}" target="_blank" rel="noopener" style="font-size:0.73rem; padding:2px 6px; border:1px solid var(--borde); border-radius:5px; text-decoration:none;">${String(m.tipo || "").startsWith("video/") ? "🎬" : String(m.tipo || "").startsWith("image/") ? "🖼" : "📎"} ${escaparHtml((m.nombre || "Archivo").slice(0, 24))}</a>`).join("")}</div>` : ""}
           </td>
           <td style="font-size:0.82rem;">
             <div>${escaparHtml(a.accion_mitigacion || "Sin acción registrada.")}</div>
             ${a.responsable ? `<small style="display:block; margin-top:3px; color:var(--texto-suave);"><strong>Resp.:</strong> ${escaparHtml(a.responsable)}</small>` : ""}
+            ${a.emisor_nombre ? `<small style="display:block; margin-top:2px; color:var(--texto-suave);">Emitió: ${escaparHtml(a.emisor_nombre)}</small>` : ""}
           </td>
           <td style="white-space:nowrap; font-size:0.8rem;">
             <div>Inic: ${escaparHtml(formatearFechaVisible(a.fecha_inicio))}</div>
@@ -881,7 +953,16 @@ function renderizarTablaAlertas() {
       document.getElementById("alertaTipo").value = item.tipo_incidencia || "PARALIZACION";
       document.getElementById("alertaSeveridad").value = item.severidad || "ALTA";
       document.getElementById("alertaEstatus").value = item.estatus || "ACTIVA";
+      const selDepEd = document.getElementById("alertaDepartamento");
+      if (selDepEd) selDepEd.value = item.departamento_destino || "GENERAL";
       document.getElementById("alertaResponsable").value = item.responsable || "";
+      gpsAlertaActual = { lat: item.latitud ?? null, lng: item.longitud ?? null, precision: item.precision_gps ?? null };
+      const txtGpsEd = document.getElementById("txtGpsAlertaTrans");
+      if (txtGpsEd) {
+        txtGpsEd.textContent = gpsAlertaActual.lat && gpsAlertaActual.lng
+          ? `GPS guardado: ${Number(gpsAlertaActual.lat).toFixed(5)}, ${Number(gpsAlertaActual.lng).toFixed(5)}`
+          : "Georreferenciación opcional";
+      }
       document.getElementById("alertaFechaInicio").value = normalizarFechaIso(item.fecha_inicio);
       document.getElementById("alertaFechaEst").value = normalizarFechaIso(item.fecha_estimada_solucion);
       document.getElementById("alertaTitulo").value = item.titulo || "";
@@ -959,6 +1040,7 @@ async function guardarAlertaFormulario(e) {
   const tipoInc = document.getElementById("alertaTipo").value;
   const sevInc = document.getElementById("alertaSeveridad").value;
   const estatus = document.getElementById("alertaEstatus").value;
+  const deptoDest = document.getElementById("alertaDepartamento")?.value || "";
   const syncParalizada = Boolean(document.getElementById("alertaSyncParalizada")?.checked);
 
   if (!obraId) {
@@ -966,42 +1048,83 @@ async function guardarAlertaFormulario(e) {
     document.getElementById("alertaObraSelect")?.focus();
     return;
   }
-  if (!tipoInc || !sevInc || !estatus) {
-    alert("Selecciona el tipo de incidencia, el nivel de severidad y el estatus de la alerta.");
+  if (!tipoInc || !sevInc || !estatus || !deptoDest) {
+    alert("Selecciona tipo de incidencia, severidad, estatus y departamento destinatario.");
     return;
   }
 
-  const payload = {
-    obra_id: obraId,
-    tipo_incidencia: document.getElementById("alertaTipo").value,
-    severidad: document.getElementById("alertaSeveridad").value,
-    estatus,
-    titulo: document.getElementById("alertaTitulo").value.trim(),
-    descripcion_tecnica: document.getElementById("alertaDescripcion").value.trim() || null,
-    accion_mitigacion: document.getElementById("alertaMitigacion").value.trim() || null,
-    responsable: document.getElementById("alertaResponsable").value.trim() || null,
-    fecha_inicio: document.getElementById("alertaFechaInicio").value || new Date().toISOString().slice(0, 10),
-    fecha_estimada_solucion: document.getElementById("alertaFechaEst").value || null,
-    fecha_resolucion: estatus === "RESUELTA" ? new Date().toISOString().slice(0, 10) : null
-  };
+  const btnGuardar = document.getElementById("btnGuardarAlerta");
+  if (btnGuardar) btnGuardar.disabled = true;
 
-  let errorOp = null;
-  if (alertaEditandoId !== null) {
-    const { error } = await supabase
-      .from("obras_alertas_paralizaciones")
-      .update(payload)
-      .eq("id", alertaEditandoId);
-    errorOp = error;
-  } else {
-    const { error } = await supabase
-      .from("obras_alertas_paralizaciones")
-      .insert([payload]);
-    errorOp = error;
-  }
+  try {
+    const auth = window.FVR_AUTH || {};
+    const archivos = Array.from(document.getElementById("alertaAdjuntosInput")?.files || []);
+    const existentes = alertaEditandoId !== null
+      ? (listaAlertasDb.find((x) => Number(x.id) === alertaEditandoId)?.adjuntos_multimedia || [])
+      : [];
+    const adjuntos = Array.isArray(existentes) ? [...existentes] : [];
 
-  if (errorOp) {
-    alert("Error al guardar la alerta: " + errorOp.message);
+    for (const file of archivos) {
+      const esVideo = String(file.type || "").startsWith("video/");
+      const maxMb = esVideo ? MAX_MB_VIDEO_ALERTA : MAX_MB_DOC_ALERTA;
+      if (file.size > maxMb * 1024 * 1024) {
+        throw new Error(`El archivo "${file.name}" supera el límite de ${maxMb} MB.`);
+      }
+      const limpio = String(file.name || "adjunto").replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `alertas/obra_${obraId}/${Date.now()}_${limpio}`;
+      const { error: errUp } = await supabase.storage.from(BUCKET_ALERTAS_MEDIA).upload(path, file, { upsert: false });
+      if (errUp) throw new Error(`Error subiendo "${file.name}": ${errUp.message}`);
+      const { data: pub } = supabase.storage.from(BUCKET_ALERTAS_MEDIA).getPublicUrl(path);
+      adjuntos.push({ nombre: file.name, url: pub?.publicUrl || "", tipo: file.type || "", bytes: file.size || 0 });
+    }
+
+    const payloadBase = {
+      obra_id: obraId,
+      tipo_incidencia: tipoInc,
+      severidad: sevInc,
+      estatus,
+      titulo: document.getElementById("alertaTitulo").value.trim(),
+      descripcion_tecnica: document.getElementById("alertaDescripcion").value.trim() || null,
+      accion_mitigacion: document.getElementById("alertaMitigacion").value.trim() || null,
+      responsable: document.getElementById("alertaResponsable").value.trim() || null,
+      fecha_inicio: document.getElementById("alertaFechaInicio").value || new Date().toISOString().slice(0, 10),
+      fecha_estimada_solucion: document.getElementById("alertaFechaEst").value || null,
+      fecha_resolucion: estatus === "RESUELTA" ? new Date().toISOString().slice(0, 10) : null
+    };
+
+    const payloadCompleto = {
+      ...payloadBase,
+      departamento_destino: deptoDest,
+      emisor_id: auth.sesion?.user?.id || null,
+      emisor_nombre: auth.perfil?.nombre_completo || auth.rolEfectivo || null,
+      emisor_rol: auth.rolEfectivo || null,
+      latitud: gpsAlertaActual.lat,
+      longitud: gpsAlertaActual.lng,
+      precision_gps: gpsAlertaActual.precision,
+      adjuntos_multimedia: adjuntos
+    };
+
+    const ejecutar = async (obj) =>
+      alertaEditandoId !== null
+        ? supabase.from("obras_alertas_paralizaciones").update(obj).eq("id", alertaEditandoId)
+        : supabase.from("obras_alertas_paralizaciones").insert([obj]);
+
+    let { error: errorOp } = await ejecutar(payloadCompleto);
+    // Compatibilidad si aún no se ejecutó sql-bloque5-oac-alertas.sql
+    if (errorOp && /(departamento_destino|adjuntos_multimedia|precision_gps|emisor_)/i.test(errorOp.message || "")) {
+      const retry = await ejecutar(payloadBase);
+      errorOp = retry.error;
+    }
+
+    if (errorOp) {
+      throw new Error("Error al guardar la alerta: " + errorOp.message);
+    }
+  } catch (err) {
+    alert(err.message || "Error al guardar la alerta.");
+    if (btnGuardar) btnGuardar.disabled = false;
     return;
+  } finally {
+    if (btnGuardar) btnGuardar.disabled = false;
   }
 
   if (syncParalizada && estatus !== "RESUELTA") {
