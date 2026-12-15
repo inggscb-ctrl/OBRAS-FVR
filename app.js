@@ -116,6 +116,20 @@ const PANELES_SECUNDARIOS_ESTATICOS = [
   "panelReporteCampo"
 ];
 
+// Vistas y módulos que dependen de la barra superior de filtros y selector de obra
+const PANELES_CON_BARRA_FILTROS = [
+  "fichaEjecutiva",
+  "fichaTecnica",
+  "panelDashboardEstadal",
+  "panelEditarObraGeneral",
+  "panelGestionBloques",
+  "panelAvancesSemanales",
+  "panelFotosObra",
+  "panelGestionFotos",
+  "panelExpedientesFVR",
+  "panelReporteCampo"
+];
+
 function obtenerUidSesionActual(authObj = window.FVR_AUTH) {
   return authObj?.sesion?.user?.id || authObj?.perfil?.id || null;
 }
@@ -763,6 +777,10 @@ function inyectarEstiloBarraConMunicipio() {
   st.textContent = `
     body:not(.sin-sesion) .controles-barra {
       display: grid !important;
+    }
+    body.ocultar-barra-filtros .controles-barra,
+    body:not(.sin-sesion).ocultar-barra-filtros .controles-barra {
+      display: none !important;
     }
     .controles-barra.con-filtro-municipio {
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2692,6 +2710,18 @@ function aplicarVisibilidadInicioMapa() {
   document.getElementById("panelResumenMapaInicio")?.classList.toggle("oculto", !visible);
 }
 
+function sincronizarVisibilidadBarraFiltros() {
+  if (document.body.classList.contains("sin-sesion")) {
+    document.body.classList.remove("ocultar-barra-filtros");
+    return;
+  }
+  const inicioVis = Boolean(inicioMapaActivo && tienePermiso("ver_obras"));
+  const algunPanelConBarra = PANELES_CON_BARRA_FILTROS.some((id) =>
+    estaPanelVisible(document.getElementById(id))
+  );
+  document.body.classList.toggle("ocultar-barra-filtros", !(inicioVis || algunPanelConBarra));
+}
+
 function actualizarEtiquetaBotonMenu() {
   const barra = document.getElementById("barraBotonesHeader");
   const btnMenu = document.getElementById("btnToggleMenuHeader");
@@ -2767,6 +2797,7 @@ function sincronizarEstadosBotonesMenu({ asegurarAlgoVisible = true } = {}) {
     vistaActual = "mapa";
   }
 
+  sincronizarVisibilidadBarraFiltros();
   actualizarEtiquetaBotonMenu();
   guardarEstadoTrabajoActual();
   if (inicioVis) {
@@ -3248,6 +3279,7 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
     huboSesionOperativaEnEstaCarga = false;
   }
 
+  document.body.classList.remove("ocultar-barra-filtros");
   document.body.classList.add("sin-sesion");
   window.FVR_CERRAR_MENU?.();
 

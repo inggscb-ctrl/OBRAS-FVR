@@ -235,7 +235,7 @@ function crearInterfazPartidas() {
 
         <div id="vistaPartidasLista">
           <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
-            <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-size:0.82rem; cursor:pointer;">
+            <label id="lblPartSoloObraActual" style="display:inline-flex; align-items:center; gap:6px; margin:0; font-size:0.82rem; cursor:pointer;">
               <input type="checkbox" id="chkPartSoloObraActual" />
               <span>Solo obra seleccionada actualmente</span>
             </label>
@@ -557,11 +557,21 @@ function renderizarListaPartidas() {
   const { todas, obraActual } = obtenerEstadoApp();
   const mapaObras = new Map((todas || []).map((o) => [Number(o.id), o]));
 
+  const barraOculta = document.body.classList.contains("ocultar-barra-filtros");
+  const mostrarChkObra = Boolean(!barraOculta && obraActual);
+  const lblChk = document.getElementById("lblPartSoloObraActual");
+  const inpChk = document.getElementById("chkPartSoloObraActual");
+  if (lblChk) lblChk.classList.toggle("oculto", !mostrarChkObra);
+  if (!mostrarChkObra && filtroSoloObraActual) {
+    filtroSoloObraActual = false;
+    if (inpChk) inpChk.checked = false;
+  }
+
   let lista = solicitudesCache.slice();
   if (tabPartidasActiva === "pendientes") {
     lista = lista.filter((s) => esMiTurnoEnSolicitud(s, mapaObras.get(Number(s.obra_id))));
   }
-  if (filtroSoloObraActual && obraActual) {
+  if (mostrarChkObra && filtroSoloObraActual && obraActual) {
     lista = lista.filter((s) => Number(s.obra_id) === Number(obraActual.id));
   }
   if (filtroEstatusTodas) {

@@ -584,9 +584,9 @@ function pintarResumenEditorVisual() {
 function actualizarSubtituloCrono() {
   const sub = document.getElementById("cronoSubtituloObra");
   if (!sub) return;
-  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual;
-  sub.textContent = obraActual
-    ? `Obra seleccionada: ${obraActual.codigo} — ${obraActual.nombre}`
+  const nObras = listaObrasDb.length;
+  sub.textContent = nObras > 0
+    ? `Seguimiento de plazos, desfases de ejecución y riesgos críticos (${nObras} obra${nObras === 1 ? "" : "s"} en alcance)`
     : "Seguimiento de plazos, desfases de ejecución y riesgos críticos";
 }
 
@@ -765,9 +765,17 @@ function renderizarTablaAlertas() {
   const tbody = document.getElementById("alertaTablaListado");
   if (!tbody) return;
 
-  const alcance = document.getElementById("alertaFiltroAlcance")?.value || "TODAS";
-  const fEstatus = document.getElementById("alertaFiltroEstatus")?.value || "ABIERTAS";
+  const selAlcance = document.getElementById("alertaFiltroAlcance");
   const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  const barraOculta = document.body.classList.contains("ocultar-barra-filtros");
+  const mostrarFiltroObraSup = Boolean(!barraOculta && obraActual);
+  if (selAlcance) {
+    selAlcance.classList.toggle("oculto", !mostrarFiltroObraSup);
+    if (!mostrarFiltroObraSup) selAlcance.value = "TODAS";
+  }
+
+  const alcance = mostrarFiltroObraSup ? (selAlcance?.value || "TODAS") : "TODAS";
+  const fEstatus = document.getElementById("alertaFiltroEstatus")?.value || "ABIERTAS";
   const mapaApp = obtenerMapaApp();
   const obrasById = Object.fromEntries(listaObrasDb.map((o) => [String(o.id), o]));
   const hoy = hoySinHora();
@@ -938,6 +946,7 @@ async function cargarDatosCronograma() {
     if (chk) chk.checked = document.getElementById("alertaTipo")?.value === "PARALIZACION";
   }
 
+  actualizarSubtituloCrono();
   pintarKpisCronograma();
   renderizarTableroCronograma();
   renderizarTablaAlertas();
