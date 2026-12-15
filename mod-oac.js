@@ -207,7 +207,7 @@ function crearInterfazOAC() {
           <div>
             <h3 style="margin:0;">Oficina de Atención al Ciudadano (OAC) — Impacto y Casos Sociales</h3>
             <small style="color:var(--texto-suave);">
-              Canalización de casos sociales desde urbanismos y comunidades, jornadas de atención, entregas de ayudas y seguimiento psicosocial reservado.
+              Canalización de casos sociales desde urbanismos y comunidades, jornadas comunitarias y entregas de ayudas. (Los casos de Atención Psicosocial se remiten automáticamente al módulo reservado de Psicología).
             </small>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -221,7 +221,7 @@ function crearInterfazOAC() {
         <div class="oac-tabs">
           <button type="button" id="tabOacSolicitudes" class="oac-tab-btn activa">Solicitudes de Atención (0)</button>
           <button type="button" id="tabOacActividades" class="oac-tab-btn">Jornadas y Ayudas (0)</button>
-          <button type="button" id="tabOacPsicosocial" class="oac-tab-btn">Atención Psicosocial (Privado)</button>
+          <!-- Atención Psicosocial ahora es un módulo independiente y reservado (mod-psicosocial.js) -->
           <button type="button" id="tabOacResumen" class="oac-tab-btn">Resumen de Impacto OAC</button>
         </div>
 
