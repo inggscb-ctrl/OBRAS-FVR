@@ -726,7 +726,6 @@ async function cargarFotosObraActual() {
   fotosObraCache = (fotos || []).filter((f) => esUrlSegura(f.storage_path));
   renderizarTabsYGaleria();
 
-  const panelComp = document.getElementById("fotoPanelComparativa");
   if (panelComp && !panelComp.classList.contains("oculto")) {
     renderizarComparativa();
   }

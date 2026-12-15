@@ -446,7 +446,7 @@ function inyectarEstilosFichaMaestra() {
   const st = document.createElement("style");
   st.id = "estilosFichaMaestraFVR";
   st.textContent = `
-    #fichaEjecutiva.ficha-maestra-activa {
+    #fichaEjecutiva.ficha-maestra-activa:not(.oculto) {
       display: block !important;
       padding: 0 !important;
       overflow: hidden;

@@ -817,16 +817,17 @@ function inyectarEstiloBarraConMunicipio() {
       }
     }
     .menu-cat-titulo-fvr {
+      grid-column: 1 / -1;
       width: 100%;
       flex-basis: 100%;
-      font-size: 0.68rem;
+      font-size: 0.7rem;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.9px;
       color: #fde68a;
-      padding: 6px 4px 2px;
-      margin-top: 4px;
-      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 7px 4px 3px;
+      margin-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
     }
     .menu-cat-titulo-fvr:first-of-type {
       border-top: none;
