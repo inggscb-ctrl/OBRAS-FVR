@@ -890,47 +890,64 @@ const CATEGORIAS_MENU_FVR = [
 
 function organizarMenuPorCategorias() {
   const barra = document.getElementById("barraBotonesHeader");
-  if (!barra) return;
+  if (!barra || window.__fvrOrganizandoMenu) return;
 
-  const ctrlMultivista = document.getElementById("barraControlMultivista");
-  const frag = document.createDocumentFragment();
-  if (ctrlMultivista) frag.appendChild(ctrlMultivista);
+  window.__fvrOrganizandoMenu = true;
+  try {
+    const ctrlMultivista = document.getElementById("barraControlMultivista");
+    const ordenDeseado = [];
+    if (ctrlMultivista) ordenDeseado.push(ctrlMultivista);
 
-  const yaColocados = new Set();
+    const yaColocados = new Set();
 
-  for (const cat of CATEGORIAS_MENU_FVR) {
-    const btnsExistentes = cat.btnIds
-      .map((id) => document.getElementById(id))
-      .filter(Boolean);
+    for (const cat of CATEGORIAS_MENU_FVR) {
+      const btnsExistentes = cat.btnIds
+        .map((id) => document.getElementById(id))
+        .filter((b) => b && b.parentElement === barra);
 
-    const hayAlgunoVisible = btnsExistentes.some(
-      (b) => b.style.display !== "none" && !b.classList.contains("oculto")
-    );
+      const hayAlgunoVisible = btnsExistentes.some(
+        (b) => b.style.display !== "none" && !b.classList.contains("oculto")
+      );
 
-    let hdr = document.getElementById(cat.id);
-    if (!hdr) {
-      hdr = document.createElement("div");
-      hdr.id = cat.id;
-      hdr.className = "menu-cat-titulo-fvr";
-      hdr.textContent = cat.titulo;
+      let hdr = document.getElementById(cat.id);
+      if (!hdr) {
+        hdr = document.createElement("div");
+        hdr.id = cat.id;
+        hdr.className = "menu-cat-titulo-fvr";
+        hdr.textContent = cat.titulo;
+      }
+      hdr.classList.toggle("oculto", !hayAlgunoVisible);
+      ordenDeseado.push(hdr);
+
+      for (const b of btnsExistentes) {
+        ordenDeseado.push(b);
+        yaColocados.add(b.id);
+      }
     }
-    hdr.classList.toggle("oculto", !hayAlgunoVisible);
-    frag.appendChild(hdr);
 
-    for (const b of btnsExistentes) {
-      frag.appendChild(b);
-      yaColocados.add(b.id);
+    // Preservar cualquier botón extra no listado al final
+    Array.from(barra.children).forEach((el) => {
+      if (el.tagName === "BUTTON" && !yaColocados.has(el.id)) {
+        ordenDeseado.push(el);
+      }
+    });
+
+    // Idempotente: solo mutar el DOM si realmente cambió el orden o falta un encabezado
+    const actuales = Array.from(barra.children);
+    const yaOrdenado =
+      actuales.length === ordenDeseado.length &&
+      actuales.every((el, idx) => el === ordenDeseado[idx]);
+
+    if (!yaOrdenado) {
+      const frag = document.createDocumentFragment();
+      for (const el of ordenDeseado) frag.appendChild(el);
+      barra.appendChild(frag);
     }
+  } finally {
+    setTimeout(() => {
+      window.__fvrOrganizandoMenu = false;
+    }, 0);
   }
-
-  // Preservar cualquier botón extra no listado al final
-  Array.from(barra.querySelectorAll(":scope > button")).forEach((b) => {
-    if (!yaColocados.has(b.id)) {
-      frag.appendChild(b);
-    }
-  });
-
-  barra.appendChild(frag);
 }
 
 function simplificarFormularioAsignarObra() {
