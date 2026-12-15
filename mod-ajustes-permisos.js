@@ -22,6 +22,7 @@ const ATRIBUTOS_CATALOGO = [
   { clave: "bloques", nombre: "Edificios / Casas", btnIds: ["btnToggleBloques"] },
   { clave: "sin_etiqueta", nombre: "Sin Etiqueta (Gris)", btnIds: ["btnToggleSinEtiqueta"] },
   { clave: "avances", nombre: "Avances y Validación", btnIds: ["btnToggleAvancesSemanales"] },
+  { clave: "reportes_rapidos", nombre: "Reportes Rápidos / Contingencias", btnIds: ["btnToggleReportesRapidos"] },
   { clave: "fotos", nombre: "Evidencias Fotográficas", btnIds: ["btnToggleFotos"] },
   { clave: "cronograma", nombre: "Cronograma / Alertas", btnIds: ["btnToggleCronograma"] },
   { clave: "expedientes", nombre: "Expedientes", btnIds: ["btnToggleExpedientes"] },
@@ -64,98 +65,98 @@ const MATRIZ_POR_DEFECTO = {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: true,
-    sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
+    sin_etiqueta: true, avances: true, reportes_rapidos: true, fotos: true, cronograma: true,
     expedientes: true, partidas: true, oac: true, entes_procura: true, directorio: true, personalizar: true, sesion_unica: false
   },
   PRESIDENCIA: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
-    sin_etiqueta: true, avances: false, fotos: false, cronograma: false,
+    sin_etiqueta: true, avances: false, reportes_rapidos: true, fotos: false, cronograma: false,
     expedientes: true, partidas: true, oac: true, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_GENERAL: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
-    sin_etiqueta: true, avances: true, fotos: false, cronograma: true,
+    sin_etiqueta: true, avances: true, reportes_rapidos: true, fotos: false, cronograma: true,
     expedientes: true, partidas: true, oac: true, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTORA_CONTRATACIONES: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: false,
-    sin_etiqueta: true, avances: false, fotos: false, cronograma: true,
+    sin_etiqueta: true, avances: false, reportes_rapidos: true, fotos: false, cronograma: true,
     expedientes: true, partidas: true, oac: true, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_MATERIALES: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
-    sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
+    sin_etiqueta: false, avances: false, reportes_rapidos: true, fotos: false, cronograma: true,
     expedientes: true, partidas: false, oac: true, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   UNIDAD_CONTRATACIONES: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: true, editar_obra: true, bloques: false,
-    sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
+    sin_etiqueta: false, avances: false, reportes_rapidos: true, fotos: false, cronograma: false,
     expedientes: true, partidas: true, oac: true, entes_procura: false, directorio: true, personalizar: false, sesion_unica: false
   },
   UNIDAD_MATERIALES: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
-    sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
+    sin_etiqueta: false, avances: false, reportes_rapidos: true, fotos: false, cronograma: true,
     expedientes: true, partidas: false, oac: true, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_ESTADAL: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
-    sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
+    sin_etiqueta: true, avances: true, reportes_rapidos: true, fotos: true, cronograma: true,
     expedientes: true, partidas: true, oac: true, entes_procura: true, directorio: false, personalizar: false, sesion_unica: false
   },
   INGENIERO_SUPERVISOR: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
-    sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
+    sin_etiqueta: true, avances: true, reportes_rapidos: true, fotos: true, cronograma: true,
     expedientes: true, partidas: true, oac: true, entes_procura: true, directorio: false, personalizar: false, sesion_unica: false
   },
   GESTION_SOCIAL: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_tecnica: false, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
-    sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
+    sin_etiqueta: false, avances: false, reportes_rapidos: true, fotos: false, cronograma: true,
     expedientes: true, partidas: false, oac: true, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   },
   INSPECCION: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: true,
-    sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
+    sin_etiqueta: false, avances: true, reportes_rapidos: true, fotos: true, cronograma: true,
     expedientes: true, partidas: true, oac: true, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   },
   CONTRATISTA: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
-    sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
+    sin_etiqueta: false, avances: true, reportes_rapidos: true, fotos: true, cronograma: true,
     expedientes: true, partidas: true, oac: true, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   },
   PENDIENTE: {
     ver_obras: false, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
-    sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
+    sin_etiqueta: false, avances: false, reportes_rapidos: false, fotos: false, cronograma: false,
     expedientes: false, partidas: false, oac: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   },
   ANON: {
     ver_obras: false, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
-    sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
+    sin_etiqueta: false, avances: false, reportes_rapidos: false, fotos: false, cronograma: false,
     expedientes: false, partidas: false, oac: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   }
 };
@@ -271,6 +272,7 @@ function aplicarPantallaInicioNeutral() {
     "panelDirectorioFVR",
     "panelCronogramaAlertas",
     "panelAvancesSemanales",
+    "panelReportesRapidosFVR",
     "panelExpedientesFVR",
     "panelPartidasFVR",
     "panelOACFVR",

@@ -28,6 +28,8 @@ let entesCatSalaCache = [];
 let obrasEntesSalaCache = [];
 let procuraSalaCache = [];
 let nominasSalaCache = [];
+let operativoActivoSala = null;
+let reportesOpActivoSala = [];
 let avancesValSalaCache = [];
 let fotosAdjSalaCache = [];
 let mapaAvanceObraSala = {};
@@ -772,6 +774,9 @@ function crearInterfazSalaSituacional() {
         </div>
 
         <div class="sala-cuerpo">
+          <!-- CINTILLO EN VIVO DE OPERATIVO / CONTINGENCIA ACTIVA -->
+          <div id="salaBannerOperativoVivo" class="oculto"></div>
+
           <!-- FILA 1: CINTILLO DE IMPACTO NACIONAL -->
           <div id="salaKpisPrincipales" class="sala-kpis-6"></div>
 
@@ -1137,7 +1142,7 @@ async function cargarDatosSalaSituacional() {
     const [
       resAlertas, resPartidas, resExp, resAvances, resAdj,
       resOacSol, resOacAct, resOacPsi,
-      resEntesCat, resObrasEntes, resProcura, resNominas
+      resEntesCat, resObrasEntes, resProcura, resNominas, resOpAct
     ] = await Promise.all([
       supabase.from("obras_alertas_paralizaciones").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("obras_solicitudes_partidas").select("*").order("created_at", { ascending: false }).limit(200),
@@ -1158,8 +1163,21 @@ async function cargarDatosSalaSituacional() {
       supabase.from("entes_adscritos").select("id, nombre, siglas, activo").order("nombre"),
       supabase.from("obras_entes_adscritos").select("*").limit(300),
       supabase.from("entes_procura_materiales").select("id, ente_id, obra_ente_id, estatus, moneda, monto_estimado").limit(400),
-      supabase.from("entes_nominas").select("id, ente_id, obra_ente_id, estatus, cantidad_trabajadores, moneda, monto_solicitado, monto_aprobado").limit(400)
+      supabase.from("entes_nominas").select("id, ente_id, obra_ente_id, estatus, cantidad_trabajadores, moneda, monto_solicitado, monto_aprobado").limit(400),
+      supabase.from("operativos_reporte_fvr").select("*").eq("estatus", "ACTIVO").order("created_at", { ascending: false }).limit(1)
     ]);
+    operativoActivoSala = !resOpAct?.error && resOpAct?.data?.length ? resOpAct.data[0] : null;
+    if (operativoActivoSala) {
+      const rRepsOp = await supabase
+        .from("reportes_rapidos_fvr")
+        .select("id, codigo_obra, estatus_novedad, visita_urgente, estado_geografico, created_at")
+        .eq("operativo_id", Number(operativoActivoSala.id))
+        .order("created_at", { ascending: false })
+        .limit(500);
+      reportesOpActivoSala = rRepsOp?.error ? [] : (rRepsOp?.data || []);
+    } else {
+      reportesOpActivoSala = [];
+    }
     oacSolSalaCache = resOacSol?.error ? [] : (resOacSol?.data || []);
     oacActSalaCache = resOacAct?.error ? [] : (resOacAct?.data || []);
     if (!resOacPsi?.error && resOacPsi?.data && typeof resOacPsi.data === "object") {
@@ -1224,6 +1242,7 @@ function renderizarSalaSituacional() {
     alcanceEl.textContent = partes.join(" · ");
   }
 
+  renderizarBannerOperativoVivoSala();
   pintarKpisSala(filtradas, idsFiltro);
   renderizarBloqueDominiosComparativa();
   renderizarCurvaSemanalSala(filtradas, idsFiltro);
@@ -1237,6 +1256,55 @@ function renderizarSalaSituacional() {
   if (pie) {
     pie.textContent = `${filtradas.length} obra(s) consolidadas · Generado ${fmtFechaHoraAhora(new Date())}`;
   }
+}
+
+function renderizarBannerOperativoVivoSala() {
+  const el = document.getElementById("salaBannerOperativoVivo");
+  if (!el) return;
+  if (!operativoActivoSala || !reportesOpActivoSala.length) {
+    el.classList.add("oculto");
+    el.innerHTML = "";
+    return;
+  }
+
+  const porCod = new Map();
+  for (const r of reportesOpActivoSala) {
+    if (estadoFiltroSala && normalizarEstadoVE(r.estado_geografico) !== normalizarEstadoVE(estadoFiltroSala)) continue;
+    if (!porCod.has(r.codigo_obra)) porCod.set(r.codigo_obra, r);
+  }
+  const ultimos = Array.from(porCod.values());
+  if (!ultimos.length) {
+    el.classList.add("oculto");
+    el.innerHTML = "";
+    return;
+  }
+
+  const cGrave = ultimos.filter((r) => r.estatus_novedad === "GRAVE").length;
+  const cMod = ultimos.filter((r) => r.estatus_novedad === "MODERADO").length;
+  const cLeve = ultimos.filter((r) => r.estatus_novedad === "LEVE").length;
+  const cUrg = ultimos.filter((r) => r.visita_urgente).length;
+  const esAlerta = cGrave > 0 || cUrg > 0;
+
+  el.classList.remove("oculto");
+  el.innerHTML = `
+    <div style="padding:10px 14px; border-radius:10px; background:${esAlerta ? "#fef2f2" : "#eff6ff"}; border:1px solid ${esAlerta ? "#fca5a5" : "#bfdbfe"}; border-left:5px solid ${esAlerta ? "#dc2626" : "#0f2c59"}; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-size:0.82rem;">
+      <div>
+        <strong style="color:${esAlerta ? "#991b1b" : "#0f2c59"};">OPERATIVO EN VIVO · ${escaparHtml(operativoActivoSala.codigo)}: ${escaparHtml(operativoActivoSala.titulo)}</strong>
+        <div style="color:var(--texto-suave); margin-top:2px;">
+          <strong>${ultimos.length}</strong> obras reportadas ·
+          🔴 <strong>${cGrave}</strong> Grave · 🟠 <strong>${cMod}</strong> Moderado · 🟡 <strong>${cLeve}</strong> Leve ·
+          🚨 <strong>${cUrg}</strong> Visita Urgente
+        </div>
+      </div>
+      <button type="button" id="btnSalaAbrirIncidenciasOp" class="no-print-sala" style="background:${esAlerta ? "#dc2626" : "#0f2c59"}; padding:6px 12px; font-size:0.77rem;">
+        Abrir Reporte de Incidencias
+      </button>
+    </div>
+  `;
+  document.getElementById("btnSalaAbrirIncidenciasOp")?.addEventListener("click", () => {
+    document.getElementById("panelSalaSituacional")?.classList.add("oculto");
+    window.FVR_CONTINGENCIAS?.abrirIncidencias?.();
+  });
 }
 
 function renderizarBloqueDominiosComparativa() {

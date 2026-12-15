@@ -27,6 +27,7 @@ function detectarModuloActivo() {
     ["panelPartidasFVR", "Partidas / Obras Extras"],
     ["panelExpedientesFVR", "Expedientes"],
     ["panelAvancesSemanales", "Avances Semanales"],
+    ["panelReportesRapidosFVR", "Reportes Rápidos / Contingencias"],
     ["panelGestionBloques", "Edificios / Casas"],
     ["panelGestionFotos", "Evidencias Fotográficas"],
     ["panelDashboardEstadal", "Dashboard General"],

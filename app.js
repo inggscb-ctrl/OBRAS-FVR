@@ -98,6 +98,7 @@ const MAPA_BOTON_PANELES_MENU = {
   btnToggleBloques: ["panelGestionBloques"],
   btnToggleSinEtiqueta: ["panelSinEtiquetaGris"],
   btnToggleAvancesSemanales: ["panelAvancesSemanales"],
+  btnToggleReportesRapidos: ["panelReportesRapidosFVR"],
   btnToggleFotos: ["panelFotosObra", "panelGestionFotos"],
   btnToggleCronograma: ["panelCronogramaAlertas"],
   btnToggleExpedientes: ["panelExpedientesFVR"],
@@ -3296,6 +3297,7 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
     "panelGestionFotos",
     "panelDirectorioFVR",
     "panelAvancesSemanales",
+    "panelReportesRapidosFVR",
     "panelExpedientesFVR",
     "panelPartidasFVR",
     "panelOACFVR",
@@ -3537,6 +3539,7 @@ async function iniciarAplicacion() {
   import("./mod-sala-situacional.js").catch((err) => console.warn("Módulo mod-sala-situacional.js pendiente:", err));
   import("./mod-oac.js").catch((err) => console.warn("Módulo mod-oac.js pendiente:", err));
   import("./mod-entes-procura.js").catch((err) => console.warn("Módulo mod-entes-procura.js pendiente:", err));
+  import("./mod-contingencias.js").catch((err) => console.warn("Módulo mod-contingencias.js pendiente:", err));
   aplicarEstilos();
   inicializarEventos();
   actualizarTodosSelectsEstadosEnDOM(document);
