@@ -179,6 +179,7 @@ let permisosUsuarioActual = {};
 let timerScanGeoDom = null;
 let timerBarraObs = null;
 let barraObsInst = null;
+let aplicandoVisibilidad = false;
 let ultimoPermisoVerObras = null;
 let ultimoUidPermsCargado = null;
 
@@ -342,6 +343,9 @@ function ajustarTextoFechaCulminacionPorPerfil() {
 }
 
 function aplicarVisibilidadDinamicaBotones() {
+  if (aplicandoVisibilidad) return;
+  aplicandoVisibilidad = true;
+  try {
   asegurarIdBotonImprimir();
 
   const auth = obtenerAuth();
@@ -386,19 +390,6 @@ function aplicarVisibilidadDinamicaBotones() {
   inyectarIngenieroSupervisorEnSimulador();
   actualizarTodosSelectsEstadosEnDOM(document);
   ajustarTextoFechaCulminacionPorPerfil();
-  if (barraObsInst) {
-    barraObsInst.disconnect();
-  }
-  try {
-    window.FVR_APP?.organizarMenu?.();
-  } finally {
-    const bEl = document.getElementById("barraBotonesHeader");
-    if (barraObsInst && bEl) {
-      barraObsInst.takeRecords();
-      barraObsInst.observe(bEl, { childList: true });
-    }
-  }
-
   const verObrasAhora = Boolean(mapa.ver_obras);
   const cambioVerObras = ultimoPermisoVerObras !== null && ultimoPermisoVerObras !== verObrasAhora;
   ultimoPermisoVerObras = verObrasAhora;
@@ -409,6 +400,9 @@ function aplicarVisibilidadDinamicaBotones() {
     } else {
       window.FVR_APP?.actualizarResumenMapa?.();
     }
+  }
+  } finally {
+    aplicandoVisibilidad = false;
   }
 }
 
@@ -1098,7 +1092,7 @@ if (barraObs && typeof MutationObserver !== "undefined") {
     timerBarraObs = setTimeout(() => {
       timerBarraObs = null;
       aplicarVisibilidadDinamicaBotones();
-    }, 80);
+    }, 150);
   });
   barraObsInst.observe(barraObs, { childList: true });
 }

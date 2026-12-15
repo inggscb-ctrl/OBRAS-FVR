@@ -925,10 +925,12 @@ function organizarMenuPorCategorias() {
       }
     }
 
-    // Preservar cualquier botón extra no listado al final
+    // Preservar cualquier otro elemento hijo no listado al final (evita desajustes de conteo)
+    const yaEnOrden = new Set(ordenDeseado);
     Array.from(barra.children).forEach((el) => {
-      if (el.tagName === "BUTTON" && !yaColocados.has(el.id)) {
+      if (!yaEnOrden.has(el)) {
         ordenDeseado.push(el);
+        yaEnOrden.add(el);
       }
     });
 
@@ -2287,7 +2289,6 @@ function adaptarInterfazAjustesIntegrales() {
   }
 
   simplificarFormularioAsignarObra();
-  organizarMenuPorCategorias();
 }
 
 function poblarFormularioEditarObra(o) {
