@@ -779,7 +779,10 @@ function inyectarEstiloBarraConMunicipio() {
       display: grid !important;
     }
     body.ocultar-barra-filtros .controles-barra,
-    body:not(.sin-sesion).ocultar-barra-filtros .controles-barra {
+    body:not(.sin-sesion).ocultar-barra-filtros .controles-barra,
+    body.ocultar-barra-filtros #panelLogPublicoObra,
+    body.ocultar-barra-filtros #bannerReporteEspecialObra,
+    body.ocultar-barra-filtros #avisoAlcanceRol {
       display: none !important;
     }
     .controles-barra.con-filtro-municipio {
@@ -3391,10 +3394,13 @@ async function cargarDatosPrivadosSistema() {
         }
 
         const botonesARestaurar = Array.isArray(estadoGuardado.botonesActivos) ? estadoGuardado.botonesActivos : [];
+        const hayBotonDeObraARestaurar = botonesARestaurar.some((btnId) =>
+          (MAPA_BOTON_PANELES_MENU[btnId] || []).some((pid) => PANELES_CON_BARRA_FILTROS.includes(pid))
+        );
         const debeRestaurarObra = Boolean(
           estadoGuardado.obraId !== null &&
           estadoGuardado.obraId !== undefined &&
-          (estadoGuardado.modoMapa === "obra" || botonesARestaurar.length > 0)
+          (estadoGuardado.modoMapa === "obra" || hayBotonDeObraARestaurar)
         );
         modoMapa = debeRestaurarObra && estadoGuardado.modoMapa === "obra" ? "obra" : "todas";
         inicioMapaActivo = Boolean(estadoGuardado.inicioMapaActivo);

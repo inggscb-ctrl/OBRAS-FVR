@@ -2435,21 +2435,40 @@ const PANELES_DETALLE_OBRA_LOG = [
   "panelAvancesSemanales",
   "panelGestionFotos",
   "panelFotosObra",
-  "panelCronogramaAlertas",
-  "panelExpedientesFVR",
-  "panelPartidasFVR"
+  "panelExpedientesFVR"
 ];
 
-function sincronizarVisibilidadBitacoraObra() {
-  const sec = document.getElementById("panelLogPublicoObra");
-  if (!sec) return;
+let ultimoLogObraIdCargado = null;
+
+function debeMostrarBitacoraObra() {
   const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  const selObra = document.getElementById("selectorObra");
+  const selectorTieneObra = Boolean(selObra && String(selObra.value ?? "").trim() !== "");
+  const barraOculta = document.body.classList.contains("ocultar-barra-filtros");
   const sesionOk = Boolean(sesionActual && perfilReal && perfilReal.rol !== "PENDIENTE");
   const hayVistaObraAbierta = PANELES_DETALLE_OBRA_LOG.some((id) => {
     const el = document.getElementById(id);
     return Boolean(el && !el.classList.contains("oculto"));
   });
-  sec.classList.toggle("oculto", !(sesionOk && obraActual && hayVistaObraAbierta));
+  return {
+    mostrar: Boolean(sesionOk && obraActual && selectorTieneObra && !barraOculta && hayVistaObraAbierta),
+    obraActual
+  };
+}
+
+function sincronizarVisibilidadBitacoraObra() {
+  const sec = document.getElementById("panelLogPublicoObra");
+  if (!sec) return;
+  const { mostrar, obraActual } = debeMostrarBitacoraObra();
+  sec.classList.toggle("oculto", !mostrar);
+  if (!mostrar) {
+    document.getElementById("wrapTablaLogsObra")?.classList.add("oculto");
+    if (!obraActual) {
+      ultimoLogObraIdCargado = null;
+    }
+  } else if (obraActual && Number(obraActual.id) !== Number(ultimoLogObraIdCargado)) {
+    cargarLogPublicoObraActual();
+  }
 }
 
 async function cargarLogPublicoObraActual() {
@@ -2459,21 +2478,20 @@ async function cargarLogPublicoObraActual() {
   const btnToggle = document.getElementById("btnToggleTablaLogs");
   if (!resumenEl || !tbody) return;
 
-  sincronizarVisibilidadBitacoraObra();
+  const { mostrar, obraActual } = debeMostrarBitacoraObra();
+  const sec = document.getElementById("panelLogPublicoObra");
+  if (sec) sec.classList.toggle("oculto", !mostrar);
 
-  if (!sesionActual || !perfilReal || perfilReal.rol === "PENDIENTE") {
-    resumenEl.textContent = "";
-    tbody.innerHTML = "";
-    return;
-  }
-
-  const obraActual = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
-  if (!obraActual) {
+  if (!mostrar || !obraActual) {
+    ultimoLogObraIdCargado = null;
     if (titEl) titEl.textContent = "Registro / Bitácora de Auditoría de la Obra";
     resumenEl.textContent = "";
     tbody.innerHTML = "";
+    document.getElementById("wrapTablaLogsObra")?.classList.add("oculto");
     return;
   }
+
+  ultimoLogObraIdCargado = Number(obraActual.id);
 
   if (titEl) {
     titEl.textContent = `Registro / Bitácora de la Obra: ${obraActual.codigo} — ${obraActual.nombre}`;
