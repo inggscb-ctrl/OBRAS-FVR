@@ -603,8 +603,17 @@ function inyectarEstilosFichaMaestra() {
     }
     #fmMiniMapa {
       width: 100%;
-      height: 112px;
+      height: 118px;
       z-index: 1;
+    }
+    #fmMiniMapa .leaflet-control-zoom a {
+      width: 20px;
+      height: 20px;
+      line-height: 18px;
+      font-size: 12px;
+    }
+    @media print {
+      #fmMiniMapa .leaflet-control-zoom { display: none !important; }
     }
 
     .fm-side-foot {
@@ -1106,12 +1115,15 @@ function pintarMiniMapaGPS(lat, lng, tituloPin, esExacta) {
   const lngN = Number(lng);
   if (!Number.isFinite(latN) || !Number.isFinite(lngN)) return;
 
+  // Escala por defecto a nivel de Parroquia (zoom 13) sobre las coordenadas ya cargadas de la obra/edificio
+  const zoomInicial = esExacta ? 13 : 11;
+
   miniMapaInst = L.map("fmMiniMapa", {
-    zoomControl: false,
+    zoomControl: true,
     attributionControl: false,
     dragging: true,
     scrollWheelZoom: false
-  }).setView([latN, lngN], esExacta ? 15 : 10);
+  }).setView([latN, lngN], zoomInicial);
 
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 18
@@ -1304,7 +1316,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             ? `<div class="fm-gps-box">
                 <div class="fm-gps-hdr">
                   <span>📍 UBICACIÓN GPS</span>
-                  <span>${esGpsExacto ? `${Number(latMapa).toFixed(4)}, ${Number(lngMapa).toFixed(4)}` : "Ref. Estadal"}</span>
+                  <span id="fmGpsCoordLabel">${esGpsExacto ? `${Number(latMapa).toFixed(4)}, ${Number(lngMapa).toFixed(4)}` : "Ref. Estadal"}</span>
                 </div>
                 <div id="fmMiniMapa"></div>
               </div>`

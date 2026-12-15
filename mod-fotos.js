@@ -188,7 +188,7 @@ function crearVisorAmpliado() {
   });
 }
 
-function comprimirImagen(archivo, maxLado = 1280, calidad = 0.82) {
+function comprimirImagen(archivo, maxLado = 1200, calidad = 0.75) {
   return new Promise((resolve, reject) => {
     const lector = new FileReader();
     lector.onload = (ev) => {
