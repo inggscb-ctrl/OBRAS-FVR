@@ -12,6 +12,7 @@ const CACHE_ROLES_KEY = "fvr_plantillas_roles_v2";
 
 const ATRIBUTOS_CATALOGO = [
   { clave: "ver_obras", nombre: "Ver Obras y Mapa", btnIds: ["btnVistaMapaInicio"] },
+  { clave: "sala_situacional", nombre: "Sala Situacional Presidencial", btnIds: ["btnToggleSalaSituacional"] },
   { clave: "ficha_ejecutiva", nombre: "Ficha Ejecutiva", btnIds: ["btnVistaEjecutiva"] },
   { clave: "ficha_tecnica", nombre: "Ficha Técnica Integral", btnIds: ["btnVistaTecnica"] },
   { clave: "imprimir", nombre: "Imprimir / PDF", btnIds: ["btnImprimir"] },
@@ -58,98 +59,98 @@ const ROLES_SELECTOR_USUARIO = [
 
 const MATRIZ_POR_DEFECTO = {
   SUPER_ADMIN: {
-    ver_obras: true,
+    ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
     expedientes: true, partidas: true, directorio: true, personalizar: true, sesion_unica: false
   },
   PRESIDENCIA: {
-    ver_obras: true,
+    ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: false, fotos: false, cronograma: false,
     expedientes: true, partidas: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_GENERAL: {
-    ver_obras: true,
+    ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: true, fotos: false, cronograma: true,
     expedientes: true, partidas: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTORA_CONTRATACIONES: {
-    ver_obras: true,
+    ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: true, editar_obra: true, bloques: false,
     sin_etiqueta: true, avances: false, fotos: false, cronograma: true,
     expedientes: true, partidas: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_MATERIALES: {
-    ver_obras: true,
+    ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
     expedientes: true, partidas: false, directorio: true, personalizar: false, sesion_unica: false
   },
   UNIDAD_CONTRATACIONES: {
-    ver_obras: true,
+    ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: true, editar_obra: true, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
     expedientes: true, partidas: true, directorio: true, personalizar: false, sesion_unica: false
   },
   UNIDAD_MATERIALES: {
-    ver_obras: true,
+    ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
     expedientes: true, partidas: false, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_ESTADAL: {
-    ver_obras: true,
+    ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
     expedientes: true, partidas: true, directorio: false, personalizar: false, sesion_unica: false
   },
   INGENIERO_SUPERVISOR: {
-    ver_obras: true,
+    ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_tecnica: true, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: true, bloques: true,
     sin_etiqueta: true, avances: true, fotos: true, cronograma: true,
     expedientes: true, partidas: true, directorio: false, personalizar: false, sesion_unica: false
   },
   GESTION_SOCIAL: {
-    ver_obras: true,
+    ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_tecnica: false, imprimir: true,
     dashboard: true, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: true,
     expedientes: true, partidas: false, directorio: false, personalizar: false, sesion_unica: false
   },
   INSPECCION: {
-    ver_obras: true,
+    ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: true,
     sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
     expedientes: true, partidas: true, directorio: false, personalizar: false, sesion_unica: false
   },
   CONTRATISTA: {
-    ver_obras: true,
+    ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: true, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: true, fotos: true, cronograma: true,
     expedientes: true, partidas: true, directorio: false, personalizar: false, sesion_unica: false
   },
   PENDIENTE: {
-    ver_obras: false,
+    ver_obras: false, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
     expedientes: false, partidas: false, directorio: false, personalizar: false, sesion_unica: false
   },
   ANON: {
-    ver_obras: false,
+    ver_obras: false, sala_situacional: false,
     ficha_ejecutiva: false, ficha_tecnica: false, imprimir: false,
     dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, avances: false, fotos: false, cronograma: false,
@@ -269,6 +270,8 @@ function aplicarPantallaInicioNeutral() {
     "panelCronogramaAlertas",
     "panelAvancesSemanales",
     "panelExpedientesFVR",
+    "panelPartidasFVR",
+    "panelSalaSituacional",
     "panelSinEtiquetaGris",
     "panelNuevaObra",
     "panelEditarObraGeneral",

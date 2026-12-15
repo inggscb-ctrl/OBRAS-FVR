@@ -89,6 +89,7 @@ const ESTADO_TRABAJO_KEY = "fvr_estado_trabajo_v2";
 const ESTADO_TRABAJO_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas de inactividad reinicia a Inicio / Mapa
 
 const MAPA_BOTON_PANELES_MENU = {
+  btnToggleSalaSituacional: ["panelSalaSituacional"],
   btnVistaEjecutiva: ["fichaEjecutiva"],
   btnVistaTecnica: ["fichaTecnica"],
   btnToggleDashboard: ["panelDashboardEstadal"],
@@ -3295,6 +3296,7 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
     "panelAvancesSemanales",
     "panelExpedientesFVR",
     "panelPartidasFVR",
+    "panelSalaSituacional",
     "panelSinEtiquetaGris",
     "panelPermisosSuperAdmin",
     "panelSeguridadAdmin",
@@ -3460,6 +3462,13 @@ async function cargarDatosPrivadosSistema() {
       modoMapa = "todas";
       aplicarFiltros();
       mostrarVistaPrincipal("mapa", { soloInicio: true });
+
+      // Para Presidencia FVR (Nivel 4 · Ing. Jacquelin Farías), abrir Sala Situacional como pantalla principal en sesión nueva
+      if (String(authIni.rolEfectivo || "").toUpperCase() === "PRESIDENCIA" && tienePermiso("sala_situacional")) {
+        setTimeout(() => {
+          window.FVR_SALA_SITUACIONAL?.abrir?.();
+        }, 260);
+      }
     }
 
     // Garantizar que el mapa se dibuje y encuadre una sola vez tras el pintado real del DOM
@@ -3518,9 +3527,10 @@ async function iniciarAplicacion() {
     // ignorar
   }
   adaptarInterfazAjustesIntegrales();
-  // Cargar módulos del Bloque 4 (Nuevas Partidas / Obras Extras) y Soporte Técnico sin requerir cambios en index.html
+  // Cargar módulos de Bloques 4, 6 y Soporte Técnico sin requerir cambios en index.html
   import("./mod-partidas.js").catch((err) => console.warn("Módulo mod-partidas.js pendiente:", err));
   import("./mod-soporte.js").catch((err) => console.warn("Módulo mod-soporte.js pendiente:", err));
+  import("./mod-sala-situacional.js").catch((err) => console.warn("Módulo mod-sala-situacional.js pendiente:", err));
   aplicarEstilos();
   inicializarEventos();
   actualizarTodosSelectsEstadosEnDOM(document);
