@@ -128,12 +128,17 @@ function obtenerAuth() {
 
 function puedeGestionarOperativos(auth = obtenerAuth()) {
   const rol = String(auth.rolEfectivo || "").toUpperCase();
-  return ["SUPER_ADMIN", "PRESIDENCIA", "DIRECTOR_GENERAL", "DIRECTORA_CONTRATACIONES", "DIRECTOR_ESTADAL"].includes(rol);
+  return ["SUPER_ADMIN", "PRESIDENCIA", "DIRECTOR_GENERAL", "DIRECTORA_CONTRATACIONES"].includes(rol);
 }
 
 function puedeEscalarIncidencia(auth = obtenerAuth()) {
   const rol = String(auth.rolEfectivo || "").toUpperCase();
-  return ["SUPER_ADMIN", "PRESIDENCIA", "DIRECTOR_GENERAL", "DIRECTOR_ESTADAL", "INGENIERO_SUPERVISOR", "GESTION_SOCIAL"].includes(rol);
+  return ["SUPER_ADMIN", "PRESIDENCIA", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR", "INSPECCION", "GESTION_SOCIAL"].includes(rol);
+}
+
+function puedeSolicitarContingenciaWA(auth = obtenerAuth()) {
+  const rol = String(auth.rolEfectivo || "").toUpperCase();
+  return ["SUPER_ADMIN", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR", "INSPECCION"].includes(rol);
 }
 
 function obtenerOperativoActual() {
@@ -479,6 +484,7 @@ function crearInterfazContingencias() {
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <select id="contSelectOperativo" style="min-width:260px; font-weight:700; padding:6px 9px; font-size:0.82rem;"></select>
+            <button type="button" id="btnContSolicitarWA" class="oculto" style="background:#16a34a; padding:6px 10px; font-size:0.78rem;">📲 Solicitar Reporte (WhatsApp)</button>
             <button type="button" id="btnRefrescarCont" class="secundario" style="padding:6px 10px; font-size:0.78rem;">Actualizar</button>
             <button type="button" id="btnCerrarCont" class="secundario" style="padding:6px 10px; font-size:0.78rem;">Cerrar</button>
           </div>
@@ -751,6 +757,25 @@ function crearInterfazContingencias() {
 }
 
 function enlazarEventosContingencias() {
+  document.getElementById("btnContSolicitarWA")?.addEventListener("click", () => {
+    const auth = obtenerAuth();
+    const remitente = auth.perfil?.nombre_completo || auth.rolEfectivo || "Seguimiento y Control FVR";
+    const opSel = document.getElementById("contSelectOperativo")?.selectedOptions?.[0]?.textContent || "Contingencia Activa";
+    const obraAct = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+    const telRaw = obraAct?.actores?.residenteTelefono && obraAct.actores.residenteTelefono !== "—" ? obraAct.actores.residenteTelefono : "";
+    let tel = String(telRaw).replace(/\D/g, "");
+    if (tel.startsWith("0")) tel = "58" + tel.slice(1);
+    else if (tel && !tel.startsWith("58") && tel.length === 10) tel = "58" + tel;
+    const obraTxt = obraAct ? `\n• Obra: *${obraAct.codigo} — ${obraAct.nombre}* (${obraAct.ubicacion?.estado || ""})` : "";
+    const msg =
+      `Hola${obraAct?.actores?.contratista ? ` ${obraAct.actores.contratista}` : ""}, les escribe ${remitente} desde el Sistema de Control de Obras FVR.\n\n` +
+      `Solicitamos cargar con urgencia el *Reporte Rápido de Contingencia* en la plataforma:\n` +
+      `• Operativo: *${opSel}*${obraTxt}\n\n` +
+      `Por favor ingresar con su credencial FVR y reportar estatus y evidencias de inmediato.`;
+    const url = tel ? `https://wa.me/${tel}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(url, "_blank", "noopener");
+  });
+
   document.getElementById("btnCerrarCont")?.addEventListener("click", () => {
     document.getElementById("panelReportesRapidosFVR")?.classList.add("oculto");
   });
@@ -1182,6 +1207,7 @@ async function cargarDatosContingencias() {
   if (!auth.sesion) return;
 
   document.getElementById("formNuevoOperativoFVR")?.classList.toggle("oculto", !puedeGestionarOperativos(auth));
+  document.getElementById("btnContSolicitarWA")?.classList.toggle("oculto", !puedeSolicitarContingenciaWA(auth));
 
   const [rOps, rEntes, rObrasEntes] = await Promise.all([
     supabase.from("operativos_reporte_fvr").select("*").order("estatus", { ascending: true }).order("created_at", { ascending: false }).limit(50),
@@ -1251,7 +1277,7 @@ async function cargarReportesDelOperativoActual() {
     reportesOpCache = (data || []).filter((r) => {
       if (esNacional) return true;
       if (r.origen_dominio === "CONTRATADA") return codsD1Aut.has(String(r.codigo_obra));
-      if (rol === "DIRECTOR_ESTADAL" || rol === "GESTION_SOCIAL") {
+      if (rol === "GESTION_SOCIAL") {
         const estEf = normalizarEstadoVE(auth.estadoEfectivo || "TODOS");
         return !estEf || estEf === "TODOS" || normalizarEstadoVE(r.estado_geografico) === estEf;
       }

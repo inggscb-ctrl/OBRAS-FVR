@@ -89,22 +89,101 @@ function obtenerAuth() {
   return window.FVR_AUTH || { sesion: null, perfil: null, rolEfectivo: "ANON", esSuperAdmin: false };
 }
 
-function puedeRegistrarEnEntes(auth = obtenerAuth()) {
+// Obras de Entes Adscritos las cargan los Supervisores asignados (+ DG y Super Admin)
+function puedeCargarObrasEntes(auth = obtenerAuth()) {
   const rol = String(auth.rolEfectivo || "").toUpperCase();
-  return [
-    "SUPER_ADMIN", "DIRECTOR_MATERIALES", "UNIDAD_MATERIALES",
-    "DIRECTOR_GENERAL", "DIRECTOR_ESTADAL", "INGENIERO_SUPERVISOR", "PRESIDENCIA"
-  ].includes(rol);
+  return ["SUPER_ADMIN", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR"].includes(rol);
+}
+
+// Avances de Obras de Entes Adscritos los cargan los Responsables del Ente (+ Supervisores, DG y Super Admin)
+function puedeCargarAvanceEntes(auth = obtenerAuth()) {
+  const rol = String(auth.rolEfectivo || "").toUpperCase();
+  return ["SUPER_ADMIN", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR", "RESPONSABLE_ENTE"].includes(rol);
+}
+
+// Relación de Nómina y Materiales solicitados/entregados la carga la Dirección de Insumos / Materiales (+ Super Admin)
+function puedeCargarInsumosYNomina(auth = obtenerAuth()) {
+  const rol = String(auth.rolEfectivo || "").toUpperCase();
+  return ["SUPER_ADMIN", "DIRECTOR_MATERIALES", "UNIDAD_MATERIALES"].includes(rol);
+}
+
+function puedeRegistrarEnEntes(auth = obtenerAuth()) {
+  return puedeCargarObrasEntes(auth) || puedeCargarInsumosYNomina(auth);
 }
 
 function puedeAprobarProcuraYNomina(auth = obtenerAuth()) {
   const rol = String(auth.rolEfectivo || "").toUpperCase();
-  return ["SUPER_ADMIN", "DIRECTOR_MATERIALES", "DIRECTOR_GENERAL", "PRESIDENCIA"].includes(rol);
+  return ["SUPER_ADMIN", "DIRECTOR_MATERIALES", "UNIDAD_MATERIALES", "DIRECTOR_GENERAL", "PRESIDENCIA"].includes(rol);
 }
 
 function puedeGestionarCatalogoEntes(auth = obtenerAuth()) {
   const rol = String(auth.rolEfectivo || "").toUpperCase();
   return ["SUPER_ADMIN", "DIRECTOR_MATERIALES", "UNIDAD_MATERIALES", "DIRECTOR_GENERAL"].includes(rol);
+}
+
+function convertirObraEnteAFichaMaestra(o, ente) {
+  const aptos = Number(o.n_apartamentos) || 0;
+  const casas = Number(o.n_casas) || 0;
+  const edifs = Number(o.n_edificios) || 0;
+  const culm = Number(o.viviendas_culminadas) || 0;
+  const entr = Number(o.viviendas_entregadas) || 0;
+  const totViv = aptos + casas;
+  const sem = String(o.semaforo || "GRIS").toUpperCase();
+  const av = Number(o.avance_fisico_pct) || 0;
+  const muniParr = [o.municipio, o.parroquia].filter(Boolean).join(" / ") || "—";
+
+  return {
+    id: `ENTE_${o.id}`,
+    esEnteAdscrito: true,
+    codigo: o.codigo_obra || `ENT-${o.id}`,
+    nombre: o.nombre || "Obra Ente Adscrito",
+    estatus: o.estatus_obra || "en_ejecucion",
+    categoriaObra: o.categoria_obra || "Habitabilidad",
+    etiqueta: sem,
+    etiquetaClase: sem,
+    ubicacion: {
+      estado: o.estado_geografico || "CARACAS",
+      municipioParroquia: muniParr,
+      referencia: o.ubicacion_referencia || "—",
+      lat: o.latitud ? Number(o.latitud) : null,
+      lng: o.longitud ? Number(o.longitud) : null,
+      esCoordenadaExacta: Boolean(o.latitud && o.longitud)
+    },
+    actores: {
+      contratista: ente?.nombre || ente?.siglas || "Ente Adscrito",
+      inspectora: o.responsable_ente ? `Resp. Ente: ${o.responsable_ente}` : "Dirección de Insumos / Ente",
+      ingenieroSupervisor: o.supervisor_fvr_nombre || "Por asignar"
+    },
+    cronograma: {
+      inicio: o.fecha_inicio || "Por definir",
+      culminacion: o.fecha_culminacion || "Por definir",
+      entrega: "Por definir"
+    },
+    metricas: {
+      avanceNum: av,
+      avanceTexto: `${av.toFixed(2).replace(".", ",")}%`,
+      edificios: edifs,
+      apartamentos: aptos,
+      casas,
+      totalViviendas: totViv,
+      personal: Number(o.cantidad_personal) || 0,
+      familias: Number(o.familias_beneficiadas) || 0,
+      habitantes: Number(o.habitantes_beneficiados) || 0,
+      viviendas: {
+        tieneDetalleBloques: totViv > 0,
+        total: totViv,
+        aptosEnBloques: aptos,
+        casasEnBloques: casas,
+        sinIntervenir: 0,
+        enEjecucion: Math.max(0, totViv - culm),
+        culminadas: culm,
+        entregadas: entr
+      }
+    },
+    bloques: [],
+    fotoPrincipal: "",
+    galeriaFotos: []
+  };
 }
 
 function inyectarEstilosEntesProcura() {
@@ -774,7 +853,7 @@ async function subirArchivoProcura(file, subcarpeta) {
 async function guardarObraEnte(e) {
   e.preventDefault();
   const auth = obtenerAuth();
-  if (!auth.sesion || !puedeRegistrarEnEntes(auth)) return;
+  if (!auth.sesion) return;
 
   const enteId = Number(document.getElementById("oeEnteSel")?.value || 0);
   const cat = document.getElementById("oeCategoriaSel")?.value || "";
@@ -851,7 +930,7 @@ async function guardarObraEnte(e) {
 async function guardarNuevaProcura(e) {
   e.preventDefault();
   const auth = obtenerAuth();
-  if (!auth.sesion || !puedeRegistrarEnEntes(auth)) return;
+  if (!auth.sesion) return;
 
   const obraEnteId = Number(document.getElementById("matObraEnteSel")?.value || 0);
   const cat = document.getElementById("matCatSel")?.value || "";
@@ -904,7 +983,7 @@ async function guardarNuevaProcura(e) {
 async function guardarNuevaNomina(e) {
   e.preventDefault();
   const auth = obtenerAuth();
-  if (!auth.sesion || !puedeRegistrarEnEntes(auth)) return;
+  if (!auth.sesion) return;
 
   const obraEnteId = Number(document.getElementById("nomObraEnteSel")?.value || 0);
   const perTipo = document.getElementById("nomPeriodoTipoSel")?.value || "";
@@ -987,10 +1066,9 @@ async function cargarDatosEntesProcura() {
   const auth = obtenerAuth();
   if (!auth.sesion) return;
 
-  const puedeReg = puedeRegistrarEnEntes(auth);
-  document.getElementById("btnToggleFormObraEnte")?.classList.toggle("oculto", !puedeReg);
-  document.getElementById("btnToggleFormProcura")?.classList.toggle("oculto", !puedeReg);
-  document.getElementById("btnToggleFormNomina")?.classList.toggle("oculto", !puedeReg);
+  document.getElementById("btnToggleFormObraEnte")?.classList.toggle("oculto", !puedeCargarObrasEntes(auth));
+  document.getElementById("btnToggleFormProcura")?.classList.toggle("oculto", !puedeCargarInsumosYNomina(auth));
+  document.getElementById("btnToggleFormNomina")?.classList.toggle("oculto", !puedeCargarInsumosYNomina(auth));
   document.getElementById("formNuevoEnteCat")?.classList.toggle("oculto", !puedeGestionarCatalogoEntes(auth));
 
   const [rEntes, rObras, rMat, rNom] = await Promise.all([
@@ -1071,7 +1149,8 @@ function renderizarTablaObrasEntes() {
   const fEst = document.getElementById("entFiltroEstado")?.value || "";
   const fSt = document.getElementById("entFiltroEstatus")?.value || "";
   const mapaEntes = new Map(entesCatCache.map((e) => [Number(e.id), e]));
-  const puedeEd = puedeRegistrarEnEntes();
+  const puedeEdObra = puedeCargarObrasEntes();
+  const puedeAv = puedeCargarAvanceEntes();
 
   const lista = obrasEntesCache.filter((o) => {
     if (fEnte && String(o.ente_id) !== fEnte) return false;
@@ -1114,11 +1193,48 @@ function renderizarTablaObrasEntes() {
           <small style="color:var(--texto-suave);">${fmtNum(o.familias_beneficiadas)} fam.</small>
         </td>
         <td style="white-space:nowrap;">
-          ${puedeEd ? `<button type="button" class="secundario btn-edit-obra-ente" data-id="${o.id}" style="padding:4px 8px; font-size:0.75rem;">Editar</button>` : "—"}
+          <button type="button" class="btn-ficha-obra-ente" data-id="${o.id}" style="padding:4px 8px; font-size:0.74rem; background:#0f2c59;">Ficha 16:9</button>
+          ${puedeAv ? `<button type="button" class="btn-av-obra-ente" data-id="${o.id}" style="padding:4px 8px; font-size:0.74rem; background:#15803d; margin-left:3px;">% Avance</button>` : ""}
+          ${puedeEdObra ? `<button type="button" class="secundario btn-edit-obra-ente" data-id="${o.id}" style="padding:4px 8px; font-size:0.74rem; margin-left:3px;">Editar</button>` : ""}
         </td>
       </tr>
     `;
   }).join("");
+
+  tbody.querySelectorAll(".btn-ficha-obra-ente").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.getAttribute("data-id"));
+      const o = obrasEntesCache.find((x) => Number(x.id) === id);
+      if (!o) return;
+      const ente = mapaEntes.get(Number(o.ente_id));
+      const adaptada = convertirObraEnteAFichaMaestra(o, ente);
+      window.FVR_FICHA_MAESTRA?.abrirFichaObraEnteAdscrito?.(adaptada);
+    });
+  });
+
+  tbody.querySelectorAll(".btn-av-obra-ente").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = Number(btn.getAttribute("data-id"));
+      const o = obrasEntesCache.find((x) => Number(x.id) === id);
+      if (!o) return;
+      const nuevo = prompt(`Actualizar % de avance físico para "${o.nombre}" (actual: ${Number(o.avance_fisico_pct || 0)}%):`, String(Number(o.avance_fisico_pct || 0)));
+      if (nuevo === null) return;
+      const pct = Number(String(nuevo).replace(",", ".").replace("%", "").trim());
+      if (Number.isNaN(pct) || pct < 0 || pct > 100) {
+        alert("Ingresa un porcentaje válido entre 0 y 100.");
+        return;
+      }
+      const { error } = await supabase
+        .from("obras_entes_adscritos")
+        .update({ avance_fisico_pct: pct, updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (error) {
+        alert("Error actualizando avance: " + error.message);
+        return;
+      }
+      await cargarDatosEntesProcura();
+    });
+  });
 
   tbody.querySelectorAll(".btn-edit-obra-ente").forEach((btn) => {
     btn.addEventListener("click", () => {

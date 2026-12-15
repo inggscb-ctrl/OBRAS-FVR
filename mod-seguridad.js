@@ -48,11 +48,11 @@ const ROLES_CATALOGO = {
     badge: "badge-VERDE",
     desc: "Módulo clínico independiente y confidencial para atención psicosocial."
   },
-  DIRECTOR_ESTADAL: {
-    nivel: "Nivel 2 · Operacional",
-    etiqueta: "Director Estadal",
-    badge: "badge-VERDE",
-    desc: "Ingeniero Supervisor con responsabilidad territorial estadal (+ obras asignadas directamente)."
+  RESPONSABLE_ENTE: {
+    nivel: "Nivel 1 · Operativo Ente",
+    etiqueta: "Responsable de Ente Adscrito",
+    badge: "badge-NEUTRO",
+    desc: "Carga los avances de ejecución de las obras asignadas a su Ente Adscrito."
   },
   INGENIERO_SUPERVISOR: {
     nivel: "Nivel 2 · Operacional",
@@ -344,68 +344,18 @@ function inyectarEstilosSeguridad() {
       border-left-color: #dc2626;
     }
 
-    /* === CONTROL VISUAL POR ROL (RBAC) === */
-    body.rol-presidencia #btnToggleNuevaObra,
-    body.rol-presidencia #btnToggleReporte,
-    body.rol-presidencia #btnToggleBloques,
-    body.rol-presidencia #btnToggleFotos,
-    body.rol-presidencia #btnToggleDirectorio,
-    body.rol-presidencia #btnTogglePersonalizar,
-    body.rol-pendiente #btnToggleNuevaObra,
-    body.rol-pendiente #btnToggleReporte,
-    body.rol-pendiente #btnToggleBloques,
-    body.rol-pendiente #btnToggleFotos,
-    body.rol-pendiente #btnToggleDirectorio,
-    body.rol-pendiente #btnToggleCronograma,
-    body.rol-pendiente #btnTogglePersonalizar,
-    body.rol-director_general #btnToggleNuevaObra,
-    body.rol-director_general #btnToggleReporte,
-    body.rol-director_general #btnToggleBloques,
-    body.rol-director_general #btnToggleFotos,
-    body.rol-director_general #btnToggleDirectorio,
-    body.rol-director_general #btnTogglePersonalizar {
-      display: none !important;
-    }
-
-    body.rol-unidad_contrataciones #btnToggleReporte,
-    body.rol-unidad_contrataciones #btnTogglePersonalizar,
-    body.rol-directora_contrataciones #btnToggleReporte,
-    body.rol-directora_contrataciones #btnTogglePersonalizar {
-      display: none !important;
-    }
-
-    body.rol-director_estadal #btnToggleNuevaObra,
-    body.rol-director_estadal #btnToggleDirectorio,
-    body.rol-director_estadal #btnTogglePersonalizar {
-      display: none !important;
-    }
-
-    body.obra-fuera-alcance #btnToggleBloques,
-    body.obra-fuera-alcance #btnToggleFotos,
-    body.obra-fuera-alcance #btnToggleReporte,
+    /* === CONTROL VISUAL POR ROL (RBAC) ===
+       Los módulos del menú se controlan 100% dinámicamente desde Atributos (Super Admin).
+       Aquí solo se protegen acciones destructivas de Contratista/Inspección y paneles fuera de alcance. */
     body.obra-fuera-alcance #panelGestionBloques,
     body.obra-fuera-alcance #panelGestionFotos,
     body.obra-fuera-alcance #panelReporteCampo {
       display: none !important;
     }
 
-    body.rol-gestion_social #btnToggleNuevaObra,
-    body.rol-gestion_social #btnToggleReporte,
-    body.rol-gestion_social #btnToggleBloques,
-    body.rol-gestion_social #btnToggleDirectorio,
-    body.rol-gestion_social #btnTogglePersonalizar {
-      display: none !important;
-    }
-
-    body.rol-contratista #btnToggleNuevaObra,
-    body.rol-contratista #btnToggleDirectorio,
-    body.rol-contratista #btnTogglePersonalizar,
     body.rol-contratista .btn-borrar-blq,
     body.rol-contratista .btn-borrar-foto,
     body.rol-contratista .btn-borrar-alerta,
-    body.rol-inspeccion #btnToggleNuevaObra,
-    body.rol-inspeccion #btnToggleDirectorio,
-    body.rol-inspeccion #btnTogglePersonalizar,
     body.rol-inspeccion .btn-borrar-blq,
     body.rol-inspeccion .btn-borrar-foto,
     body.rol-inspeccion .btn-borrar-alerta {
@@ -2192,7 +2142,7 @@ function pintarKpisSeguridad() {
   const box = document.getElementById("segKpisResumen");
   if (!box) return;
   const total = usuariosCache.length;
-  const directivos = usuariosCache.filter((u) => ["SUPER_ADMIN", "PRESIDENCIA", "DIRECTOR_GENERAL", "DIRECTORA_CONTRATACIONES", "DIRECTOR_ESTADAL"].includes(u.rol)).length;
+  const directivos = usuariosCache.filter((u) => ["SUPER_ADMIN", "PRESIDENCIA", "DIRECTOR_GENERAL", "DIRECTORA_CONTRATACIONES", "DIRECTOR_MATERIALES"].includes(u.rol)).length;
   const operativos = usuariosCache.filter((u) => ["UNIDAD_CONTRATACIONES", "GESTION_SOCIAL"].includes(u.rol)).length;
   const campo = usuariosCache.filter((u) => ["INGENIERO_SUPERVISOR", "INSPECCION", "CONTRATISTA"].includes(u.rol)).length;
   const pendientes = usuariosCache.filter((u) => u.rol === "PENDIENTE").length;
