@@ -78,6 +78,8 @@ let ultimosDatosDesdeCache = false;
 let errorConexionObras = false;
 let mapaTieneVistaValidaConObras = false;
 let inicioMapaActivo = true;
+let ultimoInicioVisMenu = null;
+let ultimaFirmaBtnMenu = "";
 let multivistaActiva = false;
 let timerSyncPanelesMenu = null;
 let huboSesionOperativaEnEstaCarga = false;
@@ -949,7 +951,7 @@ function organizarMenuPorCategorias() {
   } finally {
     setTimeout(() => {
       window.__fvrOrganizandoMenu = false;
-    }, 0);
+    }, 80);
   }
 }
 
@@ -1427,26 +1429,39 @@ function adaptarInterfazAjustesIntegrales() {
     });
   }
 
-  // Observador ligero para desmarcar botones automáticamente al pulsar "Cerrar" dentro de cualquier panel
+  // Observador ligero SOLO sobre paneles directos (sin subtree en main/#mapa para evitar bucles con Leaflet)
   if (typeof MutationObserver !== "undefined" && !window.__fvrPanelSyncObs) {
-    const obsPaneles = new MutationObserver(() => {
-      programarSincronizacionMenu();
+    const panelesObservados = new WeakSet();
+    const obsPaneles = new MutationObserver((muts) => {
+      const cambioOculto = muts.some((m) => m.target && (m.target.id?.startsWith("panel") || m.target.id === "fichaEjecutiva" || m.target.id === "fichaTecnica"));
+      if (cambioOculto) programarSincronizacionMenu();
     });
-    const objetivosObs = [
-      document.getElementById("contenedorModulosExtra"),
-      document.querySelector("main.contenedor"),
+    const observarPanelDirecto = (el) => {
+      if (!el || panelesObservados.has(el)) return;
+      panelesObservados.add(el);
+      obsPaneles.observe(el, { attributes: true, attributeFilter: ["class"] });
+    };
+
+    [
+      document.getElementById("fichaEjecutiva"),
+      document.getElementById("fichaTecnica"),
       document.getElementById("panelNuevaObra"),
       document.getElementById("panelPersonalizar"),
       document.getElementById("panelReporteCampo")
-    ].filter(Boolean);
+    ].forEach(observarPanelDirecto);
 
-    objetivosObs.forEach((nodo) => {
-      obsPaneles.observe(nodo, {
-        attributes: true,
-        attributeFilter: ["class"],
-        subtree: nodo.id === "contenedorModulosExtra" || nodo.tagName === "MAIN"
+    const contExtraObs = document.getElementById("contenedorModulosExtra");
+    if (contExtraObs) {
+      Array.from(contExtraObs.children).forEach(observarPanelDirecto);
+      const obsNuevosPaneles = new MutationObserver((muts) => {
+        muts.forEach((m) => {
+          m.addedNodes.forEach((n) => {
+            if (n.nodeType === 1) observarPanelDirecto(n);
+          });
+        });
       });
-    });
+      obsNuevosPaneles.observe(contExtraObs, { childList: true });
+    }
     window.__fvrPanelSyncObs = obsPaneles;
   }
 
@@ -3240,14 +3255,18 @@ function actualizarEtiquetaBotonMenu() {
   const totalAbiertos = secundariosAbiertos + (inicioVis ? 1 : 0);
 
   if (btnMenu) {
-    if (menuAbierto) {
-      btnMenu.innerHTML = `<span class="menu-ico" aria-hidden="true">✕</span><span>Cerrar</span><span class="menu-flecha" aria-hidden="true">▴</span>`;
-    } else {
-      const badgeHtml =
-        totalAbiertos > 1 || multivistaActiva
-          ? `<span class="menu-contador" title="${totalAbiertos} secciones activas">${totalAbiertos}</span>`
-          : "";
-      btnMenu.innerHTML = `<span class="menu-ico" aria-hidden="true">☰</span><span>Menú</span>${badgeHtml}<span class="menu-flecha" aria-hidden="true">▾</span>`;
+    const firmaBtn = menuAbierto ? "OPEN" : `CLOSED|${totalAbiertos > 1 || multivistaActiva ? totalAbiertos : 0}`;
+    if (firmaBtn !== ultimaFirmaBtnMenu) {
+      ultimaFirmaBtnMenu = firmaBtn;
+      if (menuAbierto) {
+        btnMenu.innerHTML = `<span class="menu-ico" aria-hidden="true">✕</span><span>Cerrar</span><span class="menu-flecha" aria-hidden="true">▴</span>`;
+      } else {
+        const badgeHtml =
+          totalAbiertos > 1 || multivistaActiva
+            ? `<span class="menu-contador" title="${totalAbiertos} secciones activas">${totalAbiertos}</span>`
+            : "";
+        btnMenu.innerHTML = `<span class="menu-ico" aria-hidden="true">☰</span><span>Menú</span>${badgeHtml}<span class="menu-flecha" aria-hidden="true">▾</span>`;
+      }
     }
   }
 
@@ -3309,9 +3328,10 @@ function sincronizarEstadosBotonesMenu({ asegurarAlgoVisible = true } = {}) {
   sincronizarVisibilidadBarraFiltros();
   actualizarEtiquetaBotonMenu();
   guardarEstadoTrabajoActual();
-  if (inicioVis) {
+  if (inicioVis && ultimoInicioVisMenu === false) {
     refrescarTamanoMapa();
   }
+  ultimoInicioVisMenu = inicioVis;
 }
 
 function programarSincronizacionMenu() {
@@ -3444,18 +3464,23 @@ function inicializarEventos() {
 
     if (firma !== ultimaFirmaAuth) {
       ultimaFirmaAuth = firma;
+      // Cerrar menú desplegable si estaba abierto al cambiar de vista/rol en el simulador
+      window.FVR_CERRAR_MENU?.();
       // Cerrar paneles cuyos botones dejaron de estar permitidos para el rol/perfil actual
-      Object.entries(MAPA_BOTON_PANELES_MENU).forEach(([btnId, panelIds]) => {
-        const b = document.getElementById(btnId);
-        if (b && b.style.display === "none") {
-          panelIds.forEach((pid) => document.getElementById(pid)?.classList.add("oculto"));
-        }
-      });
+      setTimeout(() => {
+        Object.entries(MAPA_BOTON_PANELES_MENU).forEach(([btnId, panelIds]) => {
+          const b = document.getElementById(btnId);
+          if (b && b.style.display === "none") {
+            panelIds.forEach((pid) => document.getElementById(pid)?.classList.add("oculto"));
+          }
+        });
+        organizarMenuPorCategorias();
+        sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true });
+      }, 90);
       if (todas.length > 0) {
         if (vistaActual === "mapa") modoMapa = "todas";
         aplicarFiltros(obraActual?.id ?? null);
       }
-      sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true });
     } else {
       renderizarResumenMapaInicio();
     }

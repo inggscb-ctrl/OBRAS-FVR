@@ -1688,7 +1688,7 @@ function aplicarPermisosInterfaz() {
   if (btnAuth) btnAuth.textContent = `${primerNombre} (${etqCorta})`;
 
   btnAdmin?.classList.toggle("oculto", !esSuperAdmin);
-  if (esSuperAdmin) {
+  if (esSuperAdmin && !rolSimulado) {
     actualizarContadorNotificacionesAdmin();
   }
   if (!esSuperAdmin) panelAdmin?.classList.add("oculto");
@@ -2542,9 +2542,12 @@ window.addEventListener("fvr:auth-cambio", () => {
 
 if (typeof MutationObserver !== "undefined" && document.body) {
   let timerLogVis = null;
-  const obsLog = new MutationObserver(() => {
+  const setPanelesLog = new Set(PANELES_DETALLE_OBRA_LOG);
+  const obsLog = new MutationObserver((muts) => {
+    const relevante = muts.some((m) => m.target === document.body || (m.target?.id && setPanelesLog.has(m.target.id)));
+    if (!relevante) return;
     if (timerLogVis) clearTimeout(timerLogVis);
-    timerLogVis = setTimeout(sincronizarVisibilidadBitacoraObra, 40);
+    timerLogVis = setTimeout(sincronizarVisibilidadBitacoraObra, 80);
   });
   obsLog.observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
 }

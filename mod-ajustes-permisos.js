@@ -178,6 +178,7 @@ let usuarioEditandoPerms = null;
 let permisosUsuarioActual = {};
 let timerScanGeoDom = null;
 let timerBarraObs = null;
+let timerReaplicarPerms = null;
 let barraObsInst = null;
 let aplicandoVisibilidad = false;
 let ultimoPermisoVerObras = null;
@@ -270,10 +271,18 @@ function calcularPermisosEfectivos() {
   return { mapa: base, overrides: custom };
 }
 
+function programarAplicarVisibilidad() {
+  if (timerReaplicarPerms) clearTimeout(timerReaplicarPerms);
+  timerReaplicarPerms = setTimeout(() => {
+    timerReaplicarPerms = null;
+    aplicarVisibilidadDinamicaBotones();
+  }, 50);
+}
+
 window.FVR_PERMISOS = {
   puede: (clave) => Boolean(calcularPermisosEfectivos().mapa[clave]),
   tieneOverride: (clave) => calcularPermisosEfectivos().overrides[clave] === true,
-  reaplicar: () => aplicarVisibilidadDinamicaBotones()
+  reaplicar: () => programarAplicarVisibilidad()
 };
 
 function aplicarPantallaInicioNeutral() {
@@ -387,8 +396,6 @@ function aplicarVisibilidadDinamicaBotones() {
     }
   });
 
-  inyectarIngenieroSupervisorEnSimulador();
-  actualizarTodosSelectsEstadosEnDOM(document);
   ajustarTextoFechaCulminacionPorPerfil();
   const verObrasAhora = Boolean(mapa.ver_obras);
   const cambioVerObras = ultimoPermisoVerObras !== null && ultimoPermisoVerObras !== verObrasAhora;
@@ -1097,14 +1104,25 @@ if (barraObs && typeof MutationObserver !== "undefined") {
   barraObsInst.observe(barraObs, { childList: true });
 }
 
-// Observador global ligero para actualizar automáticamente cualquier desplegable de Estado en TODOS los módulos (Usuarios y Seguridad, Simulador, etc.)
+// Observador global ligero: SOLO actúa si realmente se insertó un <select> nuevo en el DOM
 if (typeof MutationObserver !== "undefined" && document.body) {
-  const geoObs = new MutationObserver(() => {
+  const geoObs = new MutationObserver((muts) => {
+    let haySelectNuevo = false;
+    for (const m of muts) {
+      for (const n of m.addedNodes) {
+        if (n.nodeType === 1 && (n.tagName === "SELECT" || (n.querySelector && n.querySelector("select")))) {
+          haySelectNuevo = true;
+          break;
+        }
+      }
+      if (haySelectNuevo) break;
+    }
+    if (!haySelectNuevo) return;
     if (timerScanGeoDom) clearTimeout(timerScanGeoDom);
     timerScanGeoDom = setTimeout(() => {
       actualizarTodosSelectsEstadosEnDOM(document);
       inyectarIngenieroSupervisorEnSimulador();
-    }, 120);
+    }, 180);
   });
   geoObs.observe(document.body, { childList: true, subtree: true });
 }
