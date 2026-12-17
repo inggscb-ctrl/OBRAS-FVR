@@ -518,6 +518,116 @@ function inyectarEstilosSeguridad() {
       font-weight: 800;
     }
 
+    /* === BITÁCORA DISCRETA DE OBRA === */
+    #panelLogPublicoObra {
+      margin-top: 8px;
+      margin-bottom: 10px;
+    }
+
+    #panelLogPublicoObra .log-card-discreta {
+      background: var(--superficie-suave, #f8fafc);
+      border: 1px solid var(--borde, #e2e8f0);
+      border-left: 2.5px solid #94a3b8;
+      border-radius: 8px;
+      padding: 8px 12px;
+      box-shadow: none;
+    }
+
+    #panelLogPublicoObra .log-cabecera-discreta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+    }
+
+    #panelLogPublicoObra #logTituloObra {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.35px;
+      text-transform: uppercase;
+      color: var(--texto-suave, #64748b);
+    }
+
+    #panelLogPublicoObra #logUltimoResumen {
+      font-size: 0.72rem;
+      color: var(--texto-suave, #64748b);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    #panelLogPublicoObra #logUltimoResumen strong {
+      font-weight: 600;
+      color: var(--texto, #475569);
+    }
+
+    #panelLogPublicoObra #btnToggleTablaLogs {
+      padding: 3px 9px !important;
+      font-size: 0.7rem !important;
+      font-weight: 600 !important;
+      color: var(--texto-suave, #64748b) !important;
+      background: transparent !important;
+      border: 1px solid var(--borde, #cbd5e1) !important;
+      border-radius: 6px !important;
+      box-shadow: none !important;
+      min-height: auto !important;
+    }
+
+    #panelLogPublicoObra #btnToggleTablaLogs:hover {
+      background: rgba(148, 163, 184, 0.14) !important;
+      color: var(--texto, #334155) !important;
+    }
+
+    #panelLogPublicoObra #wrapTablaLogsObra {
+      margin-top: 8px;
+      max-height: 240px;
+      overflow: auto;
+      border: 1px solid var(--borde, #e2e8f0);
+      border-radius: 6px;
+      background: var(--superficie, #ffffff);
+    }
+
+    #panelLogPublicoObra table {
+      margin: 0;
+      border-collapse: collapse;
+      width: 100%;
+    }
+
+    #panelLogPublicoObra thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--superficie-suave, #f1f5f9) !important;
+      color: var(--texto-suave, #64748b) !important;
+      font-size: 0.64rem !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.4px;
+      padding: 5px 8px !important;
+      border-bottom: 1px solid var(--borde, #e2e8f0) !important;
+    }
+
+    #panelLogPublicoObra tbody td {
+      font-size: 0.71rem !important;
+      padding: 4px 8px !important;
+      color: var(--texto-suave, #475569);
+      line-height: 1.3;
+      border-bottom: 1px solid var(--borde, #f1f5f9);
+      vertical-align: top;
+    }
+
+    #panelLogPublicoObra tbody td strong {
+      font-weight: 600;
+      color: var(--texto, #334155);
+    }
+
+    #panelLogPublicoObra tbody .badge {
+      font-size: 0.61rem !important;
+      padding: 1px 6px !important;
+      font-weight: 600 !important;
+      letter-spacing: 0.2px;
+      opacity: 0.88;
+    }
+
     @media print {
       .barra-simulador-fvr,
       .aviso-alcance-rol,
@@ -1042,29 +1152,27 @@ function crearInterfazSeguridad() {
     logSec.id = "panelLogPublicoObra";
     logSec.className = "contenedor oculto";
     logSec.innerHTML = `
-      <div class="card" style="border-left: 5px solid var(--primario); padding: 14px 18px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div>
-            <strong id="logTituloObra" style="font-size:0.92rem; color:var(--primario);">Registro / Bitácora de Auditoría de la Obra</strong>
-            <div id="logUltimoResumen" style="font-size:0.82rem; color:var(--texto-suave); margin-top:2px;">
-              Consulta una obra para ver su historial de cambios.
-            </div>
+      <div class="log-card-discreta">
+        <div class="log-cabecera-discreta">
+          <div style="min-width:0; flex:1;">
+            <span id="logTituloObra">Bitácora de la obra</span>
+            <div id="logUltimoResumen">Consulta una obra para ver su historial de cambios.</div>
           </div>
-          <button type="button" id="btnToggleTablaLogs" class="secundario" style="padding:5px 11px; font-size:0.8rem;">
-            Ver Historial Completo
+          <button type="button" id="btnToggleTablaLogs" class="secundario">
+            Ver historial
           </button>
         </div>
 
-        <div id="wrapTablaLogsObra" class="oculto" style="margin-top:12px; overflow-x:auto;">
+        <div id="wrapTablaLogsObra" class="oculto">
           <table>
             <thead>
               <tr>
-                <th>Fecha y Hora</th>
+                <th>Fecha</th>
                 <th>Usuario</th>
                 <th>Rol</th>
                 <th>Módulo</th>
                 <th>Acción</th>
-                <th>Detalle del Cambio</th>
+                <th>Detalle</th>
               </tr>
             </thead>
             <tbody id="tbodyLogsPublicosObra">
@@ -1083,11 +1191,11 @@ function crearInterfazSeguridad() {
 
     document.getElementById("btnToggleTablaLogs").addEventListener("click", () => {
       const wrap = document.getElementById("wrapTablaLogsObra");
-      if (!wrap) return;
+      const btn = document.getElementById("btnToggleTablaLogs");
+      if (!wrap || !btn) return;
       wrap.classList.toggle("oculto");
-      document.getElementById("btnToggleTablaLogs").textContent = wrap.classList.contains("oculto")
-        ? "Ver Historial Completo"
-        : "Ocultar Historial";
+      const n = btn.dataset.count ? ` (${btn.dataset.count})` : "";
+      btn.textContent = wrap.classList.contains("oculto") ? `Ver historial${n}` : `Ocultar historial${n}`;
     });
   }
 }
@@ -2442,7 +2550,10 @@ async function cargarLogPublicoObraActual() {
 
   if (!mostrar || !obraActual) {
     ultimoLogObraIdCargado = null;
-    if (titEl) titEl.textContent = "Registro / Bitácora de Auditoría de la Obra";
+    if (titEl) {
+      titEl.textContent = "Bitácora de la obra";
+      titEl.title = "";
+    }
     resumenEl.textContent = "";
     tbody.innerHTML = "";
     document.getElementById("wrapTablaLogsObra")?.classList.add("oculto");
@@ -2452,7 +2563,10 @@ async function cargarLogPublicoObraActual() {
   ultimoLogObraIdCargado = Number(obraActual.id);
 
   if (titEl) {
-    titEl.textContent = `Registro / Bitácora de la Obra: ${obraActual.codigo} — ${obraActual.nombre}`;
+    const nombreCorto = String(obraActual.nombre || "").slice(0, 68);
+    const sufijo = String(obraActual.nombre || "").length > 68 ? "…" : "";
+    titEl.textContent = `Bitácora · ${obraActual.codigo} — ${nombreCorto}${sufijo}`;
+    titEl.title = `${obraActual.codigo} — ${obraActual.nombre || ""}`;
   }
 
   const { data, error } = await supabase
@@ -2469,8 +2583,9 @@ async function cargarLogPublicoObraActual() {
 
   const logs = data || [];
   if (btnToggle) {
+    btnToggle.dataset.count = String(logs.length);
     const abierto = !document.getElementById("wrapTablaLogsObra")?.classList.contains("oculto");
-    btnToggle.textContent = abierto ? `Ocultar Historial (${logs.length})` : `Ver Historial Completo (${logs.length})`;
+    btnToggle.textContent = abierto ? `Ocultar historial (${logs.length})` : `Ver historial (${logs.length})`;
   }
 
   if (!logs.length) {
@@ -2493,12 +2608,12 @@ async function cargarLogPublicoObraActual() {
       const badgeCls = l.accion === "ELIMINACION" ? "badge-ROJO" : l.accion === "CREACION" ? "badge-VERDE" : "badge-AMARILLO";
       return `
         <tr>
-          <td style="white-space:nowrap; font-size:0.79rem;">${escaparHtml(formatearFechaHora(l.created_at))}</td>
-          <td><strong>${escaparHtml(l.usuario_nombre)}</strong></td>
-          <td style="font-size:0.79rem;">${escaparHtml(etq)}</td>
+          <td style="white-space:nowrap;">${escaparHtml(formatearFechaHora(l.created_at))}</td>
+          <td style="white-space:nowrap;"><strong>${escaparHtml(l.usuario_nombre)}</strong></td>
+          <td>${escaparHtml(etq)}</td>
           <td style="white-space:nowrap;">${escaparHtml(l.modulo)}</td>
-          <td><span class="badge ${badgeCls}">${escaparHtml(l.accion)}</span></td>
-          <td style="font-size:0.82rem;">${escaparHtml(l.resumen)}</td>
+          <td style="white-space:nowrap;"><span class="badge ${badgeCls}">${escaparHtml(l.accion)}</span></td>
+          <td>${escaparHtml(l.resumen)}</td>
         </tr>
       `;
     })
