@@ -103,6 +103,7 @@ const TOGGLES_DEFECTO = {
   inspeccion: true,
   supervisor: false,
   etiqueta: true,
+  certificado: true,
   gps: true,
   fotos: true,
   impacto: true,
@@ -116,6 +117,45 @@ const ETIQUETAS_CPH_IMG_FM = {
   AMARILLO: "./etiq-cph-amarilla.png",
   VERDE: "./etiq-cph-verde.png"
 };
+const CERT_HABITABILIDAD_IMG_FM = "./cert-habitabilidad-blanca.jpg";
+
+function evaluarEstadoCertificadoFM(obra, bloqueSelObj, avanceMostrado) {
+  const est = String(obra?.estatus || "").toLowerCase();
+  const tieneFechaEntrega = Boolean(
+    obra?.cronograma?.entrega &&
+    obra.cronograma.entrega !== "Por definir" &&
+    obra.cronograma.entrega !== "—"
+  );
+
+  if (bloqueSelObj) {
+    const esBlanca = String(bloqueSelObj.etiquetaClase || "").toUpperCase() === "BLANCA";
+    const entregadas = Number(bloqueSelObj.entregadas) || 0;
+    const culminadas = Number(bloqueSelObj.culminadas) || 0;
+    const total = Number(bloqueSelObj.unidadesTotal) || 0;
+    const aInt = Math.max(0, total - (Number(bloqueSelObj.sinIntervenir) || 0));
+    const todoCulm = (aInt > 0 && culminadas >= aInt) || Number(avanceMostrado) >= 100;
+    if (entregadas > 0 || esBlanca || est === "entregada") {
+      return { aplica: true, estado: "ENTREGADA · HABITABLE" };
+    }
+    if (todoCulm || culminadas > 0 || tieneFechaEntrega) {
+      return { aplica: true, estado: "LISTA PARA ENTREGA" };
+    }
+    return { aplica: false, estado: "" };
+  }
+
+  const esBlancaObra = String(obra?.etiquetaClase || "").toUpperCase() === "BLANCA";
+  const viv = obra?.metricas?.viviendas || {};
+  const hayEntregadas = (Number(viv.entregadas) || 0) > 0 || (obra?.bloques || []).some((b) => (Number(b.entregadas) || 0) > 0 || String(b.etiquetaClase || "").toUpperCase() === "BLANCA");
+  const hayCulminadas = (Number(viv.culminadas) || 0) > 0 || est === "culminada" || Number(avanceMostrado) >= 100;
+
+  if (est === "entregada" || esBlancaObra || hayEntregadas) {
+    return { aplica: true, estado: "CERTIFICADA HABITABLE" };
+  }
+  if (hayCulminadas || tieneFechaEntrega) {
+    return { aplica: true, estado: "EN PROCESO DE ENTREGA" };
+  }
+  return { aplica: false, estado: "" };
+}
 
 let togglesFicha = leerTogglesGuardados();
 let configObraCache = new Map();
@@ -600,6 +640,33 @@ function inyectarEstilosFichaMaestra() {
       border-radius: 5px;
       border: 1.5px solid rgba(255, 255, 255, 0.75);
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38);
+      cursor: zoom-in;
+    }
+    .fm-cert-box {
+      margin: 8px auto 0;
+      padding: 6px 8px 7px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      max-width: 92%;
+    }
+    .fm-cert-lbl {
+      font-size: 0.59rem;
+      font-weight: 900;
+      color: #fde68a;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .fm-cert-img {
+      display: block;
+      width: 132px;
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto;
+      border-radius: 4px;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
       cursor: zoom-in;
     }
 
@@ -1240,6 +1307,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
 
   const etiquetaTexto = bloqueSelObj ? (bloqueSelObj.etiqueta || o.etiqueta) : o.etiqueta;
   const etiquetaClase = bloqueSelObj ? (bloqueSelObj.etiquetaClase || o.etiquetaClase || "GRIS") : (o.etiquetaClase || "GRIS");
+  const certInfoFM = evaluarEstadoCertificadoFM(o, bloqueSelObj, avanceMostrado);
 
   const famMostradas = bloqueSelObj && Number(bloqueSelObj.familias) > 0 ? Number(bloqueSelObj.familias) : (Number(o.metricas?.familias) || 0);
   const habMostrados = bloqueSelObj && Number(bloqueSelObj.personas) > 0 ? Number(bloqueSelObj.personas) : (Number(o.metricas?.habitantes) || 0);
@@ -1327,7 +1395,8 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
         <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="contratista" ${togglesFicha.contratista ? "checked" : ""} />Contratista</label>
         <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="inspeccion" ${togglesFicha.inspeccion ? "checked" : ""} />Inspección</label>
         <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="supervisor" ${togglesFicha.supervisor ? "checked" : ""} />Supervisor</label>
-        <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="etiqueta" ${togglesFicha.etiqueta ? "checked" : ""} />Etiqueta</label>
+        <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="etiqueta" ${togglesFicha.etiqueta ? "checked" : ""} />Etiqueta CPH</label>
+        <label class="fm-toggle-pill" title="Muestra el Certificado de Habitabilidad (Etiqueta Blanca) en obras entregadas o listas para entrega sin sustituir la etiqueta CPH"><input type="checkbox" data-fm-tog="certificado" ${togglesFicha.certificado ? "checked" : ""} />Certificado</label>
         <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="gps" ${togglesFicha.gps ? "checked" : ""} />Mapa GPS</label>
         <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="fotos" ${togglesFicha.fotos ? "checked" : ""} />Fotos</label>
         <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="impacto" ${togglesFicha.impacto ? "checked" : ""} />Impacto</label>
@@ -1380,6 +1449,12 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                    ${ETIQUETAS_CPH_IMG_FM[String(etiquetaClase || "").toUpperCase()]
                      ? `<img src="${ETIQUETAS_CPH_IMG_FM[String(etiquetaClase || "").toUpperCase()]}" alt="Etiqueta Oficial ${escaparHtml(etiquetaTexto)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`
                      : ""}
+                 </div>`
+              : ""}
+            ${togglesFicha.certificado && certInfoFM.aplica
+              ? `<div class="fm-cert-box">
+                   <div class="fm-cert-lbl">✓ ${escaparHtml(certInfoFM.estado)}</div>
+                   <img src="${CERT_HABITABILIDAD_IMG_FM}" alt="Certificado de Habitabilidad — ${escaparHtml(o.nombre)}" class="fm-cert-img fm-img-zoom" onerror="this.parentElement.style.display='none'" />
                  </div>`
               : ""}
           </div>

@@ -14,6 +14,7 @@ let incluirLaminaDurante = true;
 let incluirLaminaDespues = true;
 let mostrarPersonasResguardo = false;
 let mostrarDescFotosEntrega = true;
+let mostrarCertificadoEntrega = true;
 let mapaEntregaInst = null;
 
 function escaparHtml(valor) {
@@ -305,6 +306,7 @@ const ETIQUETAS_CPH_IMG = {
   AMARILLO: "./etiq-cph-amarilla.png",
   VERDE: "./etiq-cph-verde.png"
 };
+const CERT_HABITABILIDAD_IMG = "./cert-habitabilidad-blanca.jpg";
 
 function renderTarjetaEtiquetaHabitabilidad(clave) {
   const c = String(clave || "GRIS").toUpperCase();
@@ -561,6 +563,11 @@ function inyectarEstilosFichaEntrega() {
       flex: 1;
     }
 
+    .fe-eval-card.con-cert {
+      grid-template-columns: 272px 1fr;
+      gap: 12px;
+    }
+
     .fe-eval-col-etq {
       text-align: center;
       display: flex;
@@ -569,12 +576,48 @@ function inyectarEstilosFichaEntrega() {
       align-items: center;
     }
 
+    .fe-etq-flujo {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 16px 1fr;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .fe-etq-col-lado {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .fe-etq-flecha {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #d4a017;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .fe-cert-pill-ok {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #0f2c59;
+      color: #fde68a;
+      font-size: 0.54rem;
+      font-weight: 900;
+      letter-spacing: 0.35px;
+      text-transform: uppercase;
+    }
+
     .fe-eval-lbl {
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       font-weight: 900;
       color: #0f2c59;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.25px;
       text-transform: uppercase;
+      line-height: 1.15;
     }
 
     .fe-etq-img-wrap {
@@ -585,6 +628,10 @@ function inyectarEstilosFichaEntrega() {
       overflow: hidden;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
       background: #ffffff;
+    }
+
+    .fe-eval-card.con-cert .fe-etq-img-wrap {
+      max-width: 124px;
     }
 
     .fe-etq-img {
@@ -937,6 +984,9 @@ function inyectarEstilosFichaEntrega() {
       }
       body.imprimiendo-ficha-entrega .fe-eval-card {
         grid-template-columns: 170px 1fr !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-eval-card.con-cert {
+        grid-template-columns: 266px 1fr !important;
       }
       body.imprimiendo-ficha-entrega .fe-doble-bloque {
         grid-template-columns: 1fr 1fr !important;
@@ -1360,6 +1410,9 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
         <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer; color:#0f2c59;">
           <input type="checkbox" id="feChkDescFotos" ${mostrarDescFotosEntrega ? "checked" : ""} /> Mostrar descripción de actividad en fotos
         </label>
+        <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer; color:#15803d; font-weight:700;">
+          <input type="checkbox" id="feChkCertHab" ${mostrarCertificadoEntrega ? "checked" : ""} /> Incluir Certificado de Habitabilidad (Etiqueta Blanca)
+        </label>
       </div>
     </div>
 
@@ -1393,14 +1446,45 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
               </div>
             </div>
 
-            <div class="fe-eval-card">
+            <div class="fe-eval-card ${mostrarCertificadoEntrega ? "con-cert" : ""}">
               <div class="fe-eval-col-etq">
-                <div class="fe-eval-lbl">EVALUACIÓN DE HABITABILIDAD:</div>
-                ${calc.etiquetas.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
-                <div class="fe-fecha-insp">
-                  FECHA DE INSPECCIÓN:
-                  <strong>${escaparHtml(fmtFechaDMY(calc.fechas.inspeccion))}</strong>
-                </div>
+                ${mostrarCertificadoEntrega
+                  ? (() => {
+                      const etqDiag = calc.etiquetas.filter((e) => e !== "BLANCA");
+                      const listaIzq = etqDiag.length ? etqDiag : calc.etiquetas;
+                      return `
+                        <div class="fe-etq-flujo">
+                          <div class="fe-etq-col-lado">
+                            <div class="fe-eval-lbl">DIAGNÓSTICO CPH</div>
+                            ${listaIzq.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
+                            <div class="fe-fecha-insp" style="font-size:0.62rem;">
+                              INSPECCIÓN:
+                              <strong style="font-size:0.74rem;">${escaparHtml(fmtFechaDMY(calc.fechas.inspeccion))}</strong>
+                            </div>
+                          </div>
+                          <div class="fe-etq-flecha" aria-hidden="true">→</div>
+                          <div class="fe-etq-col-lado">
+                            <div class="fe-eval-lbl" style="color:#15803d;">CERTIFICADO HABITABLE</div>
+                            <div class="fe-etq-img-wrap" style="border-color:#0f2c59;">
+                              <img src="${CERT_HABITABILIDAD_IMG}" alt="Certificado de Habitabilidad — Plan Venezuela Renace" class="fe-etq-img fe-img-zoom" />
+                            </div>
+                            <span class="fe-cert-pill-ok">✓ 100% HABITABLE</span>
+                            <div class="fe-fecha-insp" style="font-size:0.62rem;">
+                              ENTREGA:
+                              <strong style="font-size:0.74rem;">${escaparHtml(fmtFechaDMY(calc.fechas.culminacion))}</strong>
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    })()
+                  : `
+                    <div class="fe-eval-lbl">EVALUACIÓN DE HABITABILIDAD:</div>
+                    ${calc.etiquetas.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
+                    <div class="fe-fecha-insp">
+                      FECHA DE INSPECCIÓN:
+                      <strong>${escaparHtml(fmtFechaDMY(calc.fechas.inspeccion))}</strong>
+                    </div>
+                  `}
               </div>
 
               <div class="fe-resguardo-list">
@@ -1602,6 +1686,10 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
   });
   document.getElementById("feChkDescFotos")?.addEventListener("change", (e) => {
     mostrarDescFotosEntrega = Boolean(e.target.checked);
+    renderizarFichaEntrega(o);
+  });
+  document.getElementById("feChkCertHab")?.addEventListener("change", (e) => {
+    mostrarCertificadoEntrega = Boolean(e.target.checked);
     renderizarFichaEntrega(o);
   });
 

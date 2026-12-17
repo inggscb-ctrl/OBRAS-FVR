@@ -10,7 +10,7 @@ const ETIQ_META = {
   ROJO: { nombre: "ROJA", desc: "Crítico / Daño severo", emisor: "CPH", bg: "#fee2e2", fg: "#991b1b", dot: "#dc2626", border: "#dc2626", img: "./etiq-cph-roja.png" },
   AMARILLO: { nombre: "AMARILLA", desc: "Alerta / Daño moderado", emisor: "CPH", bg: "#fef9c3", fg: "#854d0e", dot: "#eab308", border: "#eab308", img: "./etiq-cph-amarilla.png" },
   VERDE: { nombre: "VERDE", desc: "Habitable / Acceso permitido", emisor: "CPH", bg: "#dcfce7", fg: "#166534", dot: "#16a34a", border: "#16a34a", img: "./etiq-cph-verde.png" },
-  BLANCA: { nombre: "BLANCA", desc: "Cert. Habitabilidad FVR", emisor: "FVR", bg: "#ffffff", fg: "#0f2c59", dot: "#ffffff", border: "#0f2c59", img: "" },
+  BLANCA: { nombre: "CERT. BLANCA", desc: "Cert. Habitabilidad FVR", emisor: "FVR", bg: "#ffffff", fg: "#0f2c59", dot: "#ffffff", border: "#0f2c59", img: "./cert-habitabilidad-blanca.jpg" },
   GRIS: { nombre: "GRIS", desc: "Pendiente evaluación CPH", emisor: "Pend. CPH", bg: "#f1f5f9", fg: "#334155", dot: "#64748b", border: "#64748b", img: "" },
   NEGRO: { nombre: "NEGRO", desc: "Colapso / Demolición", emisor: "CPH", bg: "#1e293b", fg: "#f8fafc", dot: "#0f172a", border: "#0f172a", img: "" }
 };
@@ -343,6 +343,26 @@ function inyectarEstilosFichaTecnica() {
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
       cursor: zoom-in;
       flex-shrink: 0;
+    }
+
+    .ft-cert-flecha {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #fde68a;
+      line-height: 1;
+    }
+
+    .ft-cert-badge-blq {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      background: #ffffff;
+      color: #0f2c59;
+      border: 1.5px solid #0f2c59;
+      white-space: nowrap;
     }
 
     .ft-viv-strip {
@@ -755,6 +775,15 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
 
   const alertasActivas = (extras.alertas || []).filter((x) => String(x.estatus || "").toUpperCase() !== "RESUELTA");
 
+  const estatusLow = String(o.estatus || "").toLowerCase();
+  const tieneFechaEntregaObra = Boolean(c.entrega && c.entrega !== "Por definir" && c.entrega !== "—");
+  const hayVivEntregadas = (Number(v.entregadas) || 0) > 0 || bloques.some((b) => (Number(b.entregadas) || 0) > 0 || normEtqClave(b.etiquetaClase) === "BLANCA");
+  const hayVivCulminadas = (Number(v.culminadas) || 0) > 0 || estatusLow === "culminada" || (Number(m.avanceNum) || 0) >= 100;
+  const obraConCertificado = estatusLow === "entregada" || normEtqClave(o.etiquetaClase) === "BLANCA" || hayVivEntregadas || hayVivCulminadas || tieneFechaEntregaObra;
+  const estadoCertObraTxt = (estatusLow === "entregada" || hayVivEntregadas || normEtqClave(o.etiquetaClase) === "BLANCA")
+    ? "Certificado de Habitabilidad Emitido"
+    : "Apta para Certificado de Habitabilidad (Entrega)";
+
   root.innerHTML = `
     <div class="ft-toolbar no-print-tecnica">
       <div>
@@ -786,11 +815,16 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
             <br/><span style="opacity:0.9; font-size:0.76rem;">GPS: ${escaparHtml(gpsObraTxt)}</span>
           </div>
           <div style="margin-top:8px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-            ${ETIQ_META[normEtqClave(o.etiquetaClase)]?.img
-              ? `<img src="${ETIQ_META[normEtqClave(o.etiquetaClase)].img}" alt="Etiqueta Oficial ${escaparHtml(o.etiqueta)}" class="ft-banner-etq-img ft-img-zoom" onerror="this.style.display='none'" />`
+            ${ETIQ_META[normEtqClave(o.etiquetaClase)]?.img && normEtqClave(o.etiquetaClase) !== "BLANCA"
+              ? `<img src="${ETIQ_META[normEtqClave(o.etiquetaClase)].img}" alt="Diagnóstico CPH ${escaparHtml(o.etiqueta)}" class="ft-banner-etq-img ft-img-zoom" onerror="this.style.display='none'" />`
+              : ""}
+            ${obraConCertificado
+              ? `${ETIQ_META[normEtqClave(o.etiquetaClase)]?.img && normEtqClave(o.etiquetaClase) !== "BLANCA" ? `<span class="ft-cert-flecha" aria-hidden="true">→</span>` : ""}
+                 <img src="./cert-habitabilidad-blanca.jpg" alt="Certificado de Habitabilidad — ${escaparHtml(o.nombre)}" class="ft-banner-etq-img ft-img-zoom" style="border-color:#fde68a;" onerror="this.style.display='none'" />`
               : ""}
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
               ${renderPillEtiquetaColor(o.etiquetaClase, o.etiqueta)}
+              ${obraConCertificado ? `<span class="ft-etq-pill" style="background:#ffffff; color:#0f2c59; border-color:#fde68a;">✓ ${escaparHtml(estadoCertObraTxt)}</span>` : ""}
               ${o.emisorEtiqueta ? `<span style="font-size:0.72rem; color:#dbeafe;">Emisor: <strong>${escaparHtml(o.emisorEtiqueta)}</strong></span>` : ""}
               ${com.fechaInspeccion ? `<span style="font-size:0.72rem; color:#fde68a;">Inspección Habitabilidad: <strong>${escaparHtml(fmtFecha(com.fechaInspeccion))}</strong></span>` : ""}
             </div>
@@ -954,6 +988,18 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
                           </td>
                           <td>
                             ${renderPillEtiquetaColor(b.etiquetaClase, b.etiqueta)}
+                            ${(() => {
+                              const kBlq = normEtqClave(b.etiquetaClase);
+                              const aIntB = Math.max(0, (Number(b.unidadesTotal) || 0) - (Number(b.sinIntervenir) || 0));
+                              const culmCompletoB = (aIntB > 0 && (Number(b.culminadas) || 0) >= aIntB) || (Number(b.avanceNum) || 0) >= 100;
+                              if ((Number(b.entregadas) || 0) > 0 || kBlq === "BLANCA") {
+                                return `<span class="ft-cert-badge-blq">✓ Cert. Habitable (Entregado)</span>`;
+                              }
+                              if (culmCompletoB || (Number(b.culminadas) || 0) > 0) {
+                                return `<span class="ft-cert-badge-blq" style="border-color:#15803d; color:#15803d;">✓ Apto Cert. Habitable</span>`;
+                              }
+                              return "";
+                            })()}
                             ${b.numeroCertificado && b.numeroCertificado !== "—" ? `<small style="display:block; margin-top:2px; font-weight:700; color:#0f2c59;">Cert: ${escaparHtml(b.numeroCertificado)}</small>` : ""}
                             ${b.fechaInspeccion ? `<small style="display:block; color:var(--texto-suave);">Insp: ${escaparHtml(fmtFecha(b.fechaInspeccion))}</small>` : ""}
                           </td>
