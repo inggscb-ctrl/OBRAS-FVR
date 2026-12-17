@@ -379,9 +379,15 @@ function aplicarVisibilidadDinamicaBotones() {
     }
   }
 
+  const enModoSuperAdmin = Boolean(
+    auth.esSuperAdmin && String(auth.rolEfectivo || "").toUpperCase() === "SUPER_ADMIN"
+  );
   const btnAtrib = document.getElementById("btnTogglePermisosAdmin");
   if (btnAtrib) {
-    btnAtrib.style.display = auth.esSuperAdmin ? "" : "none";
+    btnAtrib.style.display = enModoSuperAdmin ? "" : "none";
+  }
+  if (!enModoSuperAdmin) {
+    document.getElementById("panelPermisosSuperAdmin")?.classList.add("oculto");
   }
 
   const btnOldRep = document.getElementById("btnToggleReporte");

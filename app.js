@@ -863,32 +863,15 @@ function inyectarEstiloBarraConMunicipio() {
 }
 
 
-const CATEGORIAS_MENU_FVR = [
-  {
-    id: "menuCatVistas",
-    titulo: "1. Vistas y Sala Situacional",
-    btnIds: ["btnVistaMapaInicio", "btnToggleSalaSituacional", "btnVistaEjecutiva", "btnVistaTecnica", "btnImprimir"]
-  },
-  {
-    id: "menuCatObras",
-    titulo: "2. Gestión y Control de Obras",
-    btnIds: [
-      "btnToggleNuevaObra", "btnEditarObraGeneral", "btnToggleBloques",
-      "btnToggleAvancesSemanales", "btnToggleFotos", "btnToggleExpedientes",
-      "btnTogglePartidas", "btnToggleCronograma", "btnToggleSinEtiqueta",
-      "btnToggleReportesRapidos"
-    ]
-  },
-  {
-    id: "menuCatEntesSocial",
-    titulo: "3. Entes Adscritos y Atención Ciudadana",
-    btnIds: ["btnToggleEntesProcura", "btnToggleOAC", "btnTogglePsicosocial"]
-  },
-  {
-    id: "menuCatSistema",
-    titulo: "4. Directorio y Administración",
-    btnIds: ["btnToggleDirectorio", "btnToggleDashboard", "btnTogglePersonalizar", "btnPanelUsuariosAdmin", "btnTogglePermisosAdmin", "btnAccesoSeguridad"]
-  }
+const ORDEN_BOTONES_MENU_FVR = [
+  "btnVistaMapaInicio", "btnToggleSalaSituacional", "btnVistaEjecutiva", "btnVistaTecnica", "btnImprimir",
+  "btnToggleNuevaObra", "btnEditarObraGeneral", "btnToggleBloques",
+  "btnToggleAvancesSemanales", "btnToggleFotos", "btnToggleExpedientes",
+  "btnTogglePartidas", "btnToggleCronograma", "btnToggleSinEtiqueta",
+  "btnToggleReportesRapidos",
+  "btnToggleEntesProcura", "btnToggleOAC", "btnTogglePsicosocial",
+  "btnToggleDirectorio", "btnToggleDashboard", "btnTogglePersonalizar",
+  "btnPanelUsuariosAdmin", "btnTogglePermisosAdmin", "btnAccesoSeguridad"
 ];
 
 function organizarMenuPorCategorias() {
@@ -897,38 +880,23 @@ function organizarMenuPorCategorias() {
 
   window.__fvrOrganizandoMenu = true;
   try {
+    // Eliminar títulos separadores antiguos si existieran en el DOM
+    barra.querySelectorAll(".menu-cat-titulo-fvr").forEach((el) => el.remove());
+
     const ctrlMultivista = document.getElementById("barraControlMultivista");
     const ordenDeseado = [];
-    if (ctrlMultivista) ordenDeseado.push(ctrlMultivista);
+    if (ctrlMultivista && ctrlMultivista.parentElement === barra) {
+      ordenDeseado.push(ctrlMultivista);
+    }
 
-    const yaColocados = new Set();
-
-    for (const cat of CATEGORIAS_MENU_FVR) {
-      const btnsExistentes = cat.btnIds
-        .map((id) => document.getElementById(id))
-        .filter((b) => b && b.parentElement === barra);
-
-      const hayAlgunoVisible = btnsExistentes.some(
-        (b) => b.style.display !== "none" && !b.classList.contains("oculto")
-      );
-
-      let hdr = document.getElementById(cat.id);
-      if (!hdr) {
-        hdr = document.createElement("div");
-        hdr.id = cat.id;
-        hdr.className = "menu-cat-titulo-fvr";
-        hdr.textContent = cat.titulo;
-      }
-      hdr.classList.toggle("oculto", !hayAlgunoVisible);
-      ordenDeseado.push(hdr);
-
-      for (const b of btnsExistentes) {
+    for (const id of ORDEN_BOTONES_MENU_FVR) {
+      const b = document.getElementById(id);
+      if (b && b.parentElement === barra) {
         ordenDeseado.push(b);
-        yaColocados.add(b.id);
       }
     }
 
-    // Preservar cualquier otro elemento hijo no listado al final (evita desajustes de conteo)
+    // Preservar cualquier otro elemento hijo no listado al final
     const yaEnOrden = new Set(ordenDeseado);
     Array.from(barra.children).forEach((el) => {
       if (!yaEnOrden.has(el)) {
@@ -937,7 +905,7 @@ function organizarMenuPorCategorias() {
       }
     });
 
-    // Idempotente: solo mutar el DOM si realmente cambió el orden o falta un encabezado
+    // Idempotente: solo mutar el DOM si realmente cambió el orden
     const actuales = Array.from(barra.children);
     const yaOrdenado =
       actuales.length === ordenDeseado.length &&
@@ -3470,7 +3438,7 @@ function inicializarEventos() {
       setTimeout(() => {
         Object.entries(MAPA_BOTON_PANELES_MENU).forEach(([btnId, panelIds]) => {
           const b = document.getElementById(btnId);
-          if (b && b.style.display === "none") {
+          if (b && (b.style.display === "none" || b.classList.contains("oculto"))) {
             panelIds.forEach((pid) => document.getElementById(pid)?.classList.add("oculto"));
           }
         });

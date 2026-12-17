@@ -1172,7 +1172,8 @@ async function abrirModalPerfilSesion() {
 
   document.getElementById("sesionRolDesc").textContent = info.desc;
   document.getElementById("btnActivarMi2FA").classList.toggle("oculto", tiene2fa);
-  document.getElementById("btnAbrirAdminDesdeModal").classList.toggle("oculto", rol !== "SUPER_ADMIN");
+  const esSuperSinSimular = rol === "SUPER_ADMIN" && !rolSimulado;
+  document.getElementById("btnAbrirAdminDesdeModal").classList.toggle("oculto", !esSuperSinSimular);
   modal.classList.remove("oculto");
 }
 
@@ -1687,11 +1688,12 @@ function aplicarPermisosInterfaz() {
   const etqCorta = ROLES_CATALOGO[rolEfectivo]?.etiqueta?.split(" ")[0] || rolEfectivo;
   if (btnAuth) btnAuth.textContent = `${primerNombre} (${etqCorta})`;
 
-  btnAdmin?.classList.toggle("oculto", !esSuperAdmin);
-  if (esSuperAdmin && !rolSimulado) {
+  const enModoSuperAdmin = esSuperAdmin && rolEfectivo === "SUPER_ADMIN";
+  btnAdmin?.classList.toggle("oculto", !enModoSuperAdmin);
+  if (enModoSuperAdmin) {
     actualizarContadorNotificacionesAdmin();
   }
-  if (!esSuperAdmin) panelAdmin?.classList.add("oculto");
+  if (!enModoSuperAdmin) panelAdmin?.classList.add("oculto");
 
   if (barraSim) {
     barraSim.classList.toggle("oculto", !esSuperAdmin);
