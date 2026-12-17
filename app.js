@@ -4006,6 +4006,7 @@ async function cargarDatosPrivadosSistema() {
             if (btnId === "btnVistaTecnica") {
               if (obraActual && tienePermiso("ficha_tecnica")) {
                 document.getElementById("fichaTecnica")?.classList.remove("oculto");
+                window.FVR_FICHA_TECNICA?.renderizar?.(obraActual, { forzarRecarga: true });
               }
               return;
             }
@@ -4114,6 +4115,7 @@ async function iniciarAplicacion() {
   import("./mod-contingencias.js").catch((err) => console.warn("Módulo mod-contingencias.js pendiente:", err));
   import("./mod-ficha-maestra.js").catch((err) => console.warn("Módulo mod-ficha-maestra.js pendiente:", err));
   import("./mod-ficha-entrega.js").catch((err) => console.warn("Módulo mod-ficha-entrega.js pendiente:", err));
+  import("./mod-ficha-tecnica.js").catch((err) => console.warn("Módulo mod-ficha-tecnica.js pendiente:", err));
   import("./mod-psicosocial.js").catch((err) => console.warn("Módulo mod-psicosocial.js pendiente:", err));
   aplicarEstilos();
   inicializarEventos();
