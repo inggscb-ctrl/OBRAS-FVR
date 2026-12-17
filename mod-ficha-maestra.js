@@ -111,6 +111,12 @@ const TOGGLES_DEFECTO = {
 
 const MESES_CORTOS = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
 
+const ETIQUETAS_CPH_IMG_FM = {
+  ROJO: "./etiq-cph-roja.png",
+  AMARILLO: "./etiq-cph-amarilla.png",
+  VERDE: "./etiq-cph-verde.png"
+};
+
 let togglesFicha = leerTogglesGuardados();
 let configObraCache = new Map();
 let avancesBloquesObraCache = new Map();
@@ -584,6 +590,17 @@ function inyectarEstilosFichaMaestra() {
       letter-spacing: 0.8px;
       color: #cbd5e1;
       font-weight: 700;
+    }
+    .fm-etq-oficial-img {
+      display: block;
+      width: 126px;
+      max-width: 82%;
+      height: auto;
+      margin: 7px auto 0;
+      border-radius: 5px;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38);
+      cursor: zoom-in;
     }
 
     .fm-gps-box {
@@ -1358,7 +1375,12 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             <div class="fm-avance-sub">DE EJECUCIÓN${tieneDesglose ? " · PONDERADO" : ""}</div>
             ${deltaHtml}
             ${togglesFicha.etiqueta
-              ? `<div style="margin-top:8px;"><span class="badge badge-${escaparHtml(etiquetaClase)}" style="font-size:0.68rem;">${escaparHtml(etiquetaTexto)}</span></div>`
+              ? `<div style="margin-top:8px;">
+                   <span class="badge badge-${escaparHtml(etiquetaClase)}" style="font-size:0.68rem;">${escaparHtml(etiquetaTexto)}</span>
+                   ${ETIQUETAS_CPH_IMG_FM[String(etiquetaClase || "").toUpperCase()]
+                     ? `<img src="${ETIQUETAS_CPH_IMG_FM[String(etiquetaClase || "").toUpperCase()]}" alt="Etiqueta Oficial ${escaparHtml(etiquetaTexto)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`
+                     : ""}
+                 </div>`
               : ""}
           </div>
         </div>

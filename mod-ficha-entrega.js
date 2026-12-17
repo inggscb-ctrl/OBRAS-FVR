@@ -300,6 +300,12 @@ export function calcularConsolidadoEntrega(obra) {
   };
 }
 
+const ETIQUETAS_CPH_IMG = {
+  ROJO: "./etiq-cph-roja.png",
+  AMARILLO: "./etiq-cph-amarilla.png",
+  VERDE: "./etiq-cph-verde.png"
+};
+
 function renderTarjetaEtiquetaHabitabilidad(clave) {
   const c = String(clave || "GRIS").toUpperCase();
   const cfg = {
@@ -323,8 +329,8 @@ function renderTarjetaEtiquetaHabitabilidad(clave) {
       bg: "#16a34a",
       fg: "#ffffff",
       border: "#15803d",
-      titulo: "INSPECCIONADO",
-      sub: "HABITABLE / USO PERMITIDO",
+      titulo: "HABITABLE",
+      sub: "ACCESO PERMITIDO",
       pie: "COMISIÓN PRESIDENCIAL · FUNVISIS"
     },
     BLANCA: {
@@ -351,6 +357,20 @@ function renderTarjetaEtiquetaHabitabilidad(clave) {
     sub: "HABITABILIDAD",
     pie: "FVR"
   };
+
+  const imgSrc = ETIQUETAS_CPH_IMG[c] || "";
+  if (imgSrc) {
+    return `
+      <div class="fe-etq-img-wrap" style="border-color:${cfg.border};">
+        <img src="${imgSrc}" alt="Etiqueta CPH ${escaparHtml(cfg.titulo)} — ${escaparHtml(cfg.sub)}" class="fe-etq-img fe-img-zoom" onerror="this.parentElement.style.display='none'; if(this.parentElement.nextElementSibling) this.parentElement.nextElementSibling.style.display='block';" />
+      </div>
+      <div class="fe-etq-card" style="display:none; background:${cfg.bg}; color:${cfg.fg}; border-color:${cfg.border};">
+        <div class="fe-etq-tit">${escaparHtml(cfg.titulo)}</div>
+        <div class="fe-etq-sub">${escaparHtml(cfg.sub)}</div>
+        <div class="fe-etq-pie">${escaparHtml(cfg.pie)}</div>
+      </div>
+    `;
+  }
 
   return `
     <div class="fe-etq-card" style="background:${cfg.bg}; color:${cfg.fg}; border-color:${cfg.border};">
@@ -555,6 +575,23 @@ function inyectarEstilosFichaEntrega() {
       color: #0f2c59;
       letter-spacing: 0.3px;
       text-transform: uppercase;
+    }
+
+    .fe-etq-img-wrap {
+      width: 100%;
+      max-width: 168px;
+      border: 1.5px solid;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      background: #ffffff;
+    }
+
+    .fe-etq-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: zoom-in;
     }
 
     .fe-etq-card {

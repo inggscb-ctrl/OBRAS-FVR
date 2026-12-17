@@ -7,12 +7,12 @@ let filtroColorEtq = "TODAS"; // "TODAS" | "ROJO" | "AMARILLO" | "VERDE" | "BLAN
 let extrasTecnicaCache = new Map();
 
 const ETIQ_META = {
-  ROJO: { nombre: "ROJA", desc: "Crítico / Daño severo", emisor: "CPH", bg: "#fee2e2", fg: "#991b1b", dot: "#dc2626", border: "#dc2626" },
-  AMARILLO: { nombre: "AMARILLA", desc: "Alerta / Daño moderado", emisor: "CPH", bg: "#fef9c3", fg: "#854d0e", dot: "#eab308", border: "#eab308" },
-  VERDE: { nombre: "VERDE", desc: "Habitable / Daño leve", emisor: "CPH", bg: "#dcfce7", fg: "#166534", dot: "#16a34a", border: "#16a34a" },
-  BLANCA: { nombre: "BLANCA", desc: "Cert. Habitabilidad FVR", emisor: "FVR", bg: "#ffffff", fg: "#0f2c59", dot: "#ffffff", border: "#0f2c59" },
-  GRIS: { nombre: "GRIS", desc: "Pendiente evaluación CPH", emisor: "Pend. CPH", bg: "#f1f5f9", fg: "#334155", dot: "#64748b", border: "#64748b" },
-  NEGRO: { nombre: "NEGRO", desc: "Colapso / Demolición", emisor: "CPH", bg: "#1e293b", fg: "#f8fafc", dot: "#0f172a", border: "#0f172a" }
+  ROJO: { nombre: "ROJA", desc: "Crítico / Daño severo", emisor: "CPH", bg: "#fee2e2", fg: "#991b1b", dot: "#dc2626", border: "#dc2626", img: "./etiq-cph-roja.png" },
+  AMARILLO: { nombre: "AMARILLA", desc: "Alerta / Daño moderado", emisor: "CPH", bg: "#fef9c3", fg: "#854d0e", dot: "#eab308", border: "#eab308", img: "./etiq-cph-amarilla.png" },
+  VERDE: { nombre: "VERDE", desc: "Habitable / Acceso permitido", emisor: "CPH", bg: "#dcfce7", fg: "#166534", dot: "#16a34a", border: "#16a34a", img: "./etiq-cph-verde.png" },
+  BLANCA: { nombre: "BLANCA", desc: "Cert. Habitabilidad FVR", emisor: "FVR", bg: "#ffffff", fg: "#0f2c59", dot: "#ffffff", border: "#0f2c59", img: "" },
+  GRIS: { nombre: "GRIS", desc: "Pendiente evaluación CPH", emisor: "Pend. CPH", bg: "#f1f5f9", fg: "#334155", dot: "#64748b", border: "#64748b", img: "" },
+  NEGRO: { nombre: "NEGRO", desc: "Colapso / Demolición", emisor: "CPH", bg: "#1e293b", fg: "#f8fafc", dot: "#0f172a", border: "#0f172a", img: "" }
 };
 
 const ESTATUS_MAP = {
@@ -317,6 +317,32 @@ function inyectarEstilosFichaTecnica() {
     .ft-etq-stat span {
       font-size: 0.7rem;
       opacity: 0.9;
+    }
+
+    .ft-etq-stat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ft-etq-mini-img {
+      height: 34px;
+      width: auto;
+      border-radius: 4px;
+      border: 1px solid rgba(15, 23, 42, 0.25);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
+    }
+
+    .ft-banner-etq-img {
+      height: 58px;
+      width: auto;
+      border-radius: 5px;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      cursor: zoom-in;
+      flex-shrink: 0;
     }
 
     .ft-viv-strip {
@@ -759,10 +785,15 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
             ${o.ubicacion?.referencia && o.ubicacion.referencia !== "—" ? `<br/>Dirección / Referencia: ${escaparHtml(o.ubicacion.referencia)}` : ""}
             <br/><span style="opacity:0.9; font-size:0.76rem;">GPS: ${escaparHtml(gpsObraTxt)}</span>
           </div>
-          <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            ${renderPillEtiquetaColor(o.etiquetaClase, o.etiqueta)}
-            ${o.emisorEtiqueta ? `<span style="font-size:0.72rem; color:#dbeafe;">Emisor: <strong>${escaparHtml(o.emisorEtiqueta)}</strong></span>` : ""}
-            ${com.fechaInspeccion ? `<span style="font-size:0.72rem; color:#fde68a;">Inspección Habitabilidad: <strong>${escaparHtml(fmtFecha(com.fechaInspeccion))}</strong></span>` : ""}
+          <div style="margin-top:8px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            ${ETIQ_META[normEtqClave(o.etiquetaClase)]?.img
+              ? `<img src="${ETIQ_META[normEtqClave(o.etiquetaClase)].img}" alt="Etiqueta Oficial ${escaparHtml(o.etiqueta)}" class="ft-banner-etq-img ft-img-zoom" onerror="this.style.display='none'" />`
+              : ""}
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              ${renderPillEtiquetaColor(o.etiquetaClase, o.etiqueta)}
+              ${o.emisorEtiqueta ? `<span style="font-size:0.72rem; color:#dbeafe;">Emisor: <strong>${escaparHtml(o.emisorEtiqueta)}</strong></span>` : ""}
+              ${com.fechaInspeccion ? `<span style="font-size:0.72rem; color:#fde68a;">Inspección Habitabilidad: <strong>${escaparHtml(fmtFecha(com.fechaInspeccion))}</strong></span>` : ""}
+            </div>
           </div>
         </div>
 
@@ -855,8 +886,13 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
               const activa = filtroColorEtq === k;
               return `
                 <div class="ft-etq-stat ${activa ? "activa" : ""}" data-ft-color="${k}" style="background:${em.bg}; color:${em.fg}; border-color:${em.border};" title="Haz clic para filtrar el desglose por etiqueta ${em.nombre}">
-                  <small><span class="ft-etq-dot" style="display:inline-block; background:${em.dot}; border-color:${em.border}; margin-right:4px; vertical-align:middle;"></span>${em.nombre} (${em.emisor})</small>
-                  <strong>${fmtNum(totStruct)} <span style="font-size:0.72rem; font-weight:700;">edif./casas</span></strong>
+                  <div class="ft-etq-stat-top">
+                    <div>
+                      <small><span class="ft-etq-dot" style="display:inline-block; background:${em.dot}; border-color:${em.border}; margin-right:4px; vertical-align:middle;"></span>${em.nombre} (${em.emisor})</small>
+                      <strong style="display:block; margin-top:2px;">${fmtNum(totStruct)} <span style="font-size:0.72rem; font-weight:700;">edif./casas</span></strong>
+                    </div>
+                    ${em.img ? `<img src="${em.img}" alt="Etiqueta CPH ${em.nombre}" class="ft-etq-mini-img" onerror="this.style.display='none'" />` : ""}
+                  </div>
                   <span>${fmtNum(cnt.vivs)} viviendas · ${em.desc}</span>
                 </div>
               `;
@@ -1168,6 +1204,21 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
   document.getElementById("btnFtLimpiarColor")?.addEventListener("click", () => {
     filtroColorEtq = "TODAS";
     renderizarFichaTecnicaIntegral(o, { forzarRecarga: false });
+  });
+
+  root.querySelectorAll(".ft-img-zoom").forEach((img) => {
+    img.addEventListener("click", () => {
+      const modal = document.getElementById("visorFotoAmpliada");
+      const vImg = document.getElementById("visorFotoImg");
+      const vPie = document.getElementById("visorFotoPie");
+      if (modal && vImg && vPie) {
+        vImg.src = img.src;
+        vPie.textContent = img.alt || o.nombre;
+        modal.classList.remove("oculto");
+      } else {
+        window.open(img.src, "_blank", "noopener");
+      }
+    });
   });
 }
 
