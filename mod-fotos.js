@@ -1,4 +1,5 @@
-// mod-fotos.js — Módulo 4: Repositorio Fotográfico por Etapas (Antes / Durante / Después) + Curaduría para Ficha
+// mod-fotos.js — Banco de Imágenes por Obra (Filtro por Edificio/Casa, Etapa y Descripción de Actividad)
+// + Curaduría Fotográfica Compartida para Ficha Ejecutiva y Ficha de Entrega Presidencial + Registro Automático en Bitácora
 import { supabase } from "./supabase-api.js";
 
 const BUCKET_FOTOS = "evidencias-fvr";
@@ -9,10 +10,25 @@ const ETAPAS_INFO = {
   despues: { etiqueta: "DESPUÉS", color: "#15803d", fondo: "#dcfce7" }
 };
 
-let archivosSeleccionados = [];
+const CATEGORIAS_FOTO = [
+  "General",
+  "Fachada",
+  "Interiores",
+  "Estructura",
+  "Techos / Impermeabilización",
+  "Instalaciones",
+  "Áreas Comunes",
+  "Comunidad"
+];
+
+let archivosSeleccionados = []; // [{ file, descripcion }]
 let fotosObraCache = [];
 let idsAvanceObraCache = [];
 let filtroEtapaActivo = "todas";
+let filtroBloqueActivo = "TODOS"; // "TODOS" | "GENERAL" | String(bloqueId)
+let filtroBusquedaTexto = "";
+
+const configFichaCache = new Map(); // key: `${obraId}|${tipoFicha}|${claveAmbito}` -> row|null
 
 function escaparHtml(valor) {
   return String(valor ?? "")
@@ -33,6 +49,45 @@ function normalizarEtapa(valor) {
   return ETAPAS_INFO[txt] ? txt : "durante";
 }
 
+function obtenerAuth() {
+  return (
+    window.FVR_AUTH || {
+      sesion: null,
+      perfil: null,
+      rolEfectivo: "ANON",
+      esSuperAdmin: false
+    }
+  );
+}
+
+function puedeModificarBanco(auth = obtenerAuth()) {
+  const rol = String(auth.rolEfectivo || "ANON").toUpperCase();
+  return Boolean(auth.sesion && rol !== "ANON" && rol !== "PENDIENTE");
+}
+
+function nombreBloqueEnObra(obra, bloqueId) {
+  if (!bloqueId) return "Obra General / Áreas Comunes";
+  const blq = (obra?.bloques || []).find((b) => Number(b.id) === Number(bloqueId));
+  return blq ? `${blq.bloque}` : `Edificación #${bloqueId}`;
+}
+
+async function registrarLogBanco(obraId, modulo, accion, resumen) {
+  if (!obraId) return;
+  const auth = obtenerAuth();
+  try {
+    await supabase.rpc("registrar_log_banco_fotos", {
+      p_obra_id: Number(obraId),
+      p_modulo: modulo || "Banco de Imágenes",
+      p_accion: accion || "ACTUALIZACION",
+      p_resumen: resumen || "Actualizó el banco fotográfico de la obra.",
+      p_fallback_nombre: auth.perfil?.nombre_completo || auth.rolEfectivo || "Usuario FVR",
+      p_fallback_rol: auth.rolEfectivo || "SISTEMA"
+    });
+  } catch (err) {
+    console.warn("No se pudo escribir en bitácora de fotos:", err);
+  }
+}
+
 function inyectarEstilosAdaptables() {
   if (document.getElementById("estilosAdaptablesFotosFVR")) return;
   const style = document.createElement("style");
@@ -42,7 +97,7 @@ function inyectarEstilosAdaptables() {
       width: 100% !important;
       height: 215px !important;
       max-height: 215px !important;
-      object-fit: fill !important;
+      object-fit: cover !important;
       border-radius: 8px;
       padding: 0 !important;
       display: block;
@@ -60,7 +115,7 @@ function inyectarEstilosAdaptables() {
     .galeria-tira img {
       width: 100% !important;
       height: 115px !important;
-      object-fit: fill !important;
+      object-fit: cover !important;
       border: 1px solid var(--borde, #cbd5e1);
       border-radius: 6px;
       padding: 0 !important;
@@ -78,17 +133,17 @@ function inyectarEstilosAdaptables() {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin: 12px 0;
+      margin: 10px 0;
     }
 
     .tab-foto-btn {
-      padding: 6px 12px;
+      padding: 5px 12px;
       border-radius: 20px;
       border: 1px solid var(--borde, #cbd5e1);
       background: #f8fafc;
       color: #0f172a;
-      font-size: 0.84rem;
-      font-weight: 600;
+      font-size: 0.8rem;
+      font-weight: 700;
       cursor: pointer;
     }
 
@@ -96,6 +151,212 @@ function inyectarEstilosAdaptables() {
       background: #0f2c59;
       color: #ffffff;
       border-color: #0f2c59;
+    }
+
+    .banco-filtros-barra {
+      display: grid;
+      grid-template-columns: minmax(190px, 1fr) minmax(210px, 1.4fr);
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    .banco-card-foto {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: var(--superficie, #ffffff);
+      border: 1px solid var(--borde, #cbd5e1);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .banco-card-foto img {
+      width: 100%;
+      height: 175px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #f1f5f9;
+      cursor: zoom-in;
+    }
+
+    .banco-desc-edit-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .banco-desc-edit-row input {
+      flex: 1;
+      padding: 4px 7px;
+      font-size: 0.79rem;
+    }
+
+    /* === MODAL SELECTOR DEL BANCO DE IMÁGENES PARA FICHAS === */
+    .bf-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9950;
+      background: rgba(9, 29, 60, 0.78);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .bf-modal-overlay.oculto {
+      display: none !important;
+    }
+
+    .bf-modal-card {
+      width: 100%;
+      max-width: 1060px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--superficie, #ffffff);
+      color: var(--texto, #0f172a);
+      border-radius: 14px;
+      border-top: 5px solid #e11d48;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+      overflow: hidden;
+    }
+
+    .bf-modal-hdr {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--borde, #cbd5e1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--superficie-suave, #f8fafc);
+    }
+
+    .bf-modal-body {
+      padding: 12px 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .bf-modal-ftr {
+      padding: 11px 16px;
+      border-top: 1px solid var(--borde, #cbd5e1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--superficie-suave, #f8fafc);
+    }
+
+    .bf-slot-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .bf-slot-tab {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--borde, #cbd5e1);
+      background: var(--superficie, #ffffff);
+      color: var(--texto, #0f172a);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bf-slot-tab.activa {
+      background: #0f2c59;
+      color: #ffffff;
+      border-color: #0f2c59;
+    }
+
+    .bf-modal-filtros {
+      display: grid;
+      grid-template-columns: minmax(170px, 1fr) minmax(140px, 0.8fr) minmax(180px, 1.3fr);
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    .bf-grid-selector {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px;
+    }
+
+    .bf-pick-card {
+      position: relative;
+      border: 2px solid var(--borde, #cbd5e1);
+      border-radius: 9px;
+      overflow: hidden;
+      background: var(--superficie, #ffffff);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bf-pick-card:hover {
+      transform: translateY(-2px);
+      border-color: #0f2c59;
+    }
+
+    .bf-pick-card.seleccionada {
+      border-color: #e11d48;
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.24);
+    }
+
+    .bf-pick-card img {
+      width: 100%;
+      height: 130px;
+      object-fit: cover;
+      display: block;
+      background: #e2e8f0;
+    }
+
+    .bf-pick-badge-orden {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      min-width: 26px;
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: #e11d48;
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.38);
+    }
+
+    .bf-pick-badge-etapa {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 800;
+    }
+
+    .bf-pick-meta {
+      padding: 7px 8px;
+      font-size: 0.74rem;
+      line-height: 1.3;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
     }
 
     .visor-foto-modal {
@@ -124,6 +385,13 @@ function inyectarEstilosAdaptables() {
       background: #ffffff;
       padding: 4px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    @media (max-width: 760px) {
+      .banco-filtros-barra,
+      .bf-modal-filtros {
+        grid-template-columns: 1fr;
+      }
     }
   `;
   document.head.appendChild(style);
@@ -188,7 +456,7 @@ function crearVisorAmpliado() {
   });
 }
 
-function comprimirImagen(archivo, maxLado = 1200, calidad = 0.75) {
+function comprimirImagen(archivo, maxLado = 1280, calidad = 0.78) {
   return new Promise((resolve, reject) => {
     const lector = new FileReader();
     lector.onload = (ev) => {
@@ -248,6 +516,7 @@ async function obtenerOCrearAvanceAncla(obraActual) {
         client_uuid: crypto.randomUUID(),
         obra_id: Number(obraActual.id),
         fecha: new Date().toISOString().slice(0, 10),
+        tipo_reporte: "ANCLA_FOTO",
         descripcion: "Registro de evidencia fotográfica",
         avance_acumulado_pct: Number(obraActual.metricas?.avanceNum) || 0,
         capturado_en: new Date().toISOString()
@@ -260,6 +529,518 @@ async function obtenerOCrearAvanceAncla(obraActual) {
   return creado.id;
 }
 
+// ==============================================================================
+// API COMPARTIDA DE CURADURÍA FOTOGRÁFICA (VISIBLE PARA TODOS + BITÁCORA AUTO)
+// ==============================================================================
+async function obtenerConfigFicha(obraId, tipoFicha, claveAmbito = "CONSOLIDADO", forzar = false) {
+  const oid = Number(obraId);
+  if (!oid) return null;
+  const tipo = String(tipoFicha || "EJECUTIVA").toUpperCase();
+  const ambito = String(claveAmbito || "CONSOLIDADO");
+  const key = `${oid}|${tipo}|${ambito}`;
+  if (!forzar && configFichaCache.has(key)) {
+    return configFichaCache.get(key);
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("obras_fichas_fotos_config")
+      .select("*")
+      .eq("obra_id", oid)
+      .eq("tipo_ficha", tipo)
+      .eq("clave_ambito", ambito)
+      .maybeSingle();
+
+    if (error) {
+      return null;
+    }
+    configFichaCache.set(key, data || null);
+    return data || null;
+  } catch {
+    return null;
+  }
+}
+
+async function obtenerFotosBancoDeObra(obraId) {
+  const oid = Number(obraId);
+  if (!oid) return [];
+  const { data: avs, error: e1 } = await supabase
+    .from("avances_diarios")
+    .select("id")
+    .eq("obra_id", oid);
+  if (e1 || !avs?.length) return [];
+
+  const avIds = avs.map((a) => a.id);
+  const { data: fotos, error: e2 } = await supabase
+    .from("avance_adjuntos")
+    .select("*")
+    .in("avance_id", avIds)
+    .order("id", { ascending: false });
+  if (e2 || !fotos) return [];
+
+  return fotos
+    .filter((f) => esUrlSegura(f.storage_path))
+    .map((f) => ({
+      id: Number(f.id),
+      avanceId: Number(f.avance_id),
+      url: f.storage_path,
+      leyenda: f.nombre || "Evidencia de obra",
+      etapa: normalizarEtapa(f.etapa),
+      bloqueId: f.bloque_id ? Number(f.bloque_id) : null,
+      categoria: f.categoria_foto || "General",
+      subidoPor: f.subido_por_nombre || "",
+      subidoRol: f.subido_por_rol || "",
+      createdAt: f.created_at || null,
+      esPrincipal: Boolean(f.es_principal),
+      mostrarEnFicha: f.mostrar_en_ficha !== false
+    }));
+}
+
+async function guardarConfigFicha({
+  obraId,
+  tipoFicha,
+  claveAmbito = "CONSOLIDADO",
+  fotoFachadaId = null,
+  fotosEjecutivaIds = [],
+  fotosAntesIds = [],
+  fotosDuranteIds = [],
+  fotosDespuesIds = [],
+  resumenCambio = ""
+}) {
+  const auth = obtenerAuth();
+  const oid = Number(obraId);
+  const tipo = String(tipoFicha || "EJECUTIVA").toUpperCase();
+  const ambito = String(claveAmbito || "CONSOLIDADO");
+
+  const payload = {
+    obra_id: oid,
+    tipo_ficha: tipo,
+    clave_ambito: ambito,
+    foto_fachada_id: fotoFachadaId ? Number(fotoFachadaId) : null,
+    fotos_ejecutiva_ids: (fotosEjecutivaIds || []).map(Number).filter(Boolean),
+    fotos_antes_ids: (fotosAntesIds || []).map(Number).filter(Boolean),
+    fotos_durante_ids: (fotosDuranteIds || []).map(Number).filter(Boolean),
+    fotos_despues_ids: (fotosDespuesIds || []).map(Number).filter(Boolean),
+    resumen_cambio: resumenCambio || null,
+    updated_by: auth.sesion?.user?.id || null,
+    updated_by_nombre: auth.perfil?.nombre_completo || auth.rolEfectivo || "Usuario FVR",
+    updated_by_rol: auth.rolEfectivo || "SISTEMA",
+    updated_at: new Date().toISOString()
+  };
+
+  const { data, error } = await supabase
+    .from("obras_fichas_fotos_config")
+    .upsert(payload, { onConflict: "obra_id,tipo_ficha,clave_ambito" })
+    .select("*")
+    .single();
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  configFichaCache.set(`${oid}|${tipo}|${ambito}`, data);
+  window.dispatchEvent(
+    new CustomEvent("fvr:ficha-fotos-actualizada", {
+      detail: { obraId: oid, tipoFicha: tipo, claveAmbito: ambito, config: data }
+    })
+  );
+  // Recargar datos para refrescar también la Bitácora Pública de la obra con el nuevo registro de auditoría
+  window.FVR_APP?.recargarDatos?.();
+  return { ok: true, config: data };
+}
+
+function asegurarModalSelectorBanco() {
+  let modal = document.getElementById("modalSelectorBancoFotosFVR");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "modalSelectorBancoFotosFVR";
+    modal.className = "bf-modal-overlay oculto";
+    document.body.appendChild(modal);
+  }
+  return modal;
+}
+
+async function abrirSelectorParaFicha({
+  obra = null,
+  tipoFicha = "EJECUTIVA",
+  claveAmbito = "CONSOLIDADO",
+  ambitoLabel = "Obra Consolidada",
+  bloqueIdsPreferidos = [],
+  slotInicial = null,
+  onGuardado = null
+} = {}) {
+  const o = obra || window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  if (!o) {
+    alert("Selecciona primero una obra en el menú superior.");
+    return;
+  }
+
+  const modal = asegurarModalSelectorBanco();
+  const tipo = String(tipoFicha || "EJECUTIVA").toUpperCase();
+  const esEntrega = tipo === "ENTREGA";
+  const bloques = o.bloques || [];
+
+  modal.innerHTML = `
+    <div class="bf-modal-card">
+      <div class="bf-modal-hdr">
+        <div>
+          <strong style="font-size:1rem; color:var(--primario);">Cargando Banco de Imágenes de ${escaparHtml(o.codigo)}...</strong>
+        </div>
+        <button type="button" id="btnCerrarBfLoading" class="secundario" style="padding:4px 10px;">✕</button>
+      </div>
+      <div class="bf-modal-body"><small style="color:var(--texto-suave);">Consultando fotografías y selección actual compartida...</small></div>
+    </div>
+  `;
+  modal.classList.remove("oculto");
+  document.getElementById("btnCerrarBfLoading")?.addEventListener("click", () => modal.classList.add("oculto"));
+
+  const [fotosBanco, cfgExistente] = await Promise.all([
+    obtenerFotosBancoDeObra(o.id),
+    obtenerConfigFicha(o.id, tipo, claveAmbito, true)
+  ]);
+
+  const idsValidos = new Set(fotosBanco.map((f) => f.id));
+  const limpiarIds = (arr, max) =>
+    (Array.isArray(arr) ? arr : [])
+      .map(Number)
+      .filter((id) => idsValidos.has(id))
+      .slice(0, max);
+
+  let selFachadaId = cfgExistente?.foto_fachada_id && idsValidos.has(Number(cfgExistente.foto_fachada_id))
+    ? Number(cfgExistente.foto_fachada_id)
+    : null;
+  let selEjecutivaIds = limpiarIds(cfgExistente?.fotos_ejecutiva_ids, 4);
+  let selAntesIds = limpiarIds(cfgExistente?.fotos_antes_ids, 6);
+  let selDuranteIds = limpiarIds(cfgExistente?.fotos_durante_ids, 6);
+  let selDespuesIds = limpiarIds(cfgExistente?.fotos_despues_ids, 6);
+
+  // Si aún no existe curaduría guardada, precargar inteligentemente las fotos actuales para que el usuario solo ajuste
+  if (!cfgExistente && fotosBanco.length) {
+    const prin = fotosBanco.find((f) => f.esPrincipal) || fotosBanco[0];
+    selFachadaId = prin ? prin.id : null;
+    if (!esEntrega) {
+      selEjecutivaIds = fotosBanco
+        .filter((f) => f.mostrarEnFicha && f.id !== selFachadaId)
+        .slice(0, 4)
+        .map((f) => f.id);
+    } else {
+      selAntesIds = fotosBanco.filter((f) => f.etapa === "antes").slice(0, 6).map((f) => f.id);
+      selDuranteIds = fotosBanco.filter((f) => f.etapa === "durante").slice(0, 6).map((f) => f.id);
+      selDespuesIds = fotosBanco.filter((f) => f.etapa === "despues").slice(0, 6).map((f) => f.id);
+    }
+  }
+
+  let slotActivo = slotInicial || (esEntrega ? "fachada" : "fachada");
+  let modFiltroBloque = "TODOS";
+  if (claveAmbito.startsWith("BLOQUE_")) {
+    const bid = Number(claveAmbito.replace("BLOQUE_", ""));
+    if (bid && fotosBanco.some((f) => f.bloqueId === bid)) {
+      modFiltroBloque = String(bid);
+    }
+  }
+  let soloBloquesEntrega = false;
+  let modFiltroEtapa =
+    slotActivo === "antes" || slotActivo === "durante" || slotActivo === "despues" ? slotActivo : "todas";
+  let modFiltroTexto = "";
+  const setBloquesPref = new Set((bloqueIdsPreferidos || []).map(Number).filter(Boolean));
+  const tieneEntregaParcial = esEntrega && setBloquesPref.size > 0 && setBloquesPref.size < bloques.length;
+
+  function renderModal() {
+    const fotosFiltradas = fotosBanco.filter((f) => {
+      if (soloBloquesEntrega && setBloquesPref.size > 0) {
+        if (f.bloqueId && !setBloquesPref.has(f.bloqueId)) return false;
+      } else if (modFiltroBloque === "GENERAL") {
+        if (f.bloqueId !== null) return false;
+      } else if (modFiltroBloque !== "TODOS") {
+        if (Number(f.bloqueId) !== Number(modFiltroBloque)) return false;
+      }
+      if (modFiltroEtapa !== "todas" && f.etapa !== modFiltroEtapa) return false;
+      if (modFiltroTexto.trim()) {
+        const q = modFiltroTexto.toLowerCase().trim();
+        const nomBlq = nombreBloqueEnObra(o, f.bloqueId).toLowerCase();
+        const blob = `${f.leyenda} ${f.categoria} ${f.etapa} ${nomBlq}`.toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const slotsTabs = esEntrega
+      ? [
+          { id: "fachada", label: `Foto Principal (${selFachadaId ? "1/1" : "0/1"})` },
+          { id: "antes", label: `Lámina Antes (${selAntesIds.length}/6)` },
+          { id: "durante", label: `Lámina Durante (${selDuranteIds.length}/6)` },
+          { id: "despues", label: `Lámina Después (${selDespuesIds.length}/6)` }
+        ]
+      : [
+          { id: "fachada", label: `Foto de Fachada (${selFachadaId ? "1/1" : "0/1"})` },
+          { id: "ejecutiva", label: `Registro Fotográfico del Avance (${selEjecutivaIds.length}/4)` }
+        ];
+
+    const instruccionSlot = {
+      fachada: "Haz clic sobre 1 fotografía del banco para fijarla como Foto Principal / Fachada.",
+      ejecutiva: "Haz clic sobre hasta 4 fotografías para el Registro Fotográfico del Avance (se muestran en el orden #1 a #4).",
+      antes: "Haz clic sobre hasta 6 fotografías para la lámina FOTOS ANTES (orden #1 a #6).",
+      durante: "Haz clic sobre hasta 6 fotografías para la lámina FOTOS DURANTE (orden #1 a #6).",
+      despues: "Haz clic sobre hasta 6 fotografías para la lámina FOTOS DESPUÉS (orden #1 a #6)."
+    }[slotActivo] || "";
+
+    const ultimaEdicionTxt = cfgExistente?.updated_by_nombre
+      ? `Última modificación compartida: ${cfgExistente.updated_by_nombre} (${cfgExistente.updated_by_rol || ""}) · ${new Date(cfgExistente.updated_at).toLocaleString("es-VE")}`
+      : "Aún sin selección personalizada guardada (mostrando fotos por defecto del banco).";
+
+    const obtenerEstadoEnSlot = (fotoId) => {
+      if (slotActivo === "fachada") return selFachadaId === fotoId ? "★" : "";
+      const arr =
+        slotActivo === "ejecutiva"
+          ? selEjecutivaIds
+          : slotActivo === "antes"
+          ? selAntesIds
+          : slotActivo === "durante"
+          ? selDuranteIds
+          : selDespuesIds;
+      const idx = arr.indexOf(fotoId);
+      return idx >= 0 ? `#${idx + 1}` : "";
+    };
+
+    modal.innerHTML = `
+      <div class="bf-modal-card">
+        <div class="bf-modal-hdr">
+          <div>
+            <strong style="font-size:1rem; color:var(--primario);">
+              Banco de Imágenes · ${esEntrega ? "Ficha de Entrega Presidencial" : "Ficha Ejecutiva"} (${escaparHtml(ambitoLabel)})
+            </strong>
+            <small style="display:block; color:var(--texto-suave);">${escaparHtml(o.codigo)} — ${escaparHtml(o.nombre)} · ${fotosBanco.length} foto(s) en banco</small>
+            <small style="display:block; color:#0369a1; font-size:0.72rem; margin-top:2px;">${escaparHtml(ultimaEdicionTxt)}</small>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="btnBfIrSubirMas" class="secundario" style="padding:5px 10px; font-size:0.76rem; border-color:#e11d48; color:#e11d48;">+ Subir Fotos al Banco</button>
+            <button type="button" id="btnBfCerrarModal" class="secundario" style="padding:5px 10px; font-size:0.78rem;">✕</button>
+          </div>
+        </div>
+
+        <div class="bf-modal-body">
+          <div class="bf-slot-tabs">
+            ${slotsTabs
+              .map(
+                (t) =>
+                  `<button type="button" class="bf-slot-tab ${slotActivo === t.id ? "activa" : ""}" data-bf-slot="${t.id}">${escaparHtml(t.label)}</button>`
+              )
+              .join("")}
+          </div>
+
+          <div style="font-size:0.78rem; color:var(--texto-suave); margin-bottom:8px;">
+            <strong>Instrucción:</strong> ${escaparHtml(instruccionSlot)}
+          </div>
+
+          <div class="bf-modal-filtros">
+            <select id="bfModSelBloque" style="padding:6px 8px; font-size:0.79rem;">
+              <option value="TODOS" ${modFiltroBloque === "TODOS" ? "selected" : ""}>Todos los Edificios / Casas (${fotosBanco.length})</option>
+              <option value="GENERAL" ${modFiltroBloque === "GENERAL" ? "selected" : ""}>Obra General / Áreas Comunes (${fotosBanco.filter((f) => !f.bloqueId).length})</option>
+              ${bloques
+                .map((b) => {
+                  const cnt = fotosBanco.filter((f) => Number(f.bloqueId) === Number(b.id)).length;
+                  return `<option value="${b.id}" ${String(modFiltroBloque) === String(b.id) ? "selected" : ""}>${escaparHtml(b.bloque)} (${cnt})</option>`;
+                })
+                .join("")}
+            </select>
+
+            <select id="bfModSelEtapa" style="padding:6px 8px; font-size:0.79rem;">
+              <option value="todas" ${modFiltroEtapa === "todas" ? "selected" : ""}>Todas las Etapas</option>
+              <option value="antes" ${modFiltroEtapa === "antes" ? "selected" : ""}>Etapa: Antes</option>
+              <option value="durante" ${modFiltroEtapa === "durante" ? "selected" : ""}>Etapa: Durante</option>
+              <option value="despues" ${modFiltroEtapa === "despues" ? "selected" : ""}>Etapa: Después</option>
+            </select>
+
+            <input id="bfModInpBuscar" type="search" value="${escaparHtml(modFiltroTexto)}" placeholder="Buscar por descripción o actividad (ej. impermeabilización, friso...)" style="padding:6px 9px; font-size:0.79rem;" />
+          </div>
+
+          ${tieneEntregaParcial
+            ? `<label style="display:inline-flex; align-items:center; gap:6px; font-size:0.76rem; color:#0369a1; margin-bottom:8px; cursor:pointer;">
+                 <input type="checkbox" id="bfChkSoloEntrega" ${soloBloquesEntrega ? "checked" : ""} />
+                 Mostrar solo fotos de los ${setBloquesPref.size} edificio(s)/casa(s) seleccionados para esta entrega parcial (y áreas comunes)
+               </label>`
+            : ""}
+
+          ${fotosFiltradas.length
+            ? `<div class="bf-grid-selector">
+                ${fotosFiltradas
+                  .map((f) => {
+                    const marca = obtenerEstadoEnSlot(f.id);
+                    const infoE = ETAPAS_INFO[f.etapa] || ETAPAS_INFO.durante;
+                    const nomBlq = nombreBloqueEnObra(o, f.bloqueId);
+                    return `
+                      <div class="bf-pick-card ${marca ? "seleccionada" : ""}" data-bf-fid="${f.id}">
+                        <span class="bf-pick-badge-etapa" style="background:${infoE.fondo}; color:${infoE.color};">${infoE.etiqueta}</span>
+                        ${marca ? `<span class="bf-pick-badge-orden">${marca}</span>` : ""}
+                        <img src="${escaparHtml(f.url)}" alt="${escaparHtml(f.leyenda)}" />
+                        <div class="bf-pick-meta">
+                          <div>
+                            <strong style="display:block; color:var(--primario);">${escaparHtml(f.leyenda)}</strong>
+                            <small style="display:block; color:var(--texto-suave); margin-top:2px;">${escaparHtml(nomBlq)} · ${escaparHtml(f.categoria)}</small>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>`
+            : `<div style="padding:28px; text-align:center; border:1px dashed var(--borde); border-radius:10px; color:var(--texto-suave); font-size:0.84rem;">
+                 ${fotosBanco.length
+                   ? "No hay fotografías que coincidan con el filtro de edificio, etapa o descripción."
+                   : "Esta obra aún no tiene fotografías cargadas en el Banco de Imágenes. Pulsa <strong>+ Subir Fotos al Banco</strong> para agregarlas."}
+               </div>`}
+        </div>
+
+        <div class="bf-modal-ftr">
+          <div style="font-size:0.75rem; color:var(--texto-suave);">
+            Los cambios se guardan para <strong>todos los usuarios por igual</strong> y quedan registrados en la <strong>Bitácora de la obra</strong>.
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btnBfLimpiarSlot" class="secundario" style="padding:6px 11px; font-size:0.78rem;">Limpiar esta pestaña</button>
+            <button type="button" id="btnBfGuardarSeleccion" style="background:#15803d; padding:7px 16px; font-size:0.82rem;">Guardar Selección para Todos</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Bindings del modal
+    document.getElementById("btnBfCerrarModal")?.addEventListener("click", () => modal.classList.add("oculto"));
+
+    document.getElementById("btnBfIrSubirMas")?.addEventListener("click", () => {
+      modal.classList.add("oculto");
+      const sec = document.getElementById("panelGestionFotos");
+      const btn = document.getElementById("btnToggleFotos");
+      if (sec && sec.classList.contains("oculto")) {
+        if (btn) btn.click();
+        else {
+          sec.classList.remove("oculto");
+          cargarFotosObraActual();
+        }
+      } else {
+        cargarFotosObraActual();
+      }
+      sec?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    modal.querySelectorAll("[data-bf-slot]").forEach((b) => {
+      b.addEventListener("click", () => {
+        slotActivo = b.getAttribute("data-bf-slot") || "fachada";
+        if (slotActivo === "antes" || slotActivo === "durante" || slotActivo === "despues") {
+          modFiltroEtapa = slotActivo;
+        } else {
+          modFiltroEtapa = "todas";
+        }
+        renderModal();
+      });
+    });
+
+    document.getElementById("bfModSelBloque")?.addEventListener("change", (e) => {
+      modFiltroBloque = e.target.value || "TODOS";
+      renderModal();
+    });
+
+    document.getElementById("bfModSelEtapa")?.addEventListener("change", (e) => {
+      modFiltroEtapa = e.target.value || "todas";
+      renderModal();
+    });
+
+    document.getElementById("bfModInpBuscar")?.addEventListener("input", (e) => {
+      modFiltroTexto = e.target.value || "";
+      const pos = e.target.selectionStart || modFiltroTexto.length;
+      renderModal();
+      const inp = document.getElementById("bfModInpBuscar");
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(pos, pos);
+      }
+    });
+
+    document.getElementById("bfChkSoloEntrega")?.addEventListener("change", (e) => {
+      soloBloquesEntrega = Boolean(e.target.checked);
+      renderModal();
+    });
+
+    modal.querySelectorAll(".bf-pick-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        const fid = Number(card.getAttribute("data-bf-fid"));
+        if (!fid) return;
+
+        if (slotActivo === "fachada") {
+          selFachadaId = selFachadaId === fid ? null : fid;
+        } else {
+          const max = slotActivo === "ejecutiva" ? 4 : 6;
+          const arr =
+            slotActivo === "ejecutiva"
+              ? selEjecutivaIds
+              : slotActivo === "antes"
+              ? selAntesIds
+              : slotActivo === "durante"
+              ? selDuranteIds
+              : selDespuesIds;
+          const idx = arr.indexOf(fid);
+          if (idx >= 0) {
+            arr.splice(idx, 1);
+          } else {
+            if (arr.length >= max) {
+              alert(`Esta sección admite máximo ${max} fotografías. Desmarca una primero para agregar otra.`);
+              return;
+            }
+            arr.push(fid);
+          }
+        }
+        renderModal();
+      });
+    });
+
+    document.getElementById("btnBfLimpiarSlot")?.addEventListener("click", () => {
+      if (slotActivo === "fachada") selFachadaId = null;
+      else if (slotActivo === "ejecutiva") selEjecutivaIds = [];
+      else if (slotActivo === "antes") selAntesIds = [];
+      else if (slotActivo === "durante") selDuranteIds = [];
+      else if (slotActivo === "despues") selDespuesIds = [];
+      renderModal();
+    });
+
+    document.getElementById("btnBfGuardarSeleccion")?.addEventListener("click", async () => {
+      const btnG = document.getElementById("btnBfGuardarSeleccion");
+      if (btnG) btnG.disabled = true;
+
+      const resumen = esEntrega
+        ? `Actualizó fotos de Ficha Entrega Presidencial (${ambitoLabel}): Principal ${selFachadaId ? "sí" : "no"} · Antes (${selAntesIds.length}) · Durante (${selDuranteIds.length}) · Después (${selDespuesIds.length}).`
+        : `Actualizó fotos de Ficha Ejecutiva (${ambitoLabel}): Fachada ${selFachadaId ? "sí" : "no"} · Avance (${selEjecutivaIds.length}/4).`;
+
+      const res = await guardarConfigFicha({
+        obraId: o.id,
+        tipoFicha: tipo,
+        claveAmbito,
+        fotoFachadaId: selFachadaId,
+        fotosEjecutivaIds: selEjecutivaIds,
+        fotosAntesIds: selAntesIds,
+        fotosDuranteIds: selDuranteIds,
+        fotosDespuesIds: selDespuesIds,
+        resumenCambio: resumen
+      });
+
+      if (btnG) btnG.disabled = false;
+
+      if (!res.ok) {
+        alert("No se pudo guardar la selección de fotos: " + (res.error || "Error desconocido"));
+        return;
+      }
+
+      modal.classList.add("oculto");
+      if (typeof onGuardado === "function") {
+        await onGuardado(res.config);
+      }
+    });
+  }
+
+  renderModal();
+}
+
+// ==============================================================================
+// INTERFAZ PRINCIPAL DEL BANCO DE IMÁGENES (Evidencias Fotográficas)
+// ==============================================================================
 function renderizarPreviaSeleccion() {
   const cont = document.getElementById("fotoPreviaSeleccion");
   if (!cont) return;
@@ -270,18 +1051,19 @@ function renderizarPreviaSeleccion() {
   }
 
   cont.innerHTML = `
-    <div style="margin-top:10px; font-size:0.85rem; font-weight:700;">
-      Fotos listas para subir (${archivosSeleccionados.length}):
+    <div style="margin-top:10px; font-size:0.84rem; font-weight:700; color:var(--primario);">
+      Fotos listas para subir (${archivosSeleccionados.length}) — puedes colocar una descripción / actividad específica a cada foto (opcional):
     </div>
-    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin-top:6px;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(185px, 1fr)); gap:8px; margin-top:6px;">
       ${archivosSeleccionados
-        .map((f, idx) => {
-          const urlTemp = URL.createObjectURL(f);
+        .map((item, idx) => {
+          const urlTemp = URL.createObjectURL(item.file);
           return `
-            <div class="kpi-box" style="padding:6px; position:relative; display:flex; flex-direction:column; gap:4px;">
-              <button type="button" class="secundario btn-quitar-previa" data-idx="${idx}" style="position:absolute; top:4px; right:4px; padding:2px 6px; font-size:0.75rem; color:#dc2626;">✕</button>
-              <img src="${urlTemp}" alt="${escaparHtml(f.name)}" style="width:100%; height:95px; object-fit:contain; background:#f8fafc; border-radius:4px;" />
-              <small style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escaparHtml(f.name)}">${escaparHtml(f.name)}</small>
+            <div class="kpi-box" style="padding:7px; position:relative; display:flex; flex-direction:column; gap:5px;">
+              <button type="button" class="secundario btn-quitar-previa" data-idx="${idx}" style="position:absolute; top:4px; right:4px; padding:2px 6px; font-size:0.72rem; color:#dc2626;">✕</button>
+              <img src="${urlTemp}" alt="${escaparHtml(item.file.name)}" style="width:100%; height:96px; object-fit:cover; background:#f8fafc; border-radius:4px;" />
+              <small style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:0.7rem;" title="${escaparHtml(item.file.name)}">${escaparHtml(item.file.name)}</small>
+              <input type="text" class="inp-desc-previa" data-idx="${idx}" value="${escaparHtml(item.descripcion || "")}" placeholder="Actividad / descripción individual..." style="width:100%; padding:4px 6px; font-size:0.74rem;" />
             </div>
           `;
         })
@@ -296,6 +1078,49 @@ function renderizarPreviaSeleccion() {
       renderizarPreviaSeleccion();
     });
   });
+
+  cont.querySelectorAll(".inp-desc-previa").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      const idx = Number(inp.getAttribute("data-idx"));
+      if (archivosSeleccionados[idx]) {
+        archivosSeleccionados[idx].descripcion = inp.value;
+      }
+    });
+  });
+}
+
+function poblarSelectoresBloquesEnBanco(obraActual) {
+  const bloques = obraActual?.bloques || [];
+  const selSubir = document.getElementById("fotoBloqueInput");
+  if (selSubir) {
+    const prev = selSubir.value;
+    selSubir.innerHTML =
+      `<option value="">Obra General / Áreas Comunes</option>` +
+      bloques.map((b) => `<option value="${b.id}">${escaparHtml(b.bloque)} (${escaparHtml(b.tipoUnidad || "Edificio")})</option>`).join("");
+    if (prev && Array.from(selSubir.options).some((op) => op.value === prev)) {
+      selSubir.value = prev;
+    }
+  }
+
+  const selFiltro = document.getElementById("fotoFiltroBloque");
+  if (selFiltro) {
+    const cntGen = fotosObraCache.filter((f) => !f.bloque_id).length;
+    selFiltro.innerHTML =
+      `<option value="TODOS">Todos los Edificios / Casas (${fotosObraCache.length})</option>` +
+      `<option value="GENERAL">Obra General / Áreas Comunes (${cntGen})</option>` +
+      bloques
+        .map((b) => {
+          const cnt = fotosObraCache.filter((f) => Number(f.bloque_id) === Number(b.id)).length;
+          return `<option value="${b.id}">${escaparHtml(b.bloque)} (${cnt})</option>`;
+        })
+        .join("");
+    if (Array.from(selFiltro.options).some((op) => op.value === filtroBloqueActivo)) {
+      selFiltro.value = filtroBloqueActivo;
+    } else {
+      filtroBloqueActivo = "TODOS";
+      selFiltro.value = "TODOS";
+    }
+  }
 }
 
 function crearInterfazFotos() {
@@ -329,12 +1154,14 @@ function crearInterfazFotos() {
       <div class="card" style="border-top: 5px solid #e11d48;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h3 style="margin:0;">Repositorio Fotográfico por Etapas (Antes / Durante / Después)</h3>
+            <h3 style="margin:0;">Banco de Imágenes de la Obra (Por Edificio / Casa, Etapa y Actividad)</h3>
             <small id="fotoSubtituloObra" style="color:var(--texto-suave);">Selecciona una obra arriba</small>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" id="btnToggleComparativa" style="background:#0f2c59;">Comparar Antes vs. Después</button>
-            <button type="button" id="btnCerrarFotos" class="secundario">Cerrar</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="btnBancoElegirEjecutiva" style="background:#0f2c59; padding:6px 11px; font-size:0.78rem;">Elegir Fotos Ficha Ejecutiva</button>
+            <button type="button" id="btnBancoElegirEntrega" style="background:#b45309; padding:6px 11px; font-size:0.78rem;">Elegir Fotos Ficha Entrega</button>
+            <button type="button" id="btnToggleComparativa" class="secundario" style="padding:6px 10px; font-size:0.78rem;">Comparar Antes vs. Después</button>
+            <button type="button" id="btnCerrarFotos" class="secundario" style="padding:6px 10px; font-size:0.78rem;">Cerrar</button>
           </div>
         </div>
 
@@ -346,7 +1173,8 @@ function crearInterfazFotos() {
           <div id="fotoComparativaContenido" class="grid-2"></div>
         </div>
 
-        <form id="formSubirFotoObra" style="margin-top:14px; padding:12px; border:1px solid var(--borde); border-radius:8px;">
+        <form id="formSubirFotoObra" style="margin-top:14px; padding:12px; border:1px solid var(--borde); border-radius:9px; background:var(--superficie-suave);">
+          <strong style="display:block; font-size:0.88rem; color:var(--primario); margin-bottom:8px;">Subir Nuevas Imágenes al Banco de esta Obra</strong>
           <div class="grid-2">
             <div>
               <label for="fotoEtapaInput">Etapa de la Obra *</label>
@@ -357,39 +1185,53 @@ function crearInterfazFotos() {
                 <option value="despues">Después (Obra Culminada / Entrega)</option>
               </select>
             </div>
-            <div style="display:flex; align-items:center; gap:8px; padding-top:20px;">
-              <input id="fotoMostrarFichaInput" type="checkbox" checked style="width:18px; height:18px; cursor:pointer;" />
-              <label for="fotoMostrarFichaInput" style="margin:0; cursor:pointer; font-weight:600;">
-                Mostrar estas fotos en la Ficha Ejecutiva
-              </label>
+            <div>
+              <label for="fotoBloqueInput">Edificio / Casa al que pertenece</label>
+              <select id="fotoBloqueInput" style="width:100%;">
+                <option value="">Obra General / Áreas Comunes</option>
+              </select>
+            </div>
+            <div>
+              <label for="fotoCategoriaInput">Categoría / Tipo de Evidencia</label>
+              <select id="fotoCategoriaInput" style="width:100%;">
+                ${CATEGORIAS_FOTO.map((c) => `<option value="${escaparHtml(c)}">${escaparHtml(c)}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label for="fotoLeyendaInput">Descripción / Actividad Identificada *</label>
+              <input id="fotoLeyendaInput" type="text" required placeholder="Ej. Impermeabilización de techo Torre 2 — colocación de manto asfáltico" style="width:100%;" />
             </div>
             <div>
               <label for="fotoArchivoInput">Seleccionar Una o Varias Fotos *</label>
               <input id="fotoArchivoInput" type="file" accept="image/*" multiple style="width:100%;" />
-              <small style="color:var(--texto-suave);">Puedes marcar varias fotos a la vez desde tu galería o carpeta.</small>
+              <small style="color:var(--texto-suave);">Puedes marcar varias fotos y personalizar la descripción de cada una en la vista previa.</small>
             </div>
             <div>
               <label for="fotoUrlInput">O Pegar Enlaces Directos (uno por línea, opcional)</label>
               <textarea id="fotoUrlInput" rows="2" placeholder="https://..." style="width:100%;"></textarea>
-            </div>
-            <div style="grid-column: 1 / -1;">
-              <label for="fotoLeyendaInput">Descripción / Frente de Trabajo *</label>
-              <input id="fotoLeyendaInput" type="text" required placeholder="Ej. Fachada Torre 1 - Estado inicial antes de intervención" style="width:100%;" />
             </div>
           </div>
 
           <div id="fotoPreviaSeleccion"></div>
 
           <div style="margin-top:12px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-            <button type="submit" id="btnGuardarFoto" style="background:#e11d48;">Subir al Repositorio</button>
+            <button type="submit" id="btnGuardarFoto" style="background:#e11d48;">Subir al Banco de Imágenes</button>
             <button type="button" id="btnLimpiarSeleccionFotos" class="secundario">Limpiar Selección</button>
             <small id="fotoEstadoSubida" style="color:var(--texto-suave); font-weight:600;"></small>
           </div>
         </form>
 
         <div style="margin-top:16px;">
-          <strong style="display:block;">Archivo Fotográfico de la Obra</strong>
-          <small style="color:var(--texto-suave);">Elige qué fotos se muestran en la Ficha Ejecutiva y cuál va como Foto Principal. Haz clic en cualquier imagen para verla normal o descargarla.</small>
+          <strong style="display:block;">Archivo del Banco de Imágenes</strong>
+          <small style="color:var(--texto-suave);">Filtra por edificio/casa, etapa o actividad. Puedes editar la descripción o reasignar edificio/etapa directamente; todo queda registrado en la bitácora.</small>
+
+          <div class="banco-filtros-barra">
+            <select id="fotoFiltroBloque" style="padding:6px 9px; font-size:0.82rem;">
+              <option value="TODOS">Todos los Edificios / Casas</option>
+            </select>
+            <input id="fotoFiltroTexto" type="search" placeholder="Buscar por descripción, actividad o categoría..." style="padding:6px 10px; font-size:0.82rem;" />
+          </div>
+
           <div id="fotoTabsEtapas" class="tabs-fotos-fvr"></div>
           <div id="fotoGridListado" class="grid-2"></div>
         </div>
@@ -399,6 +1241,26 @@ function crearInterfazFotos() {
 
     document.getElementById("btnCerrarFotos").addEventListener("click", () => {
       sec.classList.add("oculto");
+    });
+
+    document.getElementById("btnBancoElegirEjecutiva")?.addEventListener("click", () => {
+      const o = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+      abrirSelectorParaFicha({
+        obra: o,
+        tipoFicha: "EJECUTIVA",
+        claveAmbito: "CONSOLIDADO",
+        ambitoLabel: "Obra Consolidada"
+      });
+    });
+
+    document.getElementById("btnBancoElegirEntrega")?.addEventListener("click", () => {
+      const o = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+      abrirSelectorParaFicha({
+        obra: o,
+        tipoFicha: "ENTREGA",
+        claveAmbito: "CONSOLIDADO",
+        ambitoLabel: "Ficha de Entrega Presidencial"
+      });
     });
 
     document.getElementById("btnToggleComparativa").addEventListener("click", () => {
@@ -415,7 +1277,7 @@ function crearInterfazFotos() {
     });
 
     document.getElementById("fotoArchivoInput").addEventListener("change", (e) => {
-      const nuevos = Array.from(e.target.files || []);
+      const nuevos = Array.from(e.target.files || []).map((file) => ({ file, descripcion: "" }));
       archivosSeleccionados = [...archivosSeleccionados, ...nuevos];
       e.target.value = "";
       renderizarPreviaSeleccion();
@@ -425,6 +1287,16 @@ function crearInterfazFotos() {
       archivosSeleccionados = [];
       document.getElementById("fotoArchivoInput").value = "";
       renderizarPreviaSeleccion();
+    });
+
+    document.getElementById("fotoFiltroBloque")?.addEventListener("change", (e) => {
+      filtroBloqueActivo = e.target.value || "TODOS";
+      renderizarTabsYGaleria();
+    });
+
+    document.getElementById("fotoFiltroTexto")?.addEventListener("input", (e) => {
+      filtroBusquedaTexto = e.target.value || "";
+      renderizarTabsYGaleria();
     });
 
     document.getElementById("formSubirFotoObra").addEventListener("submit", guardarFotosFormulario);
@@ -496,18 +1368,34 @@ function renderizarTabsYGaleria() {
   const grid = document.getElementById("fotoGridListado");
   if (!tabsCont || !grid) return;
 
-  const total = fotosObraCache.length;
-  const cAntes = fotosObraCache.filter((f) => normalizarEtapa(f.etapa) === "antes").length;
-  const cDurante = fotosObraCache.filter((f) => normalizarEtapa(f.etapa) === "durante").length;
-  const cDespues = fotosObraCache.filter((f) => normalizarEtapa(f.etapa) === "despues").length;
-  const cFicha = fotosObraCache.filter((f) => f.mostrar_en_ficha !== false).length;
+  const { obraActual } = window.FVR_APP?.obtenerEstado?.() || {};
+  const bloques = obraActual?.bloques || [];
+  const puedeEditar = puedeModificarBanco();
+
+  const porBloqueYTexto = fotosObraCache.filter((f) => {
+    if (filtroBloqueActivo === "GENERAL" && f.bloque_id) return false;
+    if (filtroBloqueActivo !== "TODOS" && filtroBloqueActivo !== "GENERAL") {
+      if (Number(f.bloque_id) !== Number(filtroBloqueActivo)) return false;
+    }
+    if (filtroBusquedaTexto.trim()) {
+      const q = filtroBusquedaTexto.toLowerCase().trim();
+      const nomB = nombreBloqueEnObra(obraActual, f.bloque_id).toLowerCase();
+      const blob = `${f.nombre || ""} ${f.categoria_foto || ""} ${f.etapa || ""} ${nomB}`.toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const total = porBloqueYTexto.length;
+  const cAntes = porBloqueYTexto.filter((f) => normalizarEtapa(f.etapa) === "antes").length;
+  const cDurante = porBloqueYTexto.filter((f) => normalizarEtapa(f.etapa) === "durante").length;
+  const cDespues = porBloqueYTexto.filter((f) => normalizarEtapa(f.etapa) === "despues").length;
 
   const tabs = [
     { id: "todas", label: `Todas (${total})` },
     { id: "antes", label: `Antes (${cAntes})` },
     { id: "durante", label: `Durante (${cDurante})` },
-    { id: "despues", label: `Después (${cDespues})` },
-    { id: "ficha", label: `En Ficha Ejecutiva (${cFicha})` }
+    { id: "despues", label: `Después (${cDespues})` }
   ];
 
   tabsCont.innerHTML = tabs
@@ -524,118 +1412,128 @@ function renderizarTabsYGaleria() {
     });
   });
 
-  const filtradas = fotosObraCache.filter((f) => {
+  const filtradas = porBloqueYTexto.filter((f) => {
     if (filtroEtapaActivo === "todas") return true;
-    if (filtroEtapaActivo === "ficha") return f.mostrar_en_ficha !== false;
     return normalizarEtapa(f.etapa) === filtroEtapaActivo;
   });
 
   if (!filtradas.length) {
-    grid.innerHTML = `<small style="color:var(--texto-suave);">No hay fotografías en esta pestaña todavía.</small>`;
+    grid.innerHTML = `<small style="color:var(--texto-suave);">No hay fotografías que coincidan con el filtro actual.</small>`;
     return;
   }
-
-  const fotosEnFicha = fotosObraCache.filter((f) => f.mostrar_en_ficha !== false);
-  const principalExplicita = fotosEnFicha.find((f) => Boolean(f.es_principal));
-  const idPrincipalActual = principalExplicita ? Number(principalExplicita.id) : (fotosEnFicha[0] ? Number(fotosEnFicha[0].id) : null);
 
   grid.innerHTML = filtradas
     .map((f) => {
       const etapa = normalizarEtapa(f.etapa);
       const infoEtapa = ETAPAS_INFO[etapa];
-      const enFicha = f.mostrar_en_ficha !== false;
-      const esPrincipal = enFicha && Number(f.id) === idPrincipalActual;
+      const nomBlq = nombreBloqueEnObra(obraActual, f.bloque_id);
+      const cat = f.categoria_foto || "General";
 
       return `
-        <div class="kpi-box" style="display:flex; flex-direction:column; gap:8px; ${esPrincipal ? "border:2px solid #e11d48;" : (!enFicha ? "opacity:0.86; border-style:dashed;" : "")}">
+        <div class="banco-card-foto" data-foto-id="${escaparHtml(f.id)}">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
             <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-              <span class="badge" style="background:${infoEtapa.fondo}; color:${infoEtapa.color}; font-weight:700;">${infoEtapa.etiqueta}</span>
-              ${esPrincipal ? `<span class="badge badge-ROJO">FACHADA (PRINCIPAL)</span>` : ""}
-              ${!enFicha ? `<span class="badge badge-NEUTRO">SOLO ARCHIVO</span>` : ""}
+              <span class="badge" style="background:${infoEtapa.fondo}; color:${infoEtapa.color}; font-weight:800; font-size:0.68rem;">${infoEtapa.etiqueta}</span>
+              <span class="badge badge-NEUTRO" style="font-size:0.67rem;">${escaparHtml(nomBlq)}</span>
+              <span class="badge badge-NEUTRO" style="font-size:0.65rem; opacity:0.85;">${escaparHtml(cat)}</span>
             </div>
-            <button type="button" class="secundario btn-borrar-foto" data-id="${escaparHtml(f.id)}" style="padding:3px 7px; font-size:0.76rem; color:#dc2626;">Eliminar</button>
+            ${puedeEditar ? `<button type="button" class="secundario btn-borrar-foto" data-id="${escaparHtml(f.id)}" style="padding:2px 7px; font-size:0.72rem; color:#dc2626;">Eliminar</button>` : ""}
           </div>
 
-          <img src="${escaparHtml(f.storage_path)}" alt="${escaparHtml(f.nombre || "Evidencia")}" style="width:100%; height:180px; object-fit:contain; border-radius:6px; background:#f8fafc; cursor:zoom-in;" />
+          <img src="${escaparHtml(f.storage_path)}" alt="${escaparHtml(f.nombre || "Evidencia")}" />
 
-          <div style="font-size:0.86rem;"><strong>${escaparHtml(f.nombre || "Evidencia de obra")}</strong></div>
+          <div class="banco-desc-edit-row">
+            <input type="text" class="inp-edit-desc-foto" data-id="${escaparHtml(f.id)}" value="${escaparHtml(f.nombre || "")}" placeholder="Descripción / actividad..." ${puedeEditar ? "" : "disabled"} />
+            ${puedeEditar ? `<button type="button" class="secundario btn-guardar-desc-foto" data-id="${escaparHtml(f.id)}" style="padding:4px 8px; font-size:0.73rem;">Guardar</button>` : ""}
+          </div>
 
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; padding-top:6px; border-top:1px solid var(--borde);">
-            <select class="sel-etapa-foto" data-id="${escaparHtml(f.id)}" style="padding:3px 6px; font-size:0.78rem;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; padding-top:6px; border-top:1px solid var(--borde);">
+            <select class="sel-etapa-foto" data-id="${escaparHtml(f.id)}" style="padding:3px 6px; font-size:0.74rem;" ${puedeEditar ? "" : "disabled"}>
               <option value="antes" ${etapa === "antes" ? "selected" : ""}>Etapa: Antes</option>
               <option value="durante" ${etapa === "durante" ? "selected" : ""}>Etapa: Durante</option>
               <option value="despues" ${etapa === "despues" ? "selected" : ""}>Etapa: Después</option>
             </select>
 
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn-toggle-ficha-foto" data-id="${escaparHtml(f.id)}" data-actual="${enFicha ? "1" : "0"}" style="padding:4px 8px; font-size:0.76rem; background:${enFicha ? "#16a34a" : "#64748b"};">
-                ${enFicha ? "En Ficha: SÍ" : "En Ficha: NO"}
-              </button>
-              ${!esPrincipal ? `<button type="button" class="secundario btn-principal-foto" data-id="${escaparHtml(f.id)}" style="padding:4px 8px; font-size:0.76rem;">Fijar como Fachada</button>` : ""}
-            </div>
+            <select class="sel-bloque-foto" data-id="${escaparHtml(f.id)}" style="padding:3px 6px; font-size:0.74rem; max-width:170px;" ${puedeEditar ? "" : "disabled"}>
+              <option value="">Obra General</option>
+              ${bloques.map((b) => `<option value="${b.id}" ${Number(f.bloque_id) === Number(b.id) ? "selected" : ""}>${escaparHtml(b.bloque)}</option>`).join("")}
+            </select>
+
+            <select class="sel-cat-foto" data-id="${escaparHtml(f.id)}" style="padding:3px 6px; font-size:0.74rem;" ${puedeEditar ? "" : "disabled"}>
+              ${CATEGORIAS_FOTO.map((c) => `<option value="${escaparHtml(c)}" ${cat === c ? "selected" : ""}>${escaparHtml(c)}</option>`).join("")}
+            </select>
           </div>
+          ${f.subido_por_nombre ? `<small style="font-size:0.69rem; color:var(--texto-suave);">Subida por: ${escaparHtml(f.subido_por_nombre)}${f.subido_por_rol ? ` (${escaparHtml(f.subido_por_rol)})` : ""}</small>` : ""}
         </div>
       `;
     })
     .join("");
 
+  grid.querySelectorAll(".btn-guardar-desc-foto").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = Number(btn.getAttribute("data-id"));
+      const inp = grid.querySelector(`.inp-edit-desc-foto[data-id="${id}"]`);
+      const nuevoNombre = inp?.value.trim() || "";
+      if (!nuevoNombre) {
+        alert("Escribe una descripción o actividad para la foto.");
+        inp?.focus();
+        return;
+      }
+      btn.disabled = true;
+      const { error } = await supabase.from("avance_adjuntos").update({ nombre: nuevoNombre }).eq("id", id);
+      btn.disabled = false;
+      if (error) {
+        alert("No se pudo actualizar la descripción: " + error.message);
+        return;
+      }
+      await registrarLogBanco(obraActual?.id, "Banco de Imágenes", "ACTUALIZACION", `Actualizó descripción de foto #${id}: "${nuevoNombre}".`);
+      await cargarFotosObraActual();
+      await window.FVR_APP.recargarDatos();
+    });
+  });
+
   grid.querySelectorAll(".sel-etapa-foto").forEach((sel) => {
     sel.addEventListener("change", async () => {
       const id = Number(sel.getAttribute("data-id"));
       const nuevaEtapa = sel.value;
-      const { error } = await supabase
-        .from("avance_adjuntos")
-        .update({ etapa: nuevaEtapa })
-        .eq("id", id);
+      const { error } = await supabase.from("avance_adjuntos").update({ etapa: nuevaEtapa }).eq("id", id);
       if (error) {
         alert("No se pudo cambiar la etapa: " + error.message);
         return;
       }
+      await registrarLogBanco(obraActual?.id, "Banco de Imágenes", "ACTUALIZACION", `Cambió etapa de foto #${id} a ${nuevaEtapa.toUpperCase()}.`);
       await cargarFotosObraActual();
       await window.FVR_APP.recargarDatos();
     });
   });
 
-  grid.querySelectorAll(".btn-toggle-ficha-foto").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const id = Number(btn.getAttribute("data-id"));
-      const estaEnFicha = btn.getAttribute("data-actual") === "1";
-      const nuevoEstado = !estaEnFicha;
-
-      const cambios = { mostrar_en_ficha: nuevoEstado };
-      if (!nuevoEstado) cambios.es_principal = false;
-
-      const { error } = await supabase
-        .from("avance_adjuntos")
-        .update(cambios)
-        .eq("id", id);
+  grid.querySelectorAll(".sel-bloque-foto").forEach((sel) => {
+    sel.addEventListener("change", async () => {
+      const id = Number(sel.getAttribute("data-id"));
+      const nuevoBloqueId = sel.value ? Number(sel.value) : null;
+      const { error } = await supabase.from("avance_adjuntos").update({ bloque_id: nuevoBloqueId }).eq("id", id);
       if (error) {
-        alert("No se pudo actualizar la visibilidad en ficha: " + error.message);
+        alert("No se pudo reasignar el edificio/casa: " + error.message);
         return;
       }
+      await registrarLogBanco(
+        obraActual?.id,
+        "Banco de Imágenes",
+        "ACTUALIZACION",
+        `Reasignó foto #${id} a ${nombreBloqueEnObra(obraActual, nuevoBloqueId)}.`
+      );
       await cargarFotosObraActual();
       await window.FVR_APP.recargarDatos();
     });
   });
 
-  grid.querySelectorAll(".btn-principal-foto").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const id = Number(btn.getAttribute("data-id"));
-      if (idsAvanceObraCache.length) {
-        await supabase
-          .from("avance_adjuntos")
-          .update({ es_principal: false })
-          .in("avance_id", idsAvanceObraCache);
-      }
-
-      const { error } = await supabase
-        .from("avance_adjuntos")
-        .update({ es_principal: true, mostrar_en_ficha: true })
-        .eq("id", id);
-
+  grid.querySelectorAll(".sel-cat-foto").forEach((sel) => {
+    sel.addEventListener("change", async () => {
+      const id = Number(sel.getAttribute("data-id"));
+      const nuevaCat = sel.value || "General";
+      const { error } = await supabase.from("avance_adjuntos").update({ categoria_foto: nuevaCat }).eq("id", id);
       if (error) {
-        alert("No se pudo establecer como foto principal: " + error.message);
+        alert("No se pudo cambiar la categoría: " + error.message);
         return;
       }
       await cargarFotosObraActual();
@@ -646,15 +1544,20 @@ function renderizarTabsYGaleria() {
   grid.querySelectorAll(".btn-borrar-foto").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const id = Number(btn.getAttribute("data-id"));
-      if (!confirm("¿Seguro que deseas eliminar esta fotografía de la obra?")) return;
-      const { error: errDel } = await supabase
-        .from("avance_adjuntos")
-        .delete()
-        .eq("id", id);
+      const item = fotosObraCache.find((x) => Number(x.id) === id);
+      if (!confirm("¿Seguro que deseas eliminar esta fotografía del Banco de Imágenes de la obra?")) return;
+      const { error: errDel } = await supabase.from("avance_adjuntos").delete().eq("id", id);
       if (errDel) {
         alert("No se pudo eliminar: " + errDel.message);
         return;
       }
+      await registrarLogBanco(
+        obraActual?.id,
+        "Banco de Imágenes",
+        "ELIMINACION",
+        `Eliminó foto #${id} (${item?.nombre || "sin descripción"}) del banco fotográfico.`
+      );
+      configFichaCache.clear();
       await cargarFotosObraActual();
       await window.FVR_APP.recargarDatos();
     });
@@ -670,6 +1573,8 @@ async function cargarFotosObraActual() {
   const { obraActual } = window.FVR_APP.obtenerEstado();
   const formFotos = document.getElementById("formSubirFotoObra");
   const btnComp = document.getElementById("btnToggleComparativa");
+  const btnEj = document.getElementById("btnBancoElegirEjecutiva");
+  const btnEnt = document.getElementById("btnBancoElegirEntrega");
   const panelComp = document.getElementById("fotoPanelComparativa");
   const compCont = document.getElementById("fotoComparativaContenido");
   const estadoSub = document.getElementById("fotoEstadoSubida");
@@ -681,19 +1586,23 @@ async function cargarFotosObraActual() {
     renderizarPreviaSeleccion();
     subtitulo.textContent = "Selecciona primero una obra en el menú superior.";
     if (tabsCont) tabsCont.innerHTML = "";
-    grid.innerHTML = `<small style="color:var(--texto-suave);">Selecciona primero una obra en el menú superior para ver o cargar evidencias fotográficas.</small>`;
+    grid.innerHTML = `<small style="color:var(--texto-suave);">Selecciona primero una obra en el menú superior para ver o cargar el banco de imágenes.</small>`;
     if (estadoSub) estadoSub.textContent = "";
     if (compCont) compCont.innerHTML = "";
     panelComp?.classList.add("oculto");
     formFotos?.classList.add("oculto");
     btnComp?.classList.add("oculto");
+    btnEj?.classList.add("oculto");
+    btnEnt?.classList.add("oculto");
     return;
   }
 
-  formFotos?.classList.remove("oculto");
+  formFotos?.classList.toggle("oculto", !puedeModificarBanco());
   btnComp?.classList.remove("oculto");
+  btnEj?.classList.remove("oculto");
+  btnEnt?.classList.remove("oculto");
   subtitulo.textContent = `Obra seleccionada: ${obraActual.codigo} — ${obraActual.nombre}`;
-  grid.innerHTML = `<small style="color:var(--texto-suave);">Cargando repositorio fotográfico...</small>`;
+  grid.innerHTML = `<small style="color:var(--texto-suave);">Cargando banco de imágenes...</small>`;
 
   const { data: avancesObra, error: errAv } = await supabase
     .from("avances_diarios")
@@ -708,6 +1617,7 @@ async function cargarFotosObraActual() {
   idsAvanceObraCache = (avancesObra || []).map((a) => a.id);
   if (!idsAvanceObraCache.length) {
     fotosObraCache = [];
+    poblarSelectoresBloquesEnBanco(obraActual);
     renderizarTabsYGaleria();
     return;
   }
@@ -724,6 +1634,7 @@ async function cargarFotosObraActual() {
   }
 
   fotosObraCache = (fotos || []).filter((f) => esUrlSegura(f.storage_path));
+  poblarSelectoresBloquesEnBanco(obraActual);
   renderizarTabsYGaleria();
 
   if (panelComp && !panelComp.classList.contains("oculto")) {
@@ -751,10 +1662,13 @@ async function guardarFotosFormulario(e) {
     return;
   }
   const etapaElegida = normalizarEtapa(etapaRaw);
-  const mostrarEnFicha = Boolean(document.getElementById("fotoMostrarFichaInput")?.checked);
+  const bloqueVal = document.getElementById("fotoBloqueInput")?.value || "";
+  const bloqueIdElegido = bloqueVal ? Number(bloqueVal) : null;
+  const categoriaElegida = document.getElementById("fotoCategoriaInput")?.value || "General";
   const leyendaBase = document.getElementById("fotoLeyendaInput")?.value.trim() || "Evidencia de obra";
   const estado = document.getElementById("fotoEstadoSubida");
   const btnGuardar = document.getElementById("btnGuardarFoto");
+  const auth = obtenerAuth();
 
   const totalItems = archivosSeleccionados.length + urlsManuales.length;
   if (!totalItems) {
@@ -774,8 +1688,8 @@ async function guardarFotosFormulario(e) {
       if (estado) {
         estado.textContent = `Procesando y subiendo foto ${contador} de ${totalItems}...`;
       }
-      const archivo = archivosSeleccionados[i];
-      const blobComprimido = await comprimirImagen(archivo);
+      const item = archivosSeleccionados[i];
+      const blobComprimido = await comprimirImagen(item.file);
       const rutaArchivo = `obra_${obraActual.id}/${etapaElegida}/${Date.now()}_${i}_${crypto.randomUUID().slice(0, 8)}.jpg`;
 
       const { error: errUp } = await supabase.storage
@@ -785,20 +1699,25 @@ async function guardarFotosFormulario(e) {
           upsert: false
         });
 
-      if (errUp) throw new Error(`Error subiendo "${archivo.name}": ${errUp.message}`);
+      if (errUp) throw new Error(`Error subiendo "${item.file.name}": ${errUp.message}`);
 
       const { data: pubData } = supabase.storage.from(BUCKET_FOTOS).getPublicUrl(rutaArchivo);
       const urlFinal = pubData?.publicUrl || "";
 
       if (esUrlSegura(urlFinal)) {
-        const etiqueta = totalItems > 1 ? `${leyendaBase} (${contador}/${totalItems})` : leyendaBase;
+        const descInd = (item.descripcion || "").trim();
+        const etiqueta = descInd || (totalItems > 1 ? `${leyendaBase} (${contador}/${totalItems})` : leyendaBase);
         registrosAInsertar.push({
           avance_id: avanceId,
           nombre: etiqueta,
           tipo: "imagen",
           storage_path: urlFinal,
           etapa: etapaElegida,
-          mostrar_en_ficha: mostrarEnFicha,
+          bloque_id: bloqueIdElegido,
+          categoria_foto: categoriaElegida,
+          subido_por_nombre: auth.perfil?.nombre_completo || auth.rolEfectivo || "Usuario FVR",
+          subido_por_rol: auth.rolEfectivo || "SISTEMA",
+          mostrar_en_ficha: true,
           es_principal: false
         });
       }
@@ -816,18 +1735,27 @@ async function guardarFotosFormulario(e) {
         tipo: "imagen",
         storage_path: url,
         etapa: etapaElegida,
-        mostrar_en_ficha: mostrarEnFicha,
+        bloque_id: bloqueIdElegido,
+        categoria_foto: categoriaElegida,
+        subido_por_nombre: auth.perfil?.nombre_completo || auth.rolEfectivo || "Usuario FVR",
+        subido_por_rol: auth.rolEfectivo || "SISTEMA",
+        mostrar_en_ficha: true,
         es_principal: false
       });
     }
 
-    if (estado) estado.textContent = "Guardando en el repositorio de la obra...";
+    if (estado) estado.textContent = "Guardando en el Banco de Imágenes...";
 
-    const { error: errAdj } = await supabase
-      .from("avance_adjuntos")
-      .insert(registrosAInsertar);
-
+    const { error: errAdj } = await supabase.from("avance_adjuntos").insert(registrosAInsertar);
     if (errAdj) throw new Error("Error guardando fotos: " + errAdj.message);
+
+    const nomBlq = nombreBloqueEnObra(obraActual, bloqueIdElegido);
+    await registrarLogBanco(
+      obraActual.id,
+      "Banco de Imágenes",
+      "CREACION",
+      `Subió ${registrosAInsertar.length} foto(s) al banco [${ETAPAS_INFO[etapaElegida].etiqueta} · ${nomBlq}]: "${leyendaBase}".`
+    );
 
     archivosSeleccionados = [];
     renderizarPreviaSeleccion();
@@ -835,7 +1763,7 @@ async function guardarFotosFormulario(e) {
     document.getElementById("fotoLeyendaInput").value = "";
     document.getElementById("fotoUrlInput").value = "";
     if (estado) {
-      estado.textContent = `Se guardaron ${registrosAInsertar.length} foto(s) en la etapa ${ETAPAS_INFO[etapaElegida].etiqueta}.`;
+      estado.textContent = `Se guardaron ${registrosAInsertar.length} foto(s) en ${ETAPAS_INFO[etapaElegida].etiqueta} (${nomBlq}).`;
     }
 
     await cargarFotosObraActual();
@@ -848,13 +1776,30 @@ async function guardarFotosFormulario(e) {
   }
 }
 
+window.FVR_BANCO_FOTOS = {
+  obtenerConfigFicha,
+  obtenerFotosBancoDeObra,
+  guardarConfigFicha,
+  abrirSelectorParaFicha,
+  limpiarCache: () => configFichaCache.clear()
+};
+
 inyectarEstilosAdaptables();
 crearVisorAmpliado();
 crearInterfazFotos();
 
 window.addEventListener("fvr:obra-seleccionada", () => {
+  filtroBloqueActivo = "TODOS";
+  filtroEtapaActivo = "todas";
+  filtroBusquedaTexto = "";
+  const inpBusq = document.getElementById("fotoFiltroTexto");
+  if (inpBusq) inpBusq.value = "";
   const seccion = document.getElementById("panelGestionFotos");
   if (seccion && !seccion.classList.contains("oculto")) {
     cargarFotosObraActual();
   }
+});
+
+window.addEventListener("fvr:datos-cargados", () => {
+  configFichaCache.clear();
 });

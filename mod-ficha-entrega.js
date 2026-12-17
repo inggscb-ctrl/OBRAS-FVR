@@ -13,6 +13,7 @@ let incluirLaminaAntes = true;
 let incluirLaminaDurante = true;
 let incluirLaminaDespues = true;
 let mostrarPersonasResguardo = false;
+let mostrarDescFotosEntrega = true;
 let mapaEntregaInst = null;
 
 function escaparHtml(valor) {
@@ -810,6 +811,21 @@ function inyectarEstilosFichaEntrega() {
       cursor: zoom-in;
     }
 
+    .fe-foto-caption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 4px 8px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.86) 45%);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .fe-pin-num {
       width: 22px;
       height: 22px;
@@ -1031,7 +1047,7 @@ function imprimirFichaEntregaPDF() {
   }, 120);
 }
 
-function renderLaminaFotosHtml(tituloEtapa, obra, subUbicacion, fotosLista) {
+function renderLaminaFotosHtml(tituloEtapa, slotClave, obra, subUbicacion, fotosLista) {
   const top6 = (fotosLista || []).filter((f) => esUrlFotoValida(f.url)).slice(0, 6);
   return `
     <article class="fe-slide">
@@ -1045,6 +1061,7 @@ function renderLaminaFotosHtml(tituloEtapa, obra, subUbicacion, fotosLista) {
           </div>
         </div>
         <div class="fe-header-logo">
+          <button type="button" class="secundario no-print-entrega btn-fe-elegir-slot" data-fe-slot="${escaparHtml(slotClave)}" style="padding:4px 9px; font-size:0.72rem; border-color:#e11d48; color:#e11d48;">🖼 Elegir del Banco</button>
           <img src="./Logo Vzla Renace.png" alt="Plan Venezuela Renace" onerror="this.style.display='none'" />
         </div>
       </div>
@@ -1056,12 +1073,13 @@ function renderLaminaFotosHtml(tituloEtapa, obra, subUbicacion, fotosLista) {
                 (f) => `
               <div class="fe-foto-tile">
                 <img src="${escaparHtml(f.url)}" alt="${escaparHtml(f.leyenda || tituloEtapa)}" class="fe-img-zoom" />
+                ${mostrarDescFotosEntrega && f.leyenda && f.leyenda !== "Evidencia de obra" ? `<span class="fe-foto-caption" title="${escaparHtml(f.leyenda)}">${escaparHtml(f.leyenda)}</span>` : ""}
               </div>
             `
               )
               .join("")
-          : `<div style="grid-column:1/-1; text-align:center; padding:34px; color:#64748b; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1; font-size:0.84rem;">
-               No hay fotografías clasificadas en la etapa <strong>${escaparHtml(tituloEtapa)}</strong>. Súbelas desde <strong>Evidencias Fotográficas</strong> para mostrarlas automáticamente en esta lámina.
+          : `<div class="btn-fe-elegir-slot" data-fe-slot="${escaparHtml(slotClave)}" style="grid-column:1/-1; text-align:center; padding:34px; color:#64748b; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1; font-size:0.84rem; cursor:pointer;">
+               Sin fotografías elegidas para <strong>${escaparHtml(tituloEtapa)}</strong>. Haz clic aquí para seleccionarlas del <strong>Banco de Imágenes</strong>.
              </div>`}
       </div>
     </article>
@@ -1164,7 +1182,7 @@ export function renderizarArmadorEmbebidoEnEditarObra(obra = null) {
   });
 }
 
-export function renderizarFichaEntrega(obra = null) {
+export async function renderizarFichaEntrega(obra = null, { forzarRecarga = false } = {}) {
   const root = document.getElementById("feRootPanel");
   if (!root) return;
 
@@ -1181,14 +1199,35 @@ export function renderizarFichaEntrega(obra = null) {
   const { municipio, parroquia } = separarMuniParroquia(o.ubicacion?.municipioParroquia);
   const subUbicacion = `PARROQUIA ${parroquia}, MUNICIPIO ${municipio}, EDO. ${estadoNombre}`.toUpperCase();
 
-  const todasFotos = (o.todasLasFotos || []).filter((f) => esUrlFotoValida(f.url));
-  if (!fotoFachadaElegidaUrl || !todasFotos.some((f) => f.url === fotoFachadaElegidaUrl)) {
-    fotoFachadaElegidaUrl = o.fotoPrincipal || todasFotos[0]?.url || "";
-  }
+  // Resolver selección compartida desde el Banco de Imágenes (obras_fichas_fotos_config)
+  const cfgFotosEnt = window.FVR_BANCO_FOTOS?.obtenerConfigFicha
+    ? await window.FVR_BANCO_FOTOS.obtenerConfigFicha(o.id, "ENTREGA", "CONSOLIDADO", forzarRecarga)
+    : null;
 
-  const fotosAntes = o.fotosPorEtapa?.antes || [];
-  const fotosDurante = o.fotosPorEtapa?.durante || [];
-  const fotosDespues = o.fotosPorEtapa?.despues || [];
+  const todasFotos = (o.todasLasFotos || []).filter((f) => esUrlFotoValida(f.url));
+  const mapaFotosId = new Map(todasFotos.filter((f) => f.id).map((f) => [Number(f.id), f]));
+
+  const resolverLista = (ids, fallbackLista) => {
+    if (Array.isArray(ids) && ids.length > 0) {
+      const res = ids.map((id) => mapaFotosId.get(Number(id))).filter((f) => f && esUrlFotoValida(f.url));
+      if (res.length > 0) return res;
+    }
+    return fallbackLista || [];
+  };
+
+  let fachadaObj = null;
+  if (cfgFotosEnt?.foto_fachada_id && mapaFotosId.has(Number(cfgFotosEnt.foto_fachada_id))) {
+    fachadaObj = mapaFotosId.get(Number(cfgFotosEnt.foto_fachada_id));
+  } else if (fotoFachadaElegidaUrl && todasFotos.some((f) => f.url === fotoFachadaElegidaUrl)) {
+    fachadaObj = todasFotos.find((f) => f.url === fotoFachadaElegidaUrl);
+  } else {
+    fachadaObj = todasFotos.find((f) => f.url === o.fotoPrincipal) || todasFotos[0] || null;
+  }
+  fotoFachadaElegidaUrl = fachadaObj?.url || "";
+
+  const fotosAntes = resolverLista(cfgFotosEnt?.fotos_antes_ids, o.fotosPorEtapa?.antes || []);
+  const fotosDurante = resolverLista(cfgFotosEnt?.fotos_durante_ids, o.fotosPorEtapa?.durante || []);
+  const fotosDespues = resolverLista(cfgFotosEnt?.fotos_despues_ids, o.fotosPorEtapa?.despues || []);
 
   const subEntregaAuto = subtituloEntregaManual.trim()
     ? subtituloEntregaManual.trim().toUpperCase()
@@ -1214,6 +1253,7 @@ export function renderizarFichaEntrega(obra = null) {
           <small style="display:block; color:var(--texto-suave);">Selecciona las edificaciones a entregar (completa o parcial). Las tablas, impacto, resguardo y organización comunitaria se calculan automáticamente.</small>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="btnFeAbrirBancoFotos" style="background:#e11d48; padding:6px 12px; font-size:0.78rem;">🖼 Elegir Fotos del Banco</button>
           <button type="button" id="btnFeIrEditarBlq" class="secundario" style="padding:6px 11px; font-size:0.77rem;">Editar Edificios / Datos Comunitarios</button>
           <button type="button" id="btnFeImprimirPDF" style="background:#0f2c59; padding:6px 13px; font-size:0.8rem;">Imprimir / Guardar PDF Presidencial (16:9)</button>
           <button type="button" id="btnFeCerrarPanel" class="secundario" style="padding:6px 10px; font-size:0.78rem;">Cerrar</button>
@@ -1256,13 +1296,13 @@ export function renderizarFichaEntrega(obra = null) {
           <label for="feInpSubtitulo" style="font-size:0.74rem;">Etiqueta de Fase / Acto (opcional)</label>
           <input id="feInpSubtitulo" type="text" value="${escaparHtml(subtituloEntregaManual)}" placeholder="Ej. FASE I Y II / ENTREGA PARCIAL TORRES 1-4" style="width:100%; padding:5px 8px; font-size:0.78rem;" />
         </div>
-        <div>
-          <label for="feSelFotoFachada" style="font-size:0.74rem;">Fotografía Principal (junto al mapa satelital)</label>
-          <select id="feSelFotoFachada" style="width:100%; padding:5px 8px; font-size:0.78rem;">
-            ${todasFotos.length
-              ? todasFotos.map((f, idx) => `<option value="${escaparHtml(f.url)}" ${f.url === fotoFachadaElegidaUrl ? "selected" : ""}>[${String(f.etapa || "foto").toUpperCase()}] ${escaparHtml((f.leyenda || `Foto #${idx + 1}`).slice(0, 60))}</option>`).join("")
-              : `<option value="">Sin fotografías cargadas aún</option>`}
-          </select>
+        <div style="display:flex; flex-direction:column; justify-content:flex-end;">
+          <label style="font-size:0.74rem;">Curaduría Compartida (Principal + Antes/Durante/Después)</label>
+          <div style="font-size:0.74rem; color:var(--texto-suave); padding:5px 8px; border:1px solid var(--borde); border-radius:7px; background:var(--superficie);">
+            ${cfgFotosEnt?.updated_by_nombre
+              ? `Editada por <strong>${escaparHtml(cfgFotosEnt.updated_by_nombre)}</strong> · Princ: ${fotoFachadaElegidaUrl ? "✓" : "—"} · A:${fotosAntes.length} · D:${fotosDurante.length} · F:${fotosDespues.length}`
+              : `Usa <strong>🖼 Elegir Fotos del Banco</strong> para seleccionar y guardar la ficha para todos (se registra en Bitácora).`}
+          </div>
         </div>
       </div>
 
@@ -1279,6 +1319,9 @@ export function renderizarFichaEntrega(obra = null) {
         </label>
         <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer; color:#0369a1;">
           <input type="checkbox" id="feChkPersResg" ${mostrarPersonasResguardo ? "checked" : ""} /> Mostrar también personas en resguardo (opc.)
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer; color:#0f2c59;">
+          <input type="checkbox" id="feChkDescFotos" ${mostrarDescFotosEntrega ? "checked" : ""} /> Mostrar descripción de actividad en fotos
         </label>
       </div>
     </div>
@@ -1308,8 +1351,8 @@ export function renderizarFichaEntrega(obra = null) {
               </div>
               <div class="fe-photo-slot">
                 ${fotoFachadaElegidaUrl
-                  ? `<img src="${escaparHtml(fotoFachadaElegidaUrl)}" alt="Fachada ${escaparHtml(o.nombre)}" class="fe-img-zoom" />`
-                  : `<div style="height:100%; display:flex; align-items:center; justify-content:center; padding:12px; text-align:center; color:#64748b; font-size:0.78rem;">Sube una foto de fachada en Evidencias Fotográficas</div>`}
+                  ? `<img src="${escaparHtml(fotoFachadaElegidaUrl)}" alt="${escaparHtml(fachadaObj?.leyenda || `Fachada ${o.nombre}`)}" class="fe-img-zoom" />`
+                  : `<div class="btn-fe-elegir-slot" data-fe-slot="fachada" style="height:100%; display:flex; align-items:center; justify-content:center; padding:12px; text-align:center; color:#64748b; font-size:0.78rem; cursor:pointer;">Haz clic para elegir la foto principal del <strong>Banco de Imágenes</strong></div>`}
               </div>
             </div>
 
@@ -1441,9 +1484,9 @@ export function renderizarFichaEntrega(obra = null) {
         </div>
       </article>
 
-      ${incluirLaminaAntes ? renderLaminaFotosHtml("FOTOS ANTES:", o, subUbicacion, fotosAntes) : ""}
-      ${incluirLaminaDurante ? renderLaminaFotosHtml("FOTOS DURANTE:", o, subUbicacion, fotosDurante) : ""}
-      ${incluirLaminaDespues ? renderLaminaFotosHtml("FOTOS DESPUÉS:", o, subUbicacion, fotosDespues) : ""}
+      ${incluirLaminaAntes ? renderLaminaFotosHtml("FOTOS ANTES:", "antes", o, subUbicacion, fotosAntes) : ""}
+      ${incluirLaminaDurante ? renderLaminaFotosHtml("FOTOS DURANTE:", "durante", o, subUbicacion, fotosDurante) : ""}
+      ${incluirLaminaDespues ? renderLaminaFotosHtml("FOTOS DESPUÉS:", "despues", o, subUbicacion, fotosDespues) : ""}
     </div>
   `;
 
@@ -1483,9 +1526,25 @@ export function renderizarFichaEntrega(obra = null) {
     renderizarFichaEntrega(o);
   });
 
-  document.getElementById("feSelFotoFachada")?.addEventListener("change", (e) => {
-    fotoFachadaElegidaUrl = e.target.value;
-    renderizarFichaEntrega(o);
+  const abrirBancoEntrega = (slotIni = "fachada") => {
+    window.FVR_BANCO_FOTOS?.abrirSelectorParaFicha?.({
+      obra: o,
+      tipoFicha: "ENTREGA",
+      claveAmbito: "CONSOLIDADO",
+      ambitoLabel: calc.esParcial ? `Entrega Parcial (${calc.seleccionados.length} edif.)` : "Entrega Completa",
+      bloqueIdsPreferidos: [...seleccionBloquesIds],
+      slotInicial: slotIni,
+      onGuardado: async () => {
+        await renderizarFichaEntrega(o, { forzarRecarga: true });
+      }
+    });
+  };
+
+  document.getElementById("btnFeAbrirBancoFotos")?.addEventListener("click", () => abrirBancoEntrega("fachada"));
+  root.querySelectorAll(".btn-fe-elegir-slot").forEach((el) => {
+    el.addEventListener("click", () => {
+      abrirBancoEntrega(el.getAttribute("data-fe-slot") || "fachada");
+    });
   });
 
   document.getElementById("feChkAntes")?.addEventListener("change", (e) => {
@@ -1502,6 +1561,10 @@ export function renderizarFichaEntrega(obra = null) {
   });
   document.getElementById("feChkPersResg")?.addEventListener("change", (e) => {
     mostrarPersonasResguardo = Boolean(e.target.checked);
+    renderizarFichaEntrega(o);
+  });
+  document.getElementById("feChkDescFotos")?.addEventListener("change", (e) => {
+    mostrarDescFotosEntrega = Boolean(e.target.checked);
     renderizarFichaEntrega(o);
   });
 
@@ -1584,7 +1647,16 @@ function iniciarModuloFichaEntrega() {
     const o = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
     const panel = document.getElementById("panelFichaEntregaFVR");
     if (panel && !panel.classList.contains("oculto") && o) {
-      renderizarFichaEntrega(o);
+      renderizarFichaEntrega(o, { forzarRecarga: true });
+    }
+  });
+
+  window.addEventListener("fvr:ficha-fotos-actualizada", (e) => {
+    const det = e.detail || {};
+    const o = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+    const panel = document.getElementById("panelFichaEntregaFVR");
+    if (o && Number(o.id) === Number(det.obraId) && det.tipoFicha === "ENTREGA" && panel && !panel.classList.contains("oculto")) {
+      renderizarFichaEntrega(o, { forzarRecarga: true });
     }
   });
 }

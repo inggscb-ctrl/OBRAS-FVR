@@ -880,6 +880,20 @@ function inyectarEstilosFichaMaestra() {
       color: #fff;
       background: rgba(15, 44, 89, 0.85);
     }
+    .fm-foto-pie {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 3px 6px;
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(180deg, rgba(9, 29, 60, 0) 0%, rgba(9, 29, 60, 0.88) 45%);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
     .fm-impacto-bar {
       display: grid;
@@ -1223,10 +1237,41 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   const estadoNombre = VE_ESTADOS_ETIQUETAS[normalizarEstadoVE(o.ubicacion?.estado)] || o.ubicacion?.estado || "VENEZUELA";
   const tarjetasMetas = determinarTarjetasMetas(o, bloqueSelObj, rowBloqueSel);
 
-  const urlFachada = esUrlFotoValida(o.fotoPrincipal) ? o.fotoPrincipal : (o.galeriaFotos?.[0]?.url || "");
-  const fotosAvance = (o.galeriaFotos || [])
-    .filter((f) => esUrlFotoValida(f.url) && f.url !== urlFachada)
-    .slice(0, 4);
+  // Resolver fotos compartidas desde el Banco de Imágenes (obras_fichas_fotos_config)
+  const claveAmbitoFotos = bloqueSelObj ? `BLOQUE_${bloqueSelObj.id}` : "CONSOLIDADO";
+  let cfgFotosEj = null;
+  if (!esEnteAdscrito && window.FVR_BANCO_FOTOS?.obtenerConfigFicha) {
+    cfgFotosEj = await window.FVR_BANCO_FOTOS.obtenerConfigFicha(o.id, "EJECUTIVA", claveAmbitoFotos, forzarRecarga);
+    if (!cfgFotosEj && bloqueSelObj) {
+      cfgFotosEj = await window.FVR_BANCO_FOTOS.obtenerConfigFicha(o.id, "EJECUTIVA", "CONSOLIDADO", false);
+    }
+  }
+
+  const poolFotosBanco = (o.todasLasFotos || []).filter((f) => esUrlFotoValida(f.url));
+  const mapaFotosPorId = new Map(poolFotosBanco.filter((f) => f.id).map((f) => [Number(f.id), f]));
+
+  let fotoFachadaObj = null;
+  if (cfgFotosEj?.foto_fachada_id && mapaFotosPorId.has(Number(cfgFotosEj.foto_fachada_id))) {
+    fotoFachadaObj = mapaFotosPorId.get(Number(cfgFotosEj.foto_fachada_id));
+  } else if (esUrlFotoValida(o.fotoPrincipal)) {
+    fotoFachadaObj = poolFotosBanco.find((f) => f.url === o.fotoPrincipal) || { url: o.fotoPrincipal, leyenda: `Fachada — ${o.nombre}` };
+  } else if (o.galeriaFotos?.[0]?.url && esUrlFotoValida(o.galeriaFotos[0].url)) {
+    fotoFachadaObj = o.galeriaFotos[0];
+  }
+  const urlFachada = fotoFachadaObj?.url || "";
+  const leyendaFachada = fotoFachadaObj?.leyenda || `Fotografía de Fachada — ${o.nombre}`;
+
+  let fotosAvance = [];
+  if (cfgFotosEj && Array.isArray(cfgFotosEj.fotos_ejecutiva_ids) && cfgFotosEj.fotos_ejecutiva_ids.length > 0) {
+    fotosAvance = cfgFotosEj.fotos_ejecutiva_ids
+      .map((id) => mapaFotosPorId.get(Number(id)))
+      .filter((f) => f && esUrlFotoValida(f.url))
+      .slice(0, 4);
+  } else {
+    fotosAvance = (o.galeriaFotos || [])
+      .filter((f) => esUrlFotoValida(f.url) && f.url !== urlFachada)
+      .slice(0, 4);
+  }
 
   const estNorm = normalizarEstadoVE(o.ubicacion?.estado || "CARACAS");
   const [cLat, cLng] = VE_COORDENADAS_ESTADOS[estNorm] || [10.4806, -66.9036];
@@ -1279,6 +1324,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
               ${bloquesObra.map((b) => `<option value="${b.id}" ${String(bloqueVistaFicha) === String(b.id) ? "selected" : ""}>Ficha: ${escaparHtml(b.bloque)} (${escaparHtml(b.etiquetaClase || "GRIS")})</option>`).join("")}
             </select>`
           : ""}
+        ${!esEnteAdscrito ? `<button type="button" id="btnFmElegirFotosBanco" style="background:#e11d48; padding:5px 10px; font-size:0.75rem;">🖼 Elegir Fotos del Banco</button>` : ""}
         ${puedeCargarComponentes() ? `<button type="button" id="btnFmIrCargarComp" style="background:#15803d; padding:5px 10px; font-size:0.75rem;">Actualizar Frentes</button>` : ""}
         ${puedeConfigurarPesos() ? `<button type="button" id="btnFmAbrirPesos" class="secundario" style="padding:5px 10px; font-size:0.75rem; border-color:#d4a017; color:#854d0e;">⚙ Pesos / N/A / Frentes</button>` : ""}
         <button type="button" id="btnFmImprimir" style="background:#0f2c59; padding:5px 11px; font-size:0.76rem;">Imprimir / PDF 16:9</button>
@@ -1295,11 +1341,11 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
 
           <div class="fm-fachada-box">
             ${urlFachada
-              ? `<img src="${escaparHtml(urlFachada)}" alt="Fotografía de Fachada — ${escaparHtml(o.nombre)}" class="fm-img-zoom" />
+              ? `<img src="${escaparHtml(urlFachada)}" alt="${escaparHtml(leyendaFachada)}" class="fm-img-zoom" />
                  <span class="fm-fachada-tag">FACHADA</span>`
-              : `<div style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px; text-align:center; color:#94a3b8; font-size:0.76rem;">
+              : `<div id="btnFmFachadaVacia" style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px; text-align:center; color:#94a3b8; font-size:0.76rem; cursor:pointer;" title="Haz clic para elegir del Banco de Imágenes">
                    <strong style="color:#fde68a; margin-bottom:4px;">FOTOGRAFÍA DE FACHADA</strong>
-                   <span>Marca una foto como "Fachada (Principal)" en Evidencias Fotográficas</span>
+                   <span>Haz clic aquí o pulsa <strong>Elegir Fotos del Banco</strong></span>
                  </div>`}
           </div>
 
@@ -1438,12 +1484,13 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                       <div class="fm-foto-item">
                         <img src="${escaparHtml(f.url)}" alt="${escaparHtml(f.leyenda || o.nombre)}" class="fm-img-zoom" />
                         ${f.etapa ? `<span class="fm-foto-etapa">${escaparHtml(String(f.etapa).toUpperCase())}</span>` : ""}
+                        ${f.leyenda && f.leyenda !== "Evidencia de obra" ? `<span class="fm-foto-pie" title="${escaparHtml(f.leyenda)}">${escaparHtml(f.leyenda)}</span>` : ""}
                       </div>
                     `
                     )
                     .join("")
-                : `<div style="grid-column:1/-1; text-align:center; padding:18px; color:#64748b; font-size:0.78rem; background:#f8fafc; border-radius:8px; border:1px dashed #cbd5e1;">
-                     Sube fotografías del avance desde <strong>Evidencias Fotográficas</strong> para mostrar aquí las 4 imágenes destacadas.
+                : `<div id="btnFmGaleriaVacia" style="grid-column:1/-1; text-align:center; padding:18px; color:#64748b; font-size:0.78rem; background:#f8fafc; border-radius:8px; border:1px dashed #cbd5e1; cursor:pointer;">
+                     Haz clic aquí o pulsa <strong>Elegir Fotos del Banco</strong> para seleccionar hasta 4 fotografías del avance.
                    </div>`}
             </div>`
             : ""}
@@ -1489,6 +1536,23 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
     bloqueVistaFicha = e.target.value || "CONSOLIDADO";
     renderizarFichaMaestra(o, { forzarRecarga: false });
   });
+
+  const abrirSelectorEjecutiva = (slotInicial = "fachada") => {
+    window.FVR_BANCO_FOTOS?.abrirSelectorParaFicha?.({
+      obra: o,
+      tipoFicha: "EJECUTIVA",
+      claveAmbito: claveAmbitoFotos,
+      ambitoLabel: bloqueSelObj ? bloqueSelObj.bloque : "Obra Consolidada",
+      slotInicial,
+      onGuardado: async () => {
+        await renderizarFichaMaestra(o, { forzarRecarga: true });
+      }
+    });
+  };
+
+  document.getElementById("btnFmElegirFotosBanco")?.addEventListener("click", () => abrirSelectorEjecutiva("fachada"));
+  document.getElementById("btnFmFachadaVacia")?.addEventListener("click", () => abrirSelectorEjecutiva("fachada"));
+  document.getElementById("btnFmGaleriaVacia")?.addEventListener("click", () => abrirSelectorEjecutiva("ejecutiva"));
 
   document.getElementById("btnFmImprimir")?.addEventListener("click", imprimirFichaMaestra16x9);
   document.getElementById("btnFmAbrirPesos")?.addEventListener("click", () => abrirModalPesosAlcance(o, config));
@@ -2201,6 +2265,14 @@ function iniciarFichaMaestra() {
   window.addEventListener("fvr:datos-cargados", () => {
     const o = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
     if (o) renderizarFichaMaestra(o, { forzarRecarga: true });
+  });
+
+  window.addEventListener("fvr:ficha-fotos-actualizada", (e) => {
+    const det = e.detail || {};
+    const o = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+    if (o && Number(o.id) === Number(det.obraId) && det.tipoFicha === "EJECUTIVA") {
+      renderizarFichaMaestra(o, { forzarRecarga: true });
+    }
   });
 }
 

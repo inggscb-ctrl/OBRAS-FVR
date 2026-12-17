@@ -368,9 +368,15 @@ export function mapObraReal(
       return (Number(b.id) || 0) - (Number(a.id) || 0);
     })
     .map((a) => ({
+      id: Number(a.id) || null,
       url: a.storage_path,
       leyenda: a.nombre || "Evidencia de obra",
       etapa: String(a.etapa || "durante").toLowerCase(),
+      bloqueId: a.bloque_id ? Number(a.bloque_id) : null,
+      categoria: a.categoria_foto || "General",
+      subidoPor: a.subido_por_nombre || "",
+      subidoRol: a.subido_por_rol || "",
+      createdAt: a.created_at || null,
       esPrincipal: Boolean(a.es_principal),
       mostrarEnFicha: a.mostrar_en_ficha !== false
     }))
@@ -398,9 +404,12 @@ export function mapObraReal(
       return (Number(b.id) || 0) - (Number(a.id) || 0);
     })
     .map((a) => ({
+      id: Number(a.id) || null,
       url: a.storage_path,
       leyenda: a.nombre || "Evidencia de obra",
       etapa: String(a.etapa || "durante").toLowerCase(),
+      bloqueId: a.bloque_id ? Number(a.bloque_id) : null,
+      categoria: a.categoria_foto || "General",
       esPrincipal: Boolean(a.es_principal)
     }))
     .filter((f) => Boolean(f.url));
