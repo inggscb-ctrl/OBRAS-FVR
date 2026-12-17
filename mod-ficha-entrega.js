@@ -1,0 +1,1596 @@
+// mod-ficha-entrega.js — Armador y Lámina 16:9 de Ficha de Entrega Presidencial (4 Láminas: Resumen + Antes + Durante + Después)
+// Calcula automáticamente Edificios/Apartamentos/Casas (Existentes/Intervenidos/Culminados), Impacto (Viviendas/Familias/Personas),
+// Resguardo (Familias en Carpas/Campamento/Refugio Solidario), Organización Comunitaria (Comuna/Consejo Comunal/Condominio/Emprendimientos/Comités/Locales)
+// y Datos Validados por Inspección (Frentes, Trabajadores, Trabajadores de la Comunidad y Actividades en Ejecución) para Entregas Completas o Parciales.
+import { VE_ESTADOS_ETIQUETAS, VE_COORDENADAS_ESTADOS, normalizarEstadoVE } from "./ve-geo.js";
+
+let seleccionBloquesIds = new Set();
+let ultimaObraIdEntrega = null;
+let fotoFachadaElegidaUrl = "";
+let subtituloEntregaManual = "";
+let ejecutorEntregaManual = "FUNDACIÓN VENEZUELA RENACE";
+let incluirLaminaAntes = true;
+let incluirLaminaDurante = true;
+let incluirLaminaDespues = true;
+let mostrarPersonasResguardo = false;
+let mapaEntregaInst = null;
+
+function escaparHtml(valor) {
+  return String(valor ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function fmtNum(n) {
+  return (Number(n) || 0).toLocaleString("es-VE");
+}
+
+function pad2(n) {
+  const v = Math.max(0, Math.round(Number(n) || 0));
+  return v < 10 ? `0${v}` : String(v);
+}
+
+function fmtFechaDMY(raw) {
+  if (!raw || raw === "Por definir" || raw === "—") return "POR DEFINIR";
+  const m = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  const m2 = String(raw).match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (m2) return `${m2[1]}/${m2[2]}/${m2[3]}`;
+  return String(raw).toUpperCase();
+}
+
+function parseFechaISO(raw) {
+  if (!raw) return null;
+  const m = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const m2 = String(raw).match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (m2) return new Date(Number(m2[3]), Number(m2[2]) - 1, Number(m2[1]));
+  return null;
+}
+
+function calcularDiasEjecucion(inicioRaw, finRaw) {
+  const d1 = parseFechaISO(inicioRaw);
+  const d2 = parseFechaISO(finRaw);
+  if (!d1 || !d2) return null;
+  const diff = Math.round((d2.getTime() - d1.getTime()) / 86400000);
+  return diff >= 0 ? diff : null;
+}
+
+function separarMuniParroquia(texto) {
+  const s = String(texto || "").trim();
+  if (!s || s === "—") return { municipio: "—", parroquia: "—" };
+  const p = s.split("/");
+  return {
+    municipio: (p[0] || "—").trim() || "—",
+    parroquia: (p.slice(1).join("/") || "—").trim() || "—"
+  };
+}
+
+function esUrlFotoValida(url) {
+  const s = String(url || "").trim();
+  return /^(https?:\/\/|data:image\/|\.{1,2}\/)/i.test(s);
+}
+
+function extraerListaActividades(texto) {
+  const raw = String(texto || "").trim();
+  if (!raw || raw === "—") return [];
+  const partes = raw
+    .split(/\r?\n|•|;/)
+    .map((s) => s.replace(/^[-*·\d.)\s]+/, "").trim())
+    .filter((s) => s.length >= 2);
+  const unicos = [];
+  const vistos = new Set();
+  for (const p of partes) {
+    const k = p.toLowerCase();
+    if (!vistos.has(k)) {
+      vistos.add(k);
+      unicos.push(p);
+    }
+  }
+  return unicos;
+}
+
+function sincronizarSeleccionConObra(obra, forzarTodos = false) {
+  if (!obra) {
+    seleccionBloquesIds = new Set();
+    ultimaObraIdEntrega = null;
+    fotoFachadaElegidaUrl = "";
+    subtituloEntregaManual = "";
+    return;
+  }
+  const bloques = obra.bloques || [];
+  if (forzarTodos || Number(ultimaObraIdEntrega) !== Number(obra.id)) {
+    ultimaObraIdEntrega = Number(obra.id);
+    seleccionBloquesIds = new Set(bloques.map((b) => Number(b.id)));
+    fotoFachadaElegidaUrl = obra.fotoPrincipal || obra.todasLasFotos?.[0]?.url || "";
+    subtituloEntregaManual = "";
+  } else {
+    const validos = new Set(bloques.map((b) => Number(b.id)));
+    seleccionBloquesIds = new Set([...seleccionBloquesIds].filter((id) => validos.has(id)));
+  }
+}
+
+export function calcularConsolidadoEntrega(obra) {
+  const bloques = obra?.bloques || [];
+  const tieneBloques = bloques.length > 0;
+  const seleccionados = tieneBloques
+    ? bloques.filter((b) => seleccionBloquesIds.has(Number(b.id)))
+    : [];
+
+  const esParcial = tieneBloques && seleccionados.length > 0 && seleccionados.length < bloques.length;
+
+  let edifExist = 0;
+  let edifInterv = 0;
+  let edifCulm = 0;
+  let aptosExist = 0;
+  let aptosInterv = 0;
+  let aptosCulm = 0;
+  let casasExist = 0;
+  let casasInterv = 0;
+  let casasCulm = 0;
+
+  let familias = 0;
+  let personas = 0;
+  let famCarpas = 0;
+  let persCarpas = 0;
+  let famCampamento = 0;
+  let persCampamento = 0;
+  let famRefugio = 0;
+  let persRefugio = 0;
+
+  let emprendimientos = 0;
+  let comites = 0;
+  let locales = 0;
+
+  const etiquetasSet = new Set();
+  const comunasSet = new Set();
+  const consejosSet = new Set();
+  const condominiosSet = new Set();
+  const situacionesSet = new Set();
+  const sectoresSet = new Set();
+  const fechasInspeccion = [];
+  const fechasEntrega = [];
+
+  if (tieneBloques) {
+    for (const b of seleccionados) {
+      const esCasa = String(b.tipoUnidad || "Edificio").toLowerCase().includes("casa");
+      const tot = Math.max(0, Number(b.unidadesTotal) || 0);
+      const sinInt = Math.max(0, Number(b.sinIntervenir) || 0);
+      const ejec = Math.max(0, Number(b.enEjecucion) || 0);
+      const culm = Math.max(0, Number(b.culminadas) || 0);
+      const aInt = Math.max(0, tot - sinInt);
+      const intervReal = ejec + culm > 0 ? ejec + culm : (Number(b.avanceNum) > 0 ? aInt : 0);
+
+      if (esCasa) {
+        casasExist += tot;
+        casasInterv += intervReal;
+        casasCulm += culm;
+      } else {
+        edifExist += 1;
+        if (intervReal > 0 || Number(b.avanceNum) > 0) edifInterv += 1;
+        if ((aInt > 0 && culm >= aInt) || (aInt === 0 && Number(b.avanceNum) >= 100)) edifCulm += 1;
+        aptosExist += tot;
+        aptosInterv += intervReal;
+        aptosCulm += culm;
+      }
+
+      familias += Number(b.familias) || 0;
+      personas += Number(b.personas) || 0;
+      famCarpas += Number(b.familiasCarpas) || 0;
+      persCarpas += Number(b.personasCarpas) || 0;
+      famCampamento += Number(b.familiasCampamento) || 0;
+      persCampamento += Number(b.personasCampamento) || 0;
+      famRefugio += Number(b.familiasRefugio) || 0;
+      persRefugio += Number(b.personasRefugio) || 0;
+
+      emprendimientos += Number(b.emprendimientos) || 0;
+      comites += Number(b.comites) || 0;
+      locales += Number(b.localesComerciales) || 0;
+
+      if (b.etiquetaClase) etiquetasSet.add(String(b.etiquetaClase).toUpperCase());
+      if (b.comuna) comunasSet.add(b.comuna);
+      if (b.consejoComunal) consejosSet.add(b.consejoComunal);
+      if (b.condominio) condominiosSet.add(b.condominio);
+      if (b.situacionFamilias) situacionesSet.add(b.situacionFamilias);
+      if (b.sector && b.sector !== "—") sectoresSet.add(b.sector);
+      if (b.fechaInspeccion) fechasInspeccion.push(b.fechaInspeccion);
+      if (b.fechaUltimaEntrega) fechasEntrega.push(b.fechaUltimaEntrega);
+    }
+  } else {
+    const m = obra?.metricas || {};
+    edifExist = Number(m.edificios) || 0;
+    edifInterv = edifExist;
+    edifCulm = Number(m.avanceNum) >= 100 ? edifExist : 0;
+    aptosExist = Number(m.apartamentos) || 0;
+    aptosInterv = aptosExist;
+    aptosCulm = Number(m.viviendas?.culminadas) || 0;
+    casasExist = Number(m.casas) || 0;
+    casasInterv = casasExist;
+    casasCulm = 0;
+    familias = Number(m.familias) || 0;
+    personas = Number(m.habitantes) || 0;
+    if (obra?.etiquetaClase) etiquetasSet.add(String(obra.etiquetaClase).toUpperCase());
+  }
+
+  if (etiquetasSet.size === 0 && obra?.etiquetaClase) {
+    etiquetasSet.add(String(obra.etiquetaClase).toUpperCase());
+  }
+
+  const comObra = obra?.comunitario || {};
+  if (comunasSet.size === 0 && comObra.comuna) comunasSet.add(comObra.comuna);
+  if (consejosSet.size === 0 && comObra.consejoComunal) consejosSet.add(comObra.consejoComunal);
+  if (condominiosSet.size === 0 && comObra.condominio) condominiosSet.add(comObra.condominio);
+  if (situacionesSet.size === 0 && comObra.situacionFamilias) situacionesSet.add(comObra.situacionFamilias);
+
+  fechasInspeccion.sort();
+  fechasEntrega.sort();
+
+  const fechaInspeccion =
+    fechasInspeccion[0] || comObra.fechaInspeccion || null;
+
+  const fechaInicio = obra?.cronograma?.inicio || null;
+  const fechaCulminacion =
+    fechasEntrega[fechasEntrega.length - 1] ||
+    (obra?.cronograma?.entrega && obra.cronograma.entrega !== "Por definir" ? obra.cronograma.entrega : null) ||
+    (obra?.cronograma?.culminacion && obra.cronograma.culminacion !== "Por definir" ? obra.cronograma.culminacion : null);
+
+  const diasEjecucion = calcularDiasEjecucion(fechaInicio, fechaCulminacion);
+  const viviendasTotal = aptosExist + casasExist;
+
+  const actividades = extraerListaActividades(
+    obra?.tecnico?.actividadesValidadas || obra?.tecnico?.frentesTrabajo || ""
+  );
+
+  return {
+    tieneBloques,
+    totalBloquesObra: bloques.length,
+    seleccionados,
+    esParcial,
+    infra: {
+      edifExist,
+      edifInterv,
+      edifCulm,
+      aptosExist,
+      aptosInterv,
+      aptosCulm,
+      casasExist,
+      casasInterv,
+      casasCulm
+    },
+    impacto: {
+      viviendas: viviendasTotal,
+      familias,
+      personas
+    },
+    resguardo: {
+      famCarpas,
+      persCarpas,
+      famCampamento,
+      persCampamento,
+      famRefugio,
+      persRefugio,
+      situacion: Array.from(situacionesSet).join(" · ")
+    },
+    ejecutor: {
+      frentes: Number(obra?.metricas?.frentesTrabajoCantidad) || 0,
+      trabajadores: Number(obra?.metricas?.personal) || 0,
+      trabajadoresComunidad: Number(obra?.metricas?.trabajadoresComunidad) || 0
+    },
+    fechas: {
+      inspeccion: fechaInspeccion,
+      inicio: fechaInicio,
+      culminacion: fechaCulminacion,
+      dias: diasEjecucion
+    },
+    organizacion: {
+      comuna: Array.from(comunasSet).join(" / ") || "—",
+      consejoComunal: Array.from(consejosSet).join(" / ") || "—",
+      condominio: Array.from(condominiosSet).join(" / ") || "0",
+      emprendimientos,
+      comites,
+      locales
+    },
+    sector: Array.from(sectoresSet).join(" / ") || (obra?.ubicacion?.referencia !== "—" ? obra?.ubicacion?.referencia : "—"),
+    etiquetas: Array.from(etiquetasSet),
+    actividades
+  };
+}
+
+function renderTarjetaEtiquetaHabitabilidad(clave) {
+  const c = String(clave || "GRIS").toUpperCase();
+  const cfg = {
+    ROJO: {
+      bg: "#dc2626",
+      fg: "#ffffff",
+      border: "#991b1b",
+      titulo: "PELIGRO",
+      sub: "NO ENTRE NI OCUPE",
+      pie: "COMISIÓN PRESIDENCIAL · FUNVISIS"
+    },
+    AMARILLO: {
+      bg: "#fde047",
+      fg: "#0f172a",
+      border: "#ca8a04",
+      titulo: "ATENCIÓN",
+      sub: "USO RESTRINGIDO",
+      pie: "COMISIÓN PRESIDENCIAL · FUNVISIS"
+    },
+    VERDE: {
+      bg: "#16a34a",
+      fg: "#ffffff",
+      border: "#15803d",
+      titulo: "INSPECCIONADO",
+      sub: "HABITABLE / USO PERMITIDO",
+      pie: "COMISIÓN PRESIDENCIAL · FUNVISIS"
+    },
+    BLANCA: {
+      bg: "#ffffff",
+      fg: "#0f2c59",
+      border: "#0f2c59",
+      titulo: "HABITABLE",
+      sub: "CERTIFICADO FVR",
+      pie: "FUNDACIÓN VENEZUELA RENACE"
+    },
+    GRIS: {
+      bg: "#e2e8f0",
+      fg: "#334155",
+      border: "#64748b",
+      titulo: "SIN ETIQUETA",
+      sub: "PENDIENTE EVALUACIÓN",
+      pie: "EVALUACIÓN DE HABITABILIDAD"
+    }
+  }[c] || {
+    bg: "#e2e8f0",
+    fg: "#334155",
+    border: "#64748b",
+    titulo: c,
+    sub: "HABITABILIDAD",
+    pie: "FVR"
+  };
+
+  return `
+    <div class="fe-etq-card" style="background:${cfg.bg}; color:${cfg.fg}; border-color:${cfg.border};">
+      <div class="fe-etq-tit">${escaparHtml(cfg.titulo)}</div>
+      <div class="fe-etq-sub">${escaparHtml(cfg.sub)}</div>
+      <div class="fe-etq-pie">${escaparHtml(cfg.pie)}</div>
+    </div>
+  `;
+}
+
+function inyectarEstilosFichaEntrega() {
+  if (document.getElementById("estilosFichaEntregaFVR")) return;
+  const st = document.createElement("style");
+  st.id = "estilosFichaEntregaFVR";
+  st.textContent = `
+    #btnVistaEntregaPresidencial {
+      border-bottom: 2.5px solid #f59e0b !important;
+      font-weight: 700 !important;
+    }
+
+    .fe-builder-bar {
+      background: var(--superficie-suave, #f8fafc);
+      border: 1px solid var(--borde, #cbd5e1);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+    }
+
+    .fe-checks-blqs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 7px;
+      margin-top: 8px;
+      max-height: 190px;
+      overflow-y: auto;
+      padding: 4px 2px;
+    }
+
+    .fe-check-blq-item {
+      display: flex !important;
+      align-items: flex-start;
+      gap: 7px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--borde, #cbd5e1);
+      background: var(--superficie, #ffffff);
+      cursor: pointer;
+      margin: 0 !important;
+      font-size: 0.76rem !important;
+    }
+
+    .fe-check-blq-item input {
+      width: 15px;
+      height: 15px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    /* === LÁMINAS 16:9 PRESIDENCIALES === */
+    .fe-slides-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .fe-slide {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 16px 20px 18px;
+      box-shadow: 0 6px 24px rgba(15, 44, 89, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .fe-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .fe-header-left {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .fe-header-bar {
+      width: 6px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #1d5d9b 0%, #1d5d9b 64%, #eab308 64%, #eab308 100%);
+      flex-shrink: 0;
+    }
+
+    .fe-header-title {
+      margin: 0;
+      font-size: 1.48rem;
+      font-weight: 900;
+      color: #1c588c;
+      letter-spacing: 0.4px;
+      line-height: 1.08;
+      text-transform: uppercase;
+    }
+
+    .fe-header-sub {
+      margin-top: 3px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #d4a017;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .fe-header-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .fe-header-logo img {
+      height: 54px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .fe-grid-main {
+      display: grid;
+      grid-template-columns: 1.04fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .fe-col-izq {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .fe-media-card {
+      border: 1.5px solid #94a3b8;
+      border-radius: 14px;
+      padding: 8px;
+      background: #ffffff;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      height: 270px;
+    }
+
+    .fe-map-slot,
+    .fe-photo-slot {
+      border-radius: 10px;
+      overflow: hidden;
+      background: #e2e8f0;
+      position: relative;
+      height: 100%;
+    }
+
+    #feMiniMapa {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .fe-photo-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    .fe-eval-card {
+      border: 2px solid #eab308;
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #fffdf5 0%, #ffffff 100%);
+      display: grid;
+      grid-template-columns: 175px 1fr;
+      gap: 14px;
+      align-items: center;
+      flex: 1;
+    }
+
+    .fe-eval-col-etq {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .fe-eval-lbl {
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: #0f2c59;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .fe-etq-card {
+      width: 100%;
+      border: 2px solid;
+      border-radius: 6px;
+      padding: 6px 8px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+
+    .fe-etq-tit {
+      font-size: 0.85rem;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      line-height: 1.1;
+    }
+
+    .fe-etq-sub {
+      font-size: 0.62rem;
+      font-weight: 800;
+      margin-top: 2px;
+      line-height: 1.1;
+    }
+
+    .fe-etq-pie {
+      font-size: 0.52rem;
+      opacity: 0.88;
+      margin-top: 3px;
+      font-weight: 700;
+    }
+
+    .fe-fecha-insp {
+      font-size: 0.72rem;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+
+    .fe-fecha-insp strong {
+      display: block;
+      font-size: 0.92rem;
+      color: #0f2c59;
+    }
+
+    .fe-resguardo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: #0f172a;
+    }
+
+    .fe-resguardo-item strong {
+      font-weight: 900;
+      color: #0f172a;
+      font-size: 0.88rem;
+    }
+
+    .fe-resguardo-item span {
+      display: block;
+      font-size: 0.78rem;
+      color: #334155;
+      margin-top: 1px;
+    }
+
+    .fe-col-der {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fe-sec-box {
+      border-left: 3px solid #1c588c;
+      padding-left: 10px;
+    }
+
+    .fe-sec-titulo {
+      font-size: 0.7rem;
+      font-weight: 900;
+      color: #1c588c;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .fe-ubi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 12px;
+      font-size: 0.75rem;
+      color: #334155;
+    }
+
+    .fe-ubi-grid strong {
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    .fe-infra-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 4px;
+      font-size: 0.76rem;
+    }
+
+    .fe-infra-table th {
+      background: #e2e8f0 !important;
+      color: #334155 !important;
+      font-size: 0.64rem !important;
+      font-weight: 800 !important;
+      text-align: center;
+      padding: 4px 6px !important;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    .fe-infra-table td {
+      padding: 5px 6px !important;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: #0f172a;
+      border-bottom: 1px solid #e2e8f0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fe-infra-table td:first-child {
+      text-align: left;
+      font-size: 0.7rem;
+      color: #334155;
+      font-weight: 800;
+    }
+
+    .fe-doble-bloque {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .fe-mini-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+
+    .fe-mini-card-tit {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #475569;
+      text-transform: uppercase;
+      text-align: center;
+      letter-spacing: 0.4px;
+      margin-bottom: 5px;
+    }
+
+    .fe-mini-card-tit.ejecutor {
+      color: #1c588c;
+      font-size: 0.73rem;
+      font-weight: 900;
+    }
+
+    .fe-kpi-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      text-align: center;
+    }
+
+    .fe-kpi-3 strong {
+      display: block;
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fe-kpi-3.fechas strong {
+      font-size: 0.8rem;
+    }
+
+    .fe-kpi-3 small {
+      display: block;
+      font-size: 0.56rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-top: 2px;
+      line-height: 1.15;
+    }
+
+    .fe-org-com {
+      font-size: 0.72rem;
+      color: #334155;
+      line-height: 1.38;
+    }
+
+    .fe-org-com strong {
+      color: #0f172a;
+    }
+
+    .fe-actividades-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 7px 10px;
+      flex: 1;
+    }
+
+    .fe-actividades-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px 14px;
+      margin: 4px 0 0;
+      padding-left: 14px;
+      font-size: 0.71rem;
+      color: #1e293b;
+      line-height: 1.3;
+    }
+
+    /* === LÁMINAS FOTOGRÁFICAS (ANTES / DURANTE / DESPUÉS) === */
+    .fe-fotos-etapa-tag {
+      display: inline-block;
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: #ffffff;
+      background: #1c588c;
+      padding: 3px 12px;
+      border-radius: 6px;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+
+    .fe-fotos-mosaic {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .fe-foto-tile {
+      height: 205px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      position: relative;
+    }
+
+    .fe-foto-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    .fe-pin-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0f2c59;
+      color: #fde047;
+      border: 2px solid #ffffff;
+      font-size: 0.68rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+    }
+
+    @media (max-width: 1020px) {
+      .fe-grid-main { grid-template-columns: 1fr; }
+      .fe-media-card { height: auto; grid-template-columns: 1fr; }
+      .fe-map-slot, .fe-photo-slot { height: 220px; }
+      .fe-eval-card { grid-template-columns: 1fr; }
+      .fe-doble-bloque { grid-template-columns: 1fr; }
+      .fe-fotos-mosaic { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media print {
+      body.imprimiendo-ficha-entrega * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body.imprimiendo-ficha-entrega .topbar,
+      body.imprimiendo-ficha-entrega .barra-simulador-fvr,
+      body.imprimiendo-ficha-entrega .controles-barra,
+      body.imprimiendo-ficha-entrega #seccionMapa,
+      body.imprimiendo-ficha-entrega #panelResumenMapaInicio,
+      body.imprimiendo-ficha-entrega #fichaEjecutiva,
+      body.imprimiendo-ficha-entrega #fichaTecnica,
+      body.imprimiendo-ficha-entrega #panelLogPublicoObra,
+      body.imprimiendo-ficha-entrega #bannerReporteEspecialObra,
+      body.imprimiendo-ficha-entrega #bandejaFlujoObrasFVR,
+      body.imprimiendo-ficha-entrega #avisoAlcanceRol,
+      body.imprimiendo-ficha-entrega #btnSoporteFlotanteFVR,
+      body.imprimiendo-ficha-entrega #modalSoporteFVR,
+      body.imprimiendo-ficha-entrega #contenedorModulosExtra > :not(#panelFichaEntregaFVR),
+      body.imprimiendo-ficha-entrega .no-print-entrega {
+        display: none !important;
+      }
+      body.imprimiendo-ficha-entrega #panelFichaEntregaFVR {
+        display: block !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-slide {
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 8px 12px !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      body.imprimiendo-ficha-entrega .fe-slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      body.imprimiendo-ficha-entrega .fe-grid-main {
+        grid-template-columns: 1.04fr 1fr !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-media-card {
+        grid-template-columns: 1fr 1fr !important;
+        height: 255px !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-eval-card {
+        grid-template-columns: 170px 1fr !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-doble-bloque {
+        grid-template-columns: 1fr 1fr !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-fotos-mosaic {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      }
+      body.imprimiendo-ficha-entrega .leaflet-control-zoom,
+      body.imprimiendo-ficha-entrega .leaflet-control-attribution {
+        display: none !important;
+      }
+    }
+  `;
+  document.head.appendChild(st);
+}
+
+function crearInterfazFichaEntrega() {
+  const barra = document.getElementById("barraBotonesHeader");
+  const contExtra = document.getElementById("contenedorModulosExtra");
+  if (!barra || !contExtra) return;
+
+  if (!document.getElementById("btnVistaEntregaPresidencial")) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btnVistaEntregaPresidencial";
+    btn.textContent = "Ficha Entrega Presidencial";
+    const refEj = document.getElementById("btnVistaEjecutiva");
+    if (refEj && refEj.nextSibling) {
+      barra.insertBefore(btn, refEj.nextSibling);
+    } else {
+      barra.appendChild(btn);
+    }
+
+    btn.addEventListener("click", () => {
+      const obra = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+      const panel = document.getElementById("panelFichaEntregaFVR");
+      if (!panel) return;
+      if (!obra && panel.classList.contains("oculto")) {
+        alert("Selecciona primero una obra en el desplegable superior o en el mapa.");
+        document.getElementById("selectorObra")?.focus();
+        return;
+      }
+      panel.classList.toggle("oculto");
+      if (!panel.classList.contains("oculto")) {
+        renderizarFichaEntrega(obra);
+      }
+    });
+  }
+
+  if (!document.getElementById("panelFichaEntregaFVR")) {
+    const sec = document.createElement("section");
+    sec.id = "panelFichaEntregaFVR";
+    sec.className = "contenedor oculto";
+    sec.innerHTML = `<div id="feRootPanel"></div>`;
+    contExtra.appendChild(sec);
+  }
+}
+
+function pintarMapaSatelitalEntrega(obra, seleccionados) {
+  const el = document.getElementById("feMiniMapa");
+  if (!el || !window.L) return;
+
+  if (mapaEntregaInst) {
+    mapaEntregaInst.remove();
+    mapaEntregaInst = null;
+  }
+
+  const estNorm = normalizarEstadoVE(obra?.ubicacion?.estado || "CARACAS");
+  const [cLat, cLng] = VE_COORDENADAS_ESTADOS[estNorm] || [10.4806, -66.9036];
+  const oLat = Number(obra?.ubicacion?.lat);
+  const oLng = Number(obra?.ubicacion?.lng);
+  const baseLat = Number.isFinite(oLat) ? oLat : cLat;
+  const baseLng = Number.isFinite(oLng) ? oLng : cLng;
+
+  mapaEntregaInst = L.map("feMiniMapa", {
+    zoomControl: true,
+    attributionControl: false,
+    dragging: true,
+    scrollWheelZoom: false
+  }).setView([baseLat, baseLng], obra?.ubicacion?.esCoordenadaExacta ? 17 : 12);
+
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    maxNativeZoom: 18,
+    maxZoom: 20
+  }).addTo(mapaEntregaInst);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+    maxNativeZoom: 18,
+    maxZoom: 20
+  }).addTo(mapaEntregaInst);
+
+  const pts = [];
+  (seleccionados || []).forEach((b, idx) => {
+    if (b.tieneGps && Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng))) {
+      pts.push([Number(b.lat), Number(b.lng)]);
+      const numTxt = String(b.bloque || "").match(/\d+/)?.[0] || String(idx + 1);
+      L.marker([Number(b.lat), Number(b.lng)], {
+        icon: L.divIcon({
+          className: "fe-pin-wrap",
+          html: `<div class="fe-pin-num">${escaparHtml(numTxt)}</div>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11]
+        })
+      })
+        .addTo(mapaEntregaInst)
+        .bindTooltip(b.bloque, { direction: "top" });
+    }
+  });
+
+  if (pts.length > 1) {
+    mapaEntregaInst.fitBounds(pts, { padding: [24, 24], maxZoom: 18 });
+  } else if (pts.length === 1) {
+    mapaEntregaInst.setView(pts[0], 17);
+  } else {
+    L.circleMarker([baseLat, baseLng], {
+      radius: 7,
+      fillColor: "#dc2626",
+      color: "#ffffff",
+      weight: 2.5,
+      fillOpacity: 0.95
+    }).addTo(mapaEntregaInst);
+  }
+
+  setTimeout(() => mapaEntregaInst?.invalidateSize(), 180);
+}
+
+function imprimirFichaEntregaPDF() {
+  let st = document.getElementById("estiloPaginaFichaEntrega");
+  if (!st) {
+    st = document.createElement("style");
+    st.id = "estiloPaginaFichaEntrega";
+    st.textContent = "@media print { @page { size: landscape; margin: 5mm; } }";
+    document.head.appendChild(st);
+  }
+  document.body.classList.add("imprimiendo-ficha-entrega");
+  if (mapaEntregaInst) mapaEntregaInst.invalidateSize();
+  const limpiar = () => {
+    document.body.classList.remove("imprimiendo-ficha-entrega");
+    document.getElementById("estiloPaginaFichaEntrega")?.remove();
+    window.removeEventListener("afterprint", limpiar);
+  };
+  window.addEventListener("afterprint", limpiar);
+  setTimeout(() => {
+    window.print();
+    setTimeout(limpiar, 1500);
+  }, 120);
+}
+
+function renderLaminaFotosHtml(tituloEtapa, obra, subUbicacion, fotosLista) {
+  const top6 = (fotosLista || []).filter((f) => esUrlFotoValida(f.url)).slice(0, 6);
+  return `
+    <article class="fe-slide">
+      <div class="fe-header">
+        <div class="fe-header-left">
+          <div class="fe-header-bar"></div>
+          <div>
+            <span class="fe-fotos-etapa-tag">${escaparHtml(tituloEtapa)}</span>
+            <h2 class="fe-header-title" style="font-size:1.25rem;">${escaparHtml(obra.nombre)}</h2>
+            <div class="fe-header-sub">${escaparHtml(subUbicacion)}</div>
+          </div>
+        </div>
+        <div class="fe-header-logo">
+          <img src="./Logo Vzla Renace.png" alt="Plan Venezuela Renace" onerror="this.style.display='none'" />
+        </div>
+      </div>
+
+      <div class="fe-fotos-mosaic">
+        ${top6.length
+          ? top6
+              .map(
+                (f) => `
+              <div class="fe-foto-tile">
+                <img src="${escaparHtml(f.url)}" alt="${escaparHtml(f.leyenda || tituloEtapa)}" class="fe-img-zoom" />
+              </div>
+            `
+              )
+              .join("")
+          : `<div style="grid-column:1/-1; text-align:center; padding:34px; color:#64748b; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1; font-size:0.84rem;">
+               No hay fotografías clasificadas en la etapa <strong>${escaparHtml(tituloEtapa)}</strong>. Súbelas desde <strong>Evidencias Fotográficas</strong> para mostrarlas automáticamente en esta lámina.
+             </div>`}
+      </div>
+    </article>
+  `;
+}
+
+export function renderizarArmadorEmbebidoEnEditarObra(obra = null) {
+  const slot = document.getElementById("slotArmadorEntrega");
+  if (!slot) return;
+
+  const o = obra || window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  if (!o) {
+    slot.innerHTML = `<small style="color:var(--texto-suave);">Selecciona primero una obra arriba.</small>`;
+    return;
+  }
+
+  sincronizarSeleccionConObra(o, false);
+  const calc = calcularConsolidadoEntrega(o);
+  const bloques = o.bloques || [];
+
+  slot.innerHTML = `
+    <div style="padding:12px 14px; border:1px solid #d4a017; border-radius:10px; background:var(--superficie-suave);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <strong style="font-size:0.95rem; color:var(--primario);">Armador de Ficha de Entrega Presidencial (Completa o Parcial)</strong>
+          <small style="display:block; color:var(--texto-suave);">Marca los edificios o casas que se entregarán en este acto. Todos los indicadores se recalculan automáticamente.</small>
+        </div>
+        <button type="button" id="btnAbrirFichaEntregaDesdeEdit" style="background:#0f2c59; padding:7px 14px; font-size:0.82rem;">
+          Generar / Imprimir Ficha Presidencial 16:9 →
+        </button>
+      </div>
+
+      ${bloques.length
+        ? `
+        <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button type="button" id="btnEmbSelTodas" class="secundario" style="padding:4px 9px; font-size:0.75rem;">Entrega Completa (${bloques.length})</button>
+          <button type="button" id="btnEmbSelCulm" class="secundario" style="padding:4px 9px; font-size:0.75rem;">Solo Culminadas</button>
+          <button type="button" id="btnEmbSelNinguna" class="secundario" style="padding:4px 9px; font-size:0.75rem;">Limpiar</button>
+          <span class="badge ${calc.esParcial ? "badge-AMARILLO" : "badge-VERDE"}" style="font-size:0.72rem;">
+            ${calc.esParcial ? `Entrega Parcial (${calc.seleccionados.length} de ${bloques.length})` : `Entrega Completa (${calc.seleccionados.length})`}
+          </span>
+        </div>
+        <div class="fe-checks-blqs">
+          ${bloques
+            .map((b) => {
+              const chk = seleccionBloquesIds.has(Number(b.id));
+              return `
+                <label class="fe-check-blq-item">
+                  <input type="checkbox" class="chk-emb-entrega-blq" data-bid="${b.id}" ${chk ? "checked" : ""} />
+                  <div>
+                    <strong>${escaparHtml(b.bloque)}</strong>
+                    <span class="badge badge-${escaparHtml(b.etiquetaClase || "GRIS")}" style="font-size:0.62rem; margin-left:4px;">${escaparHtml(b.etiquetaClase || "GRIS")}</span>
+                    <small style="display:block; color:var(--texto-suave);">${b.unidadesTotal} unid. (${b.culminadas} culm.) · ${b.familias} fam.</small>
+                  </div>
+                </label>
+              `;
+            })
+            .join("")}
+        </div>
+      `
+        : `<div style="margin-top:10px; padding:9px 11px; border-radius:8px; background:#fef9c3; color:#854d0e; font-size:0.8rem;">Esta obra aún no tiene edificios o casas cargados individualmente. Regístralos en la pestaña <strong>Edificios / Casas</strong> para armar entregas parciales por edificación.</div>`}
+
+      <div class="kpis-fila" style="margin-top:12px;">
+        <div class="kpi-box"><small>Edif. / Aptos / Casas</small><div><strong>${calc.infra.edifExist} / ${calc.infra.aptosExist} / ${calc.infra.casasExist}</strong><small style="text-transform:none;">Culm.: ${calc.infra.edifCulm} edif · ${calc.infra.aptosCulm + calc.infra.casasCulm} viv.</small></div></div>
+        <div class="kpi-box" style="border-top-color:#15803d;"><small>Impacto (Viv. / Fam.)</small><div><strong>${fmtNum(calc.impacto.viviendas)} viv. · ${fmtNum(calc.impacto.familias)} fam.</strong>${calc.impacto.personas > 0 ? `<small style="text-transform:none;">${fmtNum(calc.impacto.personas)} personas</small>` : ""}</div></div>
+        <div class="kpi-box" style="border-top-color:#d97706;"><small>Familias en Resguardo</small><div><strong>Carp: ${calc.resguardo.famCarpas} · Camp: ${calc.resguardo.famCampamento} · Ref: ${calc.resguardo.famRefugio}</strong></div></div>
+        <div class="kpi-box" style="border-top-color:#0369a1;"><small>Validado por Inspección</small><div><strong>${calc.ejecutor.frentes} frentes · ${calc.ejecutor.trabajadores} trab.</strong><small style="text-transform:none;">De la comunidad: ${calc.ejecutor.trabajadoresComunidad}</small></div></div>
+      </div>
+    </div>
+  `;
+
+  slot.querySelectorAll(".chk-emb-entrega-blq").forEach((c) => {
+    c.addEventListener("change", () => {
+      const bid = Number(c.getAttribute("data-bid"));
+      if (c.checked) seleccionBloquesIds.add(bid);
+      else seleccionBloquesIds.delete(bid);
+      renderizarArmadorEmbebidoEnEditarObra(o);
+    });
+  });
+
+  document.getElementById("btnEmbSelTodas")?.addEventListener("click", () => {
+    seleccionBloquesIds = new Set(bloques.map((b) => Number(b.id)));
+    renderizarArmadorEmbebidoEnEditarObra(o);
+  });
+
+  document.getElementById("btnEmbSelCulm")?.addEventListener("click", () => {
+    seleccionBloquesIds = new Set(
+      bloques.filter((b) => (Number(b.culminadas) || 0) > 0 || (Number(b.avanceNum) || 0) >= 100).map((b) => Number(b.id))
+    );
+    renderizarArmadorEmbebidoEnEditarObra(o);
+  });
+
+  document.getElementById("btnEmbSelNinguna")?.addEventListener("click", () => {
+    seleccionBloquesIds = new Set();
+    renderizarArmadorEmbebidoEnEditarObra(o);
+  });
+
+  document.getElementById("btnAbrirFichaEntregaDesdeEdit")?.addEventListener("click", () => {
+    abrirFichaEntregaPresidencial(o);
+  });
+}
+
+export function renderizarFichaEntrega(obra = null) {
+  const root = document.getElementById("feRootPanel");
+  if (!root) return;
+
+  const o = obra || window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  if (!o) {
+    root.innerHTML = `<div class="card"><small style="color:var(--texto-suave);">Selecciona primero una obra en el menú superior para armar y visualizar su <strong>Ficha de Entrega Presidencial</strong>.</small></div>`;
+    return;
+  }
+
+  sincronizarSeleccionConObra(o, false);
+  const calc = calcularConsolidadoEntrega(o);
+  const bloques = o.bloques || [];
+  const estadoNombre = VE_ESTADOS_ETIQUETAS[normalizarEstadoVE(o.ubicacion?.estado)] || o.ubicacion?.estado || "VENEZUELA";
+  const { municipio, parroquia } = separarMuniParroquia(o.ubicacion?.municipioParroquia);
+  const subUbicacion = `PARROQUIA ${parroquia}, MUNICIPIO ${municipio}, EDO. ${estadoNombre}`.toUpperCase();
+
+  const todasFotos = (o.todasLasFotos || []).filter((f) => esUrlFotoValida(f.url));
+  if (!fotoFachadaElegidaUrl || !todasFotos.some((f) => f.url === fotoFachadaElegidaUrl)) {
+    fotoFachadaElegidaUrl = o.fotoPrincipal || todasFotos[0]?.url || "";
+  }
+
+  const fotosAntes = o.fotosPorEtapa?.antes || [];
+  const fotosDurante = o.fotosPorEtapa?.durante || [];
+  const fotosDespues = o.fotosPorEtapa?.despues || [];
+
+  const subEntregaAuto = subtituloEntregaManual.trim()
+    ? subtituloEntregaManual.trim().toUpperCase()
+    : calc.esParcial
+    ? `ENTREGA PARCIAL (${calc.seleccionados.map((b) => b.bloque).slice(0, 6).join(", ")}${calc.seleccionados.length > 6 ? "…" : ""})`
+    : "";
+
+  const lineaResguardo = (etiqueta, fam, pers) => {
+    const persTxt = mostrarPersonasResguardo && pers > 0 ? ` (${fmtNum(pers)} personas)` : "";
+    return `
+      <div class="fe-resguardo-item">
+        <strong>${escaparHtml(etiqueta)}: ${pad2(fam)}</strong>
+        <span>${fam === 1 ? "01 familia" : `${pad2(fam)} familias`} en situación de resguardo.${escaparHtml(persTxt)}</span>
+      </div>
+    `;
+  };
+
+  root.innerHTML = `
+    <div class="fe-builder-bar no-print-entrega">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <div>
+          <strong style="font-size:0.96rem; color:var(--primario);">Armador de Ficha de Entrega Presidencial (16:9 · 4 Láminas)</strong>
+          <small style="display:block; color:var(--texto-suave);">Selecciona las edificaciones a entregar (completa o parcial). Las tablas, impacto, resguardo y organización comunitaria se calculan automáticamente.</small>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="btnFeIrEditarBlq" class="secundario" style="padding:6px 11px; font-size:0.77rem;">Editar Edificios / Datos Comunitarios</button>
+          <button type="button" id="btnFeImprimirPDF" style="background:#0f2c59; padding:6px 13px; font-size:0.8rem;">Imprimir / Guardar PDF Presidencial (16:9)</button>
+          <button type="button" id="btnFeCerrarPanel" class="secundario" style="padding:6px 10px; font-size:0.78rem;">Cerrar</button>
+        </div>
+      </div>
+
+      ${bloques.length
+        ? `
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <strong style="font-size:0.76rem;">Edificaciones en esta entrega:</strong>
+          <button type="button" id="btnFeSelTodas" class="secundario" style="padding:3px 9px; font-size:0.74rem;">Entrega Completa (${bloques.length})</button>
+          <button type="button" id="btnFeSelCulm" class="secundario" style="padding:3px 9px; font-size:0.74rem;">Solo Culminadas</button>
+          <button type="button" id="btnFeSelNinguna" class="secundario" style="padding:3px 9px; font-size:0.74rem;">Limpiar</button>
+          <span class="badge ${calc.esParcial ? "badge-AMARILLO" : "badge-VERDE"}" style="font-size:0.7rem;">
+            ${calc.esParcial ? `Entrega Parcial: ${calc.seleccionados.length} de ${bloques.length}` : `Entrega Completa: ${calc.seleccionados.length}`}
+          </span>
+        </div>
+        <div class="fe-checks-blqs">
+          ${bloques
+            .map((b) => {
+              const chk = seleccionBloquesIds.has(Number(b.id));
+              return `
+                <label class="fe-check-blq-item">
+                  <input type="checkbox" class="chk-fe-blq" data-bid="${b.id}" ${chk ? "checked" : ""} />
+                  <div>
+                    <strong>${escaparHtml(b.bloque)}</strong>
+                    <span class="badge badge-${escaparHtml(b.etiquetaClase || "GRIS")}" style="font-size:0.62rem; margin-left:4px;">${escaparHtml(b.etiquetaClase || "GRIS")}</span>
+                    <small style="display:block; color:var(--texto-suave);">${b.unidadesTotal} unid. (${b.culminadas} culm.) · ${b.familias} fam.</small>
+                  </div>
+                </label>
+              `;
+            })
+            .join("")}
+        </div>
+      `
+        : ""}
+
+      <div class="grid-2" style="margin-top:10px; gap:8px;">
+        <div>
+          <label for="feInpSubtitulo" style="font-size:0.74rem;">Etiqueta de Fase / Acto (opcional)</label>
+          <input id="feInpSubtitulo" type="text" value="${escaparHtml(subtituloEntregaManual)}" placeholder="Ej. FASE I Y II / ENTREGA PARCIAL TORRES 1-4" style="width:100%; padding:5px 8px; font-size:0.78rem;" />
+        </div>
+        <div>
+          <label for="feSelFotoFachada" style="font-size:0.74rem;">Fotografía Principal (junto al mapa satelital)</label>
+          <select id="feSelFotoFachada" style="width:100%; padding:5px 8px; font-size:0.78rem;">
+            ${todasFotos.length
+              ? todasFotos.map((f, idx) => `<option value="${escaparHtml(f.url)}" ${f.url === fotoFachadaElegidaUrl ? "selected" : ""}>[${String(f.etapa || "foto").toUpperCase()}] ${escaparHtml((f.leyenda || `Foto #${idx + 1}`).slice(0, 60))}</option>`).join("")
+              : `<option value="">Sin fotografías cargadas aún</option>`}
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:9px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; font-size:0.76rem;">
+        <strong>Láminas a incluir en PDF:</strong>
+        <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
+          <input type="checkbox" id="feChkAntes" ${incluirLaminaAntes ? "checked" : ""} /> Fotos Antes (${fotosAntes.length})
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
+          <input type="checkbox" id="feChkDurante" ${incluirLaminaDurante ? "checked" : ""} /> Fotos Durante (${fotosDurante.length})
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
+          <input type="checkbox" id="feChkDespues" ${incluirLaminaDespues ? "checked" : ""} /> Fotos Después (${fotosDespues.length})
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer; color:#0369a1;">
+          <input type="checkbox" id="feChkPersResg" ${mostrarPersonasResguardo ? "checked" : ""} /> Mostrar también personas en resguardo (opc.)
+        </label>
+      </div>
+    </div>
+
+    <div class="fe-slides-stack">
+      <!-- LÁMINA 1: RESUMEN ENTREGA PRESIDENCIAL -->
+      <article class="fe-slide">
+        <div class="fe-header">
+          <div class="fe-header-left">
+            <div class="fe-header-bar"></div>
+            <div>
+              <h1 class="fe-header-title">${escaparHtml(o.nombre)}${subEntregaAuto ? ` — ${escaparHtml(subEntregaAuto)}` : ""}</h1>
+              <div class="fe-header-sub">${escaparHtml(subUbicacion)}</div>
+            </div>
+          </div>
+          <div class="fe-header-logo">
+            <img src="./Logo Vzla Renace.png" alt="Plan Venezuela Renace" onerror="this.style.display='none'" />
+          </div>
+        </div>
+
+        <div class="fe-grid-main">
+          <!-- COLUMNA IZQUIERDA -->
+          <div class="fe-col-izq">
+            <div class="fe-media-card">
+              <div class="fe-map-slot">
+                <div id="feMiniMapa"></div>
+              </div>
+              <div class="fe-photo-slot">
+                ${fotoFachadaElegidaUrl
+                  ? `<img src="${escaparHtml(fotoFachadaElegidaUrl)}" alt="Fachada ${escaparHtml(o.nombre)}" class="fe-img-zoom" />`
+                  : `<div style="height:100%; display:flex; align-items:center; justify-content:center; padding:12px; text-align:center; color:#64748b; font-size:0.78rem;">Sube una foto de fachada en Evidencias Fotográficas</div>`}
+              </div>
+            </div>
+
+            <div class="fe-eval-card">
+              <div class="fe-eval-col-etq">
+                <div class="fe-eval-lbl">EVALUACIÓN DE HABITABILIDAD:</div>
+                ${calc.etiquetas.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
+                <div class="fe-fecha-insp">
+                  FECHA DE INSPECCIÓN:
+                  <strong>${escaparHtml(fmtFechaDMY(calc.fechas.inspeccion))}</strong>
+                </div>
+              </div>
+
+              <div class="fe-resguardo-list">
+                ${lineaResguardo("FAMILIAS EN CARPAS", calc.resguardo.famCarpas, calc.resguardo.persCarpas)}
+                ${lineaResguardo("FAMILIAS EN CAMPAMENTO", calc.resguardo.famCampamento, calc.resguardo.persCampamento)}
+                ${lineaResguardo("FAMILIAS EN REFUGIO SOLIDARIO", calc.resguardo.famRefugio, calc.resguardo.persRefugio)}
+                ${calc.resguardo.situacion
+                  ? `<div class="fe-resguardo-item">
+                       <strong>SITUACIÓN DE LAS FAMILIAS:</strong>
+                       <span>${escaparHtml(calc.resguardo.situacion)}</span>
+                     </div>`
+                  : ""}
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUMNA DERECHA -->
+          <div class="fe-col-der">
+            <div class="fe-sec-box">
+              <div class="fe-sec-titulo">📍 UBICACIÓN</div>
+              <div class="fe-ubi-grid">
+                <div><strong>ESTADO:</strong> ${escaparHtml(estadoNombre)}</div>
+                <div><strong>PARROQUIA:</strong> ${escaparHtml(parroquia)}</div>
+                <div><strong>SECTOR/ID:</strong> ${escaparHtml(calc.sector)}</div>
+                <div><strong>MUNICIPIO:</strong> ${escaparHtml(municipio)}</div>
+                <div style="grid-column:1/-1;"><strong>DIRECCIÓN:</strong> ${escaparHtml(o.ubicacion?.referencia || "—")}</div>
+              </div>
+            </div>
+
+            <div class="fe-sec-box">
+              <div class="fe-sec-titulo">🏢 INFRAESTRUCTURA INTERVENIDA</div>
+              <table class="fe-infra-table">
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th>EXISTENTES</th>
+                    <th>INTERVENIDOS</th>
+                    <th>CULMINADOS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>EDIFICIOS</td>
+                    <td>${pad2(calc.infra.edifExist)}</td>
+                    <td>${pad2(calc.infra.edifInterv)}</td>
+                    <td>${pad2(calc.infra.edifCulm)}</td>
+                  </tr>
+                  <tr>
+                    <td>APARTAMENTOS</td>
+                    <td>${fmtNum(calc.infra.aptosExist)}</td>
+                    <td>${fmtNum(calc.infra.aptosInterv)}</td>
+                    <td>${fmtNum(calc.infra.aptosCulm)}</td>
+                  </tr>
+                  <tr>
+                    <td>CASAS</td>
+                    <td>${fmtNum(calc.infra.casasExist)}</td>
+                    <td>${fmtNum(calc.infra.casasInterv)}</td>
+                    <td>${fmtNum(calc.infra.casasCulm)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="fe-doble-bloque">
+              <div class="fe-mini-card">
+                <div class="fe-mini-card-tit">IMPACTO</div>
+                <div class="fe-kpi-3">
+                  <div><strong>${fmtNum(calc.impacto.viviendas)}</strong><small>VIVIENDAS</small></div>
+                  <div><strong>${fmtNum(calc.impacto.familias)}</strong><small>FAMILIAS</small></div>
+                  <div><strong>${calc.impacto.personas > 0 ? fmtNum(calc.impacto.personas) : "—"}</strong><small>PERSONAS</small></div>
+                </div>
+              </div>
+              <div class="fe-mini-card">
+                <div class="fe-mini-card-tit ejecutor">EJECUTOR: ${escaparHtml(ejecutorEntregaManual)}</div>
+                <div class="fe-kpi-3">
+                  <div><strong>${fmtNum(calc.ejecutor.frentes)}</strong><small>FRENTES DE TRABAJO</small></div>
+                  <div><strong>${fmtNum(calc.ejecutor.trabajadores)}</strong><small>TRABAJADORES</small></div>
+                  <div><strong>${fmtNum(calc.ejecutor.trabajadoresComunidad)}</strong><small>TRABAJADORES DE LA COMUNIDAD</small></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="fe-doble-bloque">
+              <div class="fe-mini-card">
+                <div class="fe-mini-card-tit">DETALLES DE EJECUCIÓN</div>
+                <div class="fe-kpi-3 fechas">
+                  <div><strong>${escaparHtml(fmtFechaDMY(calc.fechas.inicio))}</strong><small>FECHA DE INICIO</small></div>
+                  <div><strong>${escaparHtml(fmtFechaDMY(calc.fechas.culminacion))}</strong><small>FECHA DE CULMINACIÓN</small></div>
+                  <div><strong>${calc.fechas.dias !== null ? `${calc.fechas.dias} DÍAS` : "—"}</strong><small>TIEMPO DE EJECUCIÓN</small></div>
+                </div>
+              </div>
+              <div class="fe-mini-card">
+                <div class="fe-mini-card-tit">ORGANIZACIÓN COMUNITARIA</div>
+                <div class="fe-org-com">
+                  <div>• <strong>Comuna:</strong> ${escaparHtml(calc.organizacion.comuna)}</div>
+                  <div>• <strong>Consejo Comunal:</strong> ${escaparHtml(calc.organizacion.consejoComunal)}</div>
+                  ${calc.organizacion.condominio && calc.organizacion.condominio !== "0"
+                    ? `<div>• <strong>Condominio:</strong> ${escaparHtml(calc.organizacion.condominio)}</div>`
+                    : ""}
+                  <div style="margin-top:3px;">
+                    • <strong>Emprendimientos:</strong> ${fmtNum(calc.organizacion.emprendimientos)} &nbsp;
+                    • <strong>Comités:</strong> ${fmtNum(calc.organizacion.comites)} &nbsp;
+                    • <strong>Locales:</strong> ${fmtNum(calc.organizacion.locales)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="fe-actividades-box">
+              <div class="fe-mini-card-tit" style="margin-bottom:2px;">DETALLES DE EJECUCIÓN (ACTIVIDADES VALIDADAS POR INSPECCIÓN)</div>
+              ${calc.actividades.length
+                ? `<ul class="fe-actividades-grid">
+                    ${calc.actividades.slice(0, 18).map((a) => `<li>${escaparHtml(a)}</li>`).join("")}
+                  </ul>`
+                : `<div style="text-align:center; padding:8px; color:#64748b; font-size:0.74rem;">Sin actividades validadas registradas aún (la Empresa las carga en <strong>Avances y Validación</strong> y las valida Inspección).</div>`}
+            </div>
+          </div>
+        </div>
+      </article>
+
+      ${incluirLaminaAntes ? renderLaminaFotosHtml("FOTOS ANTES:", o, subUbicacion, fotosAntes) : ""}
+      ${incluirLaminaDurante ? renderLaminaFotosHtml("FOTOS DURANTE:", o, subUbicacion, fotosDurante) : ""}
+      ${incluirLaminaDespues ? renderLaminaFotosHtml("FOTOS DESPUÉS:", o, subUbicacion, fotosDespues) : ""}
+    </div>
+  `;
+
+  // Bindings del armador
+  root.querySelectorAll(".chk-fe-blq").forEach((c) => {
+    c.addEventListener("change", () => {
+      const bid = Number(c.getAttribute("data-bid"));
+      if (c.checked) seleccionBloquesIds.add(bid);
+      else seleccionBloquesIds.delete(bid);
+      renderizarFichaEntrega(o);
+      renderizarArmadorEmbebidoEnEditarObra(o);
+    });
+  });
+
+  document.getElementById("btnFeSelTodas")?.addEventListener("click", () => {
+    seleccionBloquesIds = new Set(bloques.map((b) => Number(b.id)));
+    renderizarFichaEntrega(o);
+    renderizarArmadorEmbebidoEnEditarObra(o);
+  });
+
+  document.getElementById("btnFeSelCulm")?.addEventListener("click", () => {
+    seleccionBloquesIds = new Set(
+      bloques.filter((b) => (Number(b.culminadas) || 0) > 0 || (Number(b.avanceNum) || 0) >= 100).map((b) => Number(b.id))
+    );
+    renderizarFichaEntrega(o);
+    renderizarArmadorEmbebidoEnEditarObra(o);
+  });
+
+  document.getElementById("btnFeSelNinguna")?.addEventListener("click", () => {
+    seleccionBloquesIds = new Set();
+    renderizarFichaEntrega(o);
+    renderizarArmadorEmbebidoEnEditarObra(o);
+  });
+
+  document.getElementById("feInpSubtitulo")?.addEventListener("change", (e) => {
+    subtituloEntregaManual = e.target.value;
+    renderizarFichaEntrega(o);
+  });
+
+  document.getElementById("feSelFotoFachada")?.addEventListener("change", (e) => {
+    fotoFachadaElegidaUrl = e.target.value;
+    renderizarFichaEntrega(o);
+  });
+
+  document.getElementById("feChkAntes")?.addEventListener("change", (e) => {
+    incluirLaminaAntes = Boolean(e.target.checked);
+    renderizarFichaEntrega(o);
+  });
+  document.getElementById("feChkDurante")?.addEventListener("change", (e) => {
+    incluirLaminaDurante = Boolean(e.target.checked);
+    renderizarFichaEntrega(o);
+  });
+  document.getElementById("feChkDespues")?.addEventListener("change", (e) => {
+    incluirLaminaDespues = Boolean(e.target.checked);
+    renderizarFichaEntrega(o);
+  });
+  document.getElementById("feChkPersResg")?.addEventListener("change", (e) => {
+    mostrarPersonasResguardo = Boolean(e.target.checked);
+    renderizarFichaEntrega(o);
+  });
+
+  document.getElementById("btnFeIrEditarBlq")?.addEventListener("click", () => {
+    window.FVR_APP?.abrirEditarObra?.("edificios");
+  });
+
+  document.getElementById("btnFeImprimirPDF")?.addEventListener("click", imprimirFichaEntregaPDF);
+
+  document.getElementById("btnFeCerrarPanel")?.addEventListener("click", () => {
+    document.getElementById("panelFichaEntregaFVR")?.classList.add("oculto");
+  });
+
+  root.querySelectorAll(".fe-img-zoom").forEach((img) => {
+    img.addEventListener("click", () => {
+      const modal = document.getElementById("visorFotoAmpliada");
+      const vImg = document.getElementById("visorFotoImg");
+      const vPie = document.getElementById("visorFotoPie");
+      if (modal && vImg && vPie) {
+        vImg.src = img.src;
+        vPie.textContent = img.alt || o.nombre;
+        modal.classList.remove("oculto");
+      } else {
+        window.open(img.src, "_blank", "noopener");
+      }
+    });
+  });
+
+  pintarMapaSatelitalEntrega(o, calc.seleccionados);
+}
+
+function abrirFichaEntregaPresidencial(obra = null) {
+  const o = obra || window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  if (!o) {
+    alert("Selecciona primero una obra en el desplegable superior.");
+    return;
+  }
+  const panel = document.getElementById("panelFichaEntregaFVR");
+  const btn = document.getElementById("btnVistaEntregaPresidencial");
+  if (!panel) return;
+  if (panel.classList.contains("oculto")) {
+    if (btn) btn.click();
+    else {
+      panel.classList.remove("oculto");
+      renderizarFichaEntrega(o);
+    }
+  } else {
+    renderizarFichaEntrega(o);
+  }
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+window.FVR_FICHA_ENTREGA = {
+  renderizar: renderizarFichaEntrega,
+  renderizarArmadorEmbebido: renderizarArmadorEmbebidoEnEditarObra,
+  abrir: abrirFichaEntregaPresidencial
+};
+
+function iniciarModuloFichaEntrega() {
+  inyectarEstilosFichaEntrega();
+  crearInterfazFichaEntrega();
+  window.FVR_PERMISOS?.reaplicar?.();
+
+  window.addEventListener("fvr:obra-seleccionada", (e) => {
+    const o = e.detail?.obraActual || null;
+    sincronizarSeleccionConObra(o, true);
+    const panel = document.getElementById("panelFichaEntregaFVR");
+    if (panel && !panel.classList.contains("oculto")) {
+      renderizarFichaEntrega(o);
+    }
+    const tabEnt = document.getElementById("vistaEditObraEntrega");
+    const panelEd = document.getElementById("panelEditarObraGeneral");
+    if (panelEd && !panelEd.classList.contains("oculto") && tabEnt && !tabEnt.classList.contains("oculto")) {
+      renderizarArmadorEmbebidoEnEditarObra(o);
+    }
+  });
+
+  window.addEventListener("fvr:datos-cargados", () => {
+    window.FVR_PERMISOS?.reaplicar?.();
+    const o = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+    const panel = document.getElementById("panelFichaEntregaFVR");
+    if (panel && !panel.classList.contains("oculto") && o) {
+      renderizarFichaEntrega(o);
+    }
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", iniciarModuloFichaEntrega);
+} else {
+  iniciarModuloFichaEntrega();
+}

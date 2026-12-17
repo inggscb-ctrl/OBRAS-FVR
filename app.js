@@ -93,11 +93,11 @@ const ESTADO_TRABAJO_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas de inactividad rein
 const MAPA_BOTON_PANELES_MENU = {
   btnToggleSalaSituacional: ["panelSalaSituacional"],
   btnVistaEjecutiva: ["fichaEjecutiva"],
+  btnVistaEntregaPresidencial: ["panelFichaEntregaFVR"],
   btnVistaTecnica: ["fichaTecnica"],
   btnToggleDashboard: ["panelDashboardEstadal"],
   btnToggleNuevaObra: ["panelNuevaObra"],
   btnEditarObraGeneral: ["panelEditarObraGeneral"],
-  btnToggleBloques: ["panelGestionBloques"],
   btnToggleSinEtiqueta: ["panelSinEtiquetaGris"],
   btnToggleAvancesSemanales: ["panelAvancesSemanales"],
   btnToggleReportesRapidos: ["panelReportesRapidosFVR"],
@@ -126,10 +126,10 @@ const PANELES_SECUNDARIOS_ESTATICOS = [
 // Vistas y módulos que dependen de la barra superior de filtros y selector de obra
 const PANELES_CON_BARRA_FILTROS = [
   "fichaEjecutiva",
+  "panelFichaEntregaFVR",
   "fichaTecnica",
   "panelDashboardEstadal",
   "panelEditarObraGeneral",
-  "panelGestionBloques",
   "panelAvancesSemanales",
   "panelFotosObra",
   "panelGestionFotos",
@@ -376,6 +376,7 @@ window.FVR_APP = {
   },
   actualizarResumenMapa: () => renderizarResumenMapaInicio(),
   organizarMenu: () => organizarMenuPorCategorias(),
+  abrirEditarObra: (tab = "general") => abrirPanelEditarObraEnTab(tab),
   puedeAsignarSupervisor: () => {
     const rol = String(window.FVR_AUTH?.rolEfectivo || "").toUpperCase();
     return ROLES_ASIGNAR_SUPERVISOR.has(rol);
@@ -864,8 +865,8 @@ function inyectarEstiloBarraConMunicipio() {
 
 
 const ORDEN_BOTONES_MENU_FVR = [
-  "btnVistaMapaInicio", "btnToggleSalaSituacional", "btnVistaEjecutiva", "btnVistaTecnica", "btnImprimir",
-  "btnToggleNuevaObra", "btnEditarObraGeneral", "btnToggleBloques",
+  "btnVistaMapaInicio", "btnToggleSalaSituacional", "btnVistaEjecutiva", "btnVistaEntregaPresidencial", "btnVistaTecnica", "btnImprimir",
+  "btnToggleNuevaObra", "btnEditarObraGeneral",
   "btnToggleAvancesSemanales", "btnToggleFotos", "btnToggleExpedientes",
   "btnTogglePartidas", "btnToggleCronograma", "btnToggleSinEtiqueta",
   "btnToggleReportesRapidos",
@@ -1859,13 +1860,13 @@ function adaptarInterfazAjustesIntegrales() {
     }
   }
 
-  // 11. Botón y Panel "Editar Obra / Mapa"
+  // 11. Botón Unificado "Editar Obra" (Datos Generales + Edificios/Casas + Armador Ficha Entrega Presidencial)
   const contExtra = document.getElementById("contenedorModulosExtra");
   if (barra && !document.getElementById("btnEditarObraGeneral")) {
     const btnEd = document.createElement("button");
     btnEd.type = "button";
     btnEd.id = "btnEditarObraGeneral";
-    btnEd.textContent = "Editar Obra / Mapa";
+    btnEd.textContent = "Editar Obra";
     const refBtn = document.getElementById("btnToggleNuevaObra");
     if (refBtn && refBtn.nextSibling) {
       barra.insertBefore(btnEd, refBtn.nextSibling);
@@ -1883,6 +1884,7 @@ function adaptarInterfazAjustesIntegrales() {
       panel.classList.toggle("oculto");
       if (!panel.classList.contains("oculto")) {
         poblarFormularioEditarObra(obraActual);
+        cambiarTabEditarObra("general");
       }
     });
   }
@@ -1895,12 +1897,19 @@ function adaptarInterfazAjustesIntegrales() {
       <div class="card" style="border-top: 5px solid #0f766e;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h3 style="margin:0;">Editar Datos Generales, Certificado de Etiqueta, Supervisor y Ubicación</h3>
+            <h3 style="margin:0;">Editar Obra (Datos Generales, Edificios / Casas y Ficha de Entrega Presidencial)</h3>
             <small id="editObraSubtitulo" style="color:var(--texto-suave);">—</small>
           </div>
           <button type="button" id="btnCerrarEditarObra" class="secundario">Cerrar</button>
         </div>
 
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; padding-bottom:10px; border-bottom:1px solid var(--borde);">
+          <button type="button" id="tabEditObraGeneral" class="secundario" style="padding:6px 12px; font-size:0.8rem; font-weight:700; background:#0f766e; color:#ffffff; border-color:#0f766e;">1. Datos Generales y Mapa</button>
+          <button type="button" id="tabEditObraEdificios" class="secundario" style="padding:6px 12px; font-size:0.8rem; font-weight:700;">2. Edificios / Casas y Datos Comunitarios</button>
+          <button type="button" id="tabEditObraEntrega" class="secundario" style="padding:6px 12px; font-size:0.8rem; font-weight:700;">3. Armar Ficha Entrega Presidencial</button>
+        </div>
+
+        <div id="vistaEditObraGeneral">
         <form id="formEditarObraGeneral" style="margin-top:14px; display:flex; flex-direction:column; gap:14px;">
           <div class="grid-2">
             <div style="grid-column: 1 / -1;">
@@ -2097,9 +2106,22 @@ function adaptarInterfazAjustesIntegrales() {
             <button type="button" id="btnCancelarEditarObra" class="secundario">Cancelar</button>
           </div>
         </form>
+        </div>
+
+        <div id="vistaEditObraEdificios" class="oculto" style="margin-top:14px;">
+          <div id="slotModBloques"></div>
+        </div>
+
+        <div id="vistaEditObraEntrega" class="oculto" style="margin-top:14px;">
+          <div id="slotArmadorEntrega"></div>
+        </div>
       </div>
     `;
     contExtra.appendChild(secEd);
+
+    document.getElementById("tabEditObraGeneral")?.addEventListener("click", () => cambiarTabEditarObra("general"));
+    document.getElementById("tabEditObraEdificios")?.addEventListener("click", () => cambiarTabEditarObra("edificios"));
+    document.getElementById("tabEditObraEntrega")?.addEventListener("click", () => cambiarTabEditarObra("entrega"));
 
     poblarSelectEstadosVE(document.getElementById("editObraEstado"), { incluirTodos: false });
     actualizarSelectEtiquetas("editObraSemaforo", false);
@@ -2273,6 +2295,50 @@ function adaptarInterfazAjustesIntegrales() {
   }
 
   simplificarFormularioAsignarObra();
+}
+
+function cambiarTabEditarObra(tab = "general") {
+  const mapaTabs = {
+    general: ["tabEditObraGeneral", "vistaEditObraGeneral"],
+    edificios: ["tabEditObraEdificios", "vistaEditObraEdificios"],
+    entrega: ["tabEditObraEntrega", "vistaEditObraEntrega"]
+  };
+  Object.entries(mapaTabs).forEach(([clave, [btnId, vistaId]]) => {
+    const activa = clave === tab;
+    const btn = document.getElementById(btnId);
+    const vis = document.getElementById(vistaId);
+    if (vis) vis.classList.toggle("oculto", !activa);
+    if (btn) {
+      btn.style.background = activa ? "#0f766e" : "";
+      btn.style.color = activa ? "#ffffff" : "";
+      btn.style.borderColor = activa ? "#0f766e" : "";
+    }
+  });
+  if (tab === "edificios") {
+    window.FVR_BLOQUES?.cargar?.();
+  } else if (tab === "entrega") {
+    window.FVR_FICHA_ENTREGA?.renderizarArmadorEmbebido?.(obraActual);
+  }
+}
+
+function abrirPanelEditarObraEnTab(tab = "general") {
+  if (!obraActual) {
+    alert("Selecciona primero una obra en el desplegable superior.");
+    document.getElementById("selectorObra")?.focus();
+    return;
+  }
+  const panel = document.getElementById("panelEditarObraGeneral");
+  if (!panel) return;
+  if (!multivistaActiva) {
+    inicioMapaActivo = false;
+    aplicarVisibilidadInicioMapa();
+    cerrarPanelesSecundarios(["panelEditarObraGeneral"]);
+  }
+  panel.classList.remove("oculto");
+  poblarFormularioEditarObra(obraActual);
+  cambiarTabEditarObra(tab);
+  sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true });
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function poblarFormularioEditarObra(o) {
@@ -2745,11 +2811,15 @@ function renderizarResumenMapaInicio() {
     if (tienePermiso("ficha_ejecutiva") && obraActual) {
       btns.push(`<button type="button" id="btnResAbrirEjecutiva" style="padding:5px 10px; font-size:0.76rem;">Ver Ficha Ejecutiva</button>`);
     }
+    if (tienePermiso("ficha_entrega") && obraActual) {
+      btns.push(`<button type="button" id="btnResAbrirEntrega" style="padding:5px 10px; font-size:0.76rem; background:#b45309;">Ficha Entrega Presidencial</button>`);
+    }
     if (tienePermiso("ficha_tecnica") && obraActual) {
       btns.push(`<button type="button" id="btnResAbrirTecnica" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ver Ficha Técnica</button>`);
     }
     accRapidas.innerHTML = btns.join("");
     document.getElementById("btnResAbrirEjecutiva")?.addEventListener("click", () => mostrarVistaPrincipal("ejecutiva"));
+    document.getElementById("btnResAbrirEntrega")?.addEventListener("click", () => window.FVR_FICHA_ENTREGA?.abrir?.(obraActual));
     document.getElementById("btnResAbrirTecnica")?.addEventListener("click", () => mostrarVistaPrincipal("tecnica"));
   }
 
@@ -3036,6 +3106,10 @@ function renderizar(o, { enfocarEnMapa = false } = {}) {
   actualizarMapa();
   renderizarResumenMapaInicio();
   guardarEstadoTrabajoActual();
+  const panelEdAb = document.getElementById("panelEditarObraGeneral");
+  if (panelEdAb && !panelEdAb.classList.contains("oculto")) {
+    poblarFormularioEditarObra(o);
+  }
   emitirEvento("fvr:obra-seleccionada", { obraActual, filtradas, todas: autorizadas });
 }
 
@@ -3799,6 +3873,7 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
     "panelPsicosocialFVR",
     "panelEntesProcuraFVR",
     "panelSalaSituacional",
+    "panelFichaEntregaFVR",
     "panelSinEtiquetaGris",
     "panelPermisosSuperAdmin",
     "panelSeguridadAdmin",
@@ -4038,6 +4113,7 @@ async function iniciarAplicacion() {
   import("./mod-entes-procura.js").catch((err) => console.warn("Módulo mod-entes-procura.js pendiente:", err));
   import("./mod-contingencias.js").catch((err) => console.warn("Módulo mod-contingencias.js pendiente:", err));
   import("./mod-ficha-maestra.js").catch((err) => console.warn("Módulo mod-ficha-maestra.js pendiente:", err));
+  import("./mod-ficha-entrega.js").catch((err) => console.warn("Módulo mod-ficha-entrega.js pendiente:", err));
   import("./mod-psicosocial.js").catch((err) => console.warn("Módulo mod-psicosocial.js pendiente:", err));
   aplicarEstilos();
   inicializarEventos();

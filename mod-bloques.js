@@ -42,15 +42,16 @@ function textoEmisorBloque(color) {
 
 function puedeEditarBloquesEnObra(auth, obra) {
   if (!obra) return false;
-  if (window.FVR_PERMISOS?.puede && !window.FVR_PERMISOS.puede("bloques")) return false;
-  const rol = auth.rolEfectivo;
-  if (["SUPER_ADMIN", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR"].includes(rol)) return true;
-  return Boolean(window.FVR_PERMISOS?.tieneOverride?.("bloques"));
+  const rol = String(auth.rolEfectivo || "").toUpperCase();
+  if (rol === "SUPER_ADMIN") return true;
+  if (rol === "INGENIERO_SUPERVISOR") {
+    return Boolean(window.FVR_APP?.esUsuarioSupervisorDeObra?.(obra, auth));
+  }
+  return false;
 }
 
 function puedeEliminarBloquesEnObra(auth, obra) {
-  if (!obra) return false;
-  return ["SUPER_ADMIN", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR"].includes(auth.rolEfectivo);
+  return puedeEditarBloquesEnObra(auth, obra);
 }
 
 // Sincroniza automáticamente la sumatoria exacta de edificios/casas hacia la tabla obras para coincidir 100% con la Ficha
@@ -257,29 +258,10 @@ function inicializarPickerBloque(lat = null, lng = null) {
 }
 
 function crearInterfazBloques() {
-  const barra = document.getElementById("barraBotonesHeader");
   const contenedor = document.getElementById("contenedorModulosExtra");
-  if (!barra || !contenedor) return;
+  if (!contenedor) return;
 
-  if (!document.getElementById("btnToggleBloques")) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "btnToggleBloques";
-    btn.textContent = "Edificios / Casas";
-    btn.style.background = "#0d9488";
-    barra.insertBefore(btn, document.getElementById("btnToggleNuevaObra"));
-
-    btn.addEventListener("click", async () => {
-      const seccion = document.getElementById("panelGestionBloques");
-      if (!seccion) return;
-      seccion.classList.toggle("oculto");
-      if (!seccion.classList.contains("oculto")) {
-        await cargarBloquesDeObraActual();
-      }
-    });
-  } else {
-    document.getElementById("btnToggleBloques").textContent = "Edificios / Casas";
-  }
+  document.getElementById("btnToggleBloques")?.remove();
 
   const ejImpacto = document.getElementById("ejSeccionImpacto");
   if (ejImpacto && !document.getElementById("ejTiraViviendasEntregas")) {
@@ -289,26 +271,33 @@ function crearInterfazBloques() {
     ejImpacto.insertAdjacentElement("beforebegin", divV);
   }
 
+  const slotIntegrado = document.getElementById("slotModBloques");
+  const destinoMontaje = slotIntegrado || contenedor;
+
   if (!document.getElementById("panelGestionBloques")) {
-    const sec = document.createElement("section");
+    const sec = document.createElement(slotIntegrado ? "div" : "section");
     sec.id = "panelGestionBloques";
-    sec.className = "contenedor oculto";
+    sec.className = slotIntegrado ? "" : "contenedor oculto";
     sec.innerHTML = `
-      <div class="card" style="border-top: 5px solid #0d9488;">
+      <div class="${slotIntegrado ? "" : "card"}" style="${slotIntegrado ? "" : "border-top: 5px solid #0d9488;"}">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h3 style="margin:0;">Edificios / Torres / Bloques (Apartamentos y Módulos) y Casas — Viviendas</h3>
+            <h4 style="margin:0; font-size:0.98rem; color:var(--primario);">Edificios / Torres / Bloques y Casas — Detalle Poblacional, Resguardo y Comunitario</h4>
             <small id="blqSubtituloObra" style="color:var(--texto-suave);">Selecciona una obra arriba</small>
           </div>
-          <button type="button" id="btnCerrarBloques" class="secundario">Cerrar</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="btnBlqIrArmarEntrega" style="background:#0f2c59; padding:5px 11px; font-size:0.77rem;">Armar Ficha de Entrega Presidencial →</button>
+            ${slotIntegrado ? "" : `<button type="button" id="btnCerrarBloques" class="secundario">Cerrar</button>`}
+          </div>
         </div>
 
         <div id="blqResumenObra" class="kpis-fila" style="margin-top:12px;"></div>
         <div id="blqResumenPoblacion" class="kpis-fila" style="margin-top:8px;"></div>
 
-        <div id="blqAvisoSoloLectura" class="oculto" style="margin-top:12px; padding:10px 12px; border-radius:8px; background:#f1f5f9; color:#475569; font-size:0.84rem;"></div>
+        <div id="blqAvisoSoloLectura" class="oculto" style="margin-top:12px; padding:10px 12px; border-radius:8px; background:#fef9c3; border:1px solid #fde047; color:#854d0e; font-size:0.82rem;"></div>
 
         <form id="formBloqueObra" style="margin-top:14px; padding:14px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie-suave);">
+          <strong style="display:block; font-size:0.9rem; color:var(--primario); margin-bottom:8px;">1. Identificación, Etiqueta de Habitabilidad e Inspección</strong>
           <div class="grid-2">
             <div>
               <label for="blqTipoUnidad">Tipo de Estructura *</label>
@@ -335,30 +324,34 @@ function crearInterfazBloques() {
               </select>
             </div>
             <div>
-              <label for="blqCertificado">N° de Certificado de Etiqueta (actualiza color y mapa)</label>
+              <label for="blqCertificado">N° de Certificado de Etiqueta</label>
               <input id="blqCertificado" type="text" placeholder="Ej. CPH-2026-014 o FVR-HAB-009" style="width:100%;" />
               <small id="blqEmisorHint" style="display:block; margin-top:3px; color:var(--texto-suave);">${textoEmisorBloque("")}</small>
+            </div>
+            <div>
+              <label for="blqFechaInspeccion">Fecha de Inspección de Habitabilidad</label>
+              <input id="blqFechaInspeccion" type="date" style="width:100%;" />
             </div>
             <div id="wrapBlqModulos">
               <label for="blqModulos">Cantidad de Módulos del Edificio (opcional)</label>
               <input id="blqModulos" type="number" min="0" value="0" placeholder="Ej. 2" style="width:100%;" />
             </div>
             <div>
-              <label for="blqAvance">% Avance Físico de este Edificio / Casa</label>
-              <input id="blqAvance" type="text" placeholder="Ej. 45,00%" style="width:100%;" />
+              <label for="blqSector">Sector / Zona Interna</label>
+              <input id="blqSector" type="text" placeholder="Ej. Guaracarumbo / Sector A" style="width:100%;" />
             </div>
             <div>
               <label for="blqFechaEntrega">Fecha Última Entrega de Viviendas (opcional)</label>
               <input id="blqFechaEntrega" type="date" style="width:100%;" />
             </div>
-            <div>
-              <label for="blqSector">Sector / Zona Interna</label>
-              <input id="blqSector" type="text" placeholder="Ej. Sector A / Zona Casas" style="width:100%;" />
+            <div class="oculto">
+              <label for="blqAvance">% Avance Físico de este Edificio / Casa</label>
+              <input id="blqAvance" type="text" placeholder="Ej. 45,00%" style="width:100%;" />
             </div>
           </div>
 
           <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--borde);">
-            <strong id="titBlqContadorViv" style="font-size:0.9rem;">Contador de Apartamentos de este Edificio / Torre / Bloque (Viviendas)</strong>
+            <strong id="titBlqContadorViv" style="font-size:0.9rem; color:var(--primario);">2. Contador de Apartamentos de este Edificio / Torre / Bloque (Viviendas)</strong>
             <div class="kpis-fila" style="margin-top:8px;">
               <div>
                 <label id="lblBlqUnidadesTotal" for="blqUnidadesTotal">Total Apartamentos</label>
@@ -399,8 +392,84 @@ function crearInterfazBloques() {
           </div>
 
           <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--borde);">
+            <strong style="font-size:0.9rem; color:var(--primario);">3. Población Beneficiada y Situación de Resguardo (Alimenta Ficha de Entrega)</strong>
+            <div class="grid-2" style="margin-top:8px;">
+              <div>
+                <label for="blqFamilias"><strong>Total Familias *</strong></label>
+                <input id="blqFamilias" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label for="blqPersonas">Total Personas / Habitantes (opcional)</label>
+                <input id="blqPersonas" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+            </div>
+            <div class="kpis-fila" style="margin-top:8px;">
+              <div>
+                <label for="blqFamCarpas"><strong>Familias en Carpas</strong></label>
+                <input id="blqFamCarpas" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label for="blqPersCarpas">Personas en Carpas (opc.)</label>
+                <input id="blqPersCarpas" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label for="blqFamRefugio"><strong>Familias en Refugio Solidario</strong></label>
+                <input id="blqFamRefugio" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label for="blqPersRefugio">Personas en Refugio (opc.)</label>
+                <input id="blqPersRefugio" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label for="blqFamCampamento"><strong>Familias en Campamento Transitorio</strong></label>
+                <input id="blqFamCampamento" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label for="blqPersCampamento">Personas en Campamento (opc.)</label>
+                <input id="blqPersCampamento" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+            </div>
+            <div style="margin-top:8px;">
+              <label for="blqSituacionFamilias">Situación Actual de las Familias (opcional)</label>
+              <input id="blqSituacionFamilias" type="text" placeholder="Ej. Se encuentran en el edificio / En situación de resguardo temporal" style="width:100%;" />
+            </div>
+          </div>
+
+          <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--borde);">
+            <strong style="font-size:0.9rem; color:var(--primario);">4. Organización Comunitaria y Economía Local (Por Edificio / Casa)</strong>
+            <div class="kpis-fila" style="margin-top:8px;">
+              <div>
+                <label for="blqEmprendimientos">Emprendimientos</label>
+                <input id="blqEmprendimientos" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label for="blqComites">Comités</label>
+                <input id="blqComites" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label for="blqLocales">Locales Comerciales</label>
+                <input id="blqLocales" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:8px;">
+              <div>
+                <label for="blqComuna">Nombre de la Comuna / Circuito Comunal</label>
+                <input id="blqComuna" type="text" placeholder="Ej. Circuito Darío Vivas Las Vegas" style="width:100%;" />
+              </div>
+              <div>
+                <label for="blqConsejoComunal">Nombre del Consejo Comunal</label>
+                <input id="blqConsejoComunal" type="text" placeholder="Ej. Guaracarumbo II / Solidaridad" style="width:100%;" />
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <label for="blqCondominio">Nombre del Condominio / Junta de Condominio (si aplica)</label>
+                <input id="blqCondominio" type="text" placeholder="Ej. Condominio Res. Terrazas del Aeropuerto (o dejar vacío)" style="width:100%;" />
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--borde);">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-              <strong style="font-size:0.9rem;">Ubicación Exacta de este Edificio o Casa en Mapa</strong>
+              <strong style="font-size:0.9rem; color:var(--primario);">5. Ubicación Exacta en Mapa (GPS) y Observaciones Técnicas</strong>
               <button type="button" id="btnToggleMapaBloque" class="secundario" style="border-color:#0d9488; color:#0d9488;">
                 Agregar / Seleccionar Ubicación en Mapa
               </button>
@@ -423,33 +492,20 @@ function crearInterfazBloques() {
               </div>
               <div id="mapaPickerBloque" class="mapa-picker-fvr"></div>
             </div>
-          </div>
-
-          <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--borde);">
-            <strong style="font-size:0.9rem;">Población Beneficiada y Detalle Técnico</strong>
             <div class="grid-2" style="margin-top:8px;">
               <div>
-                <label for="blqFamilias">Cantidad de Familias</label>
-                <input id="blqFamilias" type="number" min="0" value="0" style="width:100%;" />
+                <label for="blqClasificacion">Clasificación Detallada</label>
+                <input id="blqClasificacion" type="text" placeholder="Ej. Daño moderado / Uso restringido" style="width:100%;" />
               </div>
               <div>
-                <label for="blqPersonas">Cantidad de Personas / Habitantes</label>
-                <input id="blqPersonas" type="number" min="0" value="0" style="width:100%;" />
-              </div>
-              <div style="grid-column: 1 / -1;">
-                <label for="blqClasificacion">Clasificación Detallada</label>
-                <input id="blqClasificacion" type="text" placeholder="Ej. Daño leve, habitable / Pendiente inspección CPH" style="width:100%;" />
+                <label for="blqHallazgos">Hallazgos Técnicos y Observaciones</label>
+                <input id="blqHallazgos" type="text" placeholder="Estado estructural, filtraciones, actas de entrega..." style="width:100%;" />
               </div>
             </div>
           </div>
 
-          <div style="margin-top:10px;">
-            <label for="blqHallazgos">Hallazgos Técnicos y Observaciones de Entrega</label>
-            <textarea id="blqHallazgos" rows="2" placeholder="Describe estado estructural, filtraciones, servicios, actas de entrega parcial, etc." style="width:100%;"></textarea>
-          </div>
-
-          <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="submit" id="btnGuardarBloque" style="background:#0d9488;">Guardar Registro</button>
+          <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="submit" id="btnGuardarBloque" style="background:#0d9488;">Guardar Edificio / Casa</button>
             <button type="button" id="btnCancelarEdicionBloque" class="secundario oculto">Cancelar Edición</button>
           </div>
         </form>
@@ -459,31 +515,32 @@ function crearInterfazBloques() {
             <thead>
               <tr>
                 <th>Edificio / Casa · Mód.</th>
-                <th>Etiqueta / Emisor</th>
+                <th>Etiqueta / Insp.</th>
                 <th>Viviendas</th>
-                <th>Sin Int.</th>
-                <th>Por Int.</th>
                 <th>En Ejec.</th>
-                <th>Culm.</th>
-                <th>Entreg.</th>
-                <th>Pend. Entr.</th>
+                <th>Culm. / Entr.</th>
+                <th>Familias / Resguardo</th>
+                <th>Comunitario</th>
                 <th>GPS</th>
-                <th>Avance</th>
                 <th>Acciones</th>
               </tr>
             </thead>
             <tbody id="blqTablaListado">
-              <tr><td colspan="12">Abre este panel con una obra seleccionada para ver sus edificios y casas.</td></tr>
+              <tr><td colspan="9">Selecciona una obra para ver o registrar sus edificios y casas.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     `;
-    contenedor.appendChild(sec);
+    destinoMontaje.appendChild(sec);
 
-    document.getElementById("btnCerrarBloques").addEventListener("click", () => {
+    document.getElementById("btnCerrarBloques")?.addEventListener("click", () => {
       sec.classList.add("oculto");
       limpiarFormularioBloque();
+    });
+
+    document.getElementById("btnBlqIrArmarEntrega")?.addEventListener("click", () => {
+      window.FVR_APP?.abrirEditarObra?.("entrega");
     });
 
     document.getElementById("btnCancelarEdicionBloque").addEventListener("click", () => limpiarFormularioBloque());
@@ -553,7 +610,7 @@ function limpiarFormularioBloque() {
   recalcularCamposUnidades();
   const btnGuardar = document.getElementById("btnGuardarBloque");
   const btnCancelar = document.getElementById("btnCancelarEdicionBloque");
-  if (btnGuardar) btnGuardar.textContent = "Guardar Registro";
+  if (btnGuardar) btnGuardar.textContent = "Guardar Edificio / Casa";
   if (btnCancelar) btnCancelar.classList.add("oculto");
 }
 
@@ -576,8 +633,12 @@ function pintarResumenEntregasObra(lista) {
   let sumPorInterv = 0;
   let totalFamilias = 0;
   let totalPersonas = 0;
-  let familiasEntregadas = 0;
-  let personasEntregadas = 0;
+  let famCarpas = 0;
+  let famRefugio = 0;
+  let famCampamento = 0;
+  let sumEmprend = 0;
+  let sumComites = 0;
+  let sumLocales = 0;
 
   for (const b of lista) {
     const tipo = String(b.tipo_unidad || "Edificio").toLowerCase();
@@ -610,11 +671,12 @@ function pintarResumenEntregasObra(lista) {
     const pers = enteroPositivo(b.personas);
     totalFamilias += fam;
     totalPersonas += pers;
-
-    const baseInterv = Math.max(0, tot - sinInt) || tot;
-    const ratioEntrega = baseInterv > 0 ? Math.min(1, entr / baseInterv) : 0;
-    familiasEntregadas += Math.round(fam * ratioEntrega);
-    personasEntregadas += Math.round(pers * ratioEntrega);
+    famCarpas += enteroPositivo(b.familias_carpas);
+    famRefugio += enteroPositivo(b.familias_refugio_solidario);
+    famCampamento += enteroPositivo(b.familias_campamento);
+    sumEmprend += enteroPositivo(b.emprendimientos);
+    sumComites += enteroPositivo(b.comites);
+    sumLocales += enteroPositivo(b.locales_comerciales);
   }
 
   const pendEntregar = Math.max(0, sumCulm - sumEntr);
@@ -631,10 +693,9 @@ function pintarResumenEntregasObra(lista) {
   `;
 
   boxPoblacion.innerHTML = `
-    <div class="kpi-box"><small>Familias Totales (Edif./Casas)</small><div><strong>${totalFamilias.toLocaleString("es-VE")}</strong></div></div>
-    <div class="kpi-box" style="border-top-color:#15803d;"><small>Familias con Vivienda Entregada (Est.)</small><div><strong style="color:#15803d;">${familiasEntregadas.toLocaleString("es-VE")}</strong></div></div>
-    <div class="kpi-box"><small>Personas Totales (Edif./Casas)</small><div><strong>${totalPersonas.toLocaleString("es-VE")}</strong></div></div>
-    <div class="kpi-box" style="border-top-color:#15803d;"><small>Personas con Vivienda Entregada (Est.)</small><div><strong style="color:#15803d;">${personasEntregadas.toLocaleString("es-VE")}</strong></div></div>
+    <div class="kpi-box"><small>Familias / Personas</small><div><strong>${totalFamilias.toLocaleString("es-VE")} fam.</strong>${totalPersonas > 0 ? `<small style="text-transform:none;">${totalPersonas.toLocaleString("es-VE")} personas</small>` : ""}</div></div>
+    <div class="kpi-box" style="border-top-color:#d97706;"><small>Familias en Resguardo</small><div><strong>${(famCarpas + famRefugio + famCampamento).toLocaleString("es-VE")}</strong><small style="text-transform:none;">Carpas: ${famCarpas} · Refugio: ${famRefugio} · Camp.: ${famCampamento}</small></div></div>
+    <div class="kpi-box" style="border-top-color:#0369a1;"><small>Organización Comunitaria</small><div><strong>${sumEmprend} Empr. · ${sumComites} Com. · ${sumLocales} Loc.</strong></div></div>
   `;
 }
 
@@ -651,7 +712,7 @@ async function cargarBloquesDeObraActual() {
   if (!obraActual) {
     bloquesActualesObra = [];
     subtitulo.textContent = "Selecciona primero una obra en el menú superior.";
-    tbody.innerHTML = `<tr><td colspan="12">Selecciona primero una obra en el menú superior para consultar o registrar edificios y casas.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9">Selecciona primero una obra en el menú superior para consultar o registrar edificios y casas.</td></tr>`;
     const boxU = document.getElementById("blqResumenObra");
     const boxP = document.getElementById("blqResumenPoblacion");
     if (boxU) boxU.innerHTML = "";
@@ -666,7 +727,8 @@ async function cargarBloquesDeObraActual() {
   form?.classList.toggle("oculto", !puedeEditar);
   if (avisoLect) {
     avisoLect.classList.toggle("oculto", puedeEditar);
-    avisoLect.textContent = `Modo consulta de Edificios y Casas (${auth.rolEfectivo}). La carga de edificios, módulos, apartamentos, casas, etiquetas y coordenadas está habilitada para el Ingeniero Supervisor, Director General y Super Admin.`;
+    const supAsig = obraActual.actores?.ingenieroSupervisor || "Por asignar";
+    avisoLect.innerHTML = `<strong>Modo solo lectura (${escaparHtml(auth.rolEfectivo)}):</strong> La carga y edición de edificios/casas, etiquetas, población, resguardo y organización comunitaria es competencia exclusiva del <strong>Ingeniero Supervisor asignado a esta obra (${escaparHtml(supAsig)})</strong>.`;
   }
 
   const btnMapBlq = document.getElementById("btnToggleMapaBloque");
@@ -677,7 +739,7 @@ async function cargarBloquesDeObraActual() {
   }
 
   subtitulo.textContent = `Obra seleccionada: ${obraActual.codigo} — ${obraActual.nombre}`;
-  tbody.innerHTML = `<tr><td colspan="12">Cargando edificios, casas y contador de viviendas...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="9">Cargando edificios, casas y datos comunitarios...</td></tr>`;
 
   const { data, error } = await supabase
     .from("seguimiento_edificaciones_bloques")
@@ -686,7 +748,7 @@ async function cargarBloquesDeObraActual() {
     .order("id", { ascending: true });
 
   if (error) {
-    tbody.innerHTML = `<tr><td colspan="12">Error al cargar registros: ${escaparHtml(error.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9">Error al cargar registros: ${escaparHtml(error.message)}</td></tr>`;
     pintarResumenEntregasObra([]);
     return;
   }
@@ -695,7 +757,7 @@ async function cargarBloquesDeObraActual() {
   pintarResumenEntregasObra(bloquesActualesObra);
 
   if (!bloquesActualesObra.length) {
-    tbody.innerHTML = `<tr><td colspan="12">Esta obra aún no tiene edificios ni casas cargados.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9">Esta obra aún no tiene edificios ni casas cargados.</td></tr>`;
     return;
   }
 
@@ -707,12 +769,29 @@ async function cargarBloquesDeObraActual() {
       const emisor = etq === "BLANCA" ? "FVR" : etq === "GRIS" ? "Pend. CPH" : "CPH";
       const nMod = enteroPositivo(b.n_modulos);
       const tot = enteroPositivo(b.unidades_total);
-      const sinInt = enteroPositivo(b.unidades_sin_intervenir);
       const ejec = enteroPositivo(b.unidades_en_ejecucion);
       const culm = enteroPositivo(b.unidades_culminadas);
       const entr = Math.min(culm, enteroPositivo(b.unidades_entregadas));
-      const pendEnt = Math.max(0, culm - entr);
-      const porInterv = Math.max(0, tot - sinInt - (ejec + culm));
+      const fInsp = b.fecha_inspeccion_habitabilidad ? String(b.fecha_inspeccion_habitabilidad).slice(0, 10) : "";
+      const fam = enteroPositivo(b.familias);
+      const pers = enteroPositivo(b.personas);
+      const fCarp = enteroPositivo(b.familias_carpas);
+      const fRef = enteroPositivo(b.familias_refugio_solidario);
+      const fCamp = enteroPositivo(b.familias_campamento);
+      const resgParts = [];
+      if (fCarp > 0) resgParts.push(`Carpas: ${fCarp}`);
+      if (fRef > 0) resgParts.push(`Ref.: ${fRef}`);
+      if (fCamp > 0) resgParts.push(`Camp.: ${fCamp}`);
+
+      const comParts = [];
+      if (b.comuna) comParts.push(`Comuna: ${b.comuna}`);
+      if (b.consejo_comunal) comParts.push(`CC: ${b.consejo_comunal}`);
+      if (b.condominio) comParts.push(`Cond.: ${b.condominio}`);
+      const empTot = enteroPositivo(b.emprendimientos);
+      const comTot = enteroPositivo(b.comites);
+      const locTot = enteroPositivo(b.locales_comerciales);
+      const orgNums = `Empr: ${empTot} · Com: ${comTot} · Loc: ${locTot}`;
+
       const bLat = coordOpcional(b.latitud);
       const bLng = coordOpcional(b.longitud);
       const gpsTxt = bLat !== null && bLng !== null ? `${bLat.toFixed(4)}, ${bLng.toFixed(4)}` : "—";
@@ -726,21 +805,24 @@ async function cargarBloquesDeObraActual() {
           </td>
           <td>
             <span class="badge badge-${escaparHtml(etq)}">${escaparHtml(etq)} (${emisor})</span>
+            ${fInsp ? `<small style="display:block; color:var(--texto-suave); margin-top:2px;">Insp: ${escaparHtml(fInsp)}</small>` : ""}
           </td>
           <td><strong>${tot}</strong></td>
-          <td>${sinInt}</td>
-          <td>${porInterv}</td>
           <td>${ejec}</td>
-          <td><strong style="color:#0d9488;">${culm}</strong></td>
-          <td><strong style="color:#15803d;">${entr}</strong></td>
-          <td><strong style="color:${pendEnt > 0 ? "#b45309" : "#15803d"};">${pendEnt}</strong></td>
-          <td style="font-size:0.75rem; white-space:nowrap;">${escaparHtml(gpsTxt)}</td>
-          <td>${escaparHtml(b.avance_fisico_bloque || "—")}</td>
+          <td style="white-space:nowrap;"><strong style="color:#0d9488;">${culm}</strong> / <strong style="color:#15803d;">${entr}</strong></td>
+          <td style="font-size:0.76rem;">
+            <strong>${fam} fam.</strong>${pers > 0 ? ` · ${pers} pers.` : ""}
+            ${resgParts.length ? `<small style="display:block; color:#b45309;">${escaparHtml(resgParts.join(" · "))}</small>` : ""}
+          </td>
+          <td style="font-size:0.74rem; max-width:200px;">
+            <div>${escaparHtml(orgNums)}</div>
+            ${comParts.length ? `<small style="display:block; color:var(--texto-suave);">${escaparHtml(comParts.join(" · "))}</small>` : ""}
+          </td>
+          <td style="font-size:0.73rem; white-space:nowrap;">${escaparHtml(gpsTxt)}</td>
           <td style="white-space:nowrap;">
-            <button type="button" class="btn-ficha-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 8px; font-size:0.75rem; background:#0f2c59;" title="Generar Ficha Maestra 16:9 de este edificio/casa">Ficha</button>
-            <button type="button" class="secundario btn-frentes-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 8px; font-size:0.75rem; margin-left:3px; border-color:#15803d; color:#15803d;" title="Actualizar avance por frentes de trabajo">Frentes</button>
-            ${puedeEditar ? `<button type="button" class="secundario btn-editar-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 8px; font-size:0.75rem; margin-left:3px;">Editar</button>` : ""}
-            ${puedeBorrar ? `<button type="button" class="secundario btn-borrar-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 8px; font-size:0.75rem; color:#dc2626; margin-left:3px;">Borrar</button>` : ""}
+            <button type="button" class="btn-ficha-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 7px; font-size:0.73rem; background:#0f2c59;" title="Ver Ficha Ejecutiva de este edificio/casa">Ficha</button>
+            ${puedeEditar ? `<button type="button" class="secundario btn-editar-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 7px; font-size:0.73rem; margin-left:3px;">Editar</button>` : ""}
+            ${puedeBorrar ? `<button type="button" class="secundario btn-borrar-blq" data-id="${escaparHtml(b.id)}" style="padding:4px 7px; font-size:0.73rem; color:#dc2626; margin-left:3px;">Borrar</button>` : ""}
           </td>
         </tr>
       `;
@@ -792,8 +874,22 @@ async function cargarBloquesDeObraActual() {
       document.getElementById("blqLng").value = lngV !== null ? lngV : "";
       document.getElementById("wrapMapaBloque")?.classList.add("oculto");
 
+      document.getElementById("blqFechaInspeccion").value = item.fecha_inspeccion_habitabilidad ? String(item.fecha_inspeccion_habitabilidad).slice(0, 10) : "";
       document.getElementById("blqFamilias").value = enteroPositivo(item.familias);
       document.getElementById("blqPersonas").value = enteroPositivo(item.personas);
+      document.getElementById("blqFamCarpas").value = enteroPositivo(item.familias_carpas);
+      document.getElementById("blqPersCarpas").value = enteroPositivo(item.personas_carpas);
+      document.getElementById("blqFamRefugio").value = enteroPositivo(item.familias_refugio_solidario);
+      document.getElementById("blqPersRefugio").value = enteroPositivo(item.personas_refugio_solidario);
+      document.getElementById("blqFamCampamento").value = enteroPositivo(item.familias_campamento);
+      document.getElementById("blqPersCampamento").value = enteroPositivo(item.personas_campamento);
+      document.getElementById("blqSituacionFamilias").value = item.situacion_familias || "";
+      document.getElementById("blqEmprendimientos").value = enteroPositivo(item.emprendimientos);
+      document.getElementById("blqComites").value = enteroPositivo(item.comites);
+      document.getElementById("blqLocales").value = enteroPositivo(item.locales_comerciales);
+      document.getElementById("blqComuna").value = item.comuna || "";
+      document.getElementById("blqConsejoComunal").value = item.consejo_comunal || "";
+      document.getElementById("blqCondominio").value = item.condominio || "";
       document.getElementById("blqSector").value = item.sector_informe || "";
       document.getElementById("blqClasificacion").value = item.clasificacion_detallada || "";
       document.getElementById("blqHallazgos").value = item.hallazgos_tecnicos || "";
@@ -896,8 +992,22 @@ async function guardarBloqueFormulario(e) {
     unidades_por_intervenir: porInterv,
     latitud: coordOpcional(latVal),
     longitud: coordOpcional(lngVal),
+    fecha_inspeccion_habitabilidad: document.getElementById("blqFechaInspeccion")?.value || null,
     familias: enteroPositivo(document.getElementById("blqFamilias").value),
     personas: enteroPositivo(document.getElementById("blqPersonas").value),
+    familias_carpas: enteroPositivo(document.getElementById("blqFamCarpas")?.value),
+    personas_carpas: enteroPositivo(document.getElementById("blqPersCarpas")?.value),
+    familias_refugio_solidario: enteroPositivo(document.getElementById("blqFamRefugio")?.value),
+    personas_refugio_solidario: enteroPositivo(document.getElementById("blqPersRefugio")?.value),
+    familias_campamento: enteroPositivo(document.getElementById("blqFamCampamento")?.value),
+    personas_campamento: enteroPositivo(document.getElementById("blqPersCampamento")?.value),
+    situacion_familias: document.getElementById("blqSituacionFamilias")?.value.trim() || null,
+    emprendimientos: enteroPositivo(document.getElementById("blqEmprendimientos")?.value),
+    comites: enteroPositivo(document.getElementById("blqComites")?.value),
+    locales_comerciales: enteroPositivo(document.getElementById("blqLocales")?.value),
+    comuna: document.getElementById("blqComuna")?.value.trim() || null,
+    consejo_comunal: document.getElementById("blqConsejoComunal")?.value.trim() || null,
+    condominio: document.getElementById("blqCondominio")?.value.trim() || null,
     sector_informe: document.getElementById("blqSector").value.trim() || null,
     clasificacion_detallada: document.getElementById("blqClasificacion").value.trim() || null,
     hallazgos_tecnicos: document.getElementById("blqHallazgos").value.trim() || null
@@ -947,13 +1057,28 @@ async function guardarBloqueFormulario(e) {
   await window.FVR_APP.recargarDatos();
 }
 
-inyectarEstilosBloques();
-crearInterfazBloques();
+window.FVR_BLOQUES = {
+  cargar: cargarBloquesDeObraActual,
+  limpiar: limpiarFormularioBloque,
+  abrirEnEditarObra: () => window.FVR_APP?.abrirEditarObra?.("edificios")
+};
+
+function iniciarModuloBloques() {
+  inyectarEstilosBloques();
+  crearInterfazBloques();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", iniciarModuloBloques);
+} else {
+  iniciarModuloBloques();
+}
 
 window.addEventListener("fvr:obra-seleccionada", () => {
   pintarTiraViviendasEnFicha();
-  const seccion = document.getElementById("panelGestionBloques");
-  if (seccion && !seccion.classList.contains("oculto")) {
+  const panelEd = document.getElementById("panelEditarObraGeneral");
+  const tabEdif = document.getElementById("vistaEditObraEdificios");
+  if (panelEd && !panelEd.classList.contains("oculto") && tabEdif && !tabEdif.classList.contains("oculto")) {
     limpiarFormularioBloque();
     cargarBloquesDeObraActual();
   }
@@ -961,8 +1086,9 @@ window.addEventListener("fvr:obra-seleccionada", () => {
 
 window.addEventListener("fvr:auth-cambio", () => {
   pintarTiraViviendasEnFicha();
-  const seccion = document.getElementById("panelGestionBloques");
-  if (seccion && !seccion.classList.contains("oculto")) {
+  const panelEd = document.getElementById("panelEditarObraGeneral");
+  const tabEdif = document.getElementById("vistaEditObraEdificios");
+  if (panelEd && !panelEd.classList.contains("oculto") && tabEdif && !tabEdif.classList.contains("oculto")) {
     cargarBloquesDeObraActual();
   }
 });

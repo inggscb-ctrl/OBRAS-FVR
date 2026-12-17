@@ -1895,8 +1895,7 @@ export async function renderizarCargadorComponentesEnContenedor(containerId, blo
   document.getElementById("btnCompConfigPesosInline")?.addEventListener("click", () => abrirModalPesosAlcance(obra, config));
 
   document.getElementById("btnCompIrRegistrarEdif")?.addEventListener("click", () => {
-    const btnBlq = document.getElementById("btnToggleBloques");
-    if (btnBlq) btnBlq.click();
+    window.FVR_APP?.abrirEditarObra?.("edificios");
   });
 
   document.getElementById("btnCompFichaConsolidada")?.addEventListener("click", () => {

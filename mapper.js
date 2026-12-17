@@ -317,6 +317,8 @@ export function mapObraReal(
       etiquetaClase: bEtq.clase,
       emisorEtiqueta: bEtq.emisor,
       numeroCertificado: cert || "—",
+      fechaInspeccion: b.fecha_inspeccion_habitabilidad || null,
+      fechaUltimaEntrega: b.fecha_ultima_entrega || null,
       clasificacion: b.clasificacion_detallada || "—",
       sector: b.sector_informe || "—",
       avanceTexto: b.avance_fisico_bloque || "—",
@@ -331,12 +333,54 @@ export function mapObraReal(
       pendientesEntregar: pendEnt,
       familias: enteroPos(b.familias),
       personas: enteroPos(b.personas),
+      familiasCarpas: enteroPos(b.familias_carpas),
+      personasCarpas: enteroPos(b.personas_carpas),
+      familiasRefugio: enteroPos(b.familias_refugio_solidario),
+      personasRefugio: enteroPos(b.personas_refugio_solidario),
+      familiasCampamento: enteroPos(b.familias_campamento),
+      personasCampamento: enteroPos(b.personas_campamento),
+      situacionFamilias: String(b.situacion_familias || "").trim(),
+      emprendimientos: enteroPos(b.emprendimientos),
+      comites: enteroPos(b.comites),
+      localesComerciales: enteroPos(b.locales_comerciales),
+      comuna: String(b.comuna || "").trim(),
+      consejoComunal: String(b.consejo_comunal || "").trim(),
+      condominio: String(b.condominio || "").trim(),
       lat: bLat,
       lng: bLng,
       tieneGps: bLat !== null && bLng !== null,
       hallazgos: `${b.hallazgos_tecnicos || "Sin hallazgos registrados."}${modTxt}${resumenEntrega}`
     };
   });
+
+  const fotosTodasEtapas = adjuntos
+    .filter(
+      (a) =>
+        !a.tipo ||
+        String(a.tipo).toLowerCase().includes("imagen") ||
+        String(a.tipo).toLowerCase().includes("foto") ||
+        String(a.storage_path || "").startsWith("http")
+    )
+    .sort((a, b) => {
+      const pA = a.es_principal ? 1 : 0;
+      const pB = b.es_principal ? 1 : 0;
+      if (pB !== pA) return pB - pA;
+      return (Number(b.id) || 0) - (Number(a.id) || 0);
+    })
+    .map((a) => ({
+      url: a.storage_path,
+      leyenda: a.nombre || "Evidencia de obra",
+      etapa: String(a.etapa || "durante").toLowerCase(),
+      esPrincipal: Boolean(a.es_principal),
+      mostrarEnFicha: a.mostrar_en_ficha !== false
+    }))
+    .filter((f) => Boolean(f.url));
+
+  const fotosPorEtapa = {
+    antes: fotosTodasEtapas.filter((f) => f.etapa === "antes"),
+    durante: fotosTodasEtapas.filter((f) => f.etapa === "durante"),
+    despues: fotosTodasEtapas.filter((f) => f.etapa === "despues")
+  };
 
   const urlsFotos = adjuntos
     .filter(
@@ -447,14 +491,38 @@ export function mapObraReal(
       totalViviendas,
       instituciones,
       aulas,
-      personal,
+      personal: personal || enteroPos(ultimoValidado?.personal_reportado),
+      frentesTrabajoCantidad: enteroPos(raw.cantidad_frentes_trabajo) || enteroPos(ultimoValidado?.cantidad_frentes_trabajo),
+      trabajadoresComunidad: enteroPos(raw.trabajadores_comunidad) || enteroPos(ultimoValidado?.trabajadores_comunidad),
       viviendas,
       nComponentes: Number(resumen?.n_componentes ?? componentes.length),
       familias: sumaFamiliasBloques > 0 ? sumaFamiliasBloques : (Number(raw.familias_beneficiadas) || totalViviendas),
-      habitantes: sumaPersonasBloques > 0 ? sumaPersonasBloques : (Number(raw.habitantes_beneficiados) || (totalViviendas * 4))
+      habitantes: sumaPersonasBloques > 0 ? sumaPersonasBloques : (Number(raw.habitantes_beneficiados) || 0)
+    },
+    comunitario: {
+      fechaInspeccion: raw.fecha_inspeccion_habitabilidad || listaBloques.find((b) => b.fechaInspeccion)?.fechaInspeccion || null,
+      situacionFamilias: String(raw.situacion_familias || "").trim(),
+      comuna: String(raw.comuna || "").trim(),
+      consejoComunal: String(raw.consejo_comunal || "").trim(),
+      condominio: String(raw.condominio || "").trim(),
+      familiasCarpas: listaBloques.reduce((acc, b) => acc + b.familiasCarpas, 0),
+      personasCarpas: listaBloques.reduce((acc, b) => acc + b.personasCarpas, 0),
+      familiasRefugio: listaBloques.reduce((acc, b) => acc + b.familiasRefugio, 0),
+      personasRefugio: listaBloques.reduce((acc, b) => acc + b.personasRefugio, 0),
+      familiasCampamento: listaBloques.reduce((acc, b) => acc + b.familiasCampamento, 0),
+      personasCampamento: listaBloques.reduce((acc, b) => acc + b.personasCampamento, 0),
+      emprendimientos: listaBloques.reduce((acc, b) => acc + b.emprendimientos, 0),
+      comites: listaBloques.reduce((acc, b) => acc + b.comites, 0),
+      localesComerciales: listaBloques.reduce((acc, b) => acc + b.localesComerciales, 0)
     },
     tecnico: {
       frentesTrabajo: String(raw.frentes_trabajo || ultimoValidado?.descripcion || ultimoAvanceCualquiera?.descripcion || "—"),
+      actividadesValidadas: String(
+        raw.actividades_ejecucion_validadas ||
+        ultimoValidado?.actividades_ejecucion ||
+        ultimoValidado?.descripcion ||
+        ""
+      ).trim(),
       trello: raw.trello_tarjeta ? `#${raw.trello_tarjeta}` : "—"
     },
     componentes: listaComponentes,
@@ -462,6 +530,8 @@ export function mapObraReal(
     avancesValidados: avancesValidados.slice(0, 25),
     bloques: listaBloques,
     fotoPrincipal: urlsFotos[0]?.url || null,
-    galeriaFotos: urlsFotos.slice(1, 7)
+    galeriaFotos: urlsFotos.slice(1, 7),
+    fotosPorEtapa,
+    todasLasFotos: fotosTodasEtapas
   };
 }

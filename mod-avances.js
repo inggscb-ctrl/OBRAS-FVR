@@ -94,9 +94,6 @@ function puedeCargarEnObra(auth, obra) {
   if (auth.rolEfectivo === "CONTRATISTA") {
     return Boolean(auth.contratistaEfectivoId && Number(obra.actores?.contratistaId) === Number(auth.contratistaEfectivoId));
   }
-  if (auth.rolEfectivo === "INSPECCION") {
-    return Boolean(auth.inspectoraEfectivaId && Number(obra.actores?.inspectoraId) === Number(auth.inspectoraEfectivaId));
-  }
   return false;
 }
 
@@ -433,8 +430,16 @@ function crearInterfazAvances() {
                 <small id="avHintUltimoValidado" style="display:block; margin-top:3px; color:var(--texto-suave);"></small>
               </div>
               <div>
-                <label for="avPersonalInput">Personal Activo en Obra (opcional)</label>
-                <input id="avPersonalInput" type="number" min="0" step="1" placeholder="Ej. 35" style="width:100%;" />
+                <label for="avFrentesCantInput">Cantidad de Frentes de Trabajo *</label>
+                <input id="avFrentesCantInput" type="number" min="0" step="1" required placeholder="Ej. 12" style="width:100%;" />
+              </div>
+              <div>
+                <label for="avPersonalInput">Total de Trabajadores en Obra *</label>
+                <input id="avPersonalInput" type="number" min="0" step="1" required placeholder="Ej. 145" style="width:100%;" />
+              </div>
+              <div>
+                <label for="avTrabComunidadInput">Trabajadores de la Comunidad *</label>
+                <input id="avTrabComunidadInput" type="number" min="0" step="1" required placeholder="Ej. 20" style="width:100%;" />
               </div>
               <div>
                 <label for="avComponenteSelect">Componente Principal (opcional)</label>
@@ -447,8 +452,12 @@ function crearInterfazAvances() {
                 <input id="avFechaProyectadaProp" type="date" style="width:100%;" />
               </div>
               <div style="grid-column: 1 / -1;">
-                <label for="avDescripcionInput">Actividades Ejecutadas, Frentes y Justificación Técnica *</label>
-                <textarea id="avDescripcionInput" rows="3" required placeholder="Detalla frentes activos, partidas ejecutadas esta semana, bloques trabajados y soporte técnico del % reportado..." style="width:100%;"></textarea>
+                <label for="avActividadesInput">Actividades en Ejecución / Ejecutadas (una por línea — alimenta la Ficha de Entrega) *</label>
+                <textarea id="avActividadesInput" rows="4" required placeholder="Ej.&#10;Repicado de frisos&#10;Demolición de paredes&#10;Reparación de tuberías de aguas blancas y servidas&#10;Colocación de manto asfáltico en techos" style="width:100%;"></textarea>
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <label for="avDescripcionInput">Justificación Técnica / Observaciones del Corte</label>
+                <textarea id="avDescripcionInput" rows="2" placeholder="Observaciones técnicas del corte semanal o soporte del porcentaje reportado..." style="width:100%;"></textarea>
               </div>
             </div>
 
@@ -1007,9 +1016,20 @@ function prepararFormularioCarga(obra) {
   aviso.classList.toggle("oculto", puede);
 
   if (!puede) {
-    aviso.textContent = `Tu perfil actual (${auth.rolEfectivo}) no tiene habilitada la carga de avances en esta obra. Solo la Contratista o Gerencia Inspectora asignada (o Super Admin) pueden registrar cortes.`;
+    aviso.textContent = auth.rolEfectivo === "INSPECCION"
+      ? "Como Gerencia de Inspección, tu función es revisar y validar en la pestaña 'Bandeja de Validación' los frentes de trabajo, trabajadores, trabajadores de la comunidad, % de avance y actividades reportadas por la Empresa Contratista."
+      : `Tu perfil actual (${auth.rolEfectivo}) no tiene habilitada la carga de cortes en esta obra. Únicamente la Empresa Contratista asignada reporta frentes, trabajadores, % de avance y actividades para su validación por Inspección.`;
     return;
   }
+
+  const inpFrentes = document.getElementById("avFrentesCantInput");
+  const inpPers = document.getElementById("avPersonalInput");
+  const inpCom = document.getElementById("avTrabComunidadInput");
+  const inpAct = document.getElementById("avActividadesInput");
+  if (inpFrentes && !inpFrentes.value && obra.metricas?.frentesTrabajoCantidad > 0) inpFrentes.value = String(obra.metricas.frentesTrabajoCantidad);
+  if (inpPers && !inpPers.value && obra.metricas?.personal > 0) inpPers.value = String(obra.metricas.personal);
+  if (inpCom && !inpCom.value && obra.metricas?.trabajadoresComunidad >= 0) inpCom.value = String(obra.metricas.trabajadoresComunidad || 0);
+  if (inpAct && !inpAct.value && obra.tecnico?.actividadesValidadas) inpAct.value = obra.tecnico.actividadesValidadas;
 
   const fInput = document.getElementById("avFechaCorte");
   if (fInput && !fInput.value) fInput.value = new Date().toISOString().slice(0, 10);
@@ -1055,14 +1075,28 @@ async function guardarAvanceSemanal(e) {
   }
   const solId = tipo === "ESPECIAL" ? (Number(document.getElementById("avSolicitudSelect").value) || null) : null;
   const pct = Number(document.getElementById("avPorcentajeInput").value);
-  const personal = document.getElementById("avPersonalInput").value ? Number(document.getElementById("avPersonalInput").value) : null;
+  const frentesCant = Math.max(0, parseInt(document.getElementById("avFrentesCantInput")?.value, 10) || 0);
+  const personal = Math.max(0, parseInt(document.getElementById("avPersonalInput")?.value, 10) || 0);
+  const trabComunidad = Math.max(0, parseInt(document.getElementById("avTrabComunidadInput")?.value, 10) || 0);
+  const actividadesTxt = (document.getElementById("avActividadesInput")?.value || "").trim();
   const compId = document.getElementById("avComponenteSelect").value ? Number(document.getElementById("avComponenteSelect").value) : null;
-  const desc = document.getElementById("avDescripcionInput").value.trim();
+  const obsCorte = (document.getElementById("avDescripcionInput")?.value || "").trim();
+  const desc = obsCorte || actividadesTxt;
   const fProy = document.getElementById("avFechaProyectadaProp").value || null;
   const btn = document.getElementById("btnEnviarAvanceSem");
 
   if (Number.isNaN(pct) || pct < 0 || pct > 100) {
     alert("El porcentaje debe estar entre 0 y 100.");
+    return;
+  }
+  if (trabComunidad > personal) {
+    alert(`Los Trabajadores de la Comunidad (${trabComunidad}) no pueden superar el Total de Trabajadores en Obra (${personal}).`);
+    document.getElementById("avTrabComunidadInput")?.focus();
+    return;
+  }
+  if (!actividadesTxt) {
+    alert("Indica las actividades en ejecución o ejecutadas.");
+    document.getElementById("avActividadesInput")?.focus();
     return;
   }
 
@@ -1092,8 +1126,11 @@ async function guardarAvanceSemanal(e) {
       autor_nombre: auth.perfil?.nombre_completo || "Usuario FVR",
       autor_rol: auth.rolEfectivo,
       descripcion: desc,
+      actividades_ejecucion: actividadesTxt,
       avance_acumulado_pct: pct,
+      cantidad_frentes_trabajo: frentesCant,
       personal_reportado: personal,
+      trabajadores_comunidad: trabComunidad,
       latitud: gpsAvance.lat,
       longitud: gpsAvance.lng,
       capturado_en: new Date().toISOString(),
@@ -1116,19 +1153,14 @@ async function guardarAvanceSemanal(e) {
         .eq("id", solId);
     }
 
-    const cambiosObra = {};
     if (fProy) {
-      cambiosObra.fecha_culminacion_proyectada = fProy;
-      cambiosObra.fecha_proyectada_validada = auth.rolEfectivo === "INSPECCION" || auth.rolEfectivo === "SUPER_ADMIN";
-    }
-    if (personal !== null && !Number.isNaN(personal)) {
-      cambiosObra.cantidad_personal = personal;
-    }
-    if (Object.keys(cambiosObra).length > 0) {
-      await supabase.from("obras").update(cambiosObra).eq("id", Number(obra.id));
+      await supabase
+        .from("obras")
+        .update({ fecha_culminacion_proyectada: fProy, fecha_proyectada_validada: false })
+        .eq("id", Number(obra.id));
     }
 
-    alert("Reporte semanal enviado exitosamente a la bandeja de validación.");
+    alert("Reporte enviado a la Bandeja de Validación. Los frentes, trabajadores, trabajadores de la comunidad, % de avance y actividades se oficializarán al ser validados por Inspección.");
     e.target.reset();
     gpsAvance = { lat: null, lng: null };
     document.getElementById("txtGpsAvanceSem").textContent = "";
@@ -1211,8 +1243,12 @@ function renderizarBandejaValidacion() {
             <strong style="font-size:1rem;">${formatearPct(a.avance_acumulado_pct)}</strong>
             <small style="display:block; color:var(--texto-suave);">${escaparHtml(TIPO_LABELS[a.tipo_reporte] || "Semanal")}</small>
           </td>
-          <td style="font-size:0.81rem;">
-            <div>${escaparHtml(a.descripcion || "—")}</div>
+          <td style="font-size:0.8rem;">
+            <div style="margin-bottom:4px; font-size:0.74rem; color:var(--primario); font-weight:700;">
+              Frentes: ${Number(a.cantidad_frentes_trabajo) || 0} · Trabajadores: ${Number(a.personal_reportado) || 0} · Comunidad: ${Number(a.trabajadores_comunidad) || 0}
+            </div>
+            ${a.actividades_ejecucion ? `<div style="white-space:pre-line; font-size:0.76rem; background:var(--superficie-suave); padding:5px 7px; border-radius:6px; border:1px solid var(--borde); margin-bottom:4px;">${escaparHtml(a.actividades_ejecucion)}</div>` : ""}
+            ${a.descripcion && a.descripcion !== a.actividades_ejecucion ? `<div>${escaparHtml(a.descripcion)}</div>` : ""}
             <small style="display:block; color:var(--texto-suave); margin-top:2px;">Por: ${escaparHtml(a.autor_nombre || "—")} (${escaparHtml(a.autor_rol || "—")})</small>
           </td>
           <td>
@@ -1306,7 +1342,28 @@ function renderizarBandejaValidacion() {
         return;
       }
 
-      alert(`Reporte marcado como ${decision.toUpperCase()} (Nivel: ${NIVEL_LABELS[permiso.nivel] || permiso.nivel}).`);
+      if (decision === "validado" && item?.obra_id) {
+        const updObraVal = {};
+        if (item.personal_reportado !== null && item.personal_reportado !== undefined) {
+          updObraVal.cantidad_personal = Number(item.personal_reportado) || 0;
+        }
+        if (item.cantidad_frentes_trabajo !== null && item.cantidad_frentes_trabajo !== undefined) {
+          updObraVal.cantidad_frentes_trabajo = Number(item.cantidad_frentes_trabajo) || 0;
+        }
+        if (item.trabajadores_comunidad !== null && item.trabajadores_comunidad !== undefined) {
+          updObraVal.trabajadores_comunidad = Number(item.trabajadores_comunidad) || 0;
+        }
+        const actValidada = String(item.actividades_ejecucion || item.descripcion || "").trim();
+        if (actValidada) {
+          updObraVal.actividades_ejecucion_validadas = actValidada;
+          updObraVal.frentes_trabajo = actValidada.split(/\r?\n/).slice(0, 4).join(" · ");
+        }
+        if (Object.keys(updObraVal).length > 0) {
+          await supabase.from("obras").update(updObraVal).eq("id", Number(item.obra_id));
+        }
+      }
+
+      alert(`Reporte marcado como ${decision.toUpperCase()} (Nivel: ${NIVEL_LABELS[permiso.nivel] || permiso.nivel}).${decision === "validado" ? " Las cifras de avance, frentes, trabajadores y actividades quedaron oficializadas para la Ficha de Entrega." : ""}`);
       await window.FVR_APP.recargarDatos();
       await cargarDatosBloque2();
     });
