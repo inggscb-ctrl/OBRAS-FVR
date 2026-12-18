@@ -498,10 +498,39 @@ function inyectarEstilosFichaEntrega() {
       flex-shrink: 0;
     }
 
-    .fe-header-logo img {
-      height: 54px;
+    .fe-logos-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 13px;
+      border-radius: 9px;
+      background: linear-gradient(120deg, #0b2247 0%, #143870 100%);
+      border-bottom: 3px solid #d4a017;
+      box-shadow: 0 2px 8px rgba(11, 34, 71, 0.22);
+    }
+
+    .fe-logo-pres-png {
+      height: 34px;
       width: auto;
+      display: block;
       object-fit: contain;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+    }
+
+    .fe-logo-fvr-png {
+      height: 42px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.3));
+    }
+
+    .fe-logo-sep-png {
+      width: 1px;
+      height: 28px;
+      background: rgba(255, 255, 255, 0.32);
+      display: inline-block;
+      flex-shrink: 0;
     }
 
     .fe-grid-main {
@@ -1149,7 +1178,11 @@ function renderLaminaFotosHtml(tituloEtapa, slotClave, obra, subUbicacion, fotos
         </div>
         <div class="fe-header-logo">
           <button type="button" class="secundario no-print-entrega btn-fe-elegir-slot" data-fe-slot="${escaparHtml(slotClave)}" style="padding:4px 9px; font-size:0.72rem; border-color:#e11d48; color:#e11d48;">🖼 Elegir del Banco</button>
-          <img src="./Logo Vzla Renace.png" alt="Plan Venezuela Renace" onerror="this.style.display='none'" />
+          <div class="fe-logos-pill">
+            <img src="./logo-presidencia-blanco.png" alt="Despacho de la Presidencia" class="fe-logo-pres-png" onerror="this.style.display='none'" />
+            <span class="fe-logo-sep-png" aria-hidden="true"></span>
+            <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fe-logo-fvr-png" onerror="this.style.display='none'" />
+          </div>
         </div>
       </div>
 
@@ -1428,7 +1461,11 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
             </div>
           </div>
           <div class="fe-header-logo">
-            <img src="./Logo Vzla Renace.png" alt="Plan Venezuela Renace" onerror="this.style.display='none'" />
+            <div class="fe-logos-pill">
+              <img src="./logo-presidencia-blanco.png" alt="Despacho de la Presidencia" class="fe-logo-pres-png" onerror="this.style.display='none'" />
+              <span class="fe-logo-sep-png" aria-hidden="true"></span>
+              <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fe-logo-fvr-png" onerror="this.style.display='none'" />
+            </div>
           </div>
         </div>
 

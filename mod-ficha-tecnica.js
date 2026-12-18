@@ -157,8 +157,55 @@ function inyectarEstilosFichaTecnica() {
       background: linear-gradient(120deg, #0b2247 0%, #143870 72%, #1e4b8f 100%);
       color: #ffffff;
       border-radius: 11px;
-      padding: 15px 18px;
+      padding: 13px 18px 16px;
       border-bottom: 4px solid #d4a017;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ft-banner-top-logos {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .ft-logos-png-pair {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      flex-shrink: 0;
+    }
+
+    .ft-logo-pres-png {
+      height: 36px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.28));
+    }
+
+    .ft-logo-fvr-png {
+      height: 44px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.3));
+    }
+
+    .ft-logo-sep-png {
+      width: 1px;
+      height: 30px;
+      background: rgba(255, 255, 255, 0.32);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .ft-banner-body {
       display: grid;
       grid-template-columns: 1fr auto;
       gap: 14px;
@@ -545,7 +592,7 @@ function inyectarEstilosFichaTecnica() {
     }
 
     @media (max-width: 960px) {
-      .ft-banner { grid-template-columns: 1fr; }
+      .ft-banner-body { grid-template-columns: 1fr; }
       .ft-resumen-etq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .ft-viv-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .ft-info-grid { grid-template-columns: 1fr; }
@@ -801,6 +848,17 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
     <div class="ft-doc-wrap">
       <!-- ENCABEZADO TÉCNICO -->
       <header class="ft-banner">
+        <div class="ft-banner-top-logos">
+          <div class="ft-logos-png-pair">
+            <img src="./logo-presidencia-blanco.png" alt="Despacho de la Presidencia" class="ft-logo-pres-png" onerror="this.style.display='none'" />
+            <span class="ft-logo-sep-png" aria-hidden="true"></span>
+            <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="ft-logo-fvr-png" onerror="this.style.display='none'" />
+          </div>
+          <div style="text-align:right; font-size:0.72rem; font-weight:800; letter-spacing:0.6px; color:#fde68a; text-transform:uppercase; line-height:1.25;">
+            FICHA TÉCNICA INTEGRAL DE OBRA<br/><span style="color:#dbeafe; font-weight:700;">FUNDACIÓN VENEZUELA RENACE</span>
+          </div>
+        </div>
+        <div class="ft-banner-body">
         <div>
           <div class="ft-banner-code">
             <span>${escaparHtml(o.codigo)} · ID ${escaparHtml(o.id)}</span>
@@ -840,6 +898,7 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
             ${m.deltaSemanal !== null && m.deltaSemanal !== undefined ? ` · Δ ${m.deltaSemanal > 0 ? "+" : ""}${fmtPct(m.deltaSemanal)}` : ""}
           </small>
           ${m.pendientesValidacion > 0 ? `<small style="color:#fde047; margin-top:2px;">${m.pendientesValidacion} corte(s) por validar</small>` : ""}
+        </div>
         </div>
       </header>
 

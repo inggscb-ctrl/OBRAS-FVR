@@ -748,6 +748,33 @@ function inyectarEstilosFichaMaestra() {
       margin-top: 2px;
       text-transform: uppercase;
     }
+    .fm-logos-png-pair {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .fm-logo-pres-png {
+      height: 36px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.3));
+    }
+    .fm-logo-fvr-png {
+      height: 44px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.32));
+    }
+    .fm-logo-sep-png {
+      width: 1px;
+      height: 30px;
+      background: rgba(255, 255, 255, 0.32);
+      display: inline-block;
+      flex-shrink: 0;
+    }
 
     .fm-meta-strip {
       margin-top: 9px;
@@ -981,12 +1008,18 @@ function inyectarEstilosFichaMaestra() {
 
     .fm-impacto-bar {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr auto;
+      grid-template-columns: 1fr auto;
+      align-items: stretch;
+      background: #f1f5f9;
+      border-top: 2px solid #cbd5e1;
+    }
+    .fm-imp-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
       align-items: center;
       padding: 10px 16px;
-      background: linear-gradient(90deg, #e2e8f0 0%, #f1f5f9 62%, #0b2247 62%, #0b2247 100%);
-      border-top: 2px solid #cbd5e1;
+      background: linear-gradient(90deg, #e2e8f0 0%, #f1f5f9 100%);
     }
     .fm-imp-dato {
       text-align: center;
@@ -1007,15 +1040,12 @@ function inyectarEstilosFichaMaestra() {
     .fm-brand-logo-box {
       display: flex;
       align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-      padding-left: 14px;
+      justify-content: center;
+      gap: 10px;
+      padding: 8px 18px;
+      background: linear-gradient(120deg, #0b2247 0%, #143870 100%);
+      border-left: 3px solid #d4a017;
       color: #ffffff;
-    }
-    .fm-brand-logo-box img {
-      height: 44px;
-      width: auto;
-      object-fit: contain;
     }
 
     .fm-modal-overlay {
@@ -1051,8 +1081,8 @@ function inyectarEstilosFichaMaestra() {
       .fm-comp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .fm-meta-strip { grid-template-columns: 1fr; }
       .fm-actores-strip, .fm-fechas-strip { border-left: none; padding-left: 0; }
-      .fm-impacto-bar { grid-template-columns: repeat(2, 1fr); background: #f1f5f9; }
-      .fm-brand-logo-box { background: #0b2247; padding: 8px 12px; border-radius: 8px; justify-content: center; }
+      .fm-impacto-bar { grid-template-columns: 1fr; background: #f1f5f9; }
+      .fm-brand-logo-box { border-left: none; border-top: 3px solid #d4a017; padding: 10px 14px; justify-content: center; }
     }
     @media (max-width: 640px) {
       .fm-metas-4 { grid-template-columns: repeat(2, 1fr); }
@@ -1102,6 +1132,9 @@ function inyectarEstilosFichaMaestra() {
       }
       body.imprimiendo-ficha-maestra .fm-fotos-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-impacto-bar {
+        grid-template-columns: 1fr auto !important;
       }
     }
   `;
@@ -1482,8 +1515,10 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                 <h1>PLAN VENEZUELA RENACE</h1>
                 <small>RECONSTRUCCIÓN Y DESARROLLO DE ${escaparHtml(estadoNombre)}</small>
               </div>
-              <div style="text-align:right; font-size:0.69rem; color:#fde68a; font-weight:700; line-height:1.25;">
-                INFRAESTRUCTURA · COMUNIDADES<br/>BIENESTAR · PROGRESO
+              <div class="fm-logos-png-pair">
+                <img src="./logo-presidencia-blanco.png" alt="Despacho de la Presidencia" class="fm-logo-pres-png" onerror="this.style.display='none'" />
+                <span class="fm-logo-sep-png" aria-hidden="true"></span>
+                <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fm-logo-fvr-png" onerror="this.style.display='none'" />
               </div>
             </div>
 
@@ -1596,23 +1631,24 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
         ${togglesFicha.impacto
           ? `
           <footer class="fm-impacto-bar">
-            <div class="fm-imp-dato">
-              <small>FAMILIAS</small>
-              <strong>${fmtNum(famMostradas)}</strong>
-            </div>
-            <div class="fm-imp-dato">
-              <small>HABITANTES</small>
-              <strong>${fmtNum(habMostrados)}</strong>
-            </div>
-            <div class="fm-imp-dato">
-              <small>TRABAJADORES</small>
-              <strong>${fmtNum(o.metricas?.personal || 0)}</strong>
+            <div class="fm-imp-kpis">
+              <div class="fm-imp-dato">
+                <small>FAMILIAS</small>
+                <strong>${fmtNum(famMostradas)}</strong>
+              </div>
+              <div class="fm-imp-dato">
+                <small>HABITANTES</small>
+                <strong>${fmtNum(habMostrados)}</strong>
+              </div>
+              <div class="fm-imp-dato">
+                <small>TRABAJADORES</small>
+                <strong>${fmtNum(o.metricas?.personal || 0)}</strong>
+              </div>
             </div>
             <div class="fm-brand-logo-box">
-              <img src="./Logo Vzla Renace.png" alt="Plan Venezuela Renace" onerror="this.style.display='none'" />
-              <div style="font-size:0.78rem; font-weight:900; line-height:1.1; text-align:right;">
-                PLAN<br/><span style="color:#fde68a;">VENEZUELA</span><br/>renace
-              </div>
+              <img src="./logo-presidencia-blanco.png" alt="Despacho de la Presidencia" class="fm-logo-pres-png" style="height:34px;" onerror="this.style.display='none'" />
+              <span class="fm-logo-sep-png" style="height:28px;" aria-hidden="true"></span>
+              <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fm-logo-fvr-png" style="height:42px;" onerror="this.style.display='none'" />
             </div>
           </footer>`
           : ""}
