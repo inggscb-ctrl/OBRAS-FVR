@@ -900,7 +900,30 @@ function pintarResumenEntregasObra(lista) {
   `;
 }
 
+function asegurarMontajeBloquesEnSlot() {
+  if (!document.getElementById("panelGestionBloques")) {
+    crearInterfazBloques();
+  }
+  const panel = document.getElementById("panelGestionBloques");
+  const slot = document.getElementById("slotModBloques");
+  if (!panel) return;
+  if (slot) {
+    if (panel.parentElement !== slot) {
+      slot.appendChild(panel);
+      panel.classList.remove("contenedor");
+      const innerCard = panel.firstElementChild;
+      if (innerCard && innerCard.classList.contains("card")) {
+        innerCard.classList.remove("card");
+        innerCard.style.borderTop = "";
+      }
+      document.getElementById("btnCerrarBloques")?.remove();
+    }
+    panel.classList.remove("oculto");
+  }
+}
+
 async function cargarBloquesDeObraActual() {
+  asegurarMontajeBloquesEnSlot();
   const subtitulo = document.getElementById("blqSubtituloObra");
   const tbody = document.getElementById("blqTablaListado");
   const form = document.getElementById("formBloqueObra");

@@ -2284,12 +2284,7 @@ function adaptarInterfazAjustesIntegrales() {
         alert(
           `Datos generales guardados. Se crearon automáticamente ${resAutoItems.creados} ítem(s) en "2. Edificios / Casas y Datos Comunitarios" para cargar el detalle de cada uno.`
         );
-        cambiarTabEditarObra("edificios");
-        setTimeout(() => {
-          if (resAutoItems.primerIdCreado) {
-            window.FVR_BLOQUES?.editarPorId?.(resAutoItems.primerIdCreado);
-          }
-        }, 250);
+        cambiarTabEditarObra("edificios", { editarBloqueId: resAutoItems.primerIdCreado });
       } else {
         alert("Obra, etiqueta y ubicación en mapa actualizadas exitosamente.");
         secEd.classList.add("oculto");
@@ -2300,7 +2295,7 @@ function adaptarInterfazAjustesIntegrales() {
   simplificarFormularioAsignarObra();
 }
 
-function cambiarTabEditarObra(tab = "general") {
+function cambiarTabEditarObra(tab = "general", opts = {}) {
   const mapaTabs = {
     general: ["tabEditObraGeneral", "vistaEditObraGeneral"],
     edificios: ["tabEditObraEdificios", "vistaEditObraEdificios"],
@@ -2318,7 +2313,11 @@ function cambiarTabEditarObra(tab = "general") {
     }
   });
   if (tab === "edificios") {
-    window.FVR_BLOQUES?.cargar?.();
+    Promise.resolve(window.FVR_BLOQUES?.cargar?.()).then(() => {
+      if (opts?.editarBloqueId) {
+        window.FVR_BLOQUES?.editarPorId?.(opts.editarBloqueId);
+      }
+    });
   } else if (tab === "entrega") {
     window.FVR_FICHA_ENTREGA?.renderizarArmadorEmbebido?.(obraActual);
   }
@@ -3864,7 +3863,6 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
   [
     "panelCronogramaAlertas",
     "panelDashboardEstadal",
-    "panelGestionBloques",
     "panelGestionFotos",
     "panelDirectorioFVR",
     "panelAvancesSemanales",
