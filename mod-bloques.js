@@ -4,6 +4,7 @@ import { supabase, calcularEmisorEtiqueta } from "./supabase-api.js";
 const ETIQUETAS_PERMITIDAS = new Set(["ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS", "NEGRO"]);
 
 let bloqueEditandoId = null;
+let pasarAlSiguienteDespuesDeGuardar = false;
 let bloquesActualesObra = [];
 let pickerBloque = null;
 
@@ -43,7 +44,7 @@ function textoEmisorBloque(color) {
 function puedeEditarBloquesEnObra(auth, obra) {
   if (!obra) return false;
   const rol = String(auth.rolEfectivo || "").toUpperCase();
-  if (rol === "SUPER_ADMIN") return true;
+  if (rol === "SUPER_ADMIN" || rol === "DIRECTOR_GENERAL") return true;
   if (rol === "INGENIERO_SUPERVISOR") {
     return Boolean(window.FVR_APP?.esUsuarioSupervisorDeObra?.(obra, auth));
   }
@@ -56,13 +57,21 @@ function puedeEliminarBloquesEnObra(auth, obra) {
 
 // Sincroniza automáticamente la sumatoria exacta de edificios/casas hacia la tabla obras para coincidir 100% con la Ficha
 async function sincronizarSumatoriaBloquesEnObra(obraId) {
-  const { data: blqs, error } = await supabase
-    .from("seguimiento_edificaciones_bloques")
-    .select("tipo_unidad, n_modulos, unidades_total, familias, personas")
-    .eq("id_obra", Number(obraId));
+  const [{ data: blqs, error }, { data: obraRow }] = await Promise.all([
+    supabase
+      .from("seguimiento_edificaciones_bloques")
+      .select("tipo_unidad, n_modulos, unidades_total, familias, personas")
+      .eq("id_obra", Number(obraId)),
+    supabase
+      .from("obras")
+      .select("n_edificios, n_apartamentos, n_casas")
+      .eq("id", Number(obraId))
+      .maybeSingle()
+  ]);
   if (error || !Array.isArray(blqs) || blqs.length === 0) return;
 
   let nEdif = 0;
+  let nEdifConUnidades = 0;
   let nMod = 0;
   let nAptos = 0;
   let nCasas = 0;
@@ -71,24 +80,137 @@ async function sincronizarSumatoriaBloquesEnObra(obraId) {
   for (const b of blqs) {
     const esCasa = String(b.tipo_unidad || "Edificio").toLowerCase().includes("casa");
     const tot = enteroPositivo(b.unidades_total);
-    if (esCasa) nCasas += tot;
-    else {
+    if (esCasa) {
+      nCasas += tot > 0 ? tot : 1;
+    } else {
       nEdif += 1;
+      if (tot > 0) nEdifConUnidades += 1;
       nAptos += tot;
     }
     nMod += enteroPositivo(b.n_modulos);
     nFam += enteroPositivo(b.familias);
     nPers += enteroPositivo(b.personas);
   }
+
+  const aptosPrev = enteroPositivo(obraRow?.n_apartamentos);
+  const todosEdifsCompletos = nEdif === 0 || nEdifConUnidades === nEdif;
   const cambios = {
     n_edificios: nEdif,
     n_modulos: nMod,
-    n_apartamentos: nAptos,
+    n_apartamentos: todosEdifsCompletos ? nAptos : Math.max(aptosPrev, nAptos),
     n_casas: nCasas
   };
   if (nFam > 0) cambios.familias_beneficiadas = nFam;
   if (nPers > 0) cambios.habitantes_beneficiados = nPers;
   await supabase.from("obras").update(cambios).eq("id", Number(obraId));
+}
+
+function esBloquePendienteDetalle(b) {
+  const esCasa = String(b.tipo_unidad || "Edificio").toLowerCase().includes("casa");
+  const h = String(b.hallazgos_tecnicos || "").trim();
+  if (h === "Pendiente por cargar detalle técnico.") return true;
+  if (!esCasa && enteroPositivo(b.unidades_total) === 0) return true;
+  return false;
+}
+
+async function asegurarItemsDesdeMetas(obraId, { cantEdificios = 0, cantCasas = 0, semaforoObra = "GRIS" } = {}) {
+  const oid = Number(obraId);
+  if (!oid) return { ok: false, creados: 0, primerIdCreado: null };
+
+  const targetEdif = Math.min(200, enteroPositivo(cantEdificios));
+  const targetCasas = Math.min(200, enteroPositivo(cantCasas));
+  if (targetEdif === 0 && targetCasas === 0) {
+    return { ok: true, creados: 0, primerIdCreado: null };
+  }
+
+  const { data: existentes, error: errQ } = await supabase
+    .from("seguimiento_edificaciones_bloques")
+    .select("id, tipo_unidad, unidades_total, bloque")
+    .eq("id_obra", oid)
+    .order("id", { ascending: true });
+
+  if (errQ) return { ok: false, creados: 0, error: errQ.message };
+
+  const lista = existentes || [];
+  let existEdif = 0;
+  let existCasas = 0;
+  for (const b of lista) {
+    const tipoLow = String(b.tipo_unidad || "Edificio").toLowerCase();
+    if (tipoLow.includes("casa")) {
+      existCasas += tipoLow.includes("grupo") ? Math.max(1, enteroPositivo(b.unidades_total)) : 1;
+    } else {
+      existEdif += 1;
+    }
+  }
+
+  const faltanEdif = Math.max(0, targetEdif - existEdif);
+  const faltanCasas = Math.max(0, targetCasas - existCasas);
+  if (faltanEdif === 0 && faltanCasas === 0) {
+    return { ok: true, creados: 0, primerIdCreado: null };
+  }
+
+  const etqBase = claseEtiqueta(semaforoObra || "GRIS");
+  const emisorBase = calcularEmisorEtiqueta(etqBase, "");
+  const nuevos = [];
+
+  for (let i = 1; i <= faltanEdif; i++) {
+    const nro = existEdif + i;
+    nuevos.push({
+      id_obra: oid,
+      tipo_unidad: "Edificio",
+      bloque: `Edificio ${nro}`,
+      etiqueta_habitabilidad: etqBase,
+      emisor_etiqueta: emisorBase,
+      n_modulos: 0,
+      unidades_total: 0,
+      unidades_sin_intervenir: 0,
+      unidades_en_ejecucion: 0,
+      unidades_culminadas: 0,
+      unidades_entregadas: 0,
+      unidades_intervenidas: 0,
+      unidades_por_intervenir: 0,
+      familias: 0,
+      personas: 0,
+      hallazgos_tecnicos: "Pendiente por cargar detalle técnico."
+    });
+  }
+
+  for (let j = 1; j <= faltanCasas; j++) {
+    const nro = existCasas + j;
+    nuevos.push({
+      id_obra: oid,
+      tipo_unidad: "Casa",
+      bloque: `Casa ${nro}`,
+      etiqueta_habitabilidad: etqBase,
+      emisor_etiqueta: emisorBase,
+      n_modulos: 0,
+      unidades_total: 1,
+      unidades_sin_intervenir: 0,
+      unidades_en_ejecucion: 0,
+      unidades_culminadas: 0,
+      unidades_entregadas: 0,
+      unidades_intervenidas: 0,
+      unidades_por_intervenir: 1,
+      familias: 1,
+      personas: 0,
+      hallazgos_tecnicos: "Pendiente por cargar detalle técnico."
+    });
+  }
+
+  const { data: insertados, error: errIns } = await supabase
+    .from("seguimiento_edificaciones_bloques")
+    .insert(nuevos)
+    .select("id");
+
+  if (errIns) {
+    return { ok: false, creados: 0, error: errIns.message };
+  }
+
+  return {
+    ok: true,
+    creados: (insertados || nuevos).length,
+    primerIdCreado: insertados?.[0]?.id ?? null
+  };
 }
 
 function claseEtiqueta(texto) {
@@ -118,6 +240,72 @@ function inyectarEstilosBloques() {
   const style = document.createElement("style");
   style.id = "estilosModBloquesV5";
   style.textContent = `
+    .blq-items-bar {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--borde, #cbd5e1);
+      background: var(--superficie, #ffffff);
+    }
+    .blq-items-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .blq-item-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--borde, #cbd5e1);
+      background: var(--superficie-suave, #f8fafc);
+      color: var(--texto, #0f172a);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .blq-item-chip:hover {
+      border-color: #0d9488;
+      transform: translateY(-1px);
+    }
+    .blq-item-chip.activo {
+      background: #0d9488 !important;
+      color: #ffffff !important;
+      border-color: #0d9488 !important;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.22);
+    }
+    .blq-item-chip.pendiente {
+      border-style: dashed;
+      border-color: #d97706;
+      background: #fffbeb;
+      color: #92400e;
+    }
+    .blq-item-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(15, 23, 42, 0.35);
+      flex-shrink: 0;
+    }
+    .blq-edit-banner {
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #ccfbf1;
+      border: 1px solid #0d9488;
+      color: #115e59;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
     .tira-viviendas-ficha {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -296,7 +484,12 @@ function crearInterfazBloques() {
 
         <div id="blqAvisoSoloLectura" class="oculto" style="margin-top:12px; padding:10px 12px; border-radius:8px; background:#fef9c3; border:1px solid #fde047; color:#854d0e; font-size:0.82rem;"></div>
 
+        <div id="blqAvisoFaltantesMetas" class="oculto" style="margin-top:12px; padding:10px 14px; border-radius:9px; background:#eff6ff; border:1.5px solid #2563eb; color:#1e3a8a; font-size:0.82rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;"></div>
+
+        <div id="blqBarraItemsRapidos" class="blq-items-bar oculto"></div>
+
         <form id="formBloqueObra" style="margin-top:14px; padding:14px; border:1px solid var(--borde); border-radius:10px; background:var(--superficie-suave);">
+          <div id="blqEditandoBanner" class="blq-edit-banner oculto"></div>
           <strong style="display:block; font-size:0.9rem; color:var(--primario); margin-bottom:8px;">1. Identificación, Etiqueta de Habitabilidad e Inspección</strong>
           <div class="grid-2">
             <div>
@@ -506,7 +699,8 @@ function crearInterfazBloques() {
 
           <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
             <button type="submit" id="btnGuardarBloque" style="background:#0d9488;">Guardar Edificio / Casa</button>
-            <button type="button" id="btnCancelarEdicionBloque" class="secundario oculto">Cancelar Edición</button>
+            <button type="button" id="btnGuardarYSiguienteBloque" class="oculto" style="background:#0f2c59;">Guardar y pasar al siguiente →</button>
+            <button type="button" id="btnCancelarEdicionBloque" class="secundario oculto">Cancelar / Nuevo Adicional</button>
           </div>
         </form>
 
@@ -591,6 +785,10 @@ function crearInterfazBloques() {
       document.getElementById(id)?.addEventListener("input", recalcularCamposUnidades);
     });
 
+    document.getElementById("btnGuardarYSiguienteBloque")?.addEventListener("click", () => {
+      pasarAlSiguienteDespuesDeGuardar = true;
+      document.getElementById("formBloqueObra")?.requestSubmit();
+    });
     document.getElementById("formBloqueObra").addEventListener("submit", guardarBloqueFormulario);
     actualizarEtiquetasTipoUnidad();
   }
@@ -612,6 +810,9 @@ function limpiarFormularioBloque() {
   const btnCancelar = document.getElementById("btnCancelarEdicionBloque");
   if (btnGuardar) btnGuardar.textContent = "Guardar Edificio / Casa";
   if (btnCancelar) btnCancelar.classList.add("oculto");
+  document.getElementById("btnGuardarYSiguienteBloque")?.classList.add("oculto");
+  document.getElementById("blqEditandoBanner")?.classList.add("oculto");
+  document.querySelectorAll(".blq-item-chip").forEach((ch) => ch.classList.remove("activo"));
 }
 
 function pintarResumenEntregasObra(lista) {
@@ -719,6 +920,8 @@ async function cargarBloquesDeObraActual() {
     if (boxP) boxP.innerHTML = "";
     form?.classList.add("oculto");
     avisoLect?.classList.add("oculto");
+    document.getElementById("blqAvisoFaltantesMetas")?.classList.add("oculto");
+    document.getElementById("blqBarraItemsRapidos")?.classList.add("oculto");
     return;
   }
 
@@ -755,6 +958,7 @@ async function cargarBloquesDeObraActual() {
 
   bloquesActualesObra = data || [];
   pintarResumenEntregasObra(bloquesActualesObra);
+  renderizarAvisoFaltantesYBarraItems(obraActual, bloquesActualesObra, puedeEditar);
 
   if (!bloquesActualesObra.length) {
     tbody.innerHTML = `<tr><td colspan="9">Esta obra aún no tiene edificios ni casas cargados.</td></tr>`;
@@ -845,58 +1049,7 @@ async function cargarBloquesDeObraActual() {
 
   tbody.querySelectorAll(".btn-editar-blq").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const id = Number(btn.getAttribute("data-id"));
-      const item = bloquesActualesObra.find((x) => Number(x.id) === id);
-      if (!item) return;
-
-      bloqueEditandoId = id;
-      document.getElementById("blqTipoUnidad").value = item.tipo_unidad || "Edificio";
-      actualizarEtiquetasTipoUnidad();
-      document.getElementById("blqNombre").value = item.bloque || "";
-      const clsEtq = claseEtiqueta(item.etiqueta_habitabilidad);
-      document.getElementById("blqEtiqueta").value = clsEtq;
-      document.getElementById("blqCertificado").value = item.numero_certificado || "";
-      document.getElementById("blqEmisorHint").textContent = textoEmisorBloque(clsEtq);
-      document.getElementById("blqModulos").value = enteroPositivo(item.n_modulos);
-      document.getElementById("blqAvance").value = item.avance_fisico_bloque || "";
-      document.getElementById("blqFechaEntrega").value = item.fecha_ultima_entrega ? String(item.fecha_ultima_entrega).slice(0, 10) : "";
-
-      document.getElementById("blqUnidadesTotal").value = enteroPositivo(item.unidades_total);
-      document.getElementById("blqUnidadesSinIntervenir").value = enteroPositivo(item.unidades_sin_intervenir);
-      document.getElementById("blqUnidadesEjecucion").value = enteroPositivo(item.unidades_en_ejecucion);
-      document.getElementById("blqUnidadesCulminadas").value = enteroPositivo(item.unidades_culminadas);
-      document.getElementById("blqUnidadesEntregadas").value = enteroPositivo(item.unidades_entregadas);
-      recalcularCamposUnidades();
-
-      const latV = coordOpcional(item.latitud);
-      const lngV = coordOpcional(item.longitud);
-      document.getElementById("blqLat").value = latV !== null ? latV : "";
-      document.getElementById("blqLng").value = lngV !== null ? lngV : "";
-      document.getElementById("wrapMapaBloque")?.classList.add("oculto");
-
-      document.getElementById("blqFechaInspeccion").value = item.fecha_inspeccion_habitabilidad ? String(item.fecha_inspeccion_habitabilidad).slice(0, 10) : "";
-      document.getElementById("blqFamilias").value = enteroPositivo(item.familias);
-      document.getElementById("blqPersonas").value = enteroPositivo(item.personas);
-      document.getElementById("blqFamCarpas").value = enteroPositivo(item.familias_carpas);
-      document.getElementById("blqPersCarpas").value = enteroPositivo(item.personas_carpas);
-      document.getElementById("blqFamRefugio").value = enteroPositivo(item.familias_refugio_solidario);
-      document.getElementById("blqPersRefugio").value = enteroPositivo(item.personas_refugio_solidario);
-      document.getElementById("blqFamCampamento").value = enteroPositivo(item.familias_campamento);
-      document.getElementById("blqPersCampamento").value = enteroPositivo(item.personas_campamento);
-      document.getElementById("blqSituacionFamilias").value = item.situacion_familias || "";
-      document.getElementById("blqEmprendimientos").value = enteroPositivo(item.emprendimientos);
-      document.getElementById("blqComites").value = enteroPositivo(item.comites);
-      document.getElementById("blqLocales").value = enteroPositivo(item.locales_comerciales);
-      document.getElementById("blqComuna").value = item.comuna || "";
-      document.getElementById("blqConsejoComunal").value = item.consejo_comunal || "";
-      document.getElementById("blqCondominio").value = item.condominio || "";
-      document.getElementById("blqSector").value = item.sector_informe || "";
-      document.getElementById("blqClasificacion").value = item.clasificacion_detallada || "";
-      document.getElementById("blqHallazgos").value = item.hallazgos_tecnicos || "";
-
-      document.getElementById("btnGuardarBloque").textContent = "Actualizar Registro";
-      document.getElementById("btnCancelarEdicionBloque").classList.remove("oculto");
-      document.getElementById("formBloqueObra").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      cargarItemBloqueEnFormulario(Number(btn.getAttribute("data-id")));
     });
   });
 
@@ -919,11 +1072,210 @@ async function cargarBloquesDeObraActual() {
   });
 }
 
+
+const COLORES_DOT_BLQ = {
+  ROJO: "#dc2626",
+  AMARILLO: "#eab308",
+  VERDE: "#16a34a",
+  BLANCA: "#ffffff",
+  GRIS: "#64748b",
+  NEGRO: "#0f172a"
+};
+
+function cargarItemBloqueEnFormulario(id, { hacerScroll = true } = {}) {
+  const idx = bloquesActualesObra.findIndex((x) => Number(x.id) === Number(id));
+  if (idx < 0) return;
+  const item = bloquesActualesObra[idx];
+
+  bloqueEditandoId = Number(item.id);
+  document.getElementById("blqTipoUnidad").value = item.tipo_unidad || "Edificio";
+  actualizarEtiquetasTipoUnidad();
+  document.getElementById("blqNombre").value = item.bloque || "";
+  const clsEtq = claseEtiqueta(item.etiqueta_habitabilidad);
+  document.getElementById("blqEtiqueta").value = clsEtq;
+  document.getElementById("blqCertificado").value = item.numero_certificado || "";
+  document.getElementById("blqEmisorHint").textContent = textoEmisorBloque(clsEtq);
+  document.getElementById("blqModulos").value = enteroPositivo(item.n_modulos);
+  document.getElementById("blqAvance").value = item.avance_fisico_bloque || "";
+  document.getElementById("blqFechaEntrega").value = item.fecha_ultima_entrega ? String(item.fecha_ultima_entrega).slice(0, 10) : "";
+
+  document.getElementById("blqUnidadesTotal").value = enteroPositivo(item.unidades_total);
+  document.getElementById("blqUnidadesSinIntervenir").value = enteroPositivo(item.unidades_sin_intervenir);
+  document.getElementById("blqUnidadesEjecucion").value = enteroPositivo(item.unidades_en_ejecucion);
+  document.getElementById("blqUnidadesCulminadas").value = enteroPositivo(item.unidades_culminadas);
+  document.getElementById("blqUnidadesEntregadas").value = enteroPositivo(item.unidades_entregadas);
+  recalcularCamposUnidades();
+
+  const latV = coordOpcional(item.latitud);
+  const lngV = coordOpcional(item.longitud);
+  document.getElementById("blqLat").value = latV !== null ? latV : "";
+  document.getElementById("blqLng").value = lngV !== null ? lngV : "";
+  document.getElementById("wrapMapaBloque")?.classList.add("oculto");
+
+  document.getElementById("blqFechaInspeccion").value = item.fecha_inspeccion_habitabilidad ? String(item.fecha_inspeccion_habitabilidad).slice(0, 10) : "";
+  document.getElementById("blqFamilias").value = enteroPositivo(item.familias);
+  document.getElementById("blqPersonas").value = enteroPositivo(item.personas);
+  document.getElementById("blqFamCarpas").value = enteroPositivo(item.familias_carpas);
+  document.getElementById("blqPersCarpas").value = enteroPositivo(item.personas_carpas);
+  document.getElementById("blqFamRefugio").value = enteroPositivo(item.familias_refugio_solidario);
+  document.getElementById("blqPersRefugio").value = enteroPositivo(item.personas_refugio_solidario);
+  document.getElementById("blqFamCampamento").value = enteroPositivo(item.familias_campamento);
+  document.getElementById("blqPersCampamento").value = enteroPositivo(item.personas_campamento);
+  document.getElementById("blqSituacionFamilias").value = item.situacion_familias || "";
+  document.getElementById("blqEmprendimientos").value = enteroPositivo(item.emprendimientos);
+  document.getElementById("blqComites").value = enteroPositivo(item.comites);
+  document.getElementById("blqLocales").value = enteroPositivo(item.locales_comerciales);
+  document.getElementById("blqComuna").value = item.comuna || "";
+  document.getElementById("blqConsejoComunal").value = item.consejo_comunal || "";
+  document.getElementById("blqCondominio").value = item.condominio || "";
+  document.getElementById("blqSector").value = item.sector_informe || "";
+  document.getElementById("blqClasificacion").value = item.clasificacion_detallada || "";
+  const hRaw = String(item.hallazgos_tecnicos || "").trim();
+  document.getElementById("blqHallazgos").value = hRaw === "Pendiente por cargar detalle técnico." ? "" : hRaw;
+
+  const btnGuardar = document.getElementById("btnGuardarBloque");
+  if (btnGuardar) btnGuardar.textContent = "Guardar Cambios de este Ítem";
+  document.getElementById("btnCancelarEdicionBloque")?.classList.remove("oculto");
+
+  const haySiguiente = idx + 1 < bloquesActualesObra.length;
+  const btnSig = document.getElementById("btnGuardarYSiguienteBloque");
+  if (btnSig) {
+    btnSig.classList.toggle("oculto", !haySiguiente);
+    if (haySiguiente) {
+      btnSig.textContent = `Guardar y pasar a "${bloquesActualesObra[idx + 1].bloque}" →`;
+    }
+  }
+
+  const banner = document.getElementById("blqEditandoBanner");
+  if (banner) {
+    banner.classList.remove("oculto");
+    banner.innerHTML = `
+      <span>Cargando ítem ${idx + 1} de ${bloquesActualesObra.length}: <strong>${escaparHtml(item.bloque)}</strong> (${escaparHtml(item.tipo_unidad || "Edificio")})</span>
+      <span style="font-weight:600; font-size:0.76rem;">Completa sus datos y pulsa Guardar</span>
+    `;
+  }
+
+  document.querySelectorAll(".blq-item-chip").forEach((ch) => {
+    ch.classList.toggle("activo", Number(ch.getAttribute("data-id")) === Number(item.id));
+  });
+
+  if (hacerScroll) {
+    document.getElementById("formBloqueObra")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+function renderizarAvisoFaltantesYBarraItems(obraActual, lista, puedeEditar) {
+  const boxFalt = document.getElementById("blqAvisoFaltantesMetas");
+  const boxChips = document.getElementById("blqBarraItemsRapidos");
+
+  const metaEdif = enteroPositivo(obraActual?.metricas?.edificios);
+  const metaCasas = enteroPositivo(obraActual?.metricas?.casas);
+  let existEdif = 0;
+  let existCasas = 0;
+  for (const b of lista || []) {
+    const tipoLow = String(b.tipo_unidad || "Edificio").toLowerCase();
+    if (tipoLow.includes("casa")) {
+      existCasas += tipoLow.includes("grupo") ? Math.max(1, enteroPositivo(b.unidades_total)) : 1;
+    } else {
+      existEdif += 1;
+    }
+  }
+  const faltanEdif = Math.max(0, metaEdif - existEdif);
+  const faltanCasas = Math.max(0, metaCasas - existCasas);
+  const totalFaltan = faltanEdif + faltanCasas;
+
+  if (boxFalt) {
+    if (puedeEditar && totalFaltan > 0) {
+      const partes = [];
+      if (faltanEdif > 0) partes.push(`${faltanEdif} edificio(s)`);
+      if (faltanCasas > 0) partes.push(`${faltanCasas} casa(s)`);
+      boxFalt.classList.remove("oculto");
+      boxFalt.innerHTML = `
+        <div>
+          <strong>Faltan ${totalFaltan} ítem(s) por crear según Datos Generales (${partes.join(" y ")}).</strong>
+          <small style="display:block; color:#1e40af;">Genera todos los ítems en 1 clic para ir completando la información de cada uno.</small>
+        </div>
+        <button type="button" id="btnGenerarItemsDesdeMetas" style="background:#1d4ed8; padding:6px 13px; font-size:0.78rem;">
+          + Generar ${totalFaltan} ítem(s) automáticamente
+        </button>
+      `;
+      document.getElementById("btnGenerarItemsDesdeMetas")?.addEventListener("click", async () => {
+        const bGen = document.getElementById("btnGenerarItemsDesdeMetas");
+        if (bGen) bGen.disabled = true;
+        const r = await asegurarItemsDesdeMetas(obraActual.id, {
+          cantEdificios: metaEdif,
+          cantCasas: metaCasas,
+          semaforoObra: obraActual.etiquetaClase || "GRIS"
+        });
+        if (bGen) bGen.disabled = false;
+        if (!r.ok) {
+          alert("No se pudieron generar los ítems: " + (r.error || "Error"));
+          return;
+        }
+        await cargarBloquesDeObraActual();
+        await window.FVR_APP?.recargarDatos?.();
+        if (r.primerIdCreado) {
+          cargarItemBloqueEnFormulario(r.primerIdCreado, { hacerScroll: true });
+        }
+      });
+    } else {
+      boxFalt.classList.add("oculto");
+      boxFalt.innerHTML = "";
+    }
+  }
+
+  if (boxChips) {
+    if (lista && lista.length > 0) {
+      const nPend = lista.filter((b) => esBloquePendienteDetalle(b)).length;
+      const nComp = lista.length - nPend;
+      boxChips.classList.remove("oculto");
+      boxChips.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <strong style="font-size:0.84rem; color:var(--primario);">Ítems de esta Obra (${lista.length}) — Haz clic en cualquiera para cargar o editar su información:</strong>
+          <small style="color:var(--texto-suave); font-weight:700;">Completos: <span style="color:#15803d;">${nComp}</span> · Pendientes: <span style="color:#d97706;">${nPend}</span></small>
+        </div>
+        <div class="blq-items-grid">
+          ${lista
+            .map((b, idx) => {
+              const pend = esBloquePendienteDetalle(b);
+              const clsE = claseEtiqueta(b.etiqueta_habitabilidad);
+              const dotColor = COLORES_DOT_BLQ[clsE] || "#64748b";
+              const activo = Number(bloqueEditandoId) === Number(b.id);
+              const totU = enteroPositivo(b.unidades_total);
+              const esCasa = String(b.tipo_unidad || "Edificio").toLowerCase().includes("casa");
+              const subTxt = pend ? "Pendiente" : `✓ ${totU} ${esCasa ? (totU === 1 ? "casa" : "casas") : "aptos"}`;
+              return `
+                <button type="button" class="blq-item-chip ${pend ? "pendiente" : ""} ${activo ? "activo" : ""}" data-id="${b.id}" title="Haz clic para cargar/editar ${escaparHtml(b.bloque)}">
+                  <span class="blq-item-dot" style="background:${dotColor};"></span>
+                  <span>${idx + 1}. ${escaparHtml(b.bloque)}</span>
+                  <span style="font-size:0.68rem; opacity:0.88;">(${subTxt})</span>
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+
+      if (puedeEditar) {
+        boxChips.querySelectorAll(".blq-item-chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            cargarItemBloqueEnFormulario(Number(chip.getAttribute("data-id")), { hacerScroll: true });
+          });
+        });
+      }
+    } else {
+      boxChips.classList.add("oculto");
+      boxChips.innerHTML = "";
+    }
+  }
+}
+
 async function guardarBloqueFormulario(e) {
   e.preventDefault();
   const { obraActual } = window.FVR_APP.obtenerEstado();
   const auth = obtenerAuth();
   if (!obraActual || !puedeEditarBloquesEnObra(auth, obraActual)) {
+    pasarAlSiguienteDespuesDeGuardar = false;
     alert("No tienes permisos para modificar edificios o casas en esta obra.");
     return;
   }
@@ -931,6 +1283,7 @@ async function guardarBloqueFormulario(e) {
   const latVal = document.getElementById("blqLat").value.trim();
   const lngVal = document.getElementById("blqLng").value.trim();
   if (auth.rolEfectivo === "INGENIERO_SUPERVISOR" && (!latVal || !lngVal)) {
+    pasarAlSiguienteDespuesDeGuardar = false;
     alert("Como Ingeniero Supervisor responsable, la ubicación exacta en el mapa es obligatoria para este edificio o casa.");
     document.getElementById("wrapMapaBloque")?.classList.remove("oculto");
     inicializarPickerBloque(null, null);
@@ -1050,16 +1403,35 @@ async function guardarBloqueFormulario(e) {
       .eq("estatus", "PENDIENTE");
   }
 
+  const irAlSiguiente = pasarAlSiguienteDespuesDeGuardar;
+  pasarAlSiguienteDespuesDeGuardar = false;
+
+  let siguienteId = null;
+  if (irAlSiguiente && bloqueEditandoId !== null) {
+    const idxAct = bloquesActualesObra.findIndex((x) => Number(x.id) === Number(bloqueEditandoId));
+    if (idxAct >= 0 && idxAct + 1 < bloquesActualesObra.length) {
+      siguienteId = Number(bloquesActualesObra[idxAct + 1].id);
+    }
+  }
+
   await sincronizarSumatoriaBloquesEnObra(obraActual.id);
-  alert(bloqueEditandoId !== null ? "Registro actualizado (sumatoria de ficha, etiqueta y mapa sincronizados)." : "Edificio / Casa guardado y sumatoria de ficha sincronizada.");
+  const eraEdicion = bloqueEditandoId !== null;
   limpiarFormularioBloque();
   await cargarBloquesDeObraActual();
   await window.FVR_APP.recargarDatos();
+
+  if (siguienteId) {
+    cargarItemBloqueEnFormulario(siguienteId, { hacerScroll: true });
+  } else {
+    alert(eraEdicion ? "Registro actualizado (sumatoria de ficha, etiqueta y mapa sincronizados)." : "Edificio / Casa guardado y sumatoria de ficha sincronizada.");
+  }
 }
 
 window.FVR_BLOQUES = {
   cargar: cargarBloquesDeObraActual,
   limpiar: limpiarFormularioBloque,
+  asegurarItemsDesdeMetas,
+  editarPorId: (id) => cargarItemBloqueEnFormulario(id, { hacerScroll: true }),
   abrirEnEditarObra: () => window.FVR_APP?.abrirEditarObra?.("edificios")
 };
 

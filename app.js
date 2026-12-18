@@ -655,7 +655,7 @@ function renderizarSelectInspectoras(lista, seleccionadoId = "") {
 }
 
 function renderizarSelectSupervisores(lista, seleccionadoId = "") {
-  ["newObraSupervisor", "editObraSupervisor"].forEach((id) => {
+  ["newObraSupervisor"].forEach((id) => {
     const sel = document.getElementById(id);
     if (!sel) return;
     const prev = seleccionadoId !== "" ? String(seleccionadoId) : sel.value;
@@ -714,14 +714,6 @@ function actualizarLabelsPorRol() {
   if (lblEditCulm) lblEditCulm.textContent = textoCulm;
 
   const puedeSup = ROLES_ASIGNAR_SUPERVISOR.has(rol);
-  const selEditSup = document.getElementById("editObraSupervisor");
-  const notaSupEdit = document.getElementById("notaPermisoSupEdit");
-  if (selEditSup) selEditSup.disabled = !puedeSup;
-  if (notaSupEdit) {
-    notaSupEdit.textContent = puedeSup
-      ? "Autorizado para asignar o cambiar al Ingeniero Supervisor responsable (Dirección de Ejecución de Seguimiento y Control de Obras)."
-      : "El único autorizado para asignar o cambiar al Ingeniero Supervisor responsable de la obra es el Director de Ejecución de Seguimiento y Control de Obras (Ing. Osmel Mejías).";
-  }
 
   const colSupNueva = document.getElementById("colSupervisorNuevaObra");
   const avisoSupNueva = document.getElementById("avisoSupNuevaSoloDG");
@@ -1986,13 +1978,6 @@ function adaptarInterfazAjustesIntegrales() {
           <div style="padding:12px; border:1px solid var(--borde); border-radius:9px; background:var(--superficie-suave);">
             <strong style="font-size:0.88rem; display:block; margin-bottom:8px;">Responsables y Actores</strong>
             <div class="grid-2">
-              <div style="grid-column: 1 / -1;">
-                <label for="editObraSupervisor">Ingeniero Supervisor Responsable</label>
-                <select id="editObraSupervisor" style="width:100%;">
-                  <option value="">— Selecciona Ingeniero Supervisor —</option>
-                </select>
-                <small id="notaPermisoSupEdit" style="display:block; margin-top:4px; color:var(--texto-suave);"></small>
-              </div>
               <div>
                 <label for="editObraContratista">Empresa Contratista</label>
                 <select id="editObraContratista" style="width:100%;"></select>
@@ -2029,7 +2014,8 @@ function adaptarInterfazAjustesIntegrales() {
           </div>
 
           <div style="padding:12px; border:1px solid var(--borde); border-radius:9px; background:var(--superficie-suave);">
-            <strong style="font-size:0.88rem; display:block; margin-bottom:8px;">Metas Físicas (Viviendas = Apartamentos + Casas)</strong>
+            <strong style="font-size:0.88rem; display:block; margin-bottom:4px;">Metas Físicas (Viviendas = Apartamentos + Casas)</strong>
+            <small style="display:block; color:var(--texto-suave); margin-bottom:8px;">Al guardar, se crearán automáticamente en la pestaña <strong>2. Edificios / Casas</strong> los ítems correspondientes a la cantidad de edificios y casas indicados.</small>
             <div class="kpis-fila">
               <div>
                 <label for="editObraEdif">Edificios / Torres / Bloques</label>
@@ -2266,31 +2252,48 @@ function adaptarInterfazAjustesIntegrales() {
         longitud: lngVal
       };
 
-      if (ROLES_ASIGNAR_SUPERVISOR.has(rolEf)) {
-        const selSup = document.getElementById("editObraSupervisor");
-        const optSup = selSup?.selectedOptions?.[0];
-        cambios.supervisor_catalogo_id = selSup?.value || null;
-        cambios.ingeniero_supervisor_nombre = selSup?.value ? (optSup?.getAttribute("data-nombre") || optSup?.textContent || "") : null;
-        cambios.ingeniero_supervisor_telefono = selSup?.value ? (optSup?.getAttribute("data-tlf") || null) : null;
-        cambios.ingeniero_supervisor_id = selSup?.value ? (optSup?.getAttribute("data-profile") || null) : null;
-      }
-
       const btn = document.getElementById("btnGuardarEditarObra");
       btn.disabled = true;
-      const res = await actualizarObraGeneral(obraActual.id, cambios);
-      btn.disabled = false;
+      const idEditado = obraActual.id;
+      const res = await actualizarObraGeneral(idEditado, cambios);
 
       if (!res.ok) {
+        btn.disabled = false;
         alert("Error al actualizar la obra: " + (res.error || "Revisa los datos"));
         return;
       }
 
-      alert("Obra, etiqueta y ubicación en mapa actualizadas exitosamente.");
-      secEd.classList.add("oculto");
-      const idEditado = obraActual.id;
+      const cantEdifMeta = Math.max(0, parseInt(cambios.n_edificios, 10) || 0);
+      const cantCasasMeta = Math.max(0, parseInt(cambios.n_casas, 10) || 0);
+      let resAutoItems = { creados: 0, primerIdCreado: null };
+      if ((cantEdifMeta > 0 || cantCasasMeta > 0) && window.FVR_BLOQUES?.asegurarItemsDesdeMetas) {
+        resAutoItems = await window.FVR_BLOQUES.asegurarItemsDesdeMetas(idEditado, {
+          cantEdificios: cantEdifMeta,
+          cantCasas: cantCasasMeta,
+          semaforoObra: semVal
+        });
+      }
+
+      btn.disabled = false;
+
       const recarga = await cargarSistemaFVR();
       todas = recarga.obras || [];
       aplicarFiltros(idEditado);
+
+      if (resAutoItems?.creados > 0) {
+        alert(
+          `Datos generales guardados. Se crearon automáticamente ${resAutoItems.creados} ítem(s) en "2. Edificios / Casas y Datos Comunitarios" para cargar el detalle de cada uno.`
+        );
+        cambiarTabEditarObra("edificios");
+        setTimeout(() => {
+          if (resAutoItems.primerIdCreado) {
+            window.FVR_BLOQUES?.editarPorId?.(resAutoItems.primerIdCreado);
+          }
+        }, 250);
+      } else {
+        alert("Obra, etiqueta y ubicación en mapa actualizadas exitosamente.");
+        secEd.classList.add("oculto");
+      }
     });
   }
 
@@ -2371,7 +2374,6 @@ function poblarFormularioEditarObra(o) {
   document.getElementById("editObraInicio").value = fIni;
   document.getElementById("editObraCulminacion").value = fCul;
 
-  renderizarSelectSupervisores(catalogos.supervisores, o.actores?.supervisorCatalogoId || "");
   renderizarSelectContratistas(catalogos.contratistas, o.actores?.contratistaId || "");
   renderizarSelectInspectoras(catalogos.inspectoras, o.actores?.inspectoraId || "");
 
