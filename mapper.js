@@ -19,15 +19,17 @@ export function normalizarPorcentaje(valor) {
   return Number(Math.min(100, Math.max(0, pct)).toFixed(2));
 }
 
+const ORDEN_SEVERIDAD_ETQ = ["NEGRO", "ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS"];
+
 export function detectarEtiqueta(textoRaw, certificadoRaw = "") {
   const txt = String(textoRaw || "").toUpperCase().trim();
   const cert = String(certificadoRaw || "").trim();
   let clase = "GRIS";
-  let textoBase = "GRIS · Pendiente CPH";
+  let textoBase = "SIN ETIQUETA (GRIS)";
 
-  if (!txt || txt === "SIN ETIQUETA" || txt === "NEUTRO" || txt.includes("GRIS") || txt.includes("SIN EVALU")) {
+  if (!txt || txt === "SIN ETIQUETA" || txt === "NEUTRO" || txt.includes("GRIS") || txt.includes("SIN EVALU") || txt.includes("SIN INSPEC")) {
     clase = "GRIS";
-    textoBase = "GRIS · Pendiente CPH";
+    textoBase = "SIN ETIQUETA (GRIS)";
   } else if (txt.includes("ROJ")) {
     clase = "ROJO";
     textoBase = "ROJA (CPH)";
@@ -48,6 +50,48 @@ export function detectarEtiqueta(textoRaw, certificadoRaw = "") {
   const texto = cert && clase !== "GRIS" ? `${textoBase} · N° ${cert}` : textoBase;
   const emisor = DEFINICION_ETIQUETAS[clase]?.emisor || "Pendiente CPH";
   return { texto, clase, emisor };
+}
+
+export function normalizarEtiquetasObra(rawArr, semaforoRaw = "", evalTextoRaw = "") {
+  const set = new Set();
+
+  if (Array.isArray(rawArr) && rawArr.length > 0) {
+    for (const item of rawArr) {
+      const up = String(item || "").toUpperCase().trim();
+      if (ORDEN_SEVERIDAD_ETQ.includes(up)) set.add(up);
+      else if (up.includes("ROJ")) set.add("ROJO");
+      else if (up.includes("AMARILL")) set.add("AMARILLO");
+      else if (up.includes("VERD")) set.add("VERDE");
+      else if (up.includes("BLANC")) set.add("BLANCA");
+      else if (up.includes("NEGR")) set.add("NEGRO");
+      else if (up.includes("GRIS")) set.add("GRIS");
+    }
+  }
+
+  if (set.size === 0) {
+    const combo = `${String(semaforoRaw || "")} ${String(evalTextoRaw || "")}`.toUpperCase();
+    if (/\bNEGR[OA]S?\b/.test(combo)) set.add("NEGRO");
+    if (/\bROJ[OA]S?\b/.test(combo)) set.add("ROJO");
+    if (/\bAMARILL[OA]S?\b/.test(combo)) set.add("AMARILLO");
+    if (/\bVERDES?\b/.test(combo)) set.add("VERDE");
+    if (/\bBLANC[OA]S?\b/.test(combo)) set.add("BLANCA");
+  }
+
+  if (set.size > 1 && set.has("GRIS")) set.delete("GRIS");
+  if (set.size === 0) set.add("GRIS");
+
+  return ORDEN_SEVERIDAD_ETQ.filter((k) => set.has(k));
+}
+
+export function formatearEtiquetasTexto(etiquetasClase = [], certRaw = "") {
+  const lista = Array.isArray(etiquetasClase) && etiquetasClase.length ? etiquetasClase : ["GRIS"];
+  const cert = String(certRaw || "").trim();
+  if (lista.length === 1) {
+    return detectarEtiqueta(lista[0], cert).texto;
+  }
+  const nombres = lista.map((k) => DEFINICION_ETIQUETAS[k]?.nombre || k);
+  const base = `${nombres.join(" / ")} (CPH)`;
+  return cert ? `${base} · N° ${cert}` : base;
 }
 
 function enteroPos(v) {
@@ -162,6 +206,7 @@ export function mapObraReal(
     contratistaObj = null,
     inspectoraObj = null,
     supervisorObj = null,
+    supervisoresAsignados = [],
     componentes = [],
     avances = [],
     adjuntos = [],
@@ -222,6 +267,7 @@ export function mapObraReal(
     const candidatosPct = [
       resumen?.avance_validado_pct,
       raw.avance_fisico_general,
+      raw.avance_referencial_seguimiento,
       raw.pct_avance,
       raw.avance_pct
     ];
@@ -262,7 +308,10 @@ export function mapObraReal(
   }
 
   const certObra = String(raw.numero_certificado_etiqueta || "").trim();
-  const etq = detectarEtiqueta(raw.semaforo || raw.evaluacion_texto, certObra);
+  const etiquetasClase = normalizarEtiquetasObra(raw.etiquetas_semaforo, raw.semaforo, raw.evaluacion_texto);
+  const clasePrincipal = etiquetasClase[0] || "GRIS";
+  const etq = detectarEtiqueta(clasePrincipal, certObra);
+  const textoEtiquetaFinal = formatearEtiquetasTexto(etiquetasClase, certObra);
 
   const [latDef, lngDef] = VE_COORDENADAS_ESTADOS[estado] || [10.4806, -66.9036];
   const latVal = numeroOpcional(raw.latitud) ?? numeroOpcional(ultimoAvanceCualquiera?.latitud);
@@ -418,15 +467,48 @@ export function mapObraReal(
     ? `SEG-${String(raw.nro_seguimiento).padStart(3, "0")}`
     : `OBR-${raw.id}`;
 
+  const listaSupervisores = Array.isArray(supervisoresAsignados) && supervisoresAsignados.length > 0
+    ? supervisoresAsignados.map((s, idx) => ({
+        id: Number(s.id),
+        nombre: String(s.nombre || "").trim(),
+        cedula: s.cedula || null,
+        telefono: s.telefono || "—",
+        civ: s.civ || "—",
+        profile_id: s.profile_id || null,
+        esPrincipal: idx === 0 || Boolean(s.esPrincipal)
+      }))
+    : supervisorObj
+    ? [{
+        id: Number(supervisorObj.id),
+        nombre: String(supervisorObj.nombre || "").trim(),
+        cedula: supervisorObj.cedula || null,
+        telefono: supervisorObj.telefono || "—",
+        civ: supervisorObj.civ || "—",
+        profile_id: supervisorObj.profile_id || null,
+        esPrincipal: true
+      }]
+    : [];
+
+  const supPrincipalObj = listaSupervisores[0] || supervisorObj || null;
+  const supervisoresIds = listaSupervisores.map((s) => s.id).filter(Boolean);
   const nombreSup =
-    supervisorObj?.nombre ||
+    (listaSupervisores.length > 0
+      ? listaSupervisores.map((s) => s.nombre).filter(Boolean).join(" / ")
+      : null) ||
     raw.ingeniero_supervisor_nombre ||
     "Por asignar";
   const tlfSup =
-    supervisorObj?.telefono ||
+    (listaSupervisores.length > 0
+      ? listaSupervisores.map((s) => s.telefono).filter((t) => t && t !== "—").join(" / ")
+      : null) ||
     raw.ingeniero_supervisor_telefono ||
     "—";
-  const civSup = supervisorObj?.civ || "—";
+  const civSup =
+    (listaSupervisores.length > 0
+      ? listaSupervisores.map((s) => s.civ).filter((c) => c && c !== "—").join(" / ")
+      : null) ||
+    supPrincipalObj?.civ ||
+    "—";
 
   const categoriaObra = String(raw.categoria_obra || "Habitabilidad");
   const usoEdificacion = String(raw.uso_edificacion || raw.tipologia || "— Sin uso —");
@@ -440,8 +522,10 @@ export function mapObraReal(
     categoriaObra,
     usoEdificacion,
     tipologia: `${categoriaObra} · ${usoEdificacion}`,
-    etiqueta: etq.texto,
-    etiquetaClase: etq.clase,
+    etiqueta: textoEtiquetaFinal,
+    etiquetaClase: clasePrincipal,
+    etiquetasClase,
+    esMixta: etiquetasClase.length > 1,
     emisorEtiqueta: raw.emisor_etiqueta || etq.emisor,
     numeroCertificadoEtiqueta: certObra,
     evaluacionTexto: String(raw.evaluacion_texto || "—"),
@@ -458,8 +542,10 @@ export function mapObraReal(
     actores: {
       contratistaId: raw.contratista_id ?? null,
       inspectoraId: raw.empresa_inspeccion_id ?? null,
-      supervisorCatalogoId: raw.supervisor_catalogo_id ?? null,
-      ingenieroSupervisorId: raw.ingeniero_supervisor_id ?? supervisorObj?.profile_id ?? null,
+      supervisorCatalogoId: supPrincipalObj?.id ?? raw.supervisor_catalogo_id ?? null,
+      supervisoresIds,
+      supervisores: listaSupervisores,
+      ingenieroSupervisorId: raw.ingeniero_supervisor_id ?? supPrincipalObj?.profile_id ?? null,
       ingenieroSupervisor: String(nombreSup),
       ingenieroSupervisorTelefono: String(tlfSup),
       ingenieroSupervisorCiv: String(civSup),

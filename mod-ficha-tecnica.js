@@ -873,19 +873,30 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
             <br/><span style="opacity:0.9; font-size:0.76rem;">GPS: ${escaparHtml(gpsObraTxt)}</span>
           </div>
           <div style="margin-top:8px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-            ${ETIQ_META[normEtqClave(o.etiquetaClase)]?.img && normEtqClave(o.etiquetaClase) !== "BLANCA"
-              ? `<img src="${ETIQ_META[normEtqClave(o.etiquetaClase)].img}" alt="Diagnóstico CPH ${escaparHtml(o.etiqueta)}" class="ft-banner-etq-img ft-img-zoom" onerror="this.style.display='none'" />`
-              : ""}
-            ${obraConCertificado
-              ? `${ETIQ_META[normEtqClave(o.etiquetaClase)]?.img && normEtqClave(o.etiquetaClase) !== "BLANCA" ? `<span class="ft-cert-flecha" aria-hidden="true">→</span>` : ""}
-                 <img src="./cert-habitabilidad-blanca.jpg" alt="Certificado de Habitabilidad — ${escaparHtml(o.nombre)}" class="ft-banner-etq-img ft-img-zoom" style="border-color:#fde68a;" onerror="this.style.display='none'" />`
-              : ""}
-            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              ${renderPillEtiquetaColor(o.etiquetaClase, o.etiqueta)}
-              ${obraConCertificado ? `<span class="ft-etq-pill" style="background:#ffffff; color:#0f2c59; border-color:#fde68a;">✓ ${escaparHtml(estadoCertObraTxt)}</span>` : ""}
-              ${o.emisorEtiqueta ? `<span style="font-size:0.72rem; color:#dbeafe;">Emisor: <strong>${escaparHtml(o.emisorEtiqueta)}</strong></span>` : ""}
-              ${com.fechaInspeccion ? `<span style="font-size:0.72rem; color:#fde68a;">Inspección Habitabilidad: <strong>${escaparHtml(fmtFecha(com.fechaInspeccion))}</strong></span>` : ""}
-            </div>
+            ${(() => {
+              const listaEtqFt = Array.isArray(o.etiquetasClase) && o.etiquetasClase.length
+                ? o.etiquetasClase.map(normEtqClave)
+                : [normEtqClave(o.etiquetaClase)];
+              const imgsCph = listaEtqFt
+                .filter((k) => k !== "BLANCA" && ETIQ_META[k]?.img)
+                .map((k) => `<img src="${ETIQ_META[k].img}" alt="Diagnóstico CPH ${escaparHtml(ETIQ_META[k].nombre)}" class="ft-banner-etq-img ft-img-zoom" onerror="this.style.display='none'" />`);
+              const certHtml = obraConCertificado
+                ? `${imgsCph.length ? `<span class="ft-cert-flecha" aria-hidden="true">→</span>` : ""}<img src="./cert-habitabilidad-blanca.jpg" alt="Certificado de Habitabilidad — ${escaparHtml(o.nombre)}" class="ft-banner-etq-img ft-img-zoom" style="border-color:#fde68a;" onerror="this.style.display='none'" />`
+                : "";
+              const pillsHtml = listaEtqFt.length > 1
+                ? listaEtqFt.map((k) => renderPillEtiquetaColor(k)).join("")
+                : renderPillEtiquetaColor(listaEtqFt[0], o.etiqueta);
+              return `
+                ${imgsCph.join("")}
+                ${certHtml}
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                  ${pillsHtml}
+                  ${obraConCertificado ? `<span class="ft-etq-pill" style="background:#ffffff; color:#0f2c59; border-color:#fde68a;">✓ ${escaparHtml(estadoCertObraTxt)}</span>` : ""}
+                  ${o.emisorEtiqueta ? `<span style="font-size:0.72rem; color:#dbeafe;">Emisor: <strong>${escaparHtml(o.emisorEtiqueta)}</strong></span>` : ""}
+                  ${com.fechaInspeccion ? `<span style="font-size:0.72rem; color:#fde68a;">Inspección Habitabilidad: <strong>${escaparHtml(fmtFecha(com.fechaInspeccion))}</strong></span>` : ""}
+                </div>
+              `;
+            })()}
           </div>
         </div>
 
@@ -1126,7 +1137,13 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
               <div class="ft-kv-row"><span>Ingeniero Residente</span><span>${escaparHtml(a.residente || "—")}${a.residenteTelefono && a.residenteTelefono !== "—" ? ` · ${escaparHtml(a.residenteTelefono)}` : ""}</span></div>
               <div class="ft-kv-row"><span>Gerencia Técnica / Inspectora</span><span>${escaparHtml(a.inspectora || "—")}</span></div>
               <div class="ft-kv-row"><span>Ingeniero Inspector</span><span>${escaparHtml(a.inspector || "—")}${a.inspectorTelefono && a.inspectorTelefono !== "—" ? ` · ${escaparHtml(a.inspectorTelefono)}` : ""}</span></div>
-              <div class="ft-kv-row"><span>Ing. Supervisor FVR</span><span>${escaparHtml(a.ingenieroSupervisor || "Por asignar")}${a.ingenieroSupervisorCiv && a.ingenieroSupervisorCiv !== "—" ? ` · CIV ${escaparHtml(a.ingenieroSupervisorCiv)}` : ""}${a.ingenieroSupervisorTelefono && a.ingenieroSupervisorTelefono !== "—" ? ` · ${escaparHtml(a.ingenieroSupervisorTelefono)}` : ""}</span></div>
+              <div class="ft-kv-row"><span>Ing. Supervisor(es) FVR</span><span>${
+                Array.isArray(a.supervisores) && a.supervisores.length > 1
+                  ? a.supervisores
+                      .map((s, idx) => `${escaparHtml(s.nombre)}${idx === 0 ? " (Principal)" : ""}${s.civ && s.civ !== "—" ? ` · CIV ${escaparHtml(s.civ)}` : ""}${s.telefono && s.telefono !== "—" ? ` · ${escaparHtml(s.telefono)}` : ""}`)
+                      .join("<br/>")
+                  : `${escaparHtml(a.ingenieroSupervisor || "Por asignar")}${a.ingenieroSupervisorCiv && a.ingenieroSupervisorCiv !== "—" ? ` · CIV ${escaparHtml(a.ingenieroSupervisorCiv)}` : ""}${a.ingenieroSupervisorTelefono && a.ingenieroSupervisorTelefono !== "—" ? ` · ${escaparHtml(a.ingenieroSupervisorTelefono)}` : ""}`
+              }</span></div>
               <div class="ft-kv-row"><span>Vocería Comunal</span><span>${escaparHtml(a.vocera || "—")}${a.telefonoVocera && a.telefonoVocera !== "—" ? ` · ${escaparHtml(a.telefonoVocera)}` : ""}</span></div>
             </div>
           </div>

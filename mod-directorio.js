@@ -1,5 +1,5 @@
 // mod-directorio.js — Directorio Unificado FVR: Contratistas, Inspectoras e Ingenieros Supervisores (con indicadores en vivo)
-import { supabase } from "./supabase-api.js";
+import { supabase, guardarSupervisoresObra } from "./supabase-api.js";
 
 const ROLES_ASIGNAR_SUPERVISOR = new Set([
   "SUPER_ADMIN",
@@ -217,8 +217,17 @@ function pintarIndicadoresDirectorio() {
   }
 
   const obrasSinContratista = todas.filter((o) => !o.actores?.contratistaId).length;
-  const obrasSinSupervisor = todas.filter((o) => !o.actores?.supervisorCatalogoId && (!o.actores?.ingenieroSupervisor || o.actores.ingenieroSupervisor === "Por asignar")).length;
-  const supActivos = new Set(todas.map((o) => o.actores?.supervisorCatalogoId).filter(Boolean)).size;
+  const obrasSinSupervisor = todas.filter((o) => !(o.actores?.supervisoresIds?.length) && !o.actores?.supervisorCatalogoId && (!o.actores?.ingenieroSupervisor || o.actores.ingenieroSupervisor === "Por asignar")).length;
+  const supActivosSet = new Set();
+  for (const o of todas) {
+    const ids = Array.isArray(o.actores?.supervisoresIds) && o.actores.supervisoresIds.length
+      ? o.actores.supervisoresIds
+      : o.actores?.supervisorCatalogoId
+      ? [o.actores.supervisorCatalogoId]
+      : [];
+    ids.forEach((id) => supActivosSet.add(Number(id)));
+  }
+  const supActivos = supActivosSet.size;
 
   box.innerHTML = `
     <div class="kpi-box"><small>Empresas Contratistas</small><div><strong>${listaContratistas.length}</strong></div></div>
@@ -297,7 +306,12 @@ function renderizarTablaDirectorio() {
     }
     const puedeAsigSup = puedeAsignarSupervisor();
     tbody.innerHTML = filas.map((s) => {
-      const cartera = todas.filter((o) => Number(o.actores?.supervisorCatalogoId) === Number(s.id));
+      const cartera = todas.filter((o) => {
+        if (Array.isArray(o.actores?.supervisoresIds) && o.actores.supervisoresIds.length) {
+          return o.actores.supervisoresIds.map(Number).includes(Number(s.id));
+        }
+        return Number(o.actores?.supervisorCatalogoId) === Number(s.id);
+      });
       const st = calcularEstadisticasCartera(cartera);
       return `
         <tr>
@@ -340,13 +354,34 @@ function renderizarTablaDirectorio() {
           alert("No tienes permiso para asignar Ingeniero Supervisor.");
           return;
         }
-        const sup = listaSupervisores.find((s) => Number(s.id) === id);
-        cambios = {
-          supervisor_catalogo_id: id,
-          ingeniero_supervisor_nombre: sup?.nombre || null,
-          ingeniero_supervisor_telefono: sup?.telefono || null,
-          ingeniero_supervisor_id: sup?.profile_id || null
-        };
+        const idsPrev = Array.isArray(obraActual.actores?.supervisoresIds) && obraActual.actores.supervisoresIds.length
+          ? obraActual.actores.supervisoresIds.map(Number)
+          : obraActual.actores?.supervisorCatalogoId
+          ? [Number(obraActual.actores.supervisorCatalogoId)]
+          : [];
+        let idsFinal = [id];
+        if (idsPrev.length > 0 && !idsPrev.includes(id)) {
+          const sumar = confirm(
+            `${obraActual.codigo} ya tiene supervisor(es) asignado(s) (${obraActual.actores?.ingenieroSupervisor || ""}).
+
+` +
+            `Pulsa ACEPTAR para AGREGARLO como co-supervisor adicional, o CANCELAR para REEMPLAZAR al actual.`
+          );
+          idsFinal = sumar ? [...idsPrev, id] : [id];
+        } else if (idsPrev.includes(id)) {
+          idsFinal = idsPrev;
+        }
+        const autor = window.FVR_AUTH?.perfil?.nombre_completo || obtenerRolActual();
+        const resSup = await guardarSupervisoresObra(obraActual.id, idsFinal, autor);
+        if (!resSup.ok) {
+          alert("Error al asignar supervisor(es): " + resSup.error);
+          return;
+        }
+        alert(`Supervisor(es) actualizado(s) en ${obraActual.codigo}.`);
+        await window.FVR_APP.recargarDatos();
+        pintarIndicadoresDirectorio();
+        renderizarTablaDirectorio();
+        return;
       }
 
       const { error } = await supabase.from("obras").update(cambios).eq("id", Number(obraActual.id));

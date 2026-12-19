@@ -229,8 +229,11 @@ function pintarResumen() {
     const st = formatearEstatus(o.estatus);
     porEstatus[st] = (porEstatus[st] || 0) + 1;
 
-    const etq = String(o.etiquetaClase || "GRIS").toUpperCase();
-    porEtiqueta[etq] = (porEtiqueta[etq] || 0) + 1;
+    const etqs = Array.isArray(o.etiquetasClase) && o.etiquetasClase.length > 0
+      ? o.etiquetasClase.map((x) => String(x || "GRIS").toUpperCase())
+      : [String(o.etiquetaClase || "GRIS").toUpperCase()];
+    const claveEtq = etqs.length > 1 ? etqs.join(" / ") : etqs[0];
+    porEtiqueta[claveEtq] = (porEtiqueta[claveEtq] || 0) + 1;
   }
 
   const totalViviendas = totalAptos + totalCasas;
@@ -293,9 +296,13 @@ function pintarResumen() {
     ? filasEtq
         .map(([k, v]) => {
           const pctBarra = lista.length ? Math.round((v / lista.length) * 100) : 0;
+          const partes = k.split(" / ");
+          const badgesHtml = partes.length > 1
+            ? `<span style="display:inline-flex; gap:4px; flex-wrap:wrap;">${partes.map((p) => `<span class="badge badge-${escaparHtml(p)}">${escaparHtml(p)}</span>`).join("")}</span>`
+            : `<span class="badge badge-${escaparHtml(k)}">${escaparHtml(k === "GRIS" ? "SIN ETIQUETA (GRIS)" : k)}</span>`;
           return `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid var(--borde);">
-              <span class="badge badge-${escaparHtml(k)}">${escaparHtml(k)}</span>
+              ${badgesHtml}
               <span><small style="color:var(--texto-suave); margin-right:8px;">${pctBarra}% del total</small><strong>${v}</strong></span>
             </div>
           `;

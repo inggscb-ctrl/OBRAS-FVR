@@ -1340,6 +1340,9 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
 
   const etiquetaTexto = bloqueSelObj ? (bloqueSelObj.etiqueta || o.etiqueta) : o.etiqueta;
   const etiquetaClase = bloqueSelObj ? (bloqueSelObj.etiquetaClase || o.etiquetaClase || "GRIS") : (o.etiquetaClase || "GRIS");
+  const etiquetasListaFM = bloqueSelObj
+    ? [String(etiquetaClase || "GRIS").toUpperCase()]
+    : (Array.isArray(o.etiquetasClase) && o.etiquetasClase.length > 0 ? o.etiquetasClase : [String(etiquetaClase || "GRIS").toUpperCase()]);
   const certInfoFM = evaluarEstadoCertificadoFM(o, bloqueSelObj, avanceMostrado);
 
   const famMostradas = bloqueSelObj && Number(bloqueSelObj.familias) > 0 ? Number(bloqueSelObj.familias) : (Number(o.metricas?.familias) || 0);
@@ -1478,10 +1481,25 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             ${deltaHtml}
             ${togglesFicha.etiqueta
               ? `<div style="margin-top:8px;">
-                   <span class="badge badge-${escaparHtml(etiquetaClase)}" style="font-size:0.68rem;">${escaparHtml(etiquetaTexto)}</span>
-                   ${ETIQUETAS_CPH_IMG_FM[String(etiquetaClase || "").toUpperCase()]
-                     ? `<img src="${ETIQUETAS_CPH_IMG_FM[String(etiquetaClase || "").toUpperCase()]}" alt="Etiqueta Oficial ${escaparHtml(etiquetaTexto)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`
-                     : ""}
+                   <div style="display:flex; flex-wrap:wrap; gap:4px; justify-content:center;">
+                     ${etiquetasListaFM.length > 1
+                       ? etiquetasListaFM
+                           .map((cls) => `<span class="badge badge-${escaparHtml(cls)}" style="font-size:0.66rem;">${escaparHtml(cls === "GRIS" ? "SIN ETIQUETA (GRIS)" : cls)}</span>`)
+                           .join("")
+                       : `<span class="badge badge-${escaparHtml(etiquetaClase)}" style="font-size:0.68rem;">${escaparHtml(etiquetaTexto)}</span>`}
+                   </div>
+                   ${(() => {
+                     const imgs = etiquetasListaFM
+                       .map((cls) => ({ cls, src: ETIQUETAS_CPH_IMG_FM[String(cls || "").toUpperCase()] }))
+                       .filter((x) => Boolean(x.src));
+                     if (!imgs.length) return "";
+                     if (imgs.length === 1) {
+                       return `<img src="${imgs[0].src}" alt="Etiqueta Oficial ${escaparHtml(etiquetaTexto)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`;
+                     }
+                     return `<div style="display:flex; gap:5px; justify-content:center; flex-wrap:wrap; margin-top:6px;">${imgs
+                       .map((x) => `<img src="${x.src}" alt="Etiqueta Oficial ${escaparHtml(x.cls)}" class="fm-etq-oficial-img fm-img-zoom" style="width:${imgs.length >= 3 ? "66px" : "86px"}; margin:0;" onerror="this.style.display='none'" />`)
+                       .join("")}</div>`;
+                   })()}
                  </div>`
               : ""}
             ${togglesFicha.certificado && certInfoFM.aplica

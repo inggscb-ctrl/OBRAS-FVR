@@ -110,6 +110,149 @@ export function calcularEmisorEtiqueta(colorRaw, certificadoRaw) {
   return null;
 }
 
+const ORDEN_ETIQUETAS_API = ["NEGRO", "ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS"];
+
+function normalizarEtiquetasParaBD(etiquetasArr, semaforoFallback = "GRIS") {
+  const set = new Set();
+  if (Array.isArray(etiquetasArr)) {
+    for (const item of etiquetasArr) {
+      const c = String(item || "").toUpperCase().trim();
+      if (ORDEN_ETIQUETAS_API.includes(c)) set.add(c);
+    }
+  }
+  if (set.size > 1 && set.has("GRIS")) {
+    set.delete("GRIS");
+  }
+  if (set.size === 0) {
+    const fb = String(semaforoFallback || "GRIS").toUpperCase().trim();
+    set.add(ORDEN_ETIQUETAS_API.includes(fb) ? fb : "GRIS");
+  }
+  return ORDEN_ETIQUETAS_API.filter((k) => set.has(k));
+}
+
+export async function guardarSupervisoresObra(obraId, supervisoresIds = [], asignadoPor = "") {
+  const oid = Number(obraId);
+  if (!oid) return { ok: false, error: "ID de obra inválido" };
+
+  const idsUnicos = [];
+  const vistos = new Set();
+  for (const raw of Array.isArray(supervisoresIds) ? supervisoresIds : []) {
+    const num = limpiarIdRelacional(raw);
+    if (num && !vistos.has(num)) {
+      vistos.add(num);
+      idsUnicos.push(num);
+    }
+  }
+
+  // Obtener catálogo de supervisores para sincronizar columnas resumen en public.obras
+  let supsCat = [];
+  if (idsUnicos.length > 0) {
+    const { data: supsData } = await supabase
+      .from("supervisores")
+      .select("id, nombre, telefono, civ, profile_id")
+      .in("id", idsUnicos);
+    supsCat = supsData || [];
+  }
+  const supById = indexarPorId(supsCat, "id");
+  const ordenados = idsUnicos.map((id) => supById[String(id)]).filter(Boolean);
+  const principal = ordenados[0] || null;
+
+  // 1. Actualizar tabla relacional public.obras_supervisores (idempotente)
+  const { error: errDel } = await supabase
+    .from("obras_supervisores")
+    .delete()
+    .eq("id_obra", oid);
+
+  if (errDel && !/does not exist/i.test(errDel.message || "")) {
+    return { ok: false, error: errDel.message };
+  }
+
+  if (!errDel && idsUnicos.length > 0) {
+    const filas = idsUnicos.map((sid, idx) => ({
+      id_obra: oid,
+      supervisor_id: sid,
+      es_principal: idx === 0,
+      asignado_por: asignadoPor || "Dirección General / Super Admin",
+      asignado_en: new Date().toISOString()
+    }));
+    const { error: errIns } = await supabase
+      .from("obras_supervisores")
+      .upsert(filas, { onConflict: "id_obra,supervisor_id" });
+    if (errIns) {
+      return { ok: false, error: errIns.message };
+    }
+  }
+
+  // 2. Sincronizar campos de resumen en public.obras para compatibilidad con reportes y vistas
+  const nombresUnidos = ordenados.map((s) => s.nombre).filter(Boolean).join(" / ") || null;
+  const telefonosUnidos = ordenados.map((s) => s.telefono).filter(Boolean).join(" / ") || null;
+
+  const { error: errUpd } = await supabase
+    .from("obras")
+    .update({
+      supervisor_catalogo_id: principal ? Number(principal.id) : null,
+      ingeniero_supervisor_id: principal?.profile_id ? limpiarUuid(principal.profile_id) : null,
+      ingeniero_supervisor_nombre: nombresUnidos,
+      ingeniero_supervisor_telefono: telefonosUnidos
+    })
+    .eq("id", oid);
+
+  if (errUpd) return { ok: false, error: errUpd.message };
+  return { ok: true, supervisores: ordenados };
+}
+
+export async function cargarListaNegra() {
+  const { data, error } = await supabase
+    .from("obras_sin_atender")
+    .select("*")
+    .order("actualizado_en", { ascending: false })
+    .order("id", { ascending: false });
+  if (error) return { ok: false, error: error.message, items: [] };
+  return { ok: true, items: data || [] };
+}
+
+export async function guardarObraListaNegra(datos, id = null) {
+  const payload = {
+    codigo_referencia: datos.codigo_referencia?.trim() || `LN-FVR-${Date.now().toString().slice(-6)}`,
+    nombre: datos.nombre?.trim() || "Obra sin nombre",
+    edificacion: datos.edificacion?.trim() || null,
+    estado_geografico: String(datos.estado_geografico || "LA GUAIRA").toUpperCase().trim(),
+    municipio_parroquia: datos.municipio_parroquia?.trim() || null,
+    etiqueta_habitabilidad: String(datos.etiqueta_habitabilidad || "GRIS").toUpperCase().trim(),
+    motivo_tecnico: datos.motivo_tecnico?.trim() || "Motivo técnico por documentar",
+    justificacion_tecnica: datos.justificacion_tecnica?.trim() || null,
+    fuente_origen: datos.fuente_origen?.trim() || "Registro manual FVR",
+    id_origen_externo: datos.id_origen_externo?.trim() || null,
+    estatus_revision: datos.estatus_revision || "LISTA_NEGRA_PENDIENTE_JUSTIFICACION",
+    actualizado_en: new Date().toISOString()
+  };
+
+  if (id) {
+    const { data, error } = await supabase
+      .from("obras_sin_atender")
+      .update(payload)
+      .eq("id", Number(id))
+      .select()
+      .single();
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, item: data };
+  }
+
+  const { data, error } = await supabase
+    .from("obras_sin_atender")
+    .insert([payload])
+    .select()
+    .single();
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, item: data };
+}
+
+export async function eliminarObraListaNegra(id) {
+  const { error } = await supabase.from("obras_sin_atender").delete().eq("id", Number(id));
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
 export async function cargarCatalogosFVR() {
   if (!navigator.onLine) {
     return JSON.parse(
@@ -194,7 +337,8 @@ export async function crearNuevoSupervisor(datos) {
 }
 
 export async function crearNuevaObra(datos) {
-  const semaforoVal = datos.semaforo || "GRIS";
+  const etiquetasArr = normalizarEtiquetasParaBD(datos.etiquetas_semaforo, datos.semaforo || "GRIS");
+  const semaforoVal = etiquetasArr[0] || datos.semaforo || "GRIS";
   const certVal = datos.numero_certificado_etiqueta?.trim() || null;
 
   // En creación de obra solo se incluye fecha_inicio y fecha_culminacion, nunca fecha_entrega
@@ -208,6 +352,7 @@ export async function crearNuevaObra(datos) {
     categoria_obra: datos.categoria_obra?.trim() || "Habitabilidad",
     uso_edificacion: datos.uso_edificacion?.trim() || "— Sin uso —",
     semaforo: semaforoVal,
+    etiquetas_semaforo: etiquetasArr,
     numero_certificado_etiqueta: certVal,
     emisor_etiqueta: calcularEmisorEtiqueta(semaforoVal, certVal),
     evaluacion_texto: datos.evaluacion_texto?.trim() || null,
@@ -256,11 +401,32 @@ export async function crearNuevaObra(datos) {
   }
 
   if (error) return { ok: false, error: error.message };
+  if (data?.id) {
+    const supIdsCrear = Array.isArray(datos.supervisores_ids)
+      ? datos.supervisores_ids
+      : datos.supervisor_catalogo_id
+      ? [datos.supervisor_catalogo_id]
+      : [];
+    if (supIdsCrear.length > 0) {
+      await guardarSupervisoresObra(data.id, supIdsCrear, datos.asignado_por || "Alta de Obra");
+    }
+  }
   return { ok: true, offline: false, obra: data };
 }
 
 export async function actualizarObraGeneral(obraId, datos) {
-  const semaforoVal = datos.semaforo !== undefined ? (datos.semaforo || "GRIS") : undefined;
+  const etiquetasArr =
+    datos.etiquetas_semaforo !== undefined
+      ? normalizarEtiquetasParaBD(datos.etiquetas_semaforo, datos.semaforo || "GRIS")
+      : datos.semaforo !== undefined
+      ? normalizarEtiquetasParaBD(null, datos.semaforo || "GRIS")
+      : undefined;
+  const semaforoVal =
+    etiquetasArr !== undefined
+      ? etiquetasArr[0]
+      : datos.semaforo !== undefined
+      ? (datos.semaforo || "GRIS")
+      : undefined;
   const certVal = datos.numero_certificado_etiqueta !== undefined
     ? (datos.numero_certificado_etiqueta?.trim() || null)
     : undefined;
@@ -274,6 +440,7 @@ export async function actualizarObraGeneral(obraId, datos) {
     categoria_obra: datos.categoria_obra !== undefined ? (datos.categoria_obra?.trim() || null) : undefined,
     uso_edificacion: datos.uso_edificacion !== undefined ? (datos.uso_edificacion?.trim() || null) : undefined,
     semaforo: semaforoVal,
+    etiquetas_semaforo: etiquetasArr,
     numero_certificado_etiqueta: certVal,
     emisor_etiqueta: semaforoVal !== undefined ? calcularEmisorEtiqueta(semaforoVal, certVal) : undefined,
     evaluacion_texto: datos.evaluacion_texto !== undefined ? (datos.evaluacion_texto?.trim() || null) : undefined,
@@ -346,6 +513,11 @@ export async function actualizarObraGeneral(obraId, datos) {
       .eq("obra_id", Number(obraId))
       .is("bloque_id", null)
       .eq("estatus", "PENDIENTE");
+  }
+
+  if (Array.isArray(datos.supervisores_ids)) {
+    const resSup = await guardarSupervisoresObra(obraId, datos.supervisores_ids, datos.asignado_por || "");
+    if (!resSup.ok) return { ok: false, error: resSup.error };
   }
 
   return { ok: true, obra: data };
@@ -456,6 +628,7 @@ export async function cargarSistemaFVR() {
       { data: contratistas },
       { data: inspectoras },
       { data: supervisoresCat },
+      { data: obrasSupervisores },
       { data: componentes },
       { data: avances },
       { data: adjuntos },
@@ -466,6 +639,11 @@ export async function cargarSistemaFVR() {
       supabase.from("contratistas").select("*"),
       supabase.from("empresas_inspeccion").select("*"),
       supabase.from("supervisores").select("*"),
+      supabase
+        .from("obras_supervisores")
+        .select("id_obra, supervisor_id, es_principal")
+        .order("es_principal", { ascending: false })
+        .order("id", { ascending: true }),
       supabase.from("componentes").select("*").order("id", { ascending: true }),
       supabase.from("avances_diarios").select("*").order("fecha", { ascending: false }),
       supabase.from("avance_adjuntos").select("*").order("id", { ascending: false }),
@@ -479,6 +657,7 @@ export async function cargarSistemaFVR() {
     const inspById = indexarPorId(inspectoras || [], "id");
     const supById = indexarPorId(supervisoresCat || [], "id");
 
+    const supRelByObra = agruparPor(obrasSupervisores || [], "id_obra");
     const compByObra = agruparPor(componentes || [], "obra_id");
     const avByObra = agruparPor(avances || [], "obra_id");
     const bloquesByObra = agruparPor(bloques || [], "id_obra");
@@ -495,11 +674,21 @@ export async function cargarSistemaFVR() {
 
     const mapped = (obras || []).map((o) => {
       const oid = String(o.id);
+      const relsSup = supRelByObra[oid] || [];
+      const supervisoresAsignados = relsSup
+        .map((rel) => {
+          const obj = supById[String(rel.supervisor_id)];
+          if (!obj) return null;
+          return { ...obj, esPrincipal: Boolean(rel.es_principal) };
+        })
+        .filter(Boolean);
+
       return mapObraReal(o, {
         resumen: resumenById[oid] || null,
         contratistaObj: o.contratista_id ? contrById[String(o.contratista_id)] : null,
         inspectoraObj: o.empresa_inspeccion_id ? inspById[String(o.empresa_inspeccion_id)] : null,
         supervisorObj: o.supervisor_catalogo_id ? supById[String(o.supervisor_catalogo_id)] : null,
+        supervisoresAsignados,
         componentes: compByObra[oid] || [],
         avances: avByObra[oid] || [],
         adjuntos: adjByObra[oid] || [],
