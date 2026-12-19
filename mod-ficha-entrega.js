@@ -300,7 +300,12 @@ export function calcularConsolidadoEntrega(obra) {
       locales
     },
     sector: Array.from(sectoresSet).join(" / ") || (obra?.ubicacion?.referencia !== "—" ? obra?.ubicacion?.referencia : "—"),
-    etiquetas: Array.from(etiquetasSet),
+    etiquetas: Array.from(etiquetasSet).sort((a, b) => {
+      const ord = ["NEGRO", "ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS"];
+      const ia = ord.indexOf(String(a || "").toUpperCase());
+      const ib = ord.indexOf(String(b || "").toUpperCase());
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    }),
     actividades
   };
 }
@@ -635,6 +640,24 @@ function inyectarEstilosFichaEntrega() {
       line-height: 1.15;
     }
 
+    .fe-etq-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 168px;
+      margin: 0 auto;
+    }
+
+    .fe-eval-card.con-cert .fe-etq-stack {
+      max-width: 128px;
+    }
+
+    .fe-etq-stack.multi {
+      align-items: flex-start;
+      padding-right: 8px;
+    }
+
     .fe-etq-img-wrap {
       width: 100%;
       max-width: 168px;
@@ -643,10 +666,48 @@ function inyectarEstilosFichaEntrega() {
       overflow: hidden;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
       background: #ffffff;
+      position: relative;
+      transition: transform 0.15s ease;
     }
 
     .fe-eval-card.con-cert .fe-etq-img-wrap {
       max-width: 124px;
+    }
+
+    .fe-etq-stack.multi > .fe-etq-img-wrap {
+      width: calc(100% - 8px);
+      max-width: 160px;
+      z-index: 1;
+    }
+
+    .fe-eval-card.con-cert .fe-etq-stack.multi > .fe-etq-img-wrap {
+      width: calc(100% - 8px);
+      max-width: 120px;
+    }
+
+    /* Apilado escalonado: expone ~31% superior (título completo + subtítulo + logo CPH) de cada etiqueta superior */
+    .fe-etq-stack.multi > .fe-etq-img-wrap + .fe-etq-img-wrap {
+      margin-top: -51%;
+      box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.24), 0 3px 8px rgba(0, 0, 0, 0.16);
+    }
+
+    .fe-etq-stack.multi > .fe-etq-img-wrap:nth-child(2) {
+      margin-left: 4px;
+      z-index: 2;
+    }
+
+    .fe-etq-stack.multi > .fe-etq-img-wrap:nth-child(3) {
+      margin-left: 8px;
+      z-index: 3;
+    }
+
+    .fe-etq-stack.multi > .fe-etq-img-wrap:nth-child(4) {
+      margin-left: 10px;
+      z-index: 4;
+    }
+
+    .fe-etq-stack.multi > .fe-etq-img-wrap:hover {
+      transform: translateY(-2px);
     }
 
 
@@ -1479,8 +1540,10 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
                     return `
                       <div class="fe-etq-flujo">
                         <div class="fe-etq-col-lado">
-                          <div class="fe-eval-lbl">DIAGNÓSTICO CPH</div>
-                          ${listaIzq.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
+                          <div class="fe-eval-lbl">EVALUACIÓN DE HABITABILIDAD:</div>
+                          <div class="fe-etq-stack ${listaIzq.length > 1 ? "multi" : ""}">
+                            ${listaIzq.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
+                          </div>
                           <div class="fe-fecha-insp" style="font-size:0.62rem;">
                             INSPECCIÓN:
                             <strong style="font-size:0.74rem;">${escaparHtml(fmtFechaDMY(calc.fechas.inspeccion))}</strong>
@@ -1503,7 +1566,9 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
                   }
                   return `
                     <div class="fe-eval-lbl">EVALUACIÓN DE HABITABILIDAD:</div>
-                    ${calc.etiquetas.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
+                    <div class="fe-etq-stack ${calc.etiquetas.length > 1 ? "multi" : ""}">
+                      ${calc.etiquetas.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
+                    </div>
                     <div class="fe-fecha-insp">
                       FECHA DE INSPECCIÓN:
                       <strong>${escaparHtml(fmtFechaDMY(calc.fechas.inspeccion))}</strong>

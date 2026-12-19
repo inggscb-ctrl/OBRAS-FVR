@@ -649,7 +649,28 @@ function inyectarEstilosFichaMaestra() {
       border: 1.5px solid rgba(255, 255, 255, 0.75);
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38);
       cursor: zoom-in;
+      position: relative;
     }
+    .fm-etq-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      width: 124px;
+      margin: 7px auto 0;
+      padding-right: 8px;
+    }
+    .fm-etq-stack .fm-etq-oficial-img {
+      width: 116px;
+      max-width: 100%;
+      margin: 0;
+      z-index: 1;
+    }
+    .fm-etq-stack .fm-etq-oficial-img + .fm-etq-oficial-img {
+      margin-top: -51%;
+      box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.36), 0 3px 10px rgba(0, 0, 0, 0.38);
+    }
+    .fm-etq-stack .fm-etq-oficial-img:nth-child(2) { margin-left: 4px; z-index: 2; }
+    .fm-etq-stack .fm-etq-oficial-img:nth-child(3) { margin-left: 8px; z-index: 3; }
 
     .fm-cert-box {
       margin: 8px auto 0;
@@ -1505,8 +1526,8 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                      if (imgs.length === 1) {
                        return `<img src="${imgs[0].src}" alt="Etiqueta Oficial ${escaparHtml(etiquetaTexto)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`;
                      }
-                     return `<div style="display:flex; gap:5px; justify-content:center; flex-wrap:wrap; margin-top:6px;">${imgs
-                       .map((x) => `<img src="${x.src}" alt="Etiqueta Oficial ${escaparHtml(x.cls)}" class="fm-etq-oficial-img fm-img-zoom" style="width:${imgs.length >= 3 ? "66px" : "86px"}; margin:0;" onerror="this.style.display='none'" />`)
+                     return `<div class="fm-etq-stack">${imgs
+                       .map((x) => `<img src="${x.src}" alt="Etiqueta Oficial ${escaparHtml(x.cls)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`)
                        .join("")}</div>`;
                    })()}
                  </div>`
