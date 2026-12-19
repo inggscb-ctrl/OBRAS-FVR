@@ -216,11 +216,30 @@ export function calcularConsolidadoEntrega(obra) {
     casasCulm = 0;
     familias = Number(m.familias) || 0;
     personas = Number(m.habitantes) || 0;
-    if (obra?.etiquetaClase) etiquetasSet.add(String(obra.etiquetaClase).toUpperCase());
+    if (Array.isArray(obra?.etiquetasClase) && obra.etiquetasClase.length) {
+      obra.etiquetasClase.forEach((e) => etiquetasSet.add(String(e || "").toUpperCase()));
+    } else if (obra?.etiquetaClase) {
+      etiquetasSet.add(String(obra.etiquetaClase).toUpperCase());
+    }
   }
 
-  if (etiquetasSet.size === 0 && obra?.etiquetaClase) {
-    etiquetasSet.add(String(obra.etiquetaClase).toUpperCase());
+  if (!esParcial && Array.isArray(obra?.etiquetasClase) && obra.etiquetasClase.length) {
+    obra.etiquetasClase.forEach((e) => {
+      const c = String(e || "").toUpperCase();
+      if (c && c !== "GRIS") etiquetasSet.add(c);
+    });
+  }
+
+  if (etiquetasSet.size > 1 && etiquetasSet.has("GRIS")) {
+    etiquetasSet.delete("GRIS");
+  }
+
+  if (etiquetasSet.size === 0) {
+    if (Array.isArray(obra?.etiquetasClase) && obra.etiquetasClase.length) {
+      obra.etiquetasClase.forEach((e) => etiquetasSet.add(String(e || "").toUpperCase()));
+    } else if (obra?.etiquetaClase) {
+      etiquetasSet.add(String(obra.etiquetaClase).toUpperCase());
+    }
   }
 
   const comObra = obra?.comunitario || {};
@@ -372,22 +391,26 @@ function renderTarjetaEtiquetaHabitabilidad(clave) {
   const imgSrc = ETIQUETAS_CPH_IMG[c] || "";
   if (imgSrc) {
     return `
-      <div class="fe-etq-img-wrap" style="border-color:${cfg.border};">
-        <img src="${imgSrc}" alt="Etiqueta CPH ${escaparHtml(cfg.titulo)} — ${escaparHtml(cfg.sub)}" class="fe-etq-img fe-img-zoom" onerror="this.parentElement.style.display='none'; if(this.parentElement.nextElementSibling) this.parentElement.nextElementSibling.style.display='block';" />
-      </div>
-      <div class="fe-etq-card" style="display:none; background:${cfg.bg}; color:${cfg.fg}; border-color:${cfg.border};">
-        <div class="fe-etq-tit">${escaparHtml(cfg.titulo)}</div>
-        <div class="fe-etq-sub">${escaparHtml(cfg.sub)}</div>
-        <div class="fe-etq-pie">${escaparHtml(cfg.pie)}</div>
+      <div class="fe-etq-item">
+        <div class="fe-etq-img-wrap" style="border-color:${cfg.border};">
+          <img src="${imgSrc}" alt="Etiqueta CPH ${escaparHtml(cfg.titulo)} — ${escaparHtml(cfg.sub)}" class="fe-etq-img fe-img-zoom" onerror="this.parentElement.style.display='none'; if(this.parentElement.nextElementSibling) this.parentElement.nextElementSibling.style.display='block';" />
+        </div>
+        <div class="fe-etq-card" style="display:none; background:${cfg.bg}; color:${cfg.fg}; border-color:${cfg.border};">
+          <div class="fe-etq-tit">${escaparHtml(cfg.titulo)}</div>
+          <div class="fe-etq-sub">${escaparHtml(cfg.sub)}</div>
+          <div class="fe-etq-pie">${escaparHtml(cfg.pie)}</div>
+        </div>
       </div>
     `;
   }
 
   return `
-    <div class="fe-etq-card" style="background:${cfg.bg}; color:${cfg.fg}; border-color:${cfg.border};">
-      <div class="fe-etq-tit">${escaparHtml(cfg.titulo)}</div>
-      <div class="fe-etq-sub">${escaparHtml(cfg.sub)}</div>
-      <div class="fe-etq-pie">${escaparHtml(cfg.pie)}</div>
+    <div class="fe-etq-item">
+      <div class="fe-etq-card" style="background:${cfg.bg}; color:${cfg.fg}; border-color:${cfg.border};">
+        <div class="fe-etq-tit">${escaparHtml(cfg.titulo)}</div>
+        <div class="fe-etq-sub">${escaparHtml(cfg.sub)}</div>
+        <div class="fe-etq-pie">${escaparHtml(cfg.pie)}</div>
+      </div>
     </div>
   `;
 }
@@ -641,12 +664,11 @@ function inyectarEstilosFichaEntrega() {
     }
 
     .fe-etq-stack {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      display: block;
       width: 100%;
       max-width: 168px;
       margin: 0 auto;
+      box-sizing: border-box;
     }
 
     .fe-eval-card.con-cert .fe-etq-stack {
@@ -654,8 +676,15 @@ function inyectarEstilosFichaEntrega() {
     }
 
     .fe-etq-stack.multi {
-      align-items: flex-start;
       padding-right: 8px;
+    }
+
+    .fe-etq-item {
+      display: block;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+      transition: transform 0.15s ease;
     }
 
     .fe-etq-img-wrap {
@@ -667,46 +696,41 @@ function inyectarEstilosFichaEntrega() {
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
       background: #ffffff;
       position: relative;
-      transition: transform 0.15s ease;
     }
 
     .fe-eval-card.con-cert .fe-etq-img-wrap {
       max-width: 124px;
     }
 
-    .fe-etq-stack.multi > .fe-etq-img-wrap {
-      width: calc(100% - 8px);
-      max-width: 160px;
-      z-index: 1;
+    .fe-etq-stack.multi > .fe-etq-item .fe-etq-img-wrap {
+      max-width: 100%;
     }
 
-    .fe-eval-card.con-cert .fe-etq-stack.multi > .fe-etq-img-wrap {
-      width: calc(100% - 8px);
-      max-width: 120px;
+    /* Apilado escalonado real: bloque contenedor único (.fe-etq-item), expone el encabezado + logo CPH de cada etiqueta */
+    .fe-etq-stack.multi > .fe-etq-item + .fe-etq-item {
+      margin-top: -50%;
     }
 
-    /* Apilado escalonado: expone ~31% superior (título completo + subtítulo + logo CPH) de cada etiqueta superior */
-    .fe-etq-stack.multi > .fe-etq-img-wrap + .fe-etq-img-wrap {
-      margin-top: -51%;
-      box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.24), 0 3px 8px rgba(0, 0, 0, 0.16);
+    .fe-etq-stack.multi > .fe-etq-item + .fe-etq-item .fe-etq-img-wrap {
+      box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.28), 0 3px 8px rgba(0, 0, 0, 0.16);
     }
 
-    .fe-etq-stack.multi > .fe-etq-img-wrap:nth-child(2) {
+    .fe-etq-stack.multi > .fe-etq-item:nth-child(2) {
       margin-left: 4px;
       z-index: 2;
     }
 
-    .fe-etq-stack.multi > .fe-etq-img-wrap:nth-child(3) {
+    .fe-etq-stack.multi > .fe-etq-item:nth-child(3) {
       margin-left: 8px;
       z-index: 3;
     }
 
-    .fe-etq-stack.multi > .fe-etq-img-wrap:nth-child(4) {
+    .fe-etq-stack.multi > .fe-etq-item:nth-child(4) {
       margin-left: 10px;
       z-index: 4;
     }
 
-    .fe-etq-stack.multi > .fe-etq-img-wrap:hover {
+    .fe-etq-stack.multi > .fe-etq-item:hover {
       transform: translateY(-2px);
     }
 

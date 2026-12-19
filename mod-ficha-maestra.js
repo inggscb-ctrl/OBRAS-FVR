@@ -652,21 +652,21 @@ function inyectarEstilosFichaMaestra() {
       position: relative;
     }
     .fm-etq-stack {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
+      display: block;
+      box-sizing: border-box;
       width: 124px;
       margin: 7px auto 0;
       padding-right: 8px;
     }
     .fm-etq-stack .fm-etq-oficial-img {
-      width: 116px;
+      display: block;
+      width: 100%;
       max-width: 100%;
       margin: 0;
       z-index: 1;
     }
     .fm-etq-stack .fm-etq-oficial-img + .fm-etq-oficial-img {
-      margin-top: -51%;
+      margin-top: -50%;
       box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.36), 0 3px 10px rgba(0, 0, 0, 0.38);
     }
     .fm-etq-stack .fm-etq-oficial-img:nth-child(2) { margin-left: 4px; z-index: 2; }
