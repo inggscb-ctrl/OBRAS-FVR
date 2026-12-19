@@ -10,6 +10,7 @@ import {
   guardarSupervisoresObra,
   moverObraAListaNegra,
   formatearNombreSupervisorIng,
+  propagarDatosComunesABloques,
   registrarAvanceDiario,
   contarPendientesOffline,
   obtenerEstilos,
@@ -1977,26 +1978,36 @@ function adaptarInterfazAjustesIntegrales() {
               <div>
                 <label for="editObraContratista">Empresa Contratista</label>
                 <select id="editObraContratista" style="width:100%;"></select>
+                <small id="editObraContratistaMetaHint" style="display:block; color:var(--texto-suave); font-size:0.74rem; margin-top:2px;"></small>
               </div>
               <div>
                 <label for="editObraInspectora">Gerencia Técnica / Inspectora</label>
                 <select id="editObraInspectora" style="width:100%;"></select>
+                <small id="editObraInspectoraMetaHint" style="display:block; color:var(--texto-suave); font-size:0.74rem; margin-top:2px;"></small>
               </div>
               <div>
-                <label for="editObraResidente">Ingeniero Residente</label>
-                <input id="editObraResidente" type="text" style="width:100%;" />
+                <label for="editObraResidente">Ingeniero Residente (de la Contratista en esta obra)</label>
+                <input id="editObraResidente" type="text" placeholder="Nombre y apellido del Ingeniero Residente" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraResidenteCiv">CIV / Colegio Residente</label>
+                <input id="editObraResidenteCiv" type="text" placeholder="Ej. CIV-123456" style="width:100%;" />
               </div>
               <div>
                 <label for="editObraResidenteTlf">Teléfono Residente (WhatsApp)</label>
                 <input id="editObraResidenteTlf" type="text" placeholder="Ej. 0414-0000000" style="width:100%;" />
               </div>
               <div>
-                <label for="editObraInspector">Ingeniero Inspector (Contacto)</label>
-                <input id="editObraInspector" type="text" style="width:100%;" />
+                <label for="editObraInspector">Ingeniero Inspector (Contacto Gerencia Técnica)</label>
+                <input id="editObraInspector" type="text" placeholder="Nombre del Ingeniero Inspector" style="width:100%;" />
               </div>
               <div>
                 <label for="editObraInspectorTlf">Teléfono Inspector</label>
-                <input id="editObraInspectorTlf" type="text" style="width:100%;" />
+                <input id="editObraInspectorTlf" type="text" placeholder="Ej. 0414-0000000" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraPersonalGerencia">Personal de la Gerencia Técnica en esta Obra</label>
+                <input id="editObraPersonalGerencia" type="text" placeholder="Ej. Ing. Pedro Ruiz (Estructural) / TSU Ana Díaz (Campo)" style="width:100%;" />
               </div>
               <div>
                 <label for="editObraVocera">Vocera Comunal</label>
@@ -2052,6 +2063,46 @@ function adaptarInterfazAjustesIntegrales() {
               <div>
                 <label for="editObraAulas">Aulas / Ambientes</label>
                 <input id="editObraAulas" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+            </div>
+          </div>
+
+          <div style="padding:12px; border:1px solid #0d9488; border-radius:9px; background:var(--superficie-suave);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+              <div>
+                <strong style="font-size:0.88rem; color:#0f2c59;">Organización Vecinal / Comunitaria y Resguardo Base (Precarga para Edificios / Casas)</strong>
+                <small style="display:block; color:var(--texto-suave); font-size:0.76rem;">Cárgalo una sola vez aquí y quedará precargado en cada edificio o casa (si un edificio tiene otra junta o consejo comunal, puedes editarlo solo en ese ítem).</small>
+              </div>
+              <button type="button" id="btnAplicarComunitarioATodos" class="secundario" style="border-color:#0d9488; color:#0f766e; padding:5px 10px; font-size:0.76rem;">
+                Aplicar Org. Vecinal a TODOS los Edificios / Casas
+              </button>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="editObraComuna">Comuna / Circuito Comunal</label>
+                <input id="editObraComuna" type="text" placeholder="Ej. Circuito Darío Vivas Las Vegas" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraConsejoComunal">Consejo Comunal</label>
+                <input id="editObraConsejoComunal" type="text" placeholder="Ej. Guaracarumbo II / Solidaridad" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraCondominio">Condominio / Junta de Condominio (si aplica)</label>
+                <input id="editObraCondominio" type="text" placeholder="Ej. Condominio Res. Terrazas del Aeropuerto" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraFechaInspeccion">Fecha de Inspección de Habitabilidad (Base)</label>
+                <input id="editObraFechaInspeccion" type="date" style="width:100%;" />
+              </div>
+              <div>
+                <label for="editObraFamiliasEnViviendas">Familias en sus Viviendas (durante la intervención)</label>
+                <input id="editObraFamiliasEnViviendas" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div style="display:flex; align-items:flex-end;">
+                <label style="display:inline-flex; align-items:center; gap:7px; font-size:0.79rem; font-weight:600; cursor:pointer; margin:0 0 6px 0;">
+                  <input id="editObraPropagarVaciosChk" type="checkbox" checked style="width:16px; height:16px; margin:0;" />
+                  <span>Precargar automáticamente en Edificios / Casas vacíos al guardar</span>
+                </label>
               </div>
             </div>
           </div>
@@ -2232,6 +2283,75 @@ function adaptarInterfazAjustesIntegrales() {
       window.FVR_LISTA_NEGRA?.recargar?.();
     });
 
+    const actualizarHintsEmpresasEditarObra = () => {
+      const cid = document.getElementById("editObraContratista")?.value || "";
+      const iid = document.getElementById("editObraInspectora")?.value || "";
+      const cObj = (catalogos.contratistas || []).find((x) => String(x.id) === String(cid));
+      const iObj = (catalogos.inspectoras || []).find((x) => String(x.id) === String(iid));
+      const hCon = document.getElementById("editObraContratistaMetaHint");
+      const hInsp = document.getElementById("editObraInspectoraMetaHint");
+      if (hCon) {
+        hCon.textContent = cObj
+          ? `Rep. Legal: ${cObj.representante || "Sin registrar"}${cObj.ingeniero_residente ? ` · Residente ref.: ${cObj.ingeniero_residente}` : ""}`
+          : "";
+      }
+      if (hInsp) {
+        hInsp.textContent = iObj
+          ? `Rep. Legal: ${iObj.representante || "Sin registrar"}${iObj.telefonos ? ` · Tlf: ${iObj.telefonos}` : ""}`
+          : "";
+      }
+    };
+    document.getElementById("editObraContratista")?.addEventListener("change", () => {
+      actualizarHintsEmpresasEditarObra();
+      const cid = document.getElementById("editObraContratista")?.value || "";
+      const cObj = (catalogos.contratistas || []).find((x) => String(x.id) === String(cid));
+      const inpRes = document.getElementById("editObraResidente");
+      const inpCiv = document.getElementById("editObraResidenteCiv");
+      const inpTlf = document.getElementById("editObraResidenteTlf");
+      if (cObj?.ingeniero_residente && inpRes && !inpRes.value.trim()) inpRes.value = cObj.ingeniero_residente;
+      if (cObj?.ingeniero_residente_civ && inpCiv && !inpCiv.value.trim()) inpCiv.value = cObj.ingeniero_residente_civ;
+      if (cObj?.ingeniero_residente_telefono && inpTlf && !inpTlf.value.trim()) inpTlf.value = cObj.ingeniero_residente_telefono;
+    });
+    document.getElementById("editObraInspectora")?.addEventListener("change", actualizarHintsEmpresasEditarObra);
+
+    document.getElementById("btnAplicarComunitarioATodos")?.addEventListener("click", async () => {
+      if (!obraActual || !puedeEditarObraUsuario(obraActual)) {
+        alert("No tienes permiso para editar los bloques de esta obra.");
+        return;
+      }
+      const datosCom = {
+        comuna: document.getElementById("editObraComuna")?.value.trim() || "",
+        consejo_comunal: document.getElementById("editObraConsejoComunal")?.value.trim() || "",
+        condominio: document.getElementById("editObraCondominio")?.value.trim() || "",
+        fecha_inspeccion_habitabilidad: document.getElementById("editObraFechaInspeccion")?.value || ""
+      };
+      if (!datosCom.comuna && !datosCom.consejo_comunal && !datosCom.condominio && !datosCom.fecha_inspeccion_habitabilidad) {
+        alert("Escribe al menos un dato (Comuna, Consejo Comunal, Condominio o Fecha de Inspección) antes de aplicarlo a todos los edificios/casas.");
+        return;
+      }
+      if (!confirm("¿Deseas copiar estos datos de Organización Vecinal / Fecha de Inspección a TODOS los edificios y casas de esta obra?\n\nDespués podrás editar individualmente cualquier edificio que tenga una junta o consejo comunal distinto.")) {
+        return;
+      }
+      const btnA = document.getElementById("btnAplicarComunitarioATodos");
+      if (btnA) btnA.disabled = true;
+      await actualizarObraGeneral(obraActual.id, {
+        comuna: datosCom.comuna || null,
+        consejo_comunal: datosCom.consejo_comunal || null,
+        condominio: datosCom.condominio || null,
+        fecha_inspeccion_habitabilidad: datosCom.fecha_inspeccion_habitabilidad || null
+      });
+      const rProp = await propagarDatosComunesABloques(obraActual.id, datosCom, { sobrescribir: true });
+      if (btnA) btnA.disabled = false;
+      if (!rProp.ok) {
+        alert("Error aplicando datos comunes: " + (rProp.error || "Verifica permisos"));
+        return;
+      }
+      const recarga = await cargarSistemaFVR();
+      todas = recarga.obras || [];
+      aplicarFiltros(obraActual.id);
+      alert(`Organización vecinal aplicada correctamente a ${rProp.actualizados} edificio(s)/casa(s).`);
+    });
+
     ["btnCerrarEditarObra", "btnCancelarEditarObra"].forEach((id) => {
       document.getElementById(id)?.addEventListener("click", () => secEd.classList.add("oculto"));
     });
@@ -2311,11 +2431,18 @@ function adaptarInterfazAjustesIntegrales() {
         contratista_id: document.getElementById("editObraContratista").value || null,
         empresa_inspeccion_id: document.getElementById("editObraInspectora").value || null,
         residente_nombre: document.getElementById("editObraResidente")?.value || null,
+        residente_civ: document.getElementById("editObraResidenteCiv")?.value || null,
         residente_telefono: document.getElementById("editObraResidenteTlf")?.value || null,
         inspector_contacto: document.getElementById("editObraInspector")?.value || null,
         inspector_telefono: document.getElementById("editObraInspectorTlf")?.value || null,
+        personal_gerencia_tecnica: document.getElementById("editObraPersonalGerencia")?.value || null,
         vocera_comunal: document.getElementById("editObraVocera")?.value || null,
         vocera_telefono: document.getElementById("editObraVoceraTlf")?.value || null,
+        comuna: document.getElementById("editObraComuna")?.value || null,
+        consejo_comunal: document.getElementById("editObraConsejoComunal")?.value || null,
+        condominio: document.getElementById("editObraCondominio")?.value || null,
+        fecha_inspeccion_habitabilidad: document.getElementById("editObraFechaInspeccion")?.value || null,
+        familias_en_viviendas: document.getElementById("editObraFamiliasEnViviendas")?.value || 0,
         n_edificios: document.getElementById("editObraEdif").value,
         n_modulos: document.getElementById("editObraModulos").value,
         n_apartamentos: document.getElementById("editObraAptos").value,
@@ -2347,8 +2474,20 @@ function adaptarInterfazAjustesIntegrales() {
         resAutoItems = await window.FVR_BLOQUES.asegurarItemsDesdeMetas(idEditado, {
           cantEdificios: cantEdifMeta,
           cantCasas: cantCasasMeta,
-          semaforoObra: semVal
+          semaforoObra: semVal,
+          comunaBase: cambios.comuna || "",
+          consejoBase: cambios.consejo_comunal || "",
+          condominioBase: cambios.condominio || "",
+          fechaInspeccionBase: cambios.fecha_inspeccion_habitabilidad || ""
         });
+      }
+      if (document.getElementById("editObraPropagarVaciosChk")?.checked) {
+        await propagarDatosComunesABloques(idEditado, {
+          comuna: cambios.comuna || "",
+          consejo_comunal: cambios.consejo_comunal || "",
+          condominio: cambios.condominio || "",
+          fecha_inspeccion_habitabilidad: cambios.fecha_inspeccion_habitabilidad || ""
+        }, { sobrescribir: false });
       }
 
       btn.disabled = false;
@@ -2491,11 +2630,47 @@ function poblarFormularioEditarObra(o) {
   }
   if (document.getElementById("editObraFrentes")) document.getElementById("editObraFrentes").value = limpiarGuion(o.tecnico?.frentesTrabajo);
   if (document.getElementById("editObraResidente")) document.getElementById("editObraResidente").value = limpiarGuion(o.actores?.residente);
+  if (document.getElementById("editObraResidenteCiv")) document.getElementById("editObraResidenteCiv").value = limpiarGuion(o.actores?.residenteCiv);
   if (document.getElementById("editObraResidenteTlf")) document.getElementById("editObraResidenteTlf").value = limpiarGuion(o.actores?.residenteTelefono);
   if (document.getElementById("editObraInspector")) document.getElementById("editObraInspector").value = limpiarGuion(o.actores?.inspector);
   if (document.getElementById("editObraInspectorTlf")) document.getElementById("editObraInspectorTlf").value = limpiarGuion(o.actores?.inspectorTelefono);
+  if (document.getElementById("editObraPersonalGerencia")) document.getElementById("editObraPersonalGerencia").value = limpiarGuion(o.actores?.personalGerenciaTecnica);
   if (document.getElementById("editObraVocera")) document.getElementById("editObraVocera").value = limpiarGuion(o.actores?.vocera);
   if (document.getElementById("editObraVoceraTlf")) document.getElementById("editObraVoceraTlf").value = limpiarGuion(o.actores?.telefonoVocera);
+
+  const hCon = document.getElementById("editObraContratistaMetaHint");
+  if (hCon) {
+    hCon.textContent = o.actores?.contratista && o.actores.contratista !== "Por asignar"
+      ? `Rep. Legal: ${o.actores.representante || "Sin registrar"}`
+      : "";
+  }
+  const hInsp = document.getElementById("editObraInspectoraMetaHint");
+  if (hInsp) {
+    hInsp.textContent = o.actores?.inspectora && o.actores.inspectora !== "—"
+      ? `Rep. Legal: ${o.actores.inspectoraRepresentante || "Sin registrar"}${o.actores.inspectoraTelefonos && o.actores.inspectoraTelefonos !== "—" ? ` · Tlf: ${o.actores.inspectoraTelefonos}` : ""}`
+      : "";
+  }
+
+  const comEd = o.comunitario || {};
+  const limpiarPl = (v) => {
+    const s = String(v || "").trim();
+    const u = s.toUpperCase();
+    return (!s || u === "COMUNA" || u === "CONSEJO COMUNAL" || u === "CONDOMINIO" || u === "—") ? "" : s;
+  };
+  const primerValorBlq = (campo) => {
+    for (const b of (o.bloques || [])) {
+      const lim = limpiarPl(b[campo]);
+      if (lim) return lim;
+    }
+    return "";
+  };
+  if (document.getElementById("editObraComuna")) document.getElementById("editObraComuna").value = limpiarPl(comEd.comuna) || primerValorBlq("comuna");
+  if (document.getElementById("editObraConsejoComunal")) document.getElementById("editObraConsejoComunal").value = limpiarPl(comEd.consejoComunal) || primerValorBlq("consejoComunal");
+  if (document.getElementById("editObraCondominio")) document.getElementById("editObraCondominio").value = limpiarPl(comEd.condominio) || primerValorBlq("condominio");
+  if (document.getElementById("editObraFechaInspeccion")) document.getElementById("editObraFechaInspeccion").value = comEd.fechaInspeccion ? String(comEd.fechaInspeccion).slice(0, 10) : "";
+  if (document.getElementById("editObraFamiliasEnViviendas")) document.getElementById("editObraFamiliasEnViviendas").value = Number(comEd.familiasEnViviendas) || 0;
+  const btnPropTodos = document.getElementById("btnAplicarComunitarioATodos");
+  if (btnPropTodos) btnPropTodos.disabled = !puedeEdActual;
 
   document.getElementById("editObraEdif").value = o.metricas?.edificios || 0;
   document.getElementById("editObraModulos").value = o.metricas?.modulos || 0;

@@ -388,6 +388,13 @@ export function mapObraReal(
       personasRefugio: enteroPos(b.personas_refugio_solidario),
       familiasCampamento: enteroPos(b.familias_campamento),
       personasCampamento: enteroPos(b.personas_campamento),
+      familiasEnViviendas: enteroPos(
+        b.familias_en_viviendas !== undefined && b.familias_en_viviendas !== null
+          ? b.familias_en_viviendas
+          : /^\d+$/.test(String(b.situacion_familias || "").trim())
+          ? b.situacion_familias
+          : 0
+      ),
       situacionFamilias: String(b.situacion_familias || "").trim(),
       emprendimientos: enteroPos(b.emprendimientos),
       comites: enteroPos(b.comites),
@@ -575,12 +582,19 @@ export function mapObraReal(
       contratista: String(contratistaObj?.nombre || resumen?.contratista || "Por asignar"),
       rif: String(contratistaObj?.rif || "—"),
       representante: String(contratistaObj?.representante || "—"),
+      contratistaResidenteBase: String(contratistaObj?.ingeniero_residente || "—"),
       inspectora: String(inspectoraObj?.nombre || resumen?.empresa_inspeccion || "—"),
+      inspectoraRif: String(inspectoraObj?.rif || "—"),
+      inspectoraRepresentante: String(inspectoraObj?.representante || "—"),
+      inspectoraTelefonos: String(inspectoraObj?.telefonos || "—"),
+      inspectoraCorreos: String(inspectoraObj?.correos || "—"),
       inspector: String(raw.inspector_contacto || "—"),
       inspectorTelefono: String(raw.inspector_telefono || "—"),
       inspectorProfesion: String(raw.inspector_profesion || "—"),
-      residente: String(raw.residente_nombre || "—"),
-      residenteTelefono: String(raw.residente_telefono || "—"),
+      personalGerenciaTecnica: String(raw.personal_gerencia_tecnica || "—"),
+      residente: String(raw.residente_nombre || contratistaObj?.ingeniero_residente || "—"),
+      residenteCiv: String(raw.residente_civ || contratistaObj?.ingeniero_residente_civ || "—"),
+      residenteTelefono: String(raw.residente_telefono || contratistaObj?.ingeniero_residente_telefono || "—"),
       vocera: String(raw.vocera_comunal || "—"),
       telefonoVocera: String(raw.vocera_telefono || "—")
     },
@@ -620,6 +634,14 @@ export function mapObraReal(
     comunitario: {
       fechaInspeccion: raw.fecha_inspeccion_habitabilidad || listaBloques.find((b) => b.fechaInspeccion)?.fechaInspeccion || null,
       situacionFamilias: String(raw.situacion_familias || "").trim(),
+      familiasEnViviendas: (() => {
+        const sumaBlq = listaBloques.reduce((acc, b) => acc + (Number(b.familiasEnViviendas) || 0), 0);
+        if (sumaBlq > 0) return sumaBlq;
+        if (raw.familias_en_viviendas !== undefined && raw.familias_en_viviendas !== null) {
+          return enteroPos(raw.familias_en_viviendas);
+        }
+        return /^\d+$/.test(String(raw.situacion_familias || "").trim()) ? enteroPos(raw.situacion_familias) : 0;
+      })(),
       comuna: String(raw.comuna || "").trim(),
       consejoComunal: String(raw.consejo_comunal || "").trim(),
       condominio: String(raw.condominio || "").trim(),

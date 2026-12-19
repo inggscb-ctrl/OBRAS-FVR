@@ -372,8 +372,8 @@ export async function cargarCatalogosFVR() {
       { data: inspectoras },
       { data: supervisores }
     ] = await Promise.all([
-      supabase.from("contratistas").select("id, nombre, rif").order("nombre"),
-      supabase.from("empresas_inspeccion").select("id, nombre").order("nombre"),
+      supabase.from("contratistas").select("*").order("nombre"),
+      supabase.from("empresas_inspeccion").select("*").order("nombre"),
       supabase.from("supervisores").select("id, nombre, cedula, telefono, civ, correo, profile_id, activo").order("nombre")
     ]);
 
@@ -397,7 +397,10 @@ export async function crearNuevoContratista(datos) {
     rif: datos.rif?.trim().toUpperCase() || null,
     representante: datos.representante?.trim() || null,
     telefonos: datos.telefonos?.trim() || null,
-    correos: datos.correos?.trim() || null
+    correos: datos.correos?.trim() || null,
+    ingeniero_residente: datos.ingeniero_residente?.trim() || null,
+    ingeniero_residente_civ: datos.ingeniero_residente_civ?.trim().toUpperCase() || null,
+    ingeniero_residente_telefono: datos.ingeniero_residente_telefono?.trim() || null
   };
   if (!navigator.onLine) {
     const cola = JSON.parse(localStorage.getItem(COLA_CONTRATISTAS_KEY) || "[]");
@@ -411,7 +414,13 @@ export async function crearNuevoContratista(datos) {
 }
 
 export async function crearNuevaInspectora(datos) {
-  const payload = { nombre: datos.nombre.trim().toUpperCase() };
+  const payload = {
+    nombre: datos.nombre.trim().toUpperCase(),
+    rif: datos.rif?.trim().toUpperCase() || null,
+    representante: datos.representante?.trim() || null,
+    telefonos: datos.telefonos?.trim() || null,
+    correos: datos.correos?.trim() || null
+  };
   if (!navigator.onLine) {
     const cola = JSON.parse(localStorage.getItem(COLA_INSPECTORAS_KEY) || "[]");
     cola.push(payload);
@@ -471,9 +480,12 @@ export async function crearNuevaObra(datos) {
     ingeniero_supervisor_nombre: datos.ingeniero_supervisor_nombre?.trim() || null,
     ingeniero_supervisor_telefono: datos.ingeniero_supervisor_telefono?.trim() || null,
     residente_nombre: datos.residente_nombre?.trim() || null,
+    residente_civ: datos.residente_civ?.trim().toUpperCase() || null,
     residente_telefono: datos.residente_telefono?.trim() || null,
     inspector_contacto: datos.inspector_contacto?.trim() || null,
     inspector_telefono: datos.inspector_telefono?.trim() || null,
+    personal_gerencia_tecnica: datos.personal_gerencia_tecnica?.trim() || null,
+    familias_en_viviendas: datos.familias_en_viviendas !== undefined ? (Number(datos.familias_en_viviendas) || 0) : 0,
     inspector_profesion: datos.inspector_profesion?.trim() || null,
     fecha_inicio: datos.fecha_inicio || null,
     fecha_culminacion: datos.fecha_culminacion || null,
@@ -572,15 +584,18 @@ export async function actualizarObraGeneral(obraId, datos) {
     actividades_ejecucion_validadas: datos.actividades_ejecucion_validadas !== undefined ? (datos.actividades_ejecucion_validadas?.trim() || null) : undefined,
     fecha_inspeccion_habitabilidad: datos.fecha_inspeccion_habitabilidad !== undefined ? (datos.fecha_inspeccion_habitabilidad || null) : undefined,
     situacion_familias: datos.situacion_familias !== undefined ? (datos.situacion_familias?.trim() || null) : undefined,
+    familias_en_viviendas: datos.familias_en_viviendas !== undefined ? (Number(datos.familias_en_viviendas) || 0) : undefined,
     comuna: datos.comuna !== undefined ? (datos.comuna?.trim() || null) : undefined,
     consejo_comunal: datos.consejo_comunal !== undefined ? (datos.consejo_comunal?.trim() || null) : undefined,
     condominio: datos.condominio !== undefined ? (datos.condominio?.trim() || null) : undefined,
     familias_beneficiadas: datos.familias_beneficiadas !== undefined ? (Number(datos.familias_beneficiadas) || 0) : undefined,
     habitantes_beneficiados: datos.habitantes_beneficiados !== undefined ? (Number(datos.habitantes_beneficiados) || 0) : undefined,
     residente_nombre: datos.residente_nombre !== undefined ? (datos.residente_nombre?.trim() || null) : undefined,
+    residente_civ: datos.residente_civ !== undefined ? (datos.residente_civ?.trim().toUpperCase() || null) : undefined,
     residente_telefono: datos.residente_telefono !== undefined ? (datos.residente_telefono?.trim() || null) : undefined,
     inspector_contacto: datos.inspector_contacto !== undefined ? (datos.inspector_contacto?.trim() || null) : undefined,
     inspector_telefono: datos.inspector_telefono !== undefined ? (datos.inspector_telefono?.trim() || null) : undefined,
+    personal_gerencia_tecnica: datos.personal_gerencia_tecnica !== undefined ? (datos.personal_gerencia_tecnica?.trim() || null) : undefined,
     vocera_comunal: datos.vocera_comunal !== undefined ? (datos.vocera_comunal?.trim() || null) : undefined,
     vocera_telefono: datos.vocera_telefono !== undefined ? (datos.vocera_telefono?.trim() || null) : undefined,
     frentes_trabajo: datos.frentes_trabajo !== undefined ? (datos.frentes_trabajo?.trim() || null) : undefined,
@@ -628,6 +643,59 @@ export async function actualizarObraGeneral(obraId, datos) {
   }
 
   return { ok: true, obra: data };
+}
+
+export function esTextoPlaceholderComunitario(val) {
+  const up = String(val || "").trim().toUpperCase();
+  return !up || up === "COMUNA" || up === "CONSEJO COMUNAL" || up === "CONDOMINIO" || up === "—" || up === "N/A";
+}
+
+export async function propagarDatosComunesABloques(obraId, datosBase = {}, { sobrescribir = false } = {}) {
+  const oid = Number(obraId);
+  if (!oid) return { ok: false, actualizados: 0 };
+
+  const comunaBase = String(datosBase.comuna || "").trim();
+  const consejoBase = String(datosBase.consejo_comunal || "").trim();
+  const condominioBase = String(datosBase.condominio || "").trim();
+  const fechaInspBase = String(datosBase.fecha_inspeccion_habitabilidad || "").trim();
+
+  if (!comunaBase && !consejoBase && !condominioBase && !fechaInspBase) {
+    return { ok: true, actualizados: 0 };
+  }
+
+  const { data: blqs, error } = await supabase
+    .from("seguimiento_edificaciones_bloques")
+    .select("id, comuna, consejo_comunal, condominio, fecha_inspeccion_habitabilidad")
+    .eq("id_obra", oid);
+
+  if (error || !Array.isArray(blqs) || !blqs.length) {
+    return { ok: !error, actualizados: 0, error: error?.message };
+  }
+
+  let actualizados = 0;
+  for (const b of blqs) {
+    const patch = {};
+    if (comunaBase && (sobrescribir || esTextoPlaceholderComunitario(b.comuna))) {
+      patch.comuna = comunaBase;
+    }
+    if (consejoBase && (sobrescribir || esTextoPlaceholderComunitario(b.consejo_comunal))) {
+      patch.consejo_comunal = consejoBase;
+    }
+    if (condominioBase && (sobrescribir || esTextoPlaceholderComunitario(b.condominio))) {
+      patch.condominio = condominioBase;
+    }
+    if (fechaInspBase && (sobrescribir || !b.fecha_inspeccion_habitabilidad)) {
+      patch.fecha_inspeccion_habitabilidad = fechaInspBase;
+    }
+    if (Object.keys(patch).length > 0) {
+      const { error: errU } = await supabase
+        .from("seguimiento_edificaciones_bloques")
+        .update(patch)
+        .eq("id", Number(b.id));
+      if (!errU) actualizados += 1;
+    }
+  }
+  return { ok: true, actualizados };
 }
 
 export async function registrarAvanceDiario({ obra_id, componente_id, descripcion, avance_acumulado_pct, latitud, longitud }) {

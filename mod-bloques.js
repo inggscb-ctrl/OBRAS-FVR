@@ -1,5 +1,5 @@
 // mod-bloques.js — Edificios/Torres/Bloques (Aptos + Módulos) y Casas, Certificados CPH/FVR, Botón Mapa y Viviendas Culminadas vs. Entregadas
-import { supabase, calcularEmisorEtiqueta } from "./supabase-api.js";
+import { supabase, calcularEmisorEtiqueta, esTextoPlaceholderComunitario } from "./supabase-api.js";
 
 const ETIQUETAS_PERMITIDAS = new Set(["ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS", "NEGRO"]);
 
@@ -113,7 +113,7 @@ function esBloquePendienteDetalle(b) {
   return false;
 }
 
-async function asegurarItemsDesdeMetas(obraId, { cantEdificios = 0, cantCasas = 0, semaforoObra = "GRIS" } = {}) {
+async function asegurarItemsDesdeMetas(obraId, { cantEdificios = 0, cantCasas = 0, semaforoObra = "GRIS", comunaBase = "", consejoBase = "", condominioBase = "", fechaInspeccionBase = "" } = {}) {
   const oid = Number(obraId);
   if (!oid) return { ok: false, creados: 0, primerIdCreado: null };
 
@@ -171,6 +171,11 @@ async function asegurarItemsDesdeMetas(obraId, { cantEdificios = 0, cantCasas = 
       unidades_por_intervenir: 0,
       familias: 0,
       personas: 0,
+      familias_en_viviendas: 0,
+      comuna: String(comunaBase || "").trim() || null,
+      consejo_comunal: String(consejoBase || "").trim() || null,
+      condominio: String(condominioBase || "").trim() || null,
+      fecha_inspeccion_habitabilidad: String(fechaInspeccionBase || "").trim() || null,
       hallazgos_tecnicos: "Pendiente por cargar detalle técnico."
     });
   }
@@ -193,6 +198,11 @@ async function asegurarItemsDesdeMetas(obraId, { cantEdificios = 0, cantCasas = 
       unidades_por_intervenir: 1,
       familias: 1,
       personas: 0,
+      familias_en_viviendas: 0,
+      comuna: String(comunaBase || "").trim() || null,
+      consejo_comunal: String(consejoBase || "").trim() || null,
+      condominio: String(condominioBase || "").trim() || null,
+      fecha_inspeccion_habitabilidad: String(fechaInspeccionBase || "").trim() || null,
       hallazgos_tecnicos: "Pendiente por cargar detalle técnico."
     });
   }
@@ -622,14 +632,22 @@ function crearInterfazBloques() {
                 <input id="blqPersCampamento" type="number" min="0" value="0" style="width:100%;" />
               </div>
             </div>
-            <div style="margin-top:8px;">
-              <label for="blqSituacionFamilias">Situación Actual de las Familias (opcional)</label>
-              <input id="blqSituacionFamilias" type="text" placeholder="Ej. Se encuentran en el edificio / En situación de resguardo temporal" style="width:100%;" />
+            <div class="grid-2" style="margin-top:8px;">
+              <div>
+                <label for="blqFamiliasEnViviendas"><strong>Familias en sus Viviendas</strong> (durante la intervención)</label>
+                <input id="blqFamiliasEnViviendas" type="number" min="0" value="0" style="width:100%;" />
+                <small style="color:var(--texto-suave); font-size:0.74rem;">Cantidad de familias que permanecen habitando sus viviendas mientras se ejecuta la obra.</small>
+              </div>
+              <div>
+                <label for="blqSituacionFamilias">Observación de Resguardo (opcional)</label>
+                <input id="blqSituacionFamilias" type="text" placeholder="Ej. Permanecen en planta baja / Traslado parcial" style="width:100%;" />
+              </div>
             </div>
           </div>
 
           <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--borde);">
             <strong style="font-size:0.9rem; color:var(--primario);">4. Organización Comunitaria y Economía Local (Por Edificio / Casa)</strong>
+            <small id="blqPrecargaOrgHint" style="display:block; color:#0f766e; font-size:0.75rem; margin-top:2px;">Si ya cargaste Comuna, Consejo Comunal o Condominio en <strong>1. Datos Generales</strong>, se precargan aquí automáticamente (puedes editarlos si este edificio/casa tiene una organización distinta).</small>
             <div class="kpis-fila" style="margin-top:8px;">
               <div>
                 <label for="blqEmprendimientos">Emprendimientos</label>
@@ -813,6 +831,28 @@ function limpiarFormularioBloque() {
   document.getElementById("btnGuardarYSiguienteBloque")?.classList.add("oculto");
   document.getElementById("blqEditandoBanner")?.classList.add("oculto");
   document.querySelectorAll(".blq-item-chip").forEach((ch) => ch.classList.remove("activo"));
+
+  // Precargar datos comunes desde la obra principal para evitar doble carga
+  const obraBase = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  if (obraBase?.comunitario) {
+    const c = obraBase.comunitario;
+    if (c.comuna && !esTextoPlaceholderComunitario(c.comuna)) {
+      const el = document.getElementById("blqComuna");
+      if (el) el.value = c.comuna;
+    }
+    if (c.consejoComunal && !esTextoPlaceholderComunitario(c.consejoComunal)) {
+      const el = document.getElementById("blqConsejoComunal");
+      if (el) el.value = c.consejoComunal;
+    }
+    if (c.condominio && !esTextoPlaceholderComunitario(c.condominio)) {
+      const el = document.getElementById("blqCondominio");
+      if (el) el.value = c.condominio;
+    }
+    if (c.fechaInspeccion) {
+      const el = document.getElementById("blqFechaInspeccion");
+      if (el) el.value = String(c.fechaInspeccion).slice(0, 10);
+    }
+  }
 }
 
 function pintarResumenEntregasObra(lista) {
@@ -1002,10 +1042,12 @@ async function cargarBloquesDeObraActual() {
       const fInsp = b.fecha_inspeccion_habitabilidad ? String(b.fecha_inspeccion_habitabilidad).slice(0, 10) : "";
       const fam = enteroPositivo(b.familias);
       const pers = enteroPositivo(b.personas);
+      const fViv = enteroPositivo(b.familias_en_viviendas);
       const fCarp = enteroPositivo(b.familias_carpas);
       const fRef = enteroPositivo(b.familias_refugio_solidario);
       const fCamp = enteroPositivo(b.familias_campamento);
       const resgParts = [];
+      if (fViv > 0) resgParts.push(`En viv.: ${fViv}`);
       if (fCarp > 0) resgParts.push(`Carpas: ${fCarp}`);
       if (fRef > 0) resgParts.push(`Ref.: ${fRef}`);
       if (fCamp > 0) resgParts.push(`Camp.: ${fCamp}`);
@@ -1135,7 +1177,14 @@ function cargarItemBloqueEnFormulario(id, { hacerScroll = true } = {}) {
   document.getElementById("blqLng").value = lngV !== null ? lngV : "";
   document.getElementById("wrapMapaBloque")?.classList.add("oculto");
 
-  document.getElementById("blqFechaInspeccion").value = item.fecha_inspeccion_habitabilidad ? String(item.fecha_inspeccion_habitabilidad).slice(0, 10) : "";
+  const obraBaseItem = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  const comBaseItem = obraBaseItem?.comunitario || {};
+  const fInspItem = item.fecha_inspeccion_habitabilidad
+    ? String(item.fecha_inspeccion_habitabilidad).slice(0, 10)
+    : comBaseItem.fechaInspeccion
+    ? String(comBaseItem.fechaInspeccion).slice(0, 10)
+    : "";
+  document.getElementById("blqFechaInspeccion").value = fInspItem;
   document.getElementById("blqFamilias").value = enteroPositivo(item.familias);
   document.getElementById("blqPersonas").value = enteroPositivo(item.personas);
   document.getElementById("blqFamCarpas").value = enteroPositivo(item.familias_carpas);
@@ -1144,13 +1193,29 @@ function cargarItemBloqueEnFormulario(id, { hacerScroll = true } = {}) {
   document.getElementById("blqPersRefugio").value = enteroPositivo(item.personas_refugio_solidario);
   document.getElementById("blqFamCampamento").value = enteroPositivo(item.familias_campamento);
   document.getElementById("blqPersCampamento").value = enteroPositivo(item.personas_campamento);
-  document.getElementById("blqSituacionFamilias").value = item.situacion_familias || "";
+  const elFamViv = document.getElementById("blqFamiliasEnViviendas");
+  if (elFamViv) {
+    const fvVal = item.familias_en_viviendas !== undefined && item.familias_en_viviendas !== null
+      ? enteroPositivo(item.familias_en_viviendas)
+      : /^\d+$/.test(String(item.situacion_familias || "").trim())
+      ? enteroPositivo(item.situacion_familias)
+      : 0;
+    elFamViv.value = fvVal;
+  }
+  const sitRaw = String(item.situacion_familias || "").trim();
+  document.getElementById("blqSituacionFamilias").value = /^\d+$/.test(sitRaw) ? "" : sitRaw;
   document.getElementById("blqEmprendimientos").value = enteroPositivo(item.emprendimientos);
   document.getElementById("blqComites").value = enteroPositivo(item.comites);
   document.getElementById("blqLocales").value = enteroPositivo(item.locales_comerciales);
-  document.getElementById("blqComuna").value = item.comuna || "";
-  document.getElementById("blqConsejoComunal").value = item.consejo_comunal || "";
-  document.getElementById("blqCondominio").value = item.condominio || "";
+  document.getElementById("blqComuna").value = !esTextoPlaceholderComunitario(item.comuna)
+    ? item.comuna
+    : (!esTextoPlaceholderComunitario(comBaseItem.comuna) ? comBaseItem.comuna : (item.comuna || ""));
+  document.getElementById("blqConsejoComunal").value = !esTextoPlaceholderComunitario(item.consejo_comunal)
+    ? item.consejo_comunal
+    : (!esTextoPlaceholderComunitario(comBaseItem.consejoComunal) ? comBaseItem.consejoComunal : (item.consejo_comunal || ""));
+  document.getElementById("blqCondominio").value = !esTextoPlaceholderComunitario(item.condominio)
+    ? item.condominio
+    : (!esTextoPlaceholderComunitario(comBaseItem.condominio) ? comBaseItem.condominio : (item.condominio || ""));
   document.getElementById("blqSector").value = item.sector_informe || "";
   document.getElementById("blqClasificacion").value = item.clasificacion_detallada || "";
   const hRaw = String(item.hallazgos_tecnicos || "").trim();
@@ -1228,7 +1293,11 @@ function renderizarAvisoFaltantesYBarraItems(obraActual, lista, puedeEditar) {
         const r = await asegurarItemsDesdeMetas(obraActual.id, {
           cantEdificios: metaEdif,
           cantCasas: metaCasas,
-          semaforoObra: obraActual.etiquetaClase || "GRIS"
+          semaforoObra: obraActual.etiquetaClase || "GRIS",
+          comunaBase: obraActual.comunitario?.comuna || "",
+          consejoBase: obraActual.comunitario?.consejoComunal || "",
+          condominioBase: obraActual.comunitario?.condominio || "",
+          fechaInspeccionBase: obraActual.comunitario?.fechaInspeccion || ""
         });
         if (bGen) bGen.disabled = false;
         if (!r.ok) {
@@ -1377,6 +1446,7 @@ async function guardarBloqueFormulario(e) {
     personas_refugio_solidario: enteroPositivo(document.getElementById("blqPersRefugio")?.value),
     familias_campamento: enteroPositivo(document.getElementById("blqFamCampamento")?.value),
     personas_campamento: enteroPositivo(document.getElementById("blqPersCampamento")?.value),
+    familias_en_viviendas: enteroPositivo(document.getElementById("blqFamiliasEnViviendas")?.value),
     situacion_familias: document.getElementById("blqSituacionFamilias")?.value.trim() || null,
     emprendimientos: enteroPositivo(document.getElementById("blqEmprendimientos")?.value),
     comites: enteroPositivo(document.getElementById("blqComites")?.value),

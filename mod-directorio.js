@@ -184,13 +184,20 @@ function renderizarFormularioDirectorio(item = null) {
       <div><label>Razón Social / Nombre *</label><input id="dirConNombre" type="text" required value="${escaparHtml(item?.nombre || "")}" style="width:100%;" /></div>
       <div><label>RIF</label><input id="dirConRif" type="text" value="${escaparHtml(item?.rif || "")}" placeholder="J-00000000-0" style="width:100%;" /></div>
       <div><label>Representante Legal</label><input id="dirConRep" type="text" value="${escaparHtml(item?.representante || "")}" style="width:100%;" /></div>
-      <div><label>Teléfonos</label><input id="dirConTlf" type="text" value="${escaparHtml(item?.telefonos || "")}" style="width:100%;" /></div>
+      <div><label>Teléfonos Empresa</label><input id="dirConTlf" type="text" value="${escaparHtml(item?.telefonos || "")}" style="width:100%;" /></div>
       <div style="grid-column:1/-1;"><label>Correo Electrónico</label><input id="dirConCorreo" type="email" value="${escaparHtml(item?.correos || "")}" style="width:100%;" /></div>
+      <div><label>Ingeniero Residente (Referencia / Principal)</label><input id="dirConResidente" type="text" value="${escaparHtml(item?.ingeniero_residente || "")}" placeholder="Ej. ING. CARLOS PÉREZ" style="width:100%;" /></div>
+      <div><label>CIV / Colegio Residente</label><input id="dirConResidenteCiv" type="text" value="${escaparHtml(item?.ingeniero_residente_civ || "")}" placeholder="Ej. CIV-123456" style="width:100%;" /></div>
+      <div style="grid-column:1/-1;"><label>Teléfono del Ingeniero Residente</label><input id="dirConResidenteTlf" type="text" value="${escaparHtml(item?.ingeniero_residente_telefono || "")}" placeholder="Ej. 0414-0000000" style="width:100%;" /></div>
     `;
   } else if (tabDirActiva === "inspectoras") {
-    tit.textContent = editandoId !== null ? "Editar Gerencia / Empresa Inspectora" : "Registrar Nueva Gerencia Técnica / Inspectora";
+    tit.textContent = editandoId !== null ? "Editar Gerencia Técnica / Empresa Inspectora" : "Registrar Nueva Gerencia Técnica / Inspectora";
     campos.innerHTML = `
-      <div style="grid-column:1/-1;"><label>Nombre de la Gerencia Técnica o Empresa Inspectora *</label><input id="dirInspNombre" type="text" required value="${escaparHtml(item?.nombre || "")}" style="width:100%;" /></div>
+      <div><label>Nombre de la Gerencia Técnica o Empresa Inspectora *</label><input id="dirInspNombre" type="text" required value="${escaparHtml(item?.nombre || "")}" style="width:100%;" /></div>
+      <div><label>RIF</label><input id="dirInspRif" type="text" value="${escaparHtml(item?.rif || "")}" placeholder="J-00000000-0" style="width:100%;" /></div>
+      <div><label>Representante Legal</label><input id="dirInspRep" type="text" value="${escaparHtml(item?.representante || "")}" placeholder="Nombre y apellido del Representante Legal" style="width:100%;" /></div>
+      <div><label>Teléfonos</label><input id="dirInspTlf" type="text" value="${escaparHtml(item?.telefonos || "")}" placeholder="Ej. 0414-0000000" style="width:100%;" /></div>
+      <div style="grid-column:1/-1;"><label>Correo Electrónico</label><input id="dirInspCorreo" type="email" value="${escaparHtml(item?.correos || "")}" placeholder="correo@empresa.com" style="width:100%;" /></div>
     `;
   } else {
     const parsedSup = item?.nombre ? extraerPrefijoYNombreSupervisor(item.nombre) : { prefijo: "ING.", nombre: "" };
@@ -268,8 +275,8 @@ function renderizarTablaDirectorio() {
   const editable = puedeEditarDirectorio();
 
   if (tabDirActiva === "contratistas") {
-    thead.innerHTML = `<tr><th>Contratista / RIF</th><th>Representante y Contacto</th><th>Obras / Avance Prom.</th><th>Acciones</th></tr>`;
-    const filas = listaContratistas.filter((c) => !q || `${c.nombre || ""} ${c.rif || ""} ${c.representante || ""} ${c.correos || ""}`.toLowerCase().includes(q));
+    thead.innerHTML = `<tr><th>Contratista / RIF</th><th>Representante / Ing. Residente</th><th>Obras / Avance Prom.</th><th>Acciones</th></tr>`;
+    const filas = listaContratistas.filter((c) => !q || `${c.nombre || ""} ${c.rif || ""} ${c.representante || ""} ${c.ingeniero_residente || ""} ${c.correos || ""}`.toLowerCase().includes(q));
     if (!filas.length) {
       tbody.innerHTML = `<tr><td colspan="4">Sin contratistas encontrados.</td></tr>`;
       return;
@@ -277,37 +284,89 @@ function renderizarTablaDirectorio() {
     tbody.innerHTML = filas.map((c) => {
       const cartera = todas.filter((o) => Number(o.actores?.contratistaId) === Number(c.id));
       const st = calcularEstadisticasCartera(cartera);
+      const subFilasObras = cartera.map((o) => `
+        <tr>
+          <td style="font-size:0.76rem;"><strong>${escaparHtml(o.codigo)}</strong> · ${escaparHtml(o.nombre.slice(0, 46))}</td>
+          <td><input type="text" class="inp-dir-obra-res" data-oid="${o.id}" value="${escaparHtml(o.actores?.residente && o.actores.residente !== "—" ? o.actores.residente : "")}" placeholder="Ingeniero Residente en esta obra" style="width:100%; padding:4px 6px; font-size:0.75rem;" ${editable ? "" : "disabled"} /></td>
+          <td><input type="text" class="inp-dir-obra-res-civ" data-oid="${o.id}" value="${escaparHtml(o.actores?.residenteCiv && o.actores.residenteCiv !== "—" ? o.actores.residenteCiv : "")}" placeholder="CIV" style="width:95px; padding:4px 6px; font-size:0.75rem;" ${editable ? "" : "disabled"} /></td>
+          <td><input type="text" class="inp-dir-obra-res-tlf" data-oid="${o.id}" value="${escaparHtml(o.actores?.residenteTelefono && o.actores.residenteTelefono !== "—" ? o.actores.residenteTelefono : "")}" placeholder="Teléfono" style="width:115px; padding:4px 6px; font-size:0.75rem;" ${editable ? "" : "disabled"} /></td>
+          <td>${editable ? `<button type="button" class="btn-dir-guardar-res-obra" data-oid="${o.id}" style="background:#0f766e; padding:4px 8px; font-size:0.73rem;">Guardar</button>` : ""}</td>
+        </tr>
+      `).join("");
+
       return `
         <tr>
           <td><strong>${escaparHtml(c.nombre)}</strong><small style="display:block;color:var(--texto-suave);">${escaparHtml(c.rif || "Sin RIF")}</small></td>
-          <td style="font-size:0.8rem;">${escaparHtml(c.representante || "—")}<small style="display:block;color:var(--texto-suave);">${escaparHtml(c.telefonos || "—")} · ${escaparHtml(c.correos || "—")}</small></td>
+          <td style="font-size:0.8rem;">
+            <div><strong>Rep. Legal:</strong> ${escaparHtml(c.representante || "—")}</div>
+            <small style="display:block;color:var(--texto-suave);">${escaparHtml(c.telefonos || "—")} · ${escaparHtml(c.correos || "—")}</small>
+            ${c.ingeniero_residente ? `<small style="display:block;color:#0f2c59;font-weight:700;margin-top:2px;">Ing. Residente: ${escaparHtml(c.ingeniero_residente)}${c.ingeniero_residente_civ ? ` (${escaparHtml(c.ingeniero_residente_civ)})` : ""}${c.ingeniero_residente_telefono ? ` · ${escaparHtml(c.ingeniero_residente_telefono)}` : ""}</small>` : ""}
+          </td>
           <td style="white-space:nowrap;"><strong>${st.n} obra(s)</strong><small style="display:block;color:var(--texto-suave);">Prom: ${st.prom}</small></td>
           <td style="white-space:nowrap;">
             ${editable ? `<button type="button" class="secundario btn-dir-edit" data-id="${c.id}" style="padding:4px 8px;font-size:0.76rem;">Editar</button>` : ""}
+            ${cartera.length ? `<button type="button" class="secundario btn-dir-ver-personal" data-target="dirSubCon_${c.id}" style="padding:4px 8px;font-size:0.75rem;margin-left:4px;border-color:#0f766e;color:#0f766e;">Residentes por Obra (${cartera.length})</button>` : ""}
             ${editable && obraActual ? `<button type="button" class="btn-dir-asignar" data-id="${c.id}" style="padding:4px 8px;font-size:0.76rem;margin-left:4px;">Asignar a ${escaparHtml(obraActual.codigo)}</button>` : ""}
           </td>
         </tr>
+        ${cartera.length ? `
+          <tr id="dirSubCon_${c.id}" class="oculto" style="background:var(--superficie-suave);">
+            <td colspan="4" style="padding:10px 14px;">
+              <strong style="display:block; font-size:0.8rem; color:#0f2c59; margin-bottom:6px;">Ingeniero Residente asignado por cada obra de ${escaparHtml(c.nombre)}</strong>
+              <table style="margin:0;">
+                <thead><tr><th>Obra</th><th>Ingeniero Residente</th><th>CIV / Colegio</th><th>Teléfono</th><th>Guardar</th></tr></thead>
+                <tbody>${subFilasObras}</tbody>
+              </table>
+            </td>
+          </tr>
+        ` : ""}
       `;
     }).join("");
   } else if (tabDirActiva === "inspectoras") {
-    thead.innerHTML = `<tr><th>Gerencia Técnica / Empresa Inspectora</th><th>Obras / Avance Prom.</th><th>Acciones</th></tr>`;
-    const filas = listaInspectoras.filter((i) => !q || `${i.nombre || ""}`.toLowerCase().includes(q));
+    thead.innerHTML = `<tr><th>Gerencia Técnica / RIF</th><th>Representante Legal y Contacto</th><th>Obras / Avance Prom.</th><th>Acciones</th></tr>`;
+    const filas = listaInspectoras.filter((i) => !q || `${i.nombre || ""} ${i.rif || ""} ${i.representante || ""} ${i.telefonos || ""} ${i.correos || ""}`.toLowerCase().includes(q));
     if (!filas.length) {
-      tbody.innerHTML = `<tr><td colspan="3">Sin inspectoras encontradas.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="4">Sin gerencias técnicas / inspectoras encontradas.</td></tr>`;
       return;
     }
     tbody.innerHTML = filas.map((i) => {
       const cartera = todas.filter((o) => Number(o.actores?.inspectoraId) === Number(i.id));
       const st = calcularEstadisticasCartera(cartera);
+      const subFilasObras = cartera.map((o) => `
+        <tr>
+          <td style="font-size:0.76rem;"><strong>${escaparHtml(o.codigo)}</strong> · ${escaparHtml(o.nombre.slice(0, 42))}</td>
+          <td><input type="text" class="inp-dir-obra-insp" data-oid="${o.id}" value="${escaparHtml(o.actores?.inspector && o.actores.inspector !== "—" ? o.actores.inspector : "")}" placeholder="Ing. Inspector Principal" style="width:100%; padding:4px 6px; font-size:0.75rem;" ${editable ? "" : "disabled"} /></td>
+          <td><input type="text" class="inp-dir-obra-insp-tlf" data-oid="${o.id}" value="${escaparHtml(o.actores?.inspectorTelefono && o.actores.inspectorTelefono !== "—" ? o.actores.inspectorTelefono : "")}" placeholder="Teléfono" style="width:110px; padding:4px 6px; font-size:0.75rem;" ${editable ? "" : "disabled"} /></td>
+          <td><input type="text" class="inp-dir-obra-pers-gt" data-oid="${o.id}" value="${escaparHtml(o.actores?.personalGerenciaTecnica && o.actores.personalGerenciaTecnica !== "—" ? o.actores.personalGerenciaTecnica : "")}" placeholder="Personal de la Gerencia en esta obra (nombres / cargos)" style="width:100%; min-width:210px; padding:4px 6px; font-size:0.75rem;" ${editable ? "" : "disabled"} /></td>
+          <td>${editable ? `<button type="button" class="btn-dir-guardar-insp-obra" data-oid="${o.id}" style="background:#0f2c59; padding:4px 8px; font-size:0.73rem;">Guardar</button>` : ""}</td>
+        </tr>
+      `).join("");
+
       return `
         <tr>
-          <td><strong>${escaparHtml(i.nombre)}</strong></td>
+          <td><strong>${escaparHtml(i.nombre)}</strong><small style="display:block;color:var(--texto-suave);">${escaparHtml(i.rif || "Sin RIF")}</small></td>
+          <td style="font-size:0.8rem;">
+            <div><strong>Rep. Legal:</strong> ${escaparHtml(i.representante || "—")}</div>
+            <small style="display:block;color:var(--texto-suave);">${escaparHtml(i.telefonos || "—")} · ${escaparHtml(i.correos || "—")}</small>
+          </td>
           <td style="white-space:nowrap;"><strong>${st.n} obra(s)</strong><small style="display:block;color:var(--texto-suave);">Prom: ${st.prom}</small></td>
           <td style="white-space:nowrap;">
             ${editable ? `<button type="button" class="secundario btn-dir-edit" data-id="${i.id}" style="padding:4px 8px;font-size:0.76rem;">Editar</button>` : ""}
+            ${cartera.length ? `<button type="button" class="secundario btn-dir-ver-personal" data-target="dirSubInsp_${i.id}" style="padding:4px 8px;font-size:0.75rem;margin-left:4px;border-color:#0f2c59;color:#0f2c59;">Personal por Obra (${cartera.length})</button>` : ""}
             ${editable && obraActual ? `<button type="button" class="btn-dir-asignar" data-id="${i.id}" style="padding:4px 8px;font-size:0.76rem;margin-left:4px;">Asignar a ${escaparHtml(obraActual.codigo)}</button>` : ""}
           </td>
         </tr>
+        ${cartera.length ? `
+          <tr id="dirSubInsp_${i.id}" class="oculto" style="background:var(--superficie-suave);">
+            <td colspan="4" style="padding:10px 14px;">
+              <strong style="display:block; font-size:0.8rem; color:#0f2c59; margin-bottom:6px;">Inspector y Personal de la Gerencia Técnica asignado en cada obra de ${escaparHtml(i.nombre)}</strong>
+              <table style="margin:0;">
+                <thead><tr><th>Obra</th><th>Ingeniero Inspector</th><th>Teléfono</th><th>Personal de la Gerencia en Obra</th><th>Guardar</th></tr></thead>
+                <tbody>${subFilasObras}</tbody>
+              </table>
+            </td>
+          </tr>
+        ` : ""}
       `;
     }).join("");
   } else {
@@ -340,6 +399,51 @@ function renderizarTablaDirectorio() {
       `;
     }).join("");
   }
+
+  tbody.querySelectorAll(".btn-dir-ver-personal").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("data-target");
+      if (targetId) document.getElementById(targetId)?.classList.toggle("oculto");
+    });
+  });
+
+  tbody.querySelectorAll(".btn-dir-guardar-res-obra").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const oid = Number(btn.getAttribute("data-oid"));
+      if (!oid) return;
+      const nom = tbody.querySelector(`.inp-dir-obra-res[data-oid="${oid}"]`)?.value.trim() || null;
+      const civ = tbody.querySelector(`.inp-dir-obra-res-civ[data-oid="${oid}"]`)?.value.trim().toUpperCase() || null;
+      const tlf = tbody.querySelector(`.inp-dir-obra-res-tlf[data-oid="${oid}"]`)?.value.trim() || null;
+      btn.disabled = true;
+      const { error } = await supabase
+        .from("obras")
+        .update({ residente_nombre: nom, residente_civ: civ, residente_telefono: tlf })
+        .eq("id", oid);
+      btn.disabled = false;
+      if (error) { alert("Error guardando Ingeniero Residente: " + error.message); return; }
+      alert("Ingeniero Residente actualizado en la obra.");
+      await window.FVR_APP?.recargarDatos?.();
+    });
+  });
+
+  tbody.querySelectorAll(".btn-dir-guardar-insp-obra").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const oid = Number(btn.getAttribute("data-oid"));
+      if (!oid) return;
+      const insp = tbody.querySelector(`.inp-dir-obra-insp[data-oid="${oid}"]`)?.value.trim() || null;
+      const tlf = tbody.querySelector(`.inp-dir-obra-insp-tlf[data-oid="${oid}"]`)?.value.trim() || null;
+      const persGt = tbody.querySelector(`.inp-dir-obra-pers-gt[data-oid="${oid}"]`)?.value.trim() || null;
+      btn.disabled = true;
+      const { error } = await supabase
+        .from("obras")
+        .update({ inspector_contacto: insp, inspector_telefono: tlf, personal_gerencia_tecnica: persGt })
+        .eq("id", oid);
+      btn.disabled = false;
+      if (error) { alert("Error guardando personal de Gerencia Técnica: " + error.message); return; }
+      alert("Inspector y personal de Gerencia Técnica actualizados en la obra.");
+      await window.FVR_APP?.recargarDatos?.();
+    });
+  });
 
   tbody.querySelectorAll(".btn-dir-edit").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -424,12 +528,19 @@ async function guardarRegistroDirectorio(e) {
       rif: document.getElementById("dirConRif").value.trim().toUpperCase() || null,
       representante: document.getElementById("dirConRep").value.trim() || null,
       telefonos: document.getElementById("dirConTlf").value.trim() || null,
-      correos: document.getElementById("dirConCorreo").value.trim() || null
+      correos: document.getElementById("dirConCorreo").value.trim() || null,
+      ingeniero_residente: document.getElementById("dirConResidente")?.value.trim() || null,
+      ingeniero_residente_civ: document.getElementById("dirConResidenteCiv")?.value.trim().toUpperCase() || null,
+      ingeniero_residente_telefono: document.getElementById("dirConResidenteTlf")?.value.trim() || null
     };
   } else if (tabDirActiva === "inspectoras") {
     tabla = "empresas_inspeccion";
     payload = {
-      nombre: document.getElementById("dirInspNombre").value.trim().toUpperCase()
+      nombre: document.getElementById("dirInspNombre").value.trim().toUpperCase(),
+      rif: document.getElementById("dirInspRif")?.value.trim().toUpperCase() || null,
+      representante: document.getElementById("dirInspRep")?.value.trim() || null,
+      telefonos: document.getElementById("dirInspTlf")?.value.trim() || null,
+      correos: document.getElementById("dirInspCorreo")?.value.trim() || null
     };
   } else {
     tabla = "supervisores";

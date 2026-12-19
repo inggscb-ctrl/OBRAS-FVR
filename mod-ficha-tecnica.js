@@ -1134,9 +1134,11 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
             <div class="ft-kv-list">
               <div class="ft-kv-row"><span>Empresa Contratista</span><span>${escaparHtml(a.contratista)}${a.rif && a.rif !== "—" ? ` (${escaparHtml(a.rif)})` : ""}</span></div>
               <div class="ft-kv-row"><span>Representante Legal</span><span>${escaparHtml(a.representante || "—")}</span></div>
-              <div class="ft-kv-row"><span>Ingeniero Residente</span><span>${escaparHtml(a.residente || "—")}${a.residenteTelefono && a.residenteTelefono !== "—" ? ` · ${escaparHtml(a.residenteTelefono)}` : ""}</span></div>
-              <div class="ft-kv-row"><span>Gerencia Técnica / Inspectora</span><span>${escaparHtml(a.inspectora || "—")}</span></div>
+              <div class="ft-kv-row"><span>Ingeniero Residente</span><span>${escaparHtml(a.residente || "—")}${a.residenteCiv && a.residenteCiv !== "—" ? ` · ${escaparHtml(a.residenteCiv)}` : ""}${a.residenteTelefono && a.residenteTelefono !== "—" ? ` · ${escaparHtml(a.residenteTelefono)}` : ""}</span></div>
+              <div class="ft-kv-row"><span>Gerencia Técnica / Inspectora</span><span>${escaparHtml(a.inspectora || "—")}${a.inspectoraRif && a.inspectoraRif !== "—" ? ` (${escaparHtml(a.inspectoraRif)})` : ""}</span></div>
+              ${a.inspectoraRepresentante && a.inspectoraRepresentante !== "—" ? `<div class="ft-kv-row"><span>Rep. Legal Gerencia Técnica</span><span>${escaparHtml(a.inspectoraRepresentante)}${a.inspectoraTelefonos && a.inspectoraTelefonos !== "—" ? ` · ${escaparHtml(a.inspectoraTelefonos)}` : ""}</span></div>` : ""}
               <div class="ft-kv-row"><span>Ingeniero Inspector</span><span>${escaparHtml(a.inspector || "—")}${a.inspectorTelefono && a.inspectorTelefono !== "—" ? ` · ${escaparHtml(a.inspectorTelefono)}` : ""}</span></div>
+              ${a.personalGerenciaTecnica && a.personalGerenciaTecnica !== "—" ? `<div class="ft-kv-row"><span>Personal Gerencia en Obra</span><span>${escaparHtml(a.personalGerenciaTecnica)}</span></div>` : ""}
               <div class="ft-kv-row"><span>Ing. Supervisor(es) FVR</span><span>${
                 Array.isArray(a.supervisores) && a.supervisores.length > 1
                   ? a.supervisores
@@ -1192,7 +1194,7 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
               <div class="ft-kv-row"><span>Familias en Carpas</span><span>${fmtNum(com.familiasCarpas || 0)} fam.${com.personasCarpas > 0 ? ` (${fmtNum(com.personasCarpas)} pers.)` : ""}</span></div>
               <div class="ft-kv-row"><span>Familias en Campamento Transitorio</span><span>${fmtNum(com.familiasCampamento || 0)} fam.${com.personasCampamento > 0 ? ` (${fmtNum(com.personasCampamento)} pers.)` : ""}</span></div>
               <div class="ft-kv-row"><span>Familias en Refugio Solidario</span><span>${fmtNum(com.familiasRefugio || 0)} fam.${com.personasRefugio > 0 ? ` (${fmtNum(com.personasRefugio)} pers.)` : ""}</span></div>
-              <div class="ft-kv-row"><span>Situación de las Familias</span><span>${escaparHtml(situacionesUniq.join(" · ") || "—")}</span></div>
+              <div class="ft-kv-row"><span>Familias en sus Viviendas</span><span><strong>${fmtNum(com.familiasEnViviendas || 0)} fam.</strong>${situacionesUniq.filter((s) => !/^\d+$/.test(String(s).trim())).length ? ` <small style="color:var(--texto-suave);">(${escaparHtml(situacionesUniq.filter((s) => !/^\d+$/.test(String(s).trim())).join(" · "))})</small>` : ""}</span></div>
               <div class="ft-kv-row"><span>Comuna / Circuito Comunal</span><span>${escaparHtml(comunasUniq.join(" / ") || "—")}</span></div>
               <div class="ft-kv-row"><span>Consejo Comunal</span><span>${escaparHtml(consejosUniq.join(" / ") || "—")}</span></div>
               <div class="ft-kv-row"><span>Condominio</span><span>${escaparHtml(condominiosUniq.join(" / ") || "—")}</span></div>

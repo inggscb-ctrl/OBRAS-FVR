@@ -142,6 +142,7 @@ export function calcularConsolidadoEntrega(obra) {
   let persCampamento = 0;
   let famRefugio = 0;
   let persRefugio = 0;
+  let famEnViviendas = 0;
 
   let emprendimientos = 0;
   let comites = 0;
@@ -187,6 +188,7 @@ export function calcularConsolidadoEntrega(obra) {
       persCampamento += Number(b.personasCampamento) || 0;
       famRefugio += Number(b.familiasRefugio) || 0;
       persRefugio += Number(b.personasRefugio) || 0;
+      famEnViviendas += Number(b.familiasEnViviendas) || 0;
 
       emprendimientos += Number(b.emprendimientos) || 0;
       comites += Number(b.comites) || 0;
@@ -226,6 +228,7 @@ export function calcularConsolidadoEntrega(obra) {
   if (consejosSet.size === 0 && comObra.consejoComunal) consejosSet.add(comObra.consejoComunal);
   if (condominiosSet.size === 0 && comObra.condominio) condominiosSet.add(comObra.condominio);
   if (situacionesSet.size === 0 && comObra.situacionFamilias) situacionesSet.add(comObra.situacionFamilias);
+  if (famEnViviendas === 0 && Number(comObra.familiasEnViviendas) > 0) famEnViviendas = Number(comObra.familiasEnViviendas);
 
   fechasInspeccion.sort();
   fechasEntrega.sort();
@@ -274,7 +277,8 @@ export function calcularConsolidadoEntrega(obra) {
       persCampamento,
       famRefugio,
       persRefugio,
-      situacion: Array.from(situacionesSet).join(" · ")
+      famEnViviendas,
+      situacion: Array.from(situacionesSet).filter((s) => !/^\d+$/.test(String(s).trim())).join(" · ")
     },
     ejecutor: {
       frentes: Number(obra?.metricas?.frentesTrabajoCantidad) || 0,
@@ -1528,12 +1532,10 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
                 ${lineaResguardo("FAMILIAS EN CARPAS", calc.resguardo.famCarpas, calc.resguardo.persCarpas)}
                 ${lineaResguardo("FAMILIAS EN CAMPAMENTO", calc.resguardo.famCampamento, calc.resguardo.persCampamento)}
                 ${lineaResguardo("FAMILIAS EN REFUGIO SOLIDARIO", calc.resguardo.famRefugio, calc.resguardo.persRefugio)}
-                ${calc.resguardo.situacion
-                  ? `<div class="fe-resguardo-item">
-                       <strong>SITUACIÓN DE LAS FAMILIAS:</strong>
-                       <span>${escaparHtml(calc.resguardo.situacion)}</span>
-                     </div>`
-                  : ""}
+                <div class="fe-resguardo-item">
+                  <strong>FAMILIAS EN SUS VIVIENDAS:</strong>
+                  <span>${fmtNum(calc.resguardo.famEnViviendas || 0)} familia(s) durante la intervención${calc.resguardo.situacion ? ` · ${escaparHtml(calc.resguardo.situacion)}` : ""}</span>
+                </div>
               </div>
             </div>
           </div>
