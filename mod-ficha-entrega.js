@@ -740,7 +740,7 @@ function inyectarEstilosFichaEntrega() {
       max-width: 168px;
       aspect-ratio: 960 / 710;
       border: none;
-      border-radius: 5px;
+      border-radius: 0;
       overflow: hidden;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
       background: #ffffff;
@@ -796,7 +796,7 @@ function inyectarEstilosFichaEntrega() {
     .fe-etq-card {
       width: 100%;
       border: 2px solid;
-      border-radius: 6px;
+      border-radius: 0;
       padding: 6px 8px;
       text-align: center;
       box-shadow: 0 2px 6px rgba(0,0,0,0.12);

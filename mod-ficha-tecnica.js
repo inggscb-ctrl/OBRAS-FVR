@@ -376,9 +376,11 @@ function inyectarEstilosFichaTecnica() {
     .ft-etq-mini-img {
       height: 34px;
       width: auto;
-      border-radius: 4px;
-      border: 1px solid rgba(15, 23, 42, 0.25);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      aspect-ratio: 960 / 710;
+      object-fit: cover;
+      border-radius: 0;
+      border: none;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
       flex-shrink: 0;
     }
 
@@ -387,7 +389,7 @@ function inyectarEstilosFichaTecnica() {
       width: auto;
       aspect-ratio: 960 / 710;
       object-fit: cover;
-      border-radius: 4px;
+      border-radius: 0;
       border: none;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
       cursor: zoom-in;

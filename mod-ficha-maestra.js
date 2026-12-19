@@ -647,7 +647,7 @@ function inyectarEstilosFichaMaestra() {
       height: auto;
       object-fit: cover;
       margin: 7px auto 0;
-      border-radius: 5px;
+      border-radius: 0;
       border: none;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
       cursor: zoom-in;
@@ -698,7 +698,7 @@ function inyectarEstilosFichaMaestra() {
       height: auto;
       object-fit: cover;
       margin: 0 auto;
-      border-radius: 5px;
+      border-radius: 0;
       border: none;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
       cursor: zoom-in;
