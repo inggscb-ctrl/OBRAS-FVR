@@ -622,12 +622,35 @@ function inyectarEstilosFichaEntrega() {
     .fe-etq-flujo {
       width: 100%;
       display: grid;
-      grid-template-columns: 1fr 16px 1fr;
-      gap: 4px;
+      grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+      grid-template-rows: auto auto auto;
+      column-gap: 4px;
+      row-gap: 5px;
       align-items: center;
+      justify-items: center;
     }
 
-    .fe-etq-col-lado {
+    .fe-flujo-tit {
+      align-self: end;
+      width: 100%;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .fe-flujo-card-slot {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .fe-flujo-card-slot > .fe-etq-img-wrap {
+      margin: 0 auto;
+    }
+
+    .fe-flujo-pie {
+      align-self: start;
+      width: 100%;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -640,6 +663,31 @@ function inyectarEstilosFichaEntrega() {
       color: #d4a017;
       text-align: center;
       line-height: 1;
+      align-self: center;
+    }
+
+    /* Cuando es 1 etiqueta vs 1 certificado: ambos marcos quedan 100% nivelados con exactamente el mismo ancho y alto */
+    .fe-etq-flujo.uno-a-uno .fe-etq-stack {
+      width: 100%;
+      max-width: 124px;
+    }
+
+    .fe-etq-flujo.uno-a-uno .fe-etq-img-wrap {
+      width: 100%;
+      max-width: 124px;
+      aspect-ratio: 960 / 710;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+    }
+
+    .fe-etq-flujo.uno-a-uno .fe-etq-img {
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      max-height: 100%;
+      object-fit: contain;
     }
 
     .fe-cert-pill-ok {
@@ -1561,24 +1609,36 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
                   if (mostrarCertificadoEntrega) {
                     const etqDiag = calc.etiquetas.filter((e) => e !== "BLANCA");
                     const listaIzq = etqDiag.length ? etqDiag : calc.etiquetas;
+                    const esUnoAUno = listaIzq.length === 1;
                     return `
-                      <div class="fe-etq-flujo">
-                        <div class="fe-etq-col-lado">
-                          <div class="fe-eval-lbl">EVALUACIÓN DE HABITABILIDAD:</div>
+                      <div class="fe-etq-flujo ${esUnoAUno ? "uno-a-uno" : "multi-izq"}">
+                        <!-- Fila 1: Títulos alineados sobre la misma línea base -->
+                        <div class="fe-eval-lbl fe-flujo-tit">EVALUACIÓN DE HABITABILIDAD:</div>
+                        <div></div>
+                        <div class="fe-eval-lbl fe-flujo-tit" style="color:#15803d;">CERTIFICADO HABITABLE</div>
+
+                        <!-- Fila 2: Etiqueta(s) y Certificado nivelados horizontalmente con la flecha al centro -->
+                        <div class="fe-flujo-card-slot">
                           <div class="fe-etq-stack ${listaIzq.length > 1 ? "multi" : ""}">
                             ${listaIzq.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
                           </div>
+                        </div>
+                        <div class="fe-etq-flecha" aria-hidden="true">→</div>
+                        <div class="fe-flujo-card-slot">
+                          <div class="fe-etq-img-wrap" style="border-color:#0f2c59;">
+                            <img src="${CERT_HABITABILIDAD_IMG}" alt="Certificado de Habitabilidad — Plan Venezuela Renace" class="fe-etq-img fe-img-zoom" />
+                          </div>
+                        </div>
+
+                        <!-- Fila 3: Píldora y fechas debajo sin desplazar las etiquetas -->
+                        <div class="fe-flujo-pie">
                           <div class="fe-fecha-insp" style="font-size:0.62rem;">
                             INSPECCIÓN:
                             <strong style="font-size:0.74rem;">${escaparHtml(fmtFechaDMY(calc.fechas.inspeccion))}</strong>
                           </div>
                         </div>
-                        <div class="fe-etq-flecha" aria-hidden="true">→</div>
-                        <div class="fe-etq-col-lado">
-                          <div class="fe-eval-lbl" style="color:#15803d;">CERTIFICADO HABITABLE</div>
-                          <div class="fe-etq-img-wrap" style="border-color:#0f2c59;">
-                            <img src="${CERT_HABITABILIDAD_IMG}" alt="Certificado de Habitabilidad — Plan Venezuela Renace" class="fe-etq-img fe-img-zoom" />
-                          </div>
+                        <div></div>
+                        <div class="fe-flujo-pie">
                           <span class="fe-cert-pill-ok">✓ 100% HABITABLE</span>
                           <div class="fe-fecha-insp" style="font-size:0.62rem;">
                             ENTREGA:
