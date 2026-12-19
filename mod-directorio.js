@@ -1,5 +1,5 @@
 // mod-directorio.js — Directorio Unificado FVR: Contratistas, Inspectoras e Ingenieros Supervisores (con indicadores en vivo)
-import { supabase, guardarSupervisoresObra } from "./supabase-api.js";
+import { supabase, guardarSupervisoresObra, formatearNombreSupervisorIng, extraerPrefijoYNombreSupervisor, PREFIJOS_SUPERVISOR } from "./supabase-api.js";
 
 const ROLES_ASIGNAR_SUPERVISOR = new Set([
   "SUPER_ADMIN",
@@ -193,13 +193,26 @@ function renderizarFormularioDirectorio(item = null) {
       <div style="grid-column:1/-1;"><label>Nombre de la Gerencia Técnica o Empresa Inspectora *</label><input id="dirInspNombre" type="text" required value="${escaparHtml(item?.nombre || "")}" style="width:100%;" /></div>
     `;
   } else {
-    tit.textContent = editandoId !== null ? "Editar Ingeniero Supervisor" : "Registrar Nuevo Ingeniero Supervisor";
+    const parsedSup = item?.nombre ? extraerPrefijoYNombreSupervisor(item.nombre) : { prefijo: "ING.", nombre: "" };
+    const prefActual = parsedSup.prefijo || (editandoId !== null ? "" : "ING.");
+    const opcionesPref = [
+      ...PREFIJOS_SUPERVISOR.map((p) => `<option value="${p}" ${prefActual === p ? "selected" : ""}>${p}</option>`),
+      `<option value="" ${prefActual === "" ? "selected" : ""}>(Sin prefijo)</option>`
+    ].join("");
+    tit.textContent = editandoId !== null ? "Editar Supervisor (ING. / ARQ. / TSU.)" : "Registrar Nuevo Supervisor (ING. / ARQ. / TSU.)";
     campos.innerHTML = `
-      <div><label>Nombre y Apellido *</label><input id="dirSupNombre" type="text" required value="${escaparHtml(item?.nombre || "")}" placeholder="Ej. Ing. María González" style="width:100%;" /></div>
+      <div>
+        <label for="dirSupPrefijo">Título / Prefijo *</label>
+        <select id="dirSupPrefijo" style="width:100%;">${opcionesPref}</select>
+      </div>
+      <div>
+        <label for="dirSupNombre">Nombre y Apellido (se guarda en MAYÚSCULAS) *</label>
+        <input id="dirSupNombre" type="text" required value="${escaparHtml(parsedSup.nombre || "")}" placeholder="Ej. IVANI VALSINT" style="width:100%; text-transform:uppercase;" />
+      </div>
       <div><label>Cédula *</label><input id="dirSupCedula" type="text" required value="${escaparHtml(item?.cedula || "")}" placeholder="Ej. V-12345678" style="width:100%;" /></div>
       <div><label>Teléfono *</label><input id="dirSupTlf" type="text" required value="${escaparHtml(item?.telefono || "")}" placeholder="Ej. 0414-0000000" style="width:100%;" /></div>
-      <div><label>Número CIV</label><input id="dirSupCiv" type="text" value="${escaparHtml(item?.civ || "")}" placeholder="Ej. CIV-145230" style="width:100%;" /></div>
-      <div style="grid-column:1/-1;"><label>Correo Electrónico</label><input id="dirSupCorreo" type="email" value="${escaparHtml(item?.correo || "")}" placeholder="nombre@fvr.gob.ve" style="width:100%;" /></div>
+      <div><label>Número CIV / Colegio</label><input id="dirSupCiv" type="text" value="${escaparHtml(item?.civ || "")}" placeholder="Ej. CIV-145230 o CAV-12345" style="width:100%;" /></div>
+      <div><label>Correo Electrónico</label><input id="dirSupCorreo" type="email" value="${escaparHtml(item?.correo || "")}" placeholder="nombre@fvr.gob.ve" style="width:100%;" /></div>
     `;
   }
 }
@@ -421,7 +434,7 @@ async function guardarRegistroDirectorio(e) {
   } else {
     tabla = "supervisores";
     payload = {
-      nombre: document.getElementById("dirSupNombre").value.trim(),
+      nombre: formatearNombreSupervisorIng(document.getElementById("dirSupNombre").value, document.getElementById("dirSupPrefijo")?.value ?? "ING."),
       cedula: document.getElementById("dirSupCedula").value.trim().toUpperCase() || null,
       telefono: document.getElementById("dirSupTlf").value.trim() || null,
       civ: document.getElementById("dirSupCiv").value.trim().toUpperCase() || null,
@@ -459,7 +472,7 @@ async function cargarDatosDirectorio() {
 
   listaContratistas = cons || [];
   listaInspectoras = insps || [];
-  listaSupervisores = (sups || []).filter((s) => s.activo !== false);
+  listaSupervisores = (sups || []).filter((s) => s.activo !== false).map((s) => ({ ...s, nombre: formatearNombreSupervisorIng(s.nombre) }));
 
   pintarIndicadoresDirectorio();
   renderizarFormularioDirectorio();

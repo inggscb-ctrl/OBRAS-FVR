@@ -112,6 +112,63 @@ export function calcularEmisorEtiqueta(colorRaw, certificadoRaw) {
 
 const ORDEN_ETIQUETAS_API = ["NEGRO", "ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS"];
 
+export const PREFIJOS_SUPERVISOR = ["ING.", "ARQ.", "TSU.", "LIC.", "TEC.", "ESP.", "MGS.", "DR.", "DRA."];
+
+const REGEX_PREFIJO_SUP = /^(ING\.?|INGENIER[OA]\.?|ARQ\.?|ARQUITECT[OA]\.?|TSU\.?|LIC\.?|LICENCIAD[OA]\.?|TEC\.?|T[EÉ]CNIC[OA]\.?|ESP\.?|MGS\.?|DR\.?|DRA\.?|ABG\.?|SOC\.?|ECON\.?)\s+/i;
+
+function canonPrefijoSupervisor(rawPref) {
+  const up = String(rawPref || "").toUpperCase().replace(/\./g, "").trim();
+  if (!up) return "";
+  if (up === "ING" || up.startsWith("INGENIER")) return "ING.";
+  if (up === "ARQ" || up.startsWith("ARQUITECT")) return "ARQ.";
+  if (up === "TSU") return "TSU.";
+  if (up === "LIC" || up.startsWith("LICENCIAD")) return "LIC.";
+  if (up === "TEC" || up.startsWith("TECNIC") || up.startsWith("TÉCNIC")) return "TEC.";
+  if (up === "ESP") return "ESP.";
+  if (up === "MGS") return "MGS.";
+  if (up === "DR") return "DR.";
+  if (up === "DRA") return "DRA.";
+  if (up === "ABG") return "ABG.";
+  if (up === "SOC") return "SOC.";
+  if (up === "ECON") return "ECON.";
+  return `${up}.`;
+}
+
+export function extraerPrefijoYNombreSupervisor(raw) {
+  const s = String(raw || "").trim().replace(/\s+/g, " ");
+  if (!s || /^por\s+asignar$/i.test(s) || s === "—") return { prefijo: "ING.", nombre: "" };
+  const m = s.match(REGEX_PREFIJO_SUP);
+  if (m) {
+    return {
+      prefijo: canonPrefijoSupervisor(m[1]),
+      nombre: s.slice(m[0].length).trim().toLocaleUpperCase("es-VE")
+    };
+  }
+  return { prefijo: "", nombre: s.toLocaleUpperCase("es-VE") };
+}
+
+export function formatearNombreSupervisorIng(raw, prefijoForzado = undefined) {
+  const s = String(raw || "").trim();
+  if (!s || /^por\s+asignar$/i.test(s) || s === "—") return s || "Por asignar";
+  return s
+    .split(/\s*\/\s*/)
+    .map((parte) => {
+      const p = parte.trim().replace(/\s+/g, " ");
+      if (!p) return "";
+      const { prefijo: prefDetect, nombre } = extraerPrefijoYNombreSupervisor(p);
+      if (!nombre) return "";
+      if (prefijoForzado !== undefined) {
+        const pf = canonPrefijoSupervisor(prefijoForzado);
+        return pf ? `${pf} ${nombre}` : nombre;
+      }
+      if (prefDetect) return `${prefDetect} ${nombre}`;
+      if (/IVAN[IY]\s+VALSINT/i.test(nombre)) return `ARQ. ${nombre}`;
+      return `ING. ${nombre}`;
+    })
+    .filter(Boolean)
+    .join(" / ");
+}
+
 function normalizarEtiquetasParaBD(etiquetasArr, semaforoFallback = "GRIS") {
   const set = new Set();
   if (Array.isArray(etiquetasArr)) {
@@ -184,7 +241,7 @@ export async function guardarSupervisoresObra(obraId, supervisoresIds = [], asig
   }
 
   // 2. Sincronizar campos de resumen en public.obras para compatibilidad con reportes y vistas
-  const nombresUnidos = ordenados.map((s) => s.nombre).filter(Boolean).join(" / ") || null;
+  const nombresUnidos = ordenados.map((s) => formatearNombreSupervisorIng(s.nombre)).filter(Boolean).join(" / ") || null;
   const telefonosUnidos = ordenados.map((s) => s.telefono).filter(Boolean).join(" / ") || null;
 
   const { error: errUpd } = await supabase
@@ -253,6 +310,56 @@ export async function eliminarObraListaNegra(id) {
   return { ok: true };
 }
 
+export async function moverObraAListaNegra(obraObj, { motivo_tecnico, justificacion_tecnica, eliminar_de_obras = true } = {}) {
+  if (!obraObj?.id) return { ok: false, error: "Obra inválida." };
+  const codigoRef = `LN-${String(obraObj.codigo || `OBR-${obraObj.id}`).trim()}`;
+  const estNorm = String(obraObj.ubicacion?.estado || "DISTRITO CAPITAL").toUpperCase().trim();
+  const estBD = estNorm === "CARACAS" ? "DISTRITO CAPITAL" : estNorm;
+
+  const payload = {
+    codigo_referencia: codigoRef,
+    nombre: String(obraObj.nombre || "Obra sin nombre").trim(),
+    edificacion: String(obraObj.nombre || "").trim() || null,
+    estado_geografico: estBD,
+    municipio_parroquia: obraObj.ubicacion?.municipioParroquia && obraObj.ubicacion.municipioParroquia !== "—"
+      ? obraObj.ubicacion.municipioParroquia
+      : null,
+    etiqueta_habitabilidad: String(obraObj.etiquetaClase || "GRIS").toUpperCase(),
+    motivo_tecnico: String(motivo_tecnico || "Trasladada por motivos técnicos").trim(),
+    justificacion_tecnica: String(justificacion_tecnica || "").trim() || null,
+    fuente_origen: `Trasladada desde public.obras (${obraObj.codigo || `ID ${obraObj.id}`})`,
+    id_origen_externo: String(obraObj.id),
+    estatus_revision: justificacion_tecnica && String(justificacion_tecnica).trim()
+      ? "JUSTIFICADA_TECNICAMENTE"
+      : "LISTA_NEGRA_PENDIENTE_JUSTIFICACION",
+    actualizado_en: new Date().toISOString()
+  };
+
+  const { data: lnRow, error: errLn } = await supabase
+    .from("obras_sin_atender")
+    .upsert(payload, { onConflict: "codigo_referencia" })
+    .select()
+    .single();
+
+  if (errLn) return { ok: false, error: "Error registrando en Lista Negra: " + errLn.message };
+
+  let eliminadaDeObras = false;
+  if (eliminar_de_obras) {
+    const { error: errDel } = await supabase.from("obras").delete().eq("id", Number(obraObj.id));
+    if (errDel) {
+      return {
+        ok: true,
+        item: lnRow,
+        eliminadaDeObras: false,
+        advertencia: "Se guardó en Lista Negra, pero no se pudo retirar de public.obras: " + errDel.message
+      };
+    }
+    eliminadaDeObras = true;
+  }
+
+  return { ok: true, item: lnRow, eliminadaDeObras };
+}
+
 export async function cargarCatalogosFVR() {
   if (!navigator.onLine) {
     return JSON.parse(
@@ -273,7 +380,7 @@ export async function cargarCatalogosFVR() {
     const res = {
       contratistas: contratistas || [],
       inspectoras: inspectoras || [],
-      supervisores: (supervisores || []).filter((s) => s.activo !== false)
+      supervisores: (supervisores || []).filter((s) => s.activo !== false).map((s) => ({ ...s, nombre: formatearNombreSupervisorIng(s.nombre) }))
     };
     localStorage.setItem(CATALOGOS_CACHE_KEY, JSON.stringify(res));
     return res;
@@ -318,7 +425,7 @@ export async function crearNuevaInspectora(datos) {
 
 export async function crearNuevoSupervisor(datos) {
   const payload = {
-    nombre: datos.nombre.trim(),
+    nombre: formatearNombreSupervisorIng(datos.nombre, datos.prefijo !== undefined ? datos.prefijo : undefined),
     cedula: datos.cedula?.trim().toUpperCase() || null,
     telefono: datos.telefono?.trim() || null,
     civ: datos.civ?.trim().toUpperCase() || null,
@@ -655,7 +762,7 @@ export async function cargarSistemaFVR() {
     const resumenById = indexarPorId(resumenes || [], "id");
     const contrById = indexarPorId(contratistas || [], "id");
     const inspById = indexarPorId(inspectoras || [], "id");
-    const supById = indexarPorId(supervisoresCat || [], "id");
+    const supById = indexarPorId((supervisoresCat || []).map((s) => ({ ...s, nombre: formatearNombreSupervisorIng(s.nombre) })), "id");
 
     const supRelByObra = agruparPor(obrasSupervisores || [], "id_obra");
     const compByObra = agruparPor(componentes || [], "obra_id");

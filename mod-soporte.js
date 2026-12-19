@@ -21,7 +21,9 @@ function formatearFechaHora(iso) {
 
 function detectarModuloActivo() {
   const candidatos = [
-    ["panelSalaSituacional", "Sala Situacional Presidencial"],
+    ["panelSalaSituacional", "CCO (Centro de Control de Operaciones)"],
+    ["panelAsignarSupervisoresFVR", "Asignar Obras (Supervisores)"],
+    ["panelListaNegraFVR", "Lista Negra (Sin Atender)"],
     ["panelOACFVR", "Atención Ciudadano (OAC)"],
     ["panelPsicosocialFVR", "Atención Psicosocial (Privado)"],
     ["panelEntesProcuraFVR", "Entes Adscritos / Procura"],

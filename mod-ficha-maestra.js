@@ -233,16 +233,24 @@ function puedeConfigurarPesos(auth = obtenerAuth()) {
   return ["SUPER_ADMIN", "DIRECTOR_GENERAL"].includes(rol);
 }
 
-function puedeEditarUnidadesEnAvance(auth = obtenerAuth()) {
+function puedeEditarUnidadesEnAvance(auth = obtenerAuth(), obra = null) {
   const rol = String(auth.rolEfectivo || "").toUpperCase();
-  // Empresa Contratista e Inspección solo modifican porcentajes de avance (no cantidades de viviendas/edificios)
-  return ["SUPER_ADMIN", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR"].includes(rol);
+  if (rol === "SUPER_ADMIN") return true;
+  const o = obra || window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+  if (rol === "DIRECTOR_GENERAL" || rol === "INGENIERO_SUPERVISOR") {
+    return Boolean(o && window.FVR_APP?.esUsuarioSupervisorDeObra?.(o, auth));
+  }
+  return false;
 }
 
-function puedeCargarComponentes(auth = obtenerAuth()) {
+function puedeCargarComponentes(auth = obtenerAuth(), obra = null) {
   const rol = String(auth.rolEfectivo || "").toUpperCase();
+  if (rol === "DIRECTOR_GENERAL") {
+    const o = obra || window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
+    return Boolean(o && window.FVR_APP?.esUsuarioSupervisorDeObra?.(o, auth));
+  }
   return [
-    "SUPER_ADMIN", "DIRECTOR_GENERAL", "INGENIERO_SUPERVISOR",
+    "SUPER_ADMIN", "INGENIERO_SUPERVISOR",
     "INSPECCION", "CONTRATISTA", "RESPONSABLE_ENTE"
   ].includes(rol);
 }

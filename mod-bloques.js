@@ -44,8 +44,8 @@ function textoEmisorBloque(color) {
 function puedeEditarBloquesEnObra(auth, obra) {
   if (!obra) return false;
   const rol = String(auth.rolEfectivo || "").toUpperCase();
-  if (rol === "SUPER_ADMIN" || rol === "DIRECTOR_GENERAL") return true;
-  if (rol === "INGENIERO_SUPERVISOR") {
+  if (rol === "SUPER_ADMIN") return true;
+  if (rol === "INGENIERO_SUPERVISOR" || rol === "DIRECTOR_GENERAL") {
     return Boolean(window.FVR_APP?.esUsuarioSupervisorDeObra?.(obra, auth));
   }
   return false;

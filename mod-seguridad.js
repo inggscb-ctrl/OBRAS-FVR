@@ -1,6 +1,6 @@
 // mod-seguridad.js — Bloque 1 (v3): Acceso en 2 Pasos (Cédula+Tel -> PIN -> 2FA), 10 Roles (incl. Ingeniero Supervisor), 24 Estados VE, Simulador y Log Público
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { supabase } from "./supabase-api.js";
+import { supabase, formatearNombreSupervisorIng } from "./supabase-api.js";
 import { VE_ESTADOS_ETIQUETAS, normalizarEstadoVE } from "./ve-geo.js";
 
 const DOMINIO_INTERNO = "fvr-sistema.org";
@@ -16,7 +16,7 @@ const ROLES_CATALOGO = {
     nivel: "Nivel 4 · Político",
     etiqueta: "Presidencia FVR (Ing. Jacquelin Farías)",
     badge: "badge-AMARILLO",
-    desc: "Comando superior, Sala Situacional y consolidado nacional."
+    desc: "Comando superior, CCO (Centro de Control de Operaciones) y consolidado nacional."
   },
   DIRECTOR_GENERAL: {
     nivel: "Nivel 3 · Estratégico",
@@ -1581,7 +1581,7 @@ async function cargarRelacionesObrasYCatalogos() {
     if (rel) mapaRelacionObras = Object.fromEntries(rel.map((r) => [String(r.id), r]));
     if (contr) contratistasCat = contr;
     if (insp) inspectorasCat = insp;
-    if (sups) supervisoresCat = sups.filter((s) => s.activo !== false);
+    if (sups) supervisoresCat = sups.filter((s) => s.activo !== false).map((s) => ({ ...s, nombre: formatearNombreSupervisorIng(s.nombre) }));
   } catch {
     // Offline
   }

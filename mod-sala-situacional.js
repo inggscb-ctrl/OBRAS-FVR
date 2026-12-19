@@ -17,6 +17,10 @@ let tipoFiltroSala = "";
 let etiquetaFiltroSala = "";
 let modoSemaforoSala = "obras"; // "obras" | "bloques"
 let obraDestacadaIdSala = "";
+let ccoFiltroCategoriaTabla = "";
+let ccoFiltroEstatusTabla = "";
+let ccoFiltroUsoTabla = "";
+let ccoBuscarTabla = "";
 
 let alertasSalaCache = [];
 let partidasSalaCache = [];
@@ -592,6 +596,13 @@ function inyectarEstilosSalaSituacional() {
       border-top: 2px solid #d4a017;
     }
 
+    .cco-cat-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .cco-cat-card { background: var(--superficie-suave, #f8fafc); border: 1.5px solid var(--borde, #dbe3ee); border-left: 4px solid #0f2c59; border-radius: 9px; padding: 8px 10px; cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease; }
+    .cco-cat-card:hover { transform: translateY(-1px); border-color: #0f2c59; }
+    .cco-cat-card.activa { background: rgba(212, 160, 23, 0.16); border-color: #d4a017; border-left-color: #d4a017; }
+    .cco-cat-card small { display: block; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: var(--texto-suave, #475569); }
+    .cco-cat-card strong { font-size: 1.15rem; color: var(--primario, #0f2c59); }
+
     /* Modo Proyección Pantalla Completa */
     #panelSalaSituacional:fullscreen {
       background: #e2e8f0;
@@ -684,8 +695,8 @@ function crearInterfazSalaSituacional() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "btnToggleSalaSituacional";
-    btn.textContent = "Sala Situacional";
-    btn.title = "Tablero Presidencial Consolidado — Formato 16:9 (Ing. Jacquelin Farías)";
+    btn.textContent = "CCO (Control Operaciones)";
+    btn.title = "CCO — Centro de Control de Operaciones (Balance Ejecutivo y Listado por Categorías)";
 
     const refInicio = document.getElementById("btnVistaMapaInicio");
     if (refInicio && refInicio.nextSibling) {
@@ -719,8 +730,8 @@ function crearInterfazSalaSituacional() {
               <img src="./logo-fvr-blanco.png" alt="Fundación Venezuela Renace" onerror="this.style.display='none'" />
             </div>
             <div class="sala-hero-titulos">
-              <h2>SALA SITUACIONAL PRESIDENCIAL</h2>
-              <p>Fundación Venezuela Renace · Balance Ejecutivo Nacional de Obras y Habitabilidad</p>
+              <h2>CCO — CENTRO DE CONTROL DE OPERACIONES</h2>
+              <p>Fundación Venezuela Renace · Balance Ejecutivo Nacional y Listado de Obras por Categorías</p>
             </div>
           </div>
 
@@ -752,7 +763,7 @@ function crearInterfazSalaSituacional() {
               <option value="">Todo el País (Consolidado Nacional)</option>
             </select>
             <select id="salaFiltroTipo" aria-label="Filtrar Sala Situacional por Tipo de Obra">
-              <option value="">Todos los Tipos de Obra</option>
+              <option value="">Todas las Categorías de Obra</option>
             </select>
             <select id="salaFiltroEtiqueta" aria-label="Filtrar Sala Situacional por Etiqueta">
               <option value="">Todas las Etiquetas</option>
@@ -850,7 +861,56 @@ function crearInterfazSalaSituacional() {
             </div>
           </div>
 
-          <!-- FILA 4: VITRINA DE OBRAS EMBLEMÁTICAS (ANTES VS. DESPUÉS) -->
+          <!-- FILA 4: LISTADO DE OBRAS POR CATEGORÍAS (CCO) -->
+          <div class="sala-bloque" id="ccoBloqueListadoCategorias">
+            <div class="sala-bloque-hdr">
+              <div>
+                <h4>Listado de Obras por Categorías</h4>
+                <small style="color:var(--texto-suave); font-size:0.75rem;">Haz clic en una categoría para ver su listado completo, filtrar por estatus/uso o abrir la ficha de cada obra.</small>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;" class="no-print-sala">
+                <button type="button" id="btnCcoExportarCategoriasCsv" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Exportar Listado (.csv)</button>
+              </div>
+            </div>
+            <div id="ccoCardsCategorias" class="cco-cat-cards"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;" class="no-print-sala">
+              <select id="ccoFiltroEstatusListado" style="min-width:165px; padding:5px 8px; font-size:0.79rem;">
+                <option value="">Todos los estatus</option>
+                <option value="en_ejecucion">En ejecución</option>
+                <option value="culminada">Culminada</option>
+                <option value="planificada">Planificada</option>
+                <option value="paralizada">Paralizada</option>
+                <option value="entregada">Entregada</option>
+              </select>
+              <select id="ccoFiltroUsoListado" style="min-width:185px; padding:5px 8px; font-size:0.79rem;">
+                <option value="">Todos los usos / destinos</option>
+              </select>
+              <input id="ccoBuscarListado" type="search" placeholder="Buscar por código SEG, nombre, supervisor o contratista..." style="flex:1; min-width:210px; padding:5px 9px; font-size:0.79rem;" />
+              <small id="ccoConteoListadoTxt" style="color:var(--texto-suave); font-weight:700;"></small>
+            </div>
+            <div style="overflow-x:auto; max-height:460px;">
+              <table class="sala-tabla-territorial">
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Categoría / Uso</th>
+                    <th>Obra y Ubicación</th>
+                    <th>Etiqueta(s)</th>
+                    <th>Estatus</th>
+                    <th>Supervisor(es)</th>
+                    <th>Metas</th>
+                    <th>Avance</th>
+                    <th class="no-print-sala">Fichas</th>
+                  </tr>
+                </thead>
+                <tbody id="ccoTablaObrasCategoriaBody">
+                  <tr><td colspan="9">Cargando listado por categorías...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- FILA 5: VITRINA DE OBRAS EMBLEMÁTICAS (ANTES VS. DESPUÉS) -->
           <div class="sala-bloque">
             <div class="sala-bloque-hdr">
               <div>
@@ -951,6 +1011,21 @@ function crearInterfazSalaSituacional() {
     document.getElementById("salaSelectObraDestacada")?.addEventListener("change", (e) => {
       obraDestacadaIdSala = e.target.value || "";
       renderizarVitrinaEmblematica(obtenerObrasFiltradasSala());
+    });
+    document.getElementById("ccoFiltroEstatusListado")?.addEventListener("change", (e) => {
+      ccoFiltroEstatusTabla = e.target.value || "";
+      renderizarListadoObrasPorCategoriaCCO(obtenerObrasFiltradasSala());
+    });
+    document.getElementById("ccoFiltroUsoListado")?.addEventListener("change", (e) => {
+      ccoFiltroUsoTabla = e.target.value || "";
+      renderizarListadoObrasPorCategoriaCCO(obtenerObrasFiltradasSala());
+    });
+    document.getElementById("ccoBuscarListado")?.addEventListener("input", (e) => {
+      ccoBuscarTabla = e.target.value || "";
+      renderizarListadoObrasPorCategoriaCCO(obtenerObrasFiltradasSala());
+    });
+    document.getElementById("btnCcoExportarCategoriasCsv")?.addEventListener("click", () => {
+      exportarListadoCategoriasCcoCsv(obtenerObrasFiltradasSala());
     });
 
     // Click en imágenes de la vitrina para ampliar con el visor global si existe
@@ -1083,8 +1158,9 @@ function obtenerObrasFiltradasSala() {
     if (tipoFiltroSala && String(o.categoriaObra || "Habitabilidad") !== tipoFiltroSala) {
       return false;
     }
-    if (etiquetaFiltroSala && claseEtiquetaSala(o.etiquetaClase) !== etiquetaFiltroSala) {
-      return false;
+    if (etiquetaFiltroSala) {
+      const listaE = Array.isArray(o.etiquetasClase) && o.etiquetasClase.length ? o.etiquetasClase.map(claseEtiquetaSala) : [claseEtiquetaSala(o.etiquetaClase)];
+      if (!listaE.includes(etiquetaFiltroSala)) return false;
     }
     return true;
   });
@@ -1249,6 +1325,7 @@ function renderizarSalaSituacional() {
   renderizarDonutHabitabilidadSala(filtradas);
   renderizarTablaTerritorialSala(todas, filtradas);
   renderizarControlRiesgosSala(filtradas, idsFiltro);
+  renderizarListadoObrasPorCategoriaCCO(filtradas);
   poblarSelectorDestacadaSala(filtradas);
   renderizarVitrinaEmblematica(filtradas);
 
@@ -1964,6 +2041,124 @@ function renderizarControlRiesgosSala(lista, idsFiltro) {
     : "";
 
   listasCont.innerHTML = htmlAlertas + htmlEntregas;
+}
+
+function filtrarListadoCategoriasCCO(listaBase) {
+  const q = String(ccoBuscarTabla || "").toLowerCase().trim();
+  return (listaBase || []).filter((o) => {
+    const cat = String(o.categoriaObra || "Habitabilidad");
+    if (ccoFiltroCategoriaTabla && cat !== ccoFiltroCategoriaTabla) return false;
+    if (ccoFiltroEstatusTabla && String(o.estatus || "").toLowerCase() !== ccoFiltroEstatusTabla) return false;
+    if (ccoFiltroUsoTabla && String(o.usoEdificacion || "— Sin uso —") !== ccoFiltroUsoTabla) return false;
+    if (q) {
+      const blob = `${o.codigo || ""} ${o.nombre || ""} ${cat} ${o.usoEdificacion || ""} ${o.ubicacion?.estado || ""} ${o.ubicacion?.municipioParroquia || ""} ${o.actores?.ingenieroSupervisor || ""} ${o.actores?.contratista || ""}`.toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderizarListadoObrasPorCategoriaCCO(listaScope) {
+  const cardsBox = document.getElementById("ccoCardsCategorias");
+  const tbody = document.getElementById("ccoTablaObrasCategoriaBody");
+  const selUso = document.getElementById("ccoFiltroUsoListado");
+  const conteoTxt = document.getElementById("ccoConteoListadoTxt");
+  if (!cardsBox || !tbody) return;
+  const base = listaScope || [];
+  if (selUso) {
+    const usos = Array.from(new Set(base.map((o) => String(o.usoEdificacion || "— Sin uso —")))).sort((a, b) => a.localeCompare(b, "es"));
+    selUso.innerHTML = `<option value="">Todos los usos / destinos</option>` + usos.map((u) => `<option value="${escaparHtml(u)}">${escaparHtml(u)}</option>`).join("");
+    selUso.value = ccoFiltroUsoTabla && usos.includes(ccoFiltroUsoTabla) ? ccoFiltroUsoTabla : "";
+  }
+  const porCat = {};
+  for (const o of base) {
+    const cat = String(o.categoriaObra || "Habitabilidad");
+    if (!porCat[cat]) porCat[cat] = { count: 0, viv: 0, sumaAv: 0, culm: 0 };
+    porCat[cat].count += 1;
+    porCat[cat].viv += Number(o.metricas?.totalViviendas) || 0;
+    porCat[cat].sumaAv += Number(o.metricas?.avanceNum) || 0;
+    if (String(o.estatus || "").toLowerCase() === "culminada" || String(o.estatus || "").toLowerCase() === "entregada") porCat[cat].culm += 1;
+  }
+  const catsOrd = Object.entries(porCat).sort((a, b) => b[1].count - a[1].count);
+  cardsBox.innerHTML =
+    `<div class="cco-cat-card ${!ccoFiltroCategoriaTabla ? "activa" : ""}" data-cco-cat=""><small>Todas las Categorías</small><strong>${fmtNum(base.length)} obras</strong><div style="font-size:0.71rem; color:var(--texto-suave);">${catsOrd.length} categoría(s)</div></div>` +
+    catsOrd.map(([cat, st]) => {
+      const prom = st.count ? st.sumaAv / st.count : 0;
+      const activa = ccoFiltroCategoriaTabla === cat;
+      return `<div class="cco-cat-card ${activa ? "activa" : ""}" data-cco-cat="${escaparHtml(cat)}"><small>${escaparHtml(cat)}</small><strong>${fmtNum(st.count)}</strong><div style="font-size:0.71rem; color:var(--texto-suave);">Prom: ${fmtPct(prom, 1)} · ${st.culm} culm.${st.viv > 0 ? ` · ${fmtNum(st.viv)} viv.` : ""}</div></div>`;
+    }).join("");
+  cardsBox.querySelectorAll(".cco-cat-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      const cat = card.getAttribute("data-cco-cat") || "";
+      ccoFiltroCategoriaTabla = ccoFiltroCategoriaTabla === cat ? "" : cat;
+      renderizarListadoObrasPorCategoriaCCO(base);
+    });
+  });
+  const filas = filtrarListadoCategoriasCCO(base);
+  if (conteoTxt) conteoTxt.textContent = `Mostrando ${filas.length} de ${base.length} obra(s)${ccoFiltroCategoriaTabla ? ` · ${ccoFiltroCategoriaTabla}` : ""}`;
+  if (!filas.length) {
+    tbody.innerHTML = `<tr><td colspan="9">Sin obras registradas para esta categoría y filtros.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filas.map((o) => {
+    const etqs = Array.isArray(o.etiquetasClase) && o.etiquetasClase.length ? o.etiquetasClase : [claseEtiquetaSala(o.etiquetaClase)];
+    const badgesEtq = etqs.length > 1
+      ? `<span style="display:inline-flex; gap:3px; flex-wrap:wrap;">${etqs.map((e) => `<span class="badge badge-${escaparHtml(e)}" style="font-size:0.64rem; padding:2px 6px;">${escaparHtml(e)}</span>`).join("")}</span>`
+      : `<span class="badge badge-${escaparHtml(etqs[0])}" style="font-size:0.66rem;">${etqs[0] === "GRIS" ? "SIN ETIQUETA" : escaparHtml(etqs[0])}</span>`;
+    const estObra = String(o.estatus || "planificada").toLowerCase();
+    const clsSt = estObra === "culminada" || estObra === "entregada" ? "badge-VERDE" : estObra === "paralizada" ? "badge-ROJO" : estObra === "en_ejecucion" ? "badge-AMARILLO" : "badge-NEUTRO";
+    const metasParts = [];
+    if (Number(o.metricas?.edificios) > 0) metasParts.push(`${o.metricas.edificios} edif.`);
+    if (Number(o.metricas?.totalViviendas) > 0) metasParts.push(`${fmtNum(o.metricas.totalViviendas)} viv.`);
+    if (Number(o.metricas?.instituciones) > 0) metasParts.push(`${o.metricas.instituciones} inst.`);
+    if (Number(o.metricas?.aulas) > 0) metasParts.push(`${o.metricas.aulas} aulas`);
+    return `
+      <tr>
+        <td style="white-space:nowrap;"><strong>${escaparHtml(o.codigo)}</strong></td>
+        <td style="font-size:0.76rem;"><strong>${escaparHtml(o.categoriaObra || "Habitabilidad")}</strong><small style="display:block; color:var(--texto-suave);">${escaparHtml(o.usoEdificacion || "—")}</small></td>
+        <td style="font-size:0.78rem;"><strong>${escaparHtml(o.nombre)}</strong><small style="display:block; color:var(--texto-suave);">${escaparHtml(VE_ESTADOS_ETIQUETAS[normalizarEstadoVE(o.ubicacion?.estado)] || o.ubicacion?.estado || "")}${o.ubicacion?.municipioParroquia && o.ubicacion.municipioParroquia !== "—" ? ` · ${escaparHtml(o.ubicacion.municipioParroquia)}` : ""}</small></td>
+        <td>${badgesEtq}</td>
+        <td style="white-space:nowrap;"><span class="badge ${clsSt}" style="font-size:0.66rem;">${escaparHtml(estObra.replace(/_/g, " "))}</span></td>
+        <td style="font-size:0.75rem;">${escaparHtml(o.actores?.ingenieroSupervisor || "Por asignar")}</td>
+        <td style="font-size:0.75rem; white-space:nowrap;">${escaparHtml(metasParts.join(" · ") || "—")}</td>
+        <td style="white-space:nowrap;"><strong>${escaparHtml(o.metricas?.avanceTexto || "0,00%")}</strong></td>
+        <td class="no-print-sala" style="white-space:nowrap;">${!o._esEnte ? `<button type="button" class="secundario btn-cco-ficha-ej" data-oid="${o.id}" style="padding:3px 7px; font-size:0.71rem;">Ejecutiva</button><button type="button" class="secundario btn-cco-ficha-tec" data-oid="${o.id}" style="padding:3px 7px; font-size:0.71rem; margin-left:3px;">Técnica</button>` : `<small style="color:#6d28d9; font-weight:700;">Ente</small>`}</td>
+      </tr>`;
+  }).join("");
+  tbody.querySelectorAll(".btn-cco-ficha-ej").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const oid = Number(btn.getAttribute("data-oid"));
+      if (!oid) return;
+      document.getElementById("panelSalaSituacional")?.classList.add("oculto");
+      window.FVR_APP?.seleccionarObraPorId?.(oid, "ejecutiva");
+    });
+  });
+  tbody.querySelectorAll(".btn-cco-ficha-tec").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const oid = Number(btn.getAttribute("data-oid"));
+      if (!oid) return;
+      document.getElementById("panelSalaSituacional")?.classList.add("oculto");
+      window.FVR_APP?.seleccionarObraPorId?.(oid, "tecnica");
+    });
+  });
+}
+
+function exportarListadoCategoriasCcoCsv(listaScope) {
+  const filas = filtrarListadoCategoriasCCO(listaScope || []);
+  if (!filas.length) { alert("No hay obras para exportar en el filtro actual."); return; }
+  const cols = ["Codigo", "Categoria", "Uso", "Nombre", "Estado", "Municipio_Parroquia", "Etiquetas", "Estatus", "Supervisores", "Contratista", "Edificios", "Viviendas", "Avance_Pct"];
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const out = [cols.join(",")];
+  for (const o of filas) {
+    const etqStr = Array.isArray(o.etiquetasClase) && o.etiquetasClase.length ? o.etiquetasClase.join(" / ") : (o.etiquetaClase || "GRIS");
+    out.push([o.codigo, o.categoriaObra || "Habitabilidad", o.usoEdificacion || "", o.nombre, o.ubicacion?.estado || "", o.ubicacion?.municipioParroquia || "", etqStr, o.estatus || "", o.actores?.ingenieroSupervisor || "", o.actores?.contratista || "", o.metricas?.edificios || 0, o.metricas?.totalViviendas || 0, o.metricas?.avanceNum || 0].map(esc).join(","));
+  }
+  const blob = new Blob(["\uFEFF" + out.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `CCO_Listado_Obras_Categorias_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 function poblarSelectorDestacadaSala(lista) {

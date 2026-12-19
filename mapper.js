@@ -467,10 +467,33 @@ export function mapObraReal(
     ? `SEG-${String(raw.nro_seguimiento).padStart(3, "0")}`
     : `OBR-${raw.id}`;
 
+  const REGEX_PREF_MP = /^(ING\.?|INGENIER[OA]\.?|ARQ\.?|ARQUITECT[OA]\.?|TSU\.?|LIC\.?|LICENCIAD[OA]\.?|TEC\.?|T[EÉ]CNIC[OA]\.?|ESP\.?|MGS\.?|DR\.?|DRA\.?|ABG\.?|SOC\.?|ECON\.?)\s+/i;
+  const fmtTituloProf = (v) => {
+    const t = String(v || "").trim();
+    if (!t || /^por\s+asignar$/i.test(t) || t === "—") return t || "Por asignar";
+    return t
+      .split(/\s*\/\s*/)
+      .map((p) => {
+        const clean = p.trim().replace(/\s+/g, " ");
+        if (!clean) return "";
+        const m = clean.match(REGEX_PREF_MP);
+        if (m) {
+          const baseP = m[1].toUpperCase().replace(/\./g, "");
+          const pref = baseP.startsWith("INGENIER") ? "ING." : baseP.startsWith("ARQUITECT") ? "ARQ." : baseP.startsWith("LICENCIAD") ? "LIC." : baseP.startsWith("TECNIC") || baseP.startsWith("TÉCNIC") ? "TEC." : `${baseP}.`;
+          const resto = clean.slice(m[0].length).trim().toLocaleUpperCase("es-VE");
+          return resto ? `${pref} ${resto}` : "";
+        }
+        const up = clean.toLocaleUpperCase("es-VE");
+        return /IVAN[IY]\s+VALSINT/i.test(up) ? `ARQ. ${up}` : `ING. ${up}`;
+      })
+      .filter(Boolean)
+      .join(" / ");
+  };
+
   const listaSupervisores = Array.isArray(supervisoresAsignados) && supervisoresAsignados.length > 0
     ? supervisoresAsignados.map((s, idx) => ({
         id: Number(s.id),
-        nombre: String(s.nombre || "").trim(),
+        nombre: fmtTituloProf(s.nombre),
         cedula: s.cedula || null,
         telefono: s.telefono || "—",
         civ: s.civ || "—",
@@ -480,7 +503,7 @@ export function mapObraReal(
     : supervisorObj
     ? [{
         id: Number(supervisorObj.id),
-        nombre: String(supervisorObj.nombre || "").trim(),
+        nombre: fmtTituloProf(supervisorObj.nombre),
         cedula: supervisorObj.cedula || null,
         telefono: supervisorObj.telefono || "—",
         civ: supervisorObj.civ || "—",
@@ -495,7 +518,7 @@ export function mapObraReal(
     (listaSupervisores.length > 0
       ? listaSupervisores.map((s) => s.nombre).filter(Boolean).join(" / ")
       : null) ||
-    raw.ingeniero_supervisor_nombre ||
+    (raw.ingeniero_supervisor_nombre ? fmtTituloProf(raw.ingeniero_supervisor_nombre) : null) ||
     "Por asignar";
   const tlfSup =
     (listaSupervisores.length > 0

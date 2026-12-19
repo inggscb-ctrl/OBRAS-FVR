@@ -8,17 +8,18 @@ import {
   normalizarEstadoVE
 } from "./ve-geo.js";
 
-const CACHE_ROLES_KEY = "fvr_plantillas_roles_v6";
+const CACHE_ROLES_KEY = "fvr_plantillas_roles_v7";
 
 const ATRIBUTOS_CATALOGO = [
   { clave: "ver_obras", nombre: "Ver Obras y Mapa", btnIds: ["btnVistaMapaInicio"] },
-  { clave: "sala_situacional", nombre: "Sala Situacional Presidencial", btnIds: ["btnToggleSalaSituacional"] },
+  { clave: "sala_situacional", nombre: "CCO (Centro de Control de Operaciones)", btnIds: ["btnToggleSalaSituacional"] },
   { clave: "ficha_ejecutiva", nombre: "Ficha Ejecutiva", btnIds: ["btnVistaEjecutiva"] },
   { clave: "ficha_entrega", nombre: "Ficha Entrega Presidencial", btnIds: ["btnVistaEntregaPresidencial"] },
   { clave: "ficha_tecnica", nombre: "Ficha Técnica Integral", btnIds: ["btnVistaTecnica"] },
   { clave: "imprimir", nombre: "Imprimir / PDF", btnIds: ["btnImprimir"] },
   { clave: "dashboard", nombre: "Dashboard General", btnIds: ["btnToggleDashboard"] },
-  { clave: "crear_obra", nombre: "Asignar / Nueva Obra", btnIds: ["btnToggleNuevaObra"] },
+  { clave: "crear_obra", nombre: "Nueva Obra (Contrataciones)", btnIds: ["btnToggleNuevaObra"] },
+  { clave: "asignar_supervisores", nombre: "Asignar Obras (Supervisores)", btnIds: ["btnToggleAsignarSupervisores"] },
   { clave: "editar_obra", nombre: "Editar Obra / Edificios / Casas", btnIds: ["btnEditarObraGeneral"] },
   { clave: "sin_etiqueta", nombre: "Sin Etiqueta (Gris)", btnIds: ["btnToggleSinEtiqueta"] },
   { clave: "lista_negra", nombre: "Lista Negra (Sin Atender)", btnIds: ["btnToggleListaNegra"] },
@@ -44,7 +45,7 @@ const ATRIBUTOS_CATALOGO = [
 
 const ROLES_INFO = [
   { clave: "SUPER_ADMIN", nivel: "Nivel 3 · Estratégico (Admin)", nombre: "Super Admin", desc: "Control total nacional y gestión de seguridad, soporte y atributos." },
-  { clave: "PRESIDENCIA", nivel: "Nivel 4 · Político", nombre: "Presidencia FVR", desc: "Ing. Jacquelin Farías — Comando superior, Sala Situacional y consolidado nacional." },
+  { clave: "PRESIDENCIA", nivel: "Nivel 4 · Político", nombre: "Presidencia FVR", desc: "Ing. Jacquelin Farías — Comando superior, CCO (Centro de Control de Operaciones) y consolidado nacional." },
   { clave: "DIRECTOR_GENERAL", nivel: "Nivel 3 · Estratégico", nombre: "Dir. Ejecución de Seguimiento y Control (DG)", desc: "Ing. Osmel Mejías — Validación suprema, fecha de entrega, asignación exclusiva de supervisores y criterio en partidas." },
   { clave: "DIRECTORA_CONTRATACIONES", nivel: "Nivel 3 · Estratégico", nombre: "Directora de Ejecución de Obras", desc: "Ing. Siboney Tineo — Autoridad única de aprobación definitiva de nuevas partidas/obras extras y expedientes." },
   { clave: "DIRECTOR_MATERIALES", nivel: "Nivel 3 · Estratégico", nombre: "Dir. Procura y Logística de Materiales", desc: "Ramón Narváez — Procura, logística de materiales, nóminas y catálogo de Entes Adscritos." },
@@ -67,105 +68,105 @@ const MATRIZ_POR_DEFECTO = {
   SUPER_ADMIN: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_entrega: true, ficha_tecnica: true, imprimir: true,
-    dashboard: false, crear_obra: true, editar_obra: true, bloques: true,
+    dashboard: false, crear_obra: true, asignar_supervisores: true, editar_obra: true, bloques: true,
     sin_etiqueta: true, lista_negra: true, avances: true, reportes_rapidos: true, fotos: true, cronograma: true,
     expedientes: true, partidas: true, oac: true, psicosocial: true, entes_procura: true, directorio: true, personalizar: true, sesion_unica: false
   },
   PRESIDENCIA: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_entrega: true, ficha_tecnica: false, imprimir: true,
-    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
+    dashboard: false, crear_obra: false, asignar_supervisores: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, lista_negra: true, avances: false, reportes_rapidos: false, fotos: false, cronograma: false,
     expedientes: false, partidas: false, oac: false, psicosocial: false, entes_procura: false, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_GENERAL: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_entrega: true, ficha_tecnica: true, imprimir: true,
-    dashboard: false, crear_obra: false, editar_obra: true, bloques: true,
+    dashboard: false, crear_obra: false, asignar_supervisores: true, editar_obra: true, bloques: true,
     sin_etiqueta: true, lista_negra: true, avances: true, reportes_rapidos: true, fotos: false, cronograma: true,
     expedientes: true, partidas: true, oac: false, psicosocial: false, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTORA_CONTRATACIONES: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_entrega: true, ficha_tecnica: false, imprimir: true,
-    dashboard: false, crear_obra: true, editar_obra: false, bloques: false,
+    dashboard: false, crear_obra: true, asignar_supervisores: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, lista_negra: true, avances: false, reportes_rapidos: false, fotos: false, cronograma: false,
     expedientes: true, partidas: true, oac: false, psicosocial: false, entes_procura: false, directorio: true, personalizar: false, sesion_unica: false
   },
   DIRECTOR_MATERIALES: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_entrega: true, ficha_tecnica: false, imprimir: true,
-    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
+    dashboard: false, crear_obra: false, asignar_supervisores: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, lista_negra: false, avances: true, reportes_rapidos: false, fotos: false, cronograma: false,
     expedientes: true, partidas: false, oac: false, psicosocial: false, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   UNIDAD_CONTRATACIONES: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_entrega: false, ficha_tecnica: false, imprimir: false,
-    dashboard: false, crear_obra: true, editar_obra: false, bloques: false,
+    dashboard: false, crear_obra: true, asignar_supervisores: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, lista_negra: true, avances: false, reportes_rapidos: false, fotos: false, cronograma: false,
     expedientes: true, partidas: true, oac: false, psicosocial: false, entes_procura: false, directorio: true, personalizar: false, sesion_unica: false
   },
   UNIDAD_MATERIALES: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: true, ficha_entrega: false, ficha_tecnica: false, imprimir: false,
-    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
+    dashboard: false, crear_obra: false, asignar_supervisores: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, lista_negra: false, avances: true, reportes_rapidos: false, fotos: false, cronograma: false,
     expedientes: true, partidas: false, oac: false, psicosocial: false, entes_procura: true, directorio: false, personalizar: false, sesion_unica: false
   },
   INGENIERO_SUPERVISOR: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_entrega: true, ficha_tecnica: false, imprimir: true,
-    dashboard: false, crear_obra: false, editar_obra: true, bloques: true,
+    dashboard: false, crear_obra: false, asignar_supervisores: false, editar_obra: true, bloques: true,
     sin_etiqueta: false, lista_negra: true, avances: true, reportes_rapidos: true, fotos: true, cronograma: false,
     expedientes: true, partidas: false, oac: false, psicosocial: false, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   GESTION_SOCIAL: {
     ver_obras: true, sala_situacional: true,
     ficha_ejecutiva: true, ficha_entrega: true, ficha_tecnica: false, imprimir: false,
-    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
+    dashboard: false, crear_obra: false, asignar_supervisores: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, lista_negra: false, avances: false, reportes_rapidos: false, fotos: false, cronograma: false,
     expedientes: false, partidas: false, oac: true, psicosocial: false, entes_procura: false, directorio: true, personalizar: false, sesion_unica: false
   },
   INSPECCION: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_entrega: false, ficha_tecnica: false, imprimir: false,
-    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
+    dashboard: false, crear_obra: false, asignar_supervisores: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, lista_negra: false, avances: true, reportes_rapidos: true, fotos: true, cronograma: false,
     expedientes: true, partidas: false, oac: false, psicosocial: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   },
   CONTRATISTA: {
     ver_obras: true, sala_situacional: false,
     ficha_ejecutiva: false, ficha_entrega: false, ficha_tecnica: false, imprimir: false,
-    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
+    dashboard: false, crear_obra: false, asignar_supervisores: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, lista_negra: false, avances: true, reportes_rapidos: true, fotos: true, cronograma: false,
     expedientes: true, partidas: false, oac: false, psicosocial: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   },
   RESPONSABLE_ENTE: {
     ver_obras: false, sala_situacional: false,
     ficha_ejecutiva: true, ficha_entrega: false, ficha_tecnica: false, imprimir: false,
-    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
+    dashboard: false, crear_obra: false, asignar_supervisores: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, lista_negra: false, avances: false, reportes_rapidos: true, fotos: false, cronograma: false,
     expedientes: false, partidas: false, oac: false, psicosocial: false, entes_procura: true, directorio: false, personalizar: false, sesion_unica: false
   },
   PSICOLOGIA_OAC: {
     ver_obras: false, sala_situacional: false,
     ficha_ejecutiva: false, ficha_entrega: false, ficha_tecnica: false, imprimir: false,
-    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
+    dashboard: false, crear_obra: false, asignar_supervisores: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, lista_negra: false, avances: false, reportes_rapidos: false, fotos: false, cronograma: false,
     expedientes: false, partidas: false, oac: false, psicosocial: true, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   },
   PENDIENTE: {
     ver_obras: false, sala_situacional: false,
     ficha_ejecutiva: false, ficha_entrega: false, ficha_tecnica: false, imprimir: false,
-    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
+    dashboard: false, crear_obra: false, asignar_supervisores: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, lista_negra: false, avances: false, reportes_rapidos: false, fotos: false, cronograma: false,
     expedientes: false, partidas: false, oac: false, psicosocial: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   },
   ANON: {
     ver_obras: false, sala_situacional: false,
     ficha_ejecutiva: false, ficha_entrega: false, ficha_tecnica: false, imprimir: false,
-    dashboard: false, crear_obra: false, editar_obra: false, bloques: false,
+    dashboard: false, crear_obra: false, asignar_supervisores: false, editar_obra: false, bloques: false,
     sin_etiqueta: false, lista_negra: false, avances: false, reportes_rapidos: false, fotos: false, cronograma: false,
     expedientes: false, partidas: false, oac: false, psicosocial: false, entes_procura: false, directorio: false, personalizar: false, sesion_unica: false
   }
@@ -308,6 +309,7 @@ function aplicarPantallaInicioNeutral() {
     "panelFichaEntregaFVR",
     "panelSinEtiquetaGris",
     "panelListaNegraFVR",
+    "panelAsignarSupervisoresFVR",
     "panelNuevaObra",
     "panelEditarObraGeneral",
     "panelPersonalizar",

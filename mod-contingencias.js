@@ -2042,6 +2042,30 @@ function iniciarModuloContingencias() {
     if (obtenerAuth().sesion) cargarDatosContingencias();
   });
 
+  // Sincronizar los filtros superiores de obras (visibles arriba) con Reportes Rápidos / Diarios
+  document.getElementById("filtroEstado")?.addEventListener("change", (ev) => {
+    const panel = document.getElementById("panelReportesRapidosFVR");
+    if (!panel || panel.classList.contains("oculto")) return;
+    const selContEst = document.getElementById("contFiltroEstado");
+    if (selContEst) {
+      const val = ev.target.value || "";
+      selContEst.value = Array.from(selContEst.options).some((o) => o.value === val) ? val : "";
+      renderizarTodoContingencias();
+    }
+  });
+
+  window.addEventListener("fvr:obra-seleccionada", (ev) => {
+    const panel = document.getElementById("panelReportesRapidosFVR");
+    if (!panel || panel.classList.contains("oculto")) return;
+    const obraSel = ev.detail?.obra || null;
+    if (!obraSel) return;
+    const selFormObra = document.getElementById("contObraSelect");
+    const key = `D1:${obraSel.id}`;
+    if (selFormObra && Array.from(selFormObra.options).some((o) => o.value === key)) {
+      selFormObra.value = key;
+    }
+  });
+
   window.addEventListener("fvr:auth-cambio", () => {
     window.FVR_PERMISOS?.reaplicar?.();
     const panel = document.getElementById("panelReportesRapidosFVR");
