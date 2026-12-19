@@ -392,6 +392,14 @@ function inyectarEstilosFichaTecnica() {
       flex-shrink: 0;
     }
 
+    .ft-cph-logo-discreto {
+      height: 36px;
+      width: auto;
+      opacity: 0.88;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
     .ft-cert-flecha {
       font-size: 1.15rem;
       font-weight: 900;
@@ -886,7 +894,11 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
               const pillsHtml = listaEtqFt.length > 1
                 ? listaEtqFt.map((k) => renderPillEtiquetaColor(k)).join("")
                 : renderPillEtiquetaColor(listaEtqFt[0], o.etiqueta);
+              const logoCphFt = imgsCph.length
+                ? `<img src="./logo-cph-blanco.png" alt="Comisión Presidencial para la Evaluación de Habitabilidad de Infraestructuras" class="ft-cph-logo-discreto" onerror="this.style.display='none'" />`
+                : "";
               return `
+                ${logoCphFt}
                 ${imgsCph.join("")}
                 ${certHtml}
                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">

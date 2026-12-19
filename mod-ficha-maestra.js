@@ -118,6 +118,7 @@ const ETIQUETAS_CPH_IMG_FM = {
   VERDE: "./etiq-cph-verde.png"
 };
 const CERT_HABITABILIDAD_IMG_FM = "./cert-habitabilidad-blanca.jpg";
+const LOGO_CPH_BLANCO_FM = "./logo-cph-blanco.png";
 
 function evaluarEstadoCertificadoFM(obra, bloqueSelObj, avanceMostrado) {
   const est = String(obra?.estatus || "").toLowerCase();
@@ -649,6 +650,15 @@ function inyectarEstilosFichaMaestra() {
       border: 1.5px solid rgba(255, 255, 255, 0.75);
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38);
       cursor: zoom-in;
+    }
+    .fm-cph-logo-discreto {
+      display: block;
+      width: 72px;
+      max-width: 56%;
+      height: auto;
+      margin: 6px auto 2px;
+      opacity: 0.84;
+      object-fit: contain;
     }
     .fm-cert-box {
       margin: 8px auto 0;
@@ -1501,10 +1511,11 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                        .map((cls) => ({ cls, src: ETIQUETAS_CPH_IMG_FM[String(cls || "").toUpperCase()] }))
                        .filter((x) => Boolean(x.src));
                      if (!imgs.length) return "";
+                     const logoCphFm = `<img src="${LOGO_CPH_BLANCO_FM}" alt="Comisión Presidencial para la Evaluación de Habitabilidad de Infraestructuras" class="fm-cph-logo-discreto" onerror="this.style.display='none'" />`;
                      if (imgs.length === 1) {
-                       return `<img src="${imgs[0].src}" alt="Etiqueta Oficial ${escaparHtml(etiquetaTexto)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`;
+                       return `${logoCphFm}<img src="${imgs[0].src}" alt="Etiqueta Oficial ${escaparHtml(etiquetaTexto)}" class="fm-etq-oficial-img fm-img-zoom" style="margin-top:3px;" onerror="this.style.display='none'" />`;
                      }
-                     return `<div style="display:flex; gap:5px; justify-content:center; flex-wrap:wrap; margin-top:6px;">${imgs
+                     return `${logoCphFm}<div style="display:flex; gap:5px; justify-content:center; flex-wrap:wrap; margin-top:4px;">${imgs
                        .map((x) => `<img src="${x.src}" alt="Etiqueta Oficial ${escaparHtml(x.cls)}" class="fm-etq-oficial-img fm-img-zoom" style="width:${imgs.length >= 3 ? "66px" : "86px"}; margin:0;" onerror="this.style.display='none'" />`)
                        .join("")}</div>`;
                    })()}

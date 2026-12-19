@@ -311,6 +311,7 @@ const ETIQUETAS_CPH_IMG = {
   VERDE: "./etiq-cph-verde.png"
 };
 const CERT_HABITABILIDAD_IMG = "./cert-habitabilidad-blanca.jpg";
+const LOGO_CPH_IMG = "./logo-cph.png";
 
 function renderTarjetaEtiquetaHabitabilidad(clave) {
   const c = String(clave || "GRIS").toUpperCase();
@@ -647,6 +648,21 @@ function inyectarEstilosFichaEntrega() {
 
     .fe-eval-card.con-cert .fe-etq-img-wrap {
       max-width: 124px;
+    }
+
+    .fe-cph-logo-discreto {
+      display: block;
+      width: 88px;
+      max-width: 60%;
+      height: auto;
+      margin: 1px auto 2px;
+      opacity: 0.86;
+      object-fit: contain;
+    }
+
+    .fe-eval-card.con-cert .fe-cph-logo-discreto {
+      width: 72px;
+      max-width: 62%;
     }
 
     .fe-etq-img {
@@ -1469,43 +1485,50 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
 
             <div class="fe-eval-card ${mostrarCertificadoEntrega ? "con-cert" : ""}">
               <div class="fe-eval-col-etq">
-                ${mostrarCertificadoEntrega
-                  ? (() => {
-                      const etqDiag = calc.etiquetas.filter((e) => e !== "BLANCA");
-                      const listaIzq = etqDiag.length ? etqDiag : calc.etiquetas;
-                      return `
-                        <div class="fe-etq-flujo">
-                          <div class="fe-etq-col-lado">
-                            <div class="fe-eval-lbl">DIAGNÓSTICO CPH</div>
-                            ${listaIzq.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
-                            <div class="fe-fecha-insp" style="font-size:0.62rem;">
-                              INSPECCIÓN:
-                              <strong style="font-size:0.74rem;">${escaparHtml(fmtFechaDMY(calc.fechas.inspeccion))}</strong>
-                            </div>
-                          </div>
-                          <div class="fe-etq-flecha" aria-hidden="true">→</div>
-                          <div class="fe-etq-col-lado">
-                            <div class="fe-eval-lbl" style="color:#15803d;">CERTIFICADO HABITABLE</div>
-                            <div class="fe-etq-img-wrap" style="border-color:#0f2c59;">
-                              <img src="${CERT_HABITABILIDAD_IMG}" alt="Certificado de Habitabilidad — Plan Venezuela Renace" class="fe-etq-img fe-img-zoom" />
-                            </div>
-                            <span class="fe-cert-pill-ok">✓ 100% HABITABLE</span>
-                            <div class="fe-fecha-insp" style="font-size:0.62rem;">
-                              ENTREGA:
-                              <strong style="font-size:0.74rem;">${escaparHtml(fmtFechaDMY(calc.fechas.culminacion))}</strong>
-                            </div>
+                ${(() => {
+                  const tieneEtqCph = calc.etiquetas.some((e) => ["ROJO", "AMARILLO", "VERDE"].includes(String(e || "").toUpperCase()));
+                  const logoCphHtml = tieneEtqCph
+                    ? `<img src="${LOGO_CPH_IMG}" alt="Comisión Presidencial para la Evaluación de Habitabilidad de Infraestructuras" class="fe-cph-logo-discreto" onerror="this.style.display='none'" />`
+                    : "";
+                  if (mostrarCertificadoEntrega) {
+                    const etqDiag = calc.etiquetas.filter((e) => e !== "BLANCA");
+                    const listaIzq = etqDiag.length ? etqDiag : calc.etiquetas;
+                    return `
+                      <div class="fe-etq-flujo">
+                        <div class="fe-etq-col-lado">
+                          <div class="fe-eval-lbl">DIAGNÓSTICO CPH</div>
+                          ${logoCphHtml}
+                          ${listaIzq.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
+                          <div class="fe-fecha-insp" style="font-size:0.62rem;">
+                            INSPECCIÓN:
+                            <strong style="font-size:0.74rem;">${escaparHtml(fmtFechaDMY(calc.fechas.inspeccion))}</strong>
                           </div>
                         </div>
-                      `;
-                    })()
-                  : `
+                        <div class="fe-etq-flecha" aria-hidden="true">→</div>
+                        <div class="fe-etq-col-lado">
+                          <div class="fe-eval-lbl" style="color:#15803d;">CERTIFICADO HABITABLE</div>
+                          <div class="fe-etq-img-wrap" style="border-color:#0f2c59;">
+                            <img src="${CERT_HABITABILIDAD_IMG}" alt="Certificado de Habitabilidad — Plan Venezuela Renace" class="fe-etq-img fe-img-zoom" />
+                          </div>
+                          <span class="fe-cert-pill-ok">✓ 100% HABITABLE</span>
+                          <div class="fe-fecha-insp" style="font-size:0.62rem;">
+                            ENTREGA:
+                            <strong style="font-size:0.74rem;">${escaparHtml(fmtFechaDMY(calc.fechas.culminacion))}</strong>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }
+                  return `
                     <div class="fe-eval-lbl">EVALUACIÓN DE HABITABILIDAD:</div>
+                    ${logoCphHtml}
                     ${calc.etiquetas.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
                     <div class="fe-fecha-insp">
                       FECHA DE INSPECCIÓN:
                       <strong>${escaparHtml(fmtFechaDMY(calc.fechas.inspeccion))}</strong>
                     </div>
-                  `}
+                  `;
+                })()}
               </div>
 
               <div class="fe-resguardo-list">
