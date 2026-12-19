@@ -7,9 +7,9 @@ let filtroColorEtq = "TODAS"; // "TODAS" | "ROJO" | "AMARILLO" | "VERDE" | "BLAN
 let extrasTecnicaCache = new Map();
 
 const ETIQ_META = {
-  ROJO: { nombre: "ROJA", desc: "Crítico / Daño severo", emisor: "CPH", bg: "#fee2e2", fg: "#991b1b", dot: "#dc2626", border: "#dc2626", img: "./etiq-cph-roja.png" },
-  AMARILLO: { nombre: "AMARILLA", desc: "Alerta / Daño moderado", emisor: "CPH", bg: "#fef9c3", fg: "#854d0e", dot: "#eab308", border: "#eab308", img: "./etiq-cph-amarilla.png" },
-  VERDE: { nombre: "VERDE", desc: "Habitable / Acceso permitido", emisor: "CPH", bg: "#dcfce7", fg: "#166534", dot: "#16a34a", border: "#16a34a", img: "./etiq-cph-verde.png" },
+  ROJO: { nombre: "ROJA", desc: "Crítico / Daño severo", emisor: "CPH", bg: "#fee2e2", fg: "#991b1b", dot: "#dc2626", border: "#dc2626", img: "./etiq-cph-roja.png?v=cph2" },
+  AMARILLO: { nombre: "AMARILLA", desc: "Alerta / Daño moderado", emisor: "CPH", bg: "#fef9c3", fg: "#854d0e", dot: "#eab308", border: "#eab308", img: "./etiq-cph-amarilla.png?v=cph2" },
+  VERDE: { nombre: "VERDE", desc: "Habitable / Acceso permitido", emisor: "CPH", bg: "#dcfce7", fg: "#166534", dot: "#16a34a", border: "#16a34a", img: "./etiq-cph-verde.png?v=cph2" },
   BLANCA: { nombre: "CERT. BLANCA", desc: "Cert. Habitabilidad FVR", emisor: "FVR", bg: "#ffffff", fg: "#0f2c59", dot: "#ffffff", border: "#0f2c59", img: "./cert-habitabilidad-blanca.jpg" },
   GRIS: { nombre: "GRIS", desc: "Pendiente evaluación CPH", emisor: "Pend. CPH", bg: "#f1f5f9", fg: "#334155", dot: "#64748b", border: "#64748b", img: "" },
   NEGRO: { nombre: "NEGRO", desc: "Colapso / Demolición", emisor: "CPH", bg: "#1e293b", fg: "#f8fafc", dot: "#0f172a", border: "#0f172a", img: "" }
@@ -392,13 +392,7 @@ function inyectarEstilosFichaTecnica() {
       flex-shrink: 0;
     }
 
-    .ft-cph-logo-discreto {
-      height: 36px;
-      width: auto;
-      opacity: 0.88;
-      object-fit: contain;
-      flex-shrink: 0;
-    }
+
 
     .ft-cert-flecha {
       font-size: 1.15rem;
@@ -894,11 +888,7 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
               const pillsHtml = listaEtqFt.length > 1
                 ? listaEtqFt.map((k) => renderPillEtiquetaColor(k)).join("")
                 : renderPillEtiquetaColor(listaEtqFt[0], o.etiqueta);
-              const logoCphFt = imgsCph.length
-                ? `<img src="./logo-cph-blanco.png" alt="Comisión Presidencial para la Evaluación de Habitabilidad de Infraestructuras" class="ft-cph-logo-discreto" onerror="this.style.display='none'" />`
-                : "";
               return `
-                ${logoCphFt}
                 ${imgsCph.join("")}
                 ${certHtml}
                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">

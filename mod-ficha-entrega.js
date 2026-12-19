@@ -306,12 +306,11 @@ export function calcularConsolidadoEntrega(obra) {
 }
 
 const ETIQUETAS_CPH_IMG = {
-  ROJO: "./etiq-cph-roja.png",
-  AMARILLO: "./etiq-cph-amarilla.png",
-  VERDE: "./etiq-cph-verde.png"
+  ROJO: "./etiq-cph-roja.png?v=cph2",
+  AMARILLO: "./etiq-cph-amarilla.png?v=cph2",
+  VERDE: "./etiq-cph-verde.png?v=cph2"
 };
 const CERT_HABITABILIDAD_IMG = "./cert-habitabilidad-blanca.jpg";
-const LOGO_CPH_IMG = "./logo-cph.png";
 
 function renderTarjetaEtiquetaHabitabilidad(clave) {
   const c = String(clave || "GRIS").toUpperCase();
@@ -650,20 +649,7 @@ function inyectarEstilosFichaEntrega() {
       max-width: 124px;
     }
 
-    .fe-cph-logo-discreto {
-      display: block;
-      width: 88px;
-      max-width: 60%;
-      height: auto;
-      margin: 1px auto 2px;
-      opacity: 0.86;
-      object-fit: contain;
-    }
 
-    .fe-eval-card.con-cert .fe-cph-logo-discreto {
-      width: 72px;
-      max-width: 62%;
-    }
 
     .fe-etq-img {
       width: 100%;
@@ -1486,10 +1472,7 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
             <div class="fe-eval-card ${mostrarCertificadoEntrega ? "con-cert" : ""}">
               <div class="fe-eval-col-etq">
                 ${(() => {
-                  const tieneEtqCph = calc.etiquetas.some((e) => ["ROJO", "AMARILLO", "VERDE"].includes(String(e || "").toUpperCase()));
-                  const logoCphHtml = tieneEtqCph
-                    ? `<img src="${LOGO_CPH_IMG}" alt="Comisión Presidencial para la Evaluación de Habitabilidad de Infraestructuras" class="fe-cph-logo-discreto" onerror="this.style.display='none'" />`
-                    : "";
+
                   if (mostrarCertificadoEntrega) {
                     const etqDiag = calc.etiquetas.filter((e) => e !== "BLANCA");
                     const listaIzq = etqDiag.length ? etqDiag : calc.etiquetas;
@@ -1497,7 +1480,6 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
                       <div class="fe-etq-flujo">
                         <div class="fe-etq-col-lado">
                           <div class="fe-eval-lbl">DIAGNÓSTICO CPH</div>
-                          ${logoCphHtml}
                           ${listaIzq.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
                           <div class="fe-fecha-insp" style="font-size:0.62rem;">
                             INSPECCIÓN:
@@ -1521,7 +1503,6 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
                   }
                   return `
                     <div class="fe-eval-lbl">EVALUACIÓN DE HABITABILIDAD:</div>
-                    ${logoCphHtml}
                     ${calc.etiquetas.map((etq) => renderTarjetaEtiquetaHabitabilidad(etq)).join("")}
                     <div class="fe-fecha-insp">
                       FECHA DE INSPECCIÓN:

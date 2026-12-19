@@ -1,5 +1,5 @@
-// sw.js — Service Worker Network-First v12 (Purga caché anterior + actualización inmediata online + respaldo offline)
-const CACHE_NAME = "fvr-pwa-v12";
+// sw.js — Service Worker Network-First v13 (Purga caché anterior + actualización inmediata online + respaldo offline)
+const CACHE_NAME = "fvr-pwa-v13";
 const ASSETS_BASE = [
   "./",
   "./index.html",
@@ -36,7 +36,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  const esCodigo = /\.(html|js|css|json)$/i.test(url.pathname) || url.pathname.endsWith("/");
+  const esCodigo = /\.(html|js|css|json|png|jpg|jpeg|webp)$/i.test(url.pathname) || url.pathname.endsWith("/");
   const reqFetch = esCodigo ? new Request(event.request, { cache: "no-cache" }) : event.request;
 
   event.respondWith(
