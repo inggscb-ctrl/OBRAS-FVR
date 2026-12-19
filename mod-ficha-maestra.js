@@ -117,7 +117,7 @@ const ETIQUETAS_CPH_IMG_FM = {
   AMARILLO: "./etiq-cph-amarilla.png?v=cph2",
   VERDE: "./etiq-cph-verde.png?v=cph2"
 };
-const CERT_HABITABILIDAD_IMG_FM = "./cert-habitabilidad-blanca.jpg";
+const CERT_HABITABILIDAD_IMG_FM = "./cert-habitabilidad-blanca.jpg?v=cph3";
 
 function evaluarEstadoCertificadoFM(obra, bloqueSelObj, avanceMostrado) {
   const est = String(obra?.estatus || "").toLowerCase();
@@ -643,11 +643,13 @@ function inyectarEstilosFichaMaestra() {
       display: block;
       width: 126px;
       max-width: 82%;
+      aspect-ratio: 960 / 710;
       height: auto;
+      object-fit: cover;
       margin: 7px auto 0;
       border-radius: 5px;
-      border: 1.5px solid rgba(255, 255, 255, 0.75);
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38);
+      border: none;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
       cursor: zoom-in;
       position: relative;
     }
@@ -690,13 +692,15 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-cert-img {
       display: block;
-      width: 132px;
+      width: 126px;
       max-width: 100%;
+      aspect-ratio: 960 / 710;
       height: auto;
+      object-fit: cover;
       margin: 0 auto;
-      border-radius: 4px;
-      border: 1.5px solid #ffffff;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+      border-radius: 5px;
+      border: none;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
       cursor: zoom-in;
     }
 

@@ -334,7 +334,7 @@ const ETIQUETAS_CPH_IMG = {
   AMARILLO: "./etiq-cph-amarilla.png?v=cph2",
   VERDE: "./etiq-cph-verde.png?v=cph2"
 };
-const CERT_HABITABILIDAD_IMG = "./cert-habitabilidad-blanca.jpg";
+const CERT_HABITABILIDAD_IMG = "./cert-habitabilidad-blanca.jpg?v=cph3";
 
 function renderTarjetaEtiquetaHabitabilidad(clave) {
   const c = String(clave || "GRIS").toUpperCase();
@@ -392,7 +392,7 @@ function renderTarjetaEtiquetaHabitabilidad(clave) {
   if (imgSrc) {
     return `
       <div class="fe-etq-item">
-        <div class="fe-etq-img-wrap" style="border-color:${cfg.border};">
+        <div class="fe-etq-img-wrap">
           <img src="${imgSrc}" alt="Etiqueta CPH ${escaparHtml(cfg.titulo)} — ${escaparHtml(cfg.sub)}" class="fe-etq-img fe-img-zoom" onerror="this.parentElement.style.display='none'; if(this.parentElement.nextElementSibling) this.parentElement.nextElementSibling.style.display='block';" />
         </div>
         <div class="fe-etq-card" style="display:none; background:${cfg.bg}; color:${cfg.fg}; border-color:${cfg.border};">
@@ -687,7 +687,7 @@ function inyectarEstilosFichaEntrega() {
       max-width: 100%;
       height: 100%;
       max-height: 100%;
-      object-fit: contain;
+      object-fit: cover;
     }
 
     .fe-cert-pill-ok {
@@ -738,10 +738,11 @@ function inyectarEstilosFichaEntrega() {
     .fe-etq-img-wrap {
       width: 100%;
       max-width: 168px;
-      border: 1.5px solid;
-      border-radius: 6px;
+      aspect-ratio: 960 / 710;
+      border: none;
+      border-radius: 5px;
       overflow: hidden;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
       background: #ffffff;
       position: relative;
     }
@@ -786,7 +787,8 @@ function inyectarEstilosFichaEntrega() {
 
     .fe-etq-img {
       width: 100%;
-      height: auto;
+      height: 100%;
+      object-fit: cover;
       display: block;
       cursor: zoom-in;
     }
@@ -1625,7 +1627,7 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
                         </div>
                         <div class="fe-etq-flecha" aria-hidden="true">→</div>
                         <div class="fe-flujo-card-slot">
-                          <div class="fe-etq-img-wrap" style="border-color:#0f2c59;">
+                          <div class="fe-etq-img-wrap">
                             <img src="${CERT_HABITABILIDAD_IMG}" alt="Certificado de Habitabilidad — Plan Venezuela Renace" class="fe-etq-img fe-img-zoom" />
                           </div>
                         </div>
