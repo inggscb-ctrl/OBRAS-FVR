@@ -444,14 +444,20 @@ function inyectarEstilosFichaEntrega() {
     }
 
     .fe-slide {
-      background: #ffffff;
+      background-color: #ffffff;
+      background-image: url("./fondo-ficha-presidencial.jpg");
+      background-repeat: no-repeat;
+      background-position: center bottom;
+      background-size: 100% 100%;
       color: #0f172a;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
-      padding: 16px 20px 18px;
+      padding: 18px 22px 50px;
       box-shadow: 0 6px 24px rgba(15, 44, 89, 0.08);
       position: relative;
       overflow: hidden;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
 
     .fe-header {
@@ -502,39 +508,15 @@ function inyectarEstilosFichaEntrega() {
       flex-shrink: 0;
     }
 
-    .fe-logos-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 6px 13px;
-      border-radius: 9px;
-      background: linear-gradient(120deg, #0b2247 0%, #143870 100%);
-      border-bottom: 3px solid #d4a017;
-      box-shadow: 0 2px 8px rgba(11, 34, 71, 0.22);
-    }
-
-    .fe-logo-pres-png {
-      height: 34px;
+    .fe-logo-fvr-color {
+      height: 64px;
       width: auto;
       display: block;
       object-fit: contain;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
     }
 
-    .fe-logo-fvr-png {
-      height: 42px;
-      width: auto;
-      display: block;
-      object-fit: contain;
-      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.3));
-    }
-
-    .fe-logo-sep-png {
-      width: 1px;
-      height: 28px;
-      background: rgba(255, 255, 255, 0.32);
-      display: inline-block;
-      flex-shrink: 0;
+    .fe-logo-fvr-color.fotos {
+      height: 56px;
     }
 
     .fe-grid-main {
@@ -554,7 +536,7 @@ function inyectarEstilosFichaEntrega() {
       border: 1.5px solid #94a3b8;
       border-radius: 14px;
       padding: 8px;
-      background: #ffffff;
+      background: rgba(255, 255, 255, 0.94);
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
@@ -588,7 +570,7 @@ function inyectarEstilosFichaEntrega() {
       border: 2px solid #eab308;
       border-radius: 14px;
       padding: 12px 14px;
-      background: linear-gradient(180deg, #fffdf5 0%, #ffffff 100%);
+      background: linear-gradient(180deg, rgba(255, 253, 245, 0.92) 0%, rgba(255, 255, 255, 0.90) 100%);
       display: grid;
       grid-template-columns: 175px 1fr;
       gap: 14px;
@@ -811,7 +793,7 @@ function inyectarEstilosFichaEntrega() {
     }
 
     .fe-mini-card {
-      background: #f8fafc;
+      background: rgba(248, 250, 252, 0.86);
       border: 1px solid #e2e8f0;
       border-radius: 8px;
       padding: 7px 9px;
@@ -874,7 +856,7 @@ function inyectarEstilosFichaEntrega() {
     }
 
     .fe-actividades-box {
-      background: #f8fafc;
+      background: rgba(248, 250, 252, 0.84);
       border: 1px solid #e2e8f0;
       border-radius: 8px;
       padding: 7px 10px;
@@ -1000,7 +982,13 @@ function inyectarEstilosFichaEntrega() {
         border: none !important;
         box-shadow: none !important;
         border-radius: 0 !important;
-        padding: 8px 12px !important;
+        background-color: #ffffff !important;
+        background-image: url("./fondo-ficha-presidencial.jpg") !important;
+        background-repeat: no-repeat !important;
+        background-position: center bottom !important;
+        background-size: 100% 100% !important;
+        padding: 12px 18px 46px !important;
+        min-height: 188mm !important;
         page-break-after: always;
         break-after: page;
       }
@@ -1182,11 +1170,7 @@ function renderLaminaFotosHtml(tituloEtapa, slotClave, obra, subUbicacion, fotos
         </div>
         <div class="fe-header-logo">
           <button type="button" class="secundario no-print-entrega btn-fe-elegir-slot" data-fe-slot="${escaparHtml(slotClave)}" style="padding:4px 9px; font-size:0.72rem; border-color:#e11d48; color:#e11d48;">🖼 Elegir del Banco</button>
-          <div class="fe-logos-pill">
-            <img src="./logo-presidencia-blanco.png" alt="Despacho de la Presidencia" class="fe-logo-pres-png" onerror="this.style.display='none'" />
-            <span class="fe-logo-sep-png" aria-hidden="true"></span>
-            <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fe-logo-fvr-png" onerror="this.style.display='none'" />
-          </div>
+          <img src="./logo-fvr-color.png" alt="Plan Venezuela Renace" class="fe-logo-fvr-color fotos" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
         </div>
       </div>
 
@@ -1465,11 +1449,7 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
             </div>
           </div>
           <div class="fe-header-logo">
-            <div class="fe-logos-pill">
-              <img src="./logo-presidencia-blanco.png" alt="Despacho de la Presidencia" class="fe-logo-pres-png" onerror="this.style.display='none'" />
-              <span class="fe-logo-sep-png" aria-hidden="true"></span>
-              <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fe-logo-fvr-png" onerror="this.style.display='none'" />
-            </div>
+            <img src="./logo-fvr-color.png" alt="Plan Venezuela Renace" class="fe-logo-fvr-color" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
           </div>
         </div>
 
