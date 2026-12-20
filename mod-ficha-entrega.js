@@ -1443,7 +1443,31 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
 
   const o = obra || window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
   if (!o) {
-    root.innerHTML = `<div class="card"><small style="color:var(--texto-suave);">Selecciona primero una obra en el menú superior para armar y visualizar su <strong>Ficha de Entrega Presidencial</strong>.</small></div>`;
+    root.innerHTML = `
+      <div class="fe-builder-bar no-print-entrega">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong style="font-size:0.96rem; color:var(--primario);">Ficha de Entrega Presidencial (16:9 · 4 Láminas)</strong>
+            <small style="display:block; color:var(--texto-suave);">Selecciona una obra en el desplegable superior para armar y visualizar su Ficha Presidencial.</small>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            ${window.FVR_PERMISOS?.puede?.("ficha_tecnica") !== false
+              ? `<button type="button" id="btnFeIrTecnica" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Técnica Integral</button>`
+              : ""}
+            ${window.FVR_PERMISOS?.puede?.("ficha_ejecutiva") !== false
+              ? `<button type="button" id="btnFeIrEjecutiva" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Ejecutiva</button>`
+              : ""}
+            <button type="button" class="secundario fvr-ficha-tab-activa entrega" style="padding:5px 10px; font-size:0.76rem;" disabled>✓ Ficha Entrega Presidencial</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="padding:32px 20px; text-align:center; border:1.5px dashed var(--borde, #cbd5e1); background:var(--superficie-suave, #f8fafc); color:var(--texto-suave);">
+        <strong style="display:block; color:var(--primario); font-size:0.95rem; margin-bottom:6px;">Ninguna obra seleccionada todavía</strong>
+        Usa los filtros superiores (Estado, Municipio, Parroquia, Semáforo o buscador) y elige la obra en el desplegable de arriba para cargar su <strong>Ficha de Entrega Presidencial</strong>.
+      </div>
+    `;
+    document.getElementById("btnFeIrTecnica")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("tecnica"));
+    document.getElementById("btnFeIrEjecutiva")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("ejecutiva"));
     return;
   }
 
@@ -1944,10 +1968,6 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
 
 function abrirFichaEntregaPresidencial(obra = null) {
   const o = obra || window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
-  if (!o) {
-    alert("Selecciona primero una obra en el desplegable superior.");
-    return;
-  }
   if (window.FVR_APP?.mostrarVista) {
     window.FVR_APP.mostrarVista("entrega");
   } else {

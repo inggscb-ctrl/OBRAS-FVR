@@ -1329,7 +1329,29 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   if (!root) return;
 
   if (!o) {
-    root.innerHTML = `<div style="padding:20px; text-align:center; color:var(--texto-suave);">Selecciona una obra en el desplegable superior o en el mapa para visualizar la <strong>Ficha Maestra FVR</strong>.</div>`;
+    root.innerHTML = `
+      <div class="fm-toolbar no-print-ficha" style="justify-content:space-between; align-items:center;">
+        <div>
+          <strong style="color:var(--primario);">Ficha Ejecutiva — Lámina Gerencial 16:9</strong>
+          <small style="display:block; color:var(--texto-suave);">Selecciona una obra en el desplegable superior para generar su lámina ejecutiva 16:9.</small>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          ${window.FVR_PERMISOS?.puede?.("ficha_tecnica") !== false
+            ? `<button type="button" id="btnFmIrTecnica" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Técnica Integral</button>`
+            : ""}
+          <button type="button" class="secundario fvr-ficha-tab-activa" style="padding:5px 10px; font-size:0.76rem;" disabled>✓ Ficha Ejecutiva</button>
+          ${window.FVR_PERMISOS?.puede?.("ficha_entrega") !== false
+            ? `<button type="button" id="btnFmIrEntrega" class="secundario" style="padding:5px 10px; font-size:0.76rem; border-color:#d4a017; color:#854d0e;">Ficha Entrega Presidencial</button>`
+            : ""}
+        </div>
+      </div>
+      <div style="padding:32px 20px; text-align:center; border:1.5px dashed var(--borde, #cbd5e1); border-radius:10px; background:var(--superficie-suave, #f8fafc); color:var(--texto-suave);">
+        <strong style="display:block; color:var(--primario); font-size:0.95rem; margin-bottom:6px;">Ninguna obra seleccionada todavía</strong>
+        Usa los filtros superiores (Estado, Municipio, Parroquia, Semáforo o buscador) y elige la obra en el desplegable de arriba para cargar su <strong>Ficha Ejecutiva</strong>.
+      </div>
+    `;
+    document.getElementById("btnFmIrTecnica")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("tecnica"));
+    document.getElementById("btnFmIrEntrega")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("entrega"));
     return;
   }
 

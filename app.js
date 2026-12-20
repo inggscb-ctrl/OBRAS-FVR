@@ -3683,7 +3683,7 @@ function aplicarFiltros(mantenerId = null) {
   } else {
     obraActual = null;
     modoMapa = "todas";
-    ["fichaEjecutiva", "fichaTecnica", "panelEditarObraGeneral"].forEach((id) => {
+    ["panelEditarObraGeneral"].forEach((id) => {
       document.getElementById(id)?.classList.add("oculto");
     });
     const msgVacio = !tienePermiso("ver_obras")
@@ -3711,7 +3711,7 @@ function limpiarSeleccionObra({ reencuadrar = true, guardarEstado = true } = {})
   const sel = document.getElementById("selectorObra");
   if (sel) sel.value = "";
 
-  ["fichaEjecutiva", "fichaTecnica", "panelEditarObraGeneral"].forEach((id) => {
+  ["panelEditarObraGeneral"].forEach((id) => {
     document.getElementById(id)?.classList.add("oculto");
   });
 
@@ -3901,11 +3901,7 @@ export function mostrarVistaPrincipal(vista, { soloInicio = false } = {}) {
   if (destino === "ejecutiva" && !tienePermiso("ficha_ejecutiva")) destino = "mapa";
   if (destino === "tecnica" && !tienePermiso("ficha_tecnica")) destino = "mapa";
   if (destino === "entrega" && !tienePermiso("ficha_entrega")) destino = "mapa";
-  if ((destino === "ejecutiva" || destino === "tecnica" || destino === "entrega") && !obraActual) {
-    alert("Selecciona primero una obra en el desplegable superior o en el mapa.");
-    document.getElementById("selectorObra")?.focus();
-    destino = "mapa";
-  }
+  // Permite abrir Fichas aunque aún no haya obra seleccionada (la barra de filtros y selector quedan visibles arriba)
 
   if (destino === "mapa") {
     inicioMapaActivo = true;
@@ -4532,20 +4528,18 @@ async function cargarDatosPrivadosSistema() {
           botonesARestaurar.forEach((btnId) => {
             if (btnId === "btnVistaFichas") {
               const pref = estadoGuardado.ultimaFichaActiva || "tecnica";
-              if (obraActual) {
-                if (pref === "ejecutiva" && tienePermiso("ficha_ejecutiva")) {
-                  ultimaFichaActiva = "ejecutiva";
-                  document.getElementById("fichaEjecutiva")?.classList.remove("oculto");
-                  window.FVR_FICHA_MAESTRA?.renderizar?.(obraActual, { forzarRecarga: true });
-                } else if (pref === "entrega" && tienePermiso("ficha_entrega")) {
-                  ultimaFichaActiva = "entrega";
-                  document.getElementById("panelFichaEntregaFVR")?.classList.remove("oculto");
-                  window.FVR_FICHA_ENTREGA?.renderizar?.(obraActual, { forzarRecarga: true });
-                } else if (tienePermiso("ficha_tecnica")) {
-                  ultimaFichaActiva = "tecnica";
-                  document.getElementById("fichaTecnica")?.classList.remove("oculto");
-                  window.FVR_FICHA_TECNICA?.renderizar?.(obraActual, { forzarRecarga: true });
-                }
+              if (pref === "ejecutiva" && tienePermiso("ficha_ejecutiva")) {
+                ultimaFichaActiva = "ejecutiva";
+                document.getElementById("fichaEjecutiva")?.classList.remove("oculto");
+                window.FVR_FICHA_MAESTRA?.renderizar?.(obraActual || null, { forzarRecarga: Boolean(obraActual) });
+              } else if (pref === "entrega" && tienePermiso("ficha_entrega")) {
+                ultimaFichaActiva = "entrega";
+                document.getElementById("panelFichaEntregaFVR")?.classList.remove("oculto");
+                window.FVR_FICHA_ENTREGA?.renderizar?.(obraActual || null, { forzarRecarga: Boolean(obraActual) });
+              } else if (tienePermiso("ficha_tecnica")) {
+                ultimaFichaActiva = "tecnica";
+                document.getElementById("fichaTecnica")?.classList.remove("oculto");
+                window.FVR_FICHA_TECNICA?.renderizar?.(obraActual || null, { forzarRecarga: Boolean(obraActual) });
               }
               return;
             }

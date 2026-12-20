@@ -713,7 +713,29 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
 
   const o = obra || window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
   if (!o) {
-    root.innerHTML = `<div style="padding:22px; text-align:center; color:var(--texto-suave);">Selecciona una obra en el menú superior o en el mapa para consultar su <strong>Ficha Técnica Integral</strong>.</div>`;
+    root.innerHTML = `
+      <div class="ft-toolbar no-print-tecnica">
+        <div>
+          <strong style="color:var(--primario);">Ficha Técnica Integral — Expediente Técnico de Obra</strong>
+          <small style="display:block; color:var(--texto-suave);">Selecciona una obra en el desplegable superior para cargar su ficha técnica completa.</small>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="secundario fvr-ficha-tab-activa" style="padding:5px 10px; font-size:0.76rem;" disabled>✓ Ficha Técnica Integral</button>
+          ${window.FVR_PERMISOS?.puede?.("ficha_ejecutiva") !== false
+            ? `<button type="button" id="btnFtIrEjecutiva" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Ejecutiva</button>`
+            : ""}
+          ${window.FVR_PERMISOS?.puede?.("ficha_entrega") !== false
+            ? `<button type="button" id="btnFtIrEntrega" class="secundario" style="padding:5px 10px; font-size:0.76rem; border-color:#d4a017; color:#854d0e;">Ficha Entrega Presidencial</button>`
+            : ""}
+        </div>
+      </div>
+      <div style="padding:32px 20px; text-align:center; border:1.5px dashed var(--borde, #cbd5e1); border-radius:10px; background:var(--superficie-suave, #f8fafc); color:var(--texto-suave);">
+        <strong style="display:block; color:var(--primario); font-size:0.95rem; margin-bottom:6px;">Ninguna obra seleccionada todavía</strong>
+        Usa los filtros superiores (Estado, Municipio, Parroquia, Semáforo o buscador) y elige la obra en el desplegable de arriba para cargar su <strong>Ficha Técnica Integral</strong>.
+      </div>
+    `;
+    document.getElementById("btnFtIrEjecutiva")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("ejecutiva"));
+    document.getElementById("btnFtIrEntrega")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("entrega"));
     return;
   }
 
