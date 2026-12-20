@@ -709,24 +709,25 @@ async function abrirSelectorParaFicha({
   let selFachadaId = cfgExistente?.foto_fachada_id && idsValidos.has(Number(cfgExistente.foto_fachada_id))
     ? Number(cfgExistente.foto_fachada_id)
     : null;
-  let selEjecutivaIds = limpiarIds(cfgExistente?.fotos_ejecutiva_ids, 4);
-  let selAntesIds = limpiarIds(cfgExistente?.fotos_antes_ids, 6);
-  let selDuranteIds = limpiarIds(cfgExistente?.fotos_durante_ids, 6);
-  let selDespuesIds = limpiarIds(cfgExistente?.fotos_despues_ids, 6);
+  let selEjecutivaIds = limpiarIds(cfgExistente?.fotos_ejecutiva_ids, 6);
+  let selAntesIds = limpiarIds(cfgExistente?.fotos_antes_ids, 8);
+  let selDuranteIds = limpiarIds(cfgExistente?.fotos_durante_ids, 8);
+  let selDespuesIds = limpiarIds(cfgExistente?.fotos_despues_ids, 8);
 
   // Si aún no existe curaduría guardada, precargar inteligentemente las fotos actuales para que el usuario solo ajuste
   if (!cfgExistente && fotosBanco.length) {
-    const prin = fotosBanco.find((f) => f.esPrincipal) || fotosBanco[0];
+    const fachCat = fotosBanco.find((f) => String(f.categoria || "").toLowerCase() === "fachada");
+    const prin = fachCat || fotosBanco.find((f) => f.esPrincipal) || fotosBanco[0];
     selFachadaId = prin ? prin.id : null;
     if (!esEntrega) {
       selEjecutivaIds = fotosBanco
         .filter((f) => f.mostrarEnFicha && f.id !== selFachadaId)
-        .slice(0, 4)
+        .slice(0, 6)
         .map((f) => f.id);
     } else {
-      selAntesIds = fotosBanco.filter((f) => f.etapa === "antes").slice(0, 6).map((f) => f.id);
-      selDuranteIds = fotosBanco.filter((f) => f.etapa === "durante").slice(0, 6).map((f) => f.id);
-      selDespuesIds = fotosBanco.filter((f) => f.etapa === "despues").slice(0, 6).map((f) => f.id);
+      selAntesIds = fotosBanco.filter((f) => f.etapa === "antes").slice(0, 8).map((f) => f.id);
+      selDuranteIds = fotosBanco.filter((f) => f.etapa === "durante").slice(0, 8).map((f) => f.id);
+      selDespuesIds = fotosBanco.filter((f) => f.etapa === "despues").slice(0, 8).map((f) => f.id);
     }
   }
 
@@ -766,22 +767,22 @@ async function abrirSelectorParaFicha({
 
     const slotsTabs = esEntrega
       ? [
-          { id: "fachada", label: `Foto Principal (${selFachadaId ? "1/1" : "0/1"})` },
-          { id: "antes", label: `Lámina Antes (${selAntesIds.length}/6)` },
-          { id: "durante", label: `Lámina Durante (${selDuranteIds.length}/6)` },
-          { id: "despues", label: `Lámina Después (${selDespuesIds.length}/6)` }
+          { id: "fachada", label: `Foto de Fachada (${selFachadaId ? "1/1" : "0/1"})` },
+          { id: "antes", label: `Lámina Antes (${selAntesIds.length}/8)` },
+          { id: "durante", label: `Lámina Durante (${selDuranteIds.length}/8)` },
+          { id: "despues", label: `Lámina Después (${selDespuesIds.length}/8)` }
         ]
       : [
           { id: "fachada", label: `Foto de Fachada (${selFachadaId ? "1/1" : "0/1"})` },
-          { id: "ejecutiva", label: `Registro Fotográfico del Avance (${selEjecutivaIds.length}/4)` }
+          { id: "ejecutiva", label: `Registro Fotográfico del Avance (${selEjecutivaIds.length}/6)` }
         ];
 
     const instruccionSlot = {
-      fachada: "Haz clic sobre 1 fotografía del banco para fijarla como Foto Principal / Fachada.",
-      ejecutiva: "Haz clic sobre hasta 4 fotografías para el Registro Fotográfico del Avance (se muestran en el orden #1 a #4).",
-      antes: "Haz clic sobre hasta 6 fotografías para la lámina FOTOS ANTES (orden #1 a #6).",
-      durante: "Haz clic sobre hasta 6 fotografías para la lámina FOTOS DURANTE (orden #1 a #6).",
-      despues: "Haz clic sobre hasta 6 fotografías para la lámina FOTOS DESPUÉS (orden #1 a #6)."
+      fachada: "Haz clic sobre 1 fotografía del banco para fijarla como Foto de Fachada del urbanismo, edificio o casa (según aplique).",
+      ejecutiva: "Haz clic sobre hasta 6 fotografías para el Registro Fotográfico del Avance (se muestran en el orden #1 a #6).",
+      antes: "Haz clic sobre hasta 8 fotografías para la lámina FOTOS ANTES (mosaico 4×2, orden #1 a #8).",
+      durante: "Haz clic sobre hasta 8 fotografías para la lámina FOTOS DURANTE (mosaico 4×2, orden #1 a #8).",
+      despues: "Haz clic sobre hasta 8 fotografías para la lámina FOTOS DESPUÉS (mosaico 4×2, orden #1 a #8)."
     }[slotActivo] || "";
 
     const ultimaEdicionTxt = cfgExistente?.updated_by_nombre
@@ -968,7 +969,7 @@ async function abrirSelectorParaFicha({
         if (slotActivo === "fachada") {
           selFachadaId = selFachadaId === fid ? null : fid;
         } else {
-          const max = slotActivo === "ejecutiva" ? 4 : 6;
+          const max = slotActivo === "ejecutiva" ? 6 : 8;
           const arr =
             slotActivo === "ejecutiva"
               ? selEjecutivaIds
@@ -1006,8 +1007,8 @@ async function abrirSelectorParaFicha({
       if (btnG) btnG.disabled = true;
 
       const resumen = esEntrega
-        ? `Actualizó fotos de Ficha Entrega Presidencial (${ambitoLabel}): Principal ${selFachadaId ? "sí" : "no"} · Antes (${selAntesIds.length}) · Durante (${selDuranteIds.length}) · Después (${selDespuesIds.length}).`
-        : `Actualizó fotos de Ficha Ejecutiva (${ambitoLabel}): Fachada ${selFachadaId ? "sí" : "no"} · Avance (${selEjecutivaIds.length}/4).`;
+        ? `Actualizó fotos de Ficha Entrega Presidencial (${ambitoLabel}): Fachada ${selFachadaId ? "sí" : "no"} · Antes (${selAntesIds.length}/8) · Durante (${selDuranteIds.length}/8) · Después (${selDespuesIds.length}/8).`
+        : `Actualizó fotos de Ficha Ejecutiva (${ambitoLabel}): Fachada ${selFachadaId ? "sí" : "no"} · Avance (${selEjecutivaIds.length}/6).`;
 
       const res = await guardarConfigFicha({
         obraId: o.id,

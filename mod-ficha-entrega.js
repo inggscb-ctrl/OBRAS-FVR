@@ -1030,6 +1030,11 @@ function inyectarEstilosFichaEntrega() {
       gap: 10px;
     }
 
+    .fe-fotos-mosaic.cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
     .fe-foto-tile {
       height: 205px;
       border-radius: 10px;
@@ -1037,6 +1042,29 @@ function inyectarEstilosFichaEntrega() {
       border: 1px solid #cbd5e1;
       background: #f1f5f9;
       position: relative;
+    }
+
+    .fe-fotos-mosaic.cols-4 .fe-foto-tile {
+      height: 188px;
+    }
+
+    .fe-fachada-btn-quick {
+      position: absolute;
+      right: 7px;
+      bottom: 7px;
+      z-index: 3;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      background: rgba(15, 44, 89, 0.84);
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .fe-fachada-btn-quick:hover {
+      background: #0f2c59;
     }
 
     .fe-foto-tile img {
@@ -1083,7 +1111,7 @@ function inyectarEstilosFichaEntrega() {
       .fe-map-slot, .fe-photo-slot { height: 220px; }
       .fe-eval-card { grid-template-columns: 1fr; }
       .fe-doble-bloque { grid-template-columns: 1fr; }
-      .fe-fotos-mosaic { grid-template-columns: repeat(2, 1fr); }
+      .fe-fotos-mosaic, .fe-fotos-mosaic.cols-4 { grid-template-columns: repeat(2, 1fr); }
     }
 
     @media print {
@@ -1151,6 +1179,13 @@ function inyectarEstilosFichaEntrega() {
       }
       body.imprimiendo-ficha-entrega .fe-fotos-mosaic {
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-fotos-mosaic.cols-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 7px !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-fotos-mosaic.cols-4 .fe-foto-tile {
+        height: 175px !important;
       }
       body.imprimiendo-ficha-entrega .leaflet-control-zoom,
       body.imprimiendo-ficha-entrega .leaflet-control-attribution {
@@ -1293,7 +1328,8 @@ function imprimirFichaEntregaPDF() {
 }
 
 function renderLaminaFotosHtml(tituloEtapa, slotClave, obra, subUbicacion, fotosLista) {
-  const top6 = (fotosLista || []).filter((f) => esUrlFotoValida(f.url)).slice(0, 6);
+  const top8 = (fotosLista || []).filter((f) => esUrlFotoValida(f.url)).slice(0, 8);
+  const claseMosaic = top8.length > 6 ? "fe-fotos-mosaic cols-4" : "fe-fotos-mosaic";
   return `
     <article class="fe-slide">
       <div class="fe-header">
@@ -1306,14 +1342,14 @@ function renderLaminaFotosHtml(tituloEtapa, slotClave, obra, subUbicacion, fotos
           </div>
         </div>
         <div class="fe-header-logo">
-          <button type="button" class="secundario no-print-entrega btn-fe-elegir-slot" data-fe-slot="${escaparHtml(slotClave)}" style="padding:4px 9px; font-size:0.72rem; border-color:#e11d48; color:#e11d48;">🖼 Elegir del Banco</button>
+          <button type="button" class="secundario no-print-entrega btn-fe-elegir-slot" data-fe-slot="${escaparHtml(slotClave)}" style="padding:4px 9px; font-size:0.72rem; border-color:#e11d48; color:#e11d48;">🖼 Elegir del Banco (${top8.length}/8)</button>
           <img src="./logo-fvr-color.png" alt="Plan Venezuela Renace" class="fe-logo-fvr-color fotos" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
         </div>
       </div>
 
-      <div class="fe-fotos-mosaic">
-        ${top6.length
-          ? top6
+      <div class="${claseMosaic}">
+        ${top8.length
+          ? top8
               .map(
                 (f) => `
               <div class="fe-foto-tile">
@@ -1444,10 +1480,26 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
   const { municipio, parroquia } = separarMuniParroquia(o.ubicacion?.municipioParroquia);
   const subUbicacion = `PARROQUIA ${parroquia}, MUNICIPIO ${municipio}, EDO. ${estadoNombre}`.toUpperCase();
 
+  // Determinar ámbito de fachada: urbanismo completo, o edificio/casa puntual cuando es entrega de 1 solo ítem
+  const bloqueUnicoEnt = calc.seleccionados.length === 1 ? calc.seleccionados[0] : null;
+  const claveAmbitoEnt = calc.esParcial && bloqueUnicoEnt ? `BLOQUE_${bloqueUnicoEnt.id}` : "CONSOLIDADO";
+  const tipoFachadaCtx = (() => {
+    if (bloqueUnicoEnt) {
+      const esCasaB = String(bloqueUnicoEnt.tipoUnidad || "").toLowerCase().includes("casa");
+      return esCasaB ? `fachada de la casa (${bloqueUnicoEnt.bloque})` : `fachada del edificio (${bloqueUnicoEnt.bloque})`;
+    }
+    if (calc.infra.edifExist === 0 && calc.infra.casasExist > 0) return "fachada de la casa / sector";
+    if (calc.infra.edifExist === 1 && calc.infra.casasExist === 0) return "fachada del edificio";
+    return "fachada del urbanismo";
+  })();
+
   // Resolver selección compartida desde el Banco de Imágenes (obras_fichas_fotos_config)
-  const cfgFotosEnt = window.FVR_BANCO_FOTOS?.obtenerConfigFicha
-    ? await window.FVR_BANCO_FOTOS.obtenerConfigFicha(o.id, "ENTREGA", "CONSOLIDADO", forzarRecarga)
+  let cfgFotosEnt = window.FVR_BANCO_FOTOS?.obtenerConfigFicha
+    ? await window.FVR_BANCO_FOTOS.obtenerConfigFicha(o.id, "ENTREGA", claveAmbitoEnt, forzarRecarga)
     : null;
+  if (!cfgFotosEnt && claveAmbitoEnt !== "CONSOLIDADO" && window.FVR_BANCO_FOTOS?.obtenerConfigFicha) {
+    cfgFotosEnt = await window.FVR_BANCO_FOTOS.obtenerConfigFicha(o.id, "ENTREGA", "CONSOLIDADO", false);
+  }
 
   const todasFotos = (o.todasLasFotos || []).filter((f) => esUrlFotoValida(f.url));
   const mapaFotosId = new Map(todasFotos.filter((f) => f.id).map((f) => [Number(f.id), f]));
@@ -1463,10 +1515,18 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
   let fachadaObj = null;
   if (cfgFotosEnt?.foto_fachada_id && mapaFotosId.has(Number(cfgFotosEnt.foto_fachada_id))) {
     fachadaObj = mapaFotosId.get(Number(cfgFotosEnt.foto_fachada_id));
-  } else if (fotoFachadaElegidaUrl && todasFotos.some((f) => f.url === fotoFachadaElegidaUrl)) {
-    fachadaObj = todasFotos.find((f) => f.url === fotoFachadaElegidaUrl);
   } else {
-    fachadaObj = todasFotos.find((f) => f.url === o.fotoPrincipal) || todasFotos[0] || null;
+    const fachadaDeBloque = bloqueUnicoEnt
+      ? todasFotos.find((f) => Number(f.bloqueId) === Number(bloqueUnicoEnt.id) && String(f.categoria || "").toLowerCase() === "fachada") ||
+        todasFotos.find((f) => Number(f.bloqueId) === Number(bloqueUnicoEnt.id))
+      : null;
+    const fachadaGeneral = todasFotos.find((f) => String(f.categoria || "").toLowerCase() === "fachada");
+    fachadaObj =
+      fachadaDeBloque ||
+      fachadaGeneral ||
+      todasFotos.find((f) => f.url === o.fotoPrincipal) ||
+      todasFotos[0] ||
+      null;
   }
   fotoFachadaElegidaUrl = fachadaObj?.url || "";
 
@@ -1542,11 +1602,11 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
           <input id="feInpSubtitulo" type="text" value="${escaparHtml(subtituloEntregaManual)}" placeholder="Ej. FASE I Y II / ENTREGA PARCIAL TORRES 1-4" style="width:100%; padding:5px 8px; font-size:0.78rem;" />
         </div>
         <div style="display:flex; flex-direction:column; justify-content:flex-end;">
-          <label style="font-size:0.74rem;">Curaduría Compartida (Principal + Antes/Durante/Después)</label>
+          <label style="font-size:0.74rem;">Curaduría Compartida (1 Fachada + hasta 8 fotos por etapa)</label>
           <div style="font-size:0.74rem; color:var(--texto-suave); padding:5px 8px; border:1px solid var(--borde); border-radius:7px; background:var(--superficie);">
             ${cfgFotosEnt?.updated_by_nombre
-              ? `Editada por <strong>${escaparHtml(cfgFotosEnt.updated_by_nombre)}</strong> · Princ: ${fotoFachadaElegidaUrl ? "✓" : "—"} · A:${fotosAntes.length} · D:${fotosDurante.length} · F:${fotosDespues.length}`
-              : `Usa <strong>🖼 Elegir Fotos del Banco</strong> para seleccionar y guardar la ficha para todos (se registra en Bitácora).`}
+              ? `Editada por <strong>${escaparHtml(cfgFotosEnt.updated_by_nombre)}</strong> · Fachada: ${fotoFachadaElegidaUrl ? "✓" : "—"} · A:${Math.min(fotosAntes.length, 8)}/8 · D:${Math.min(fotosDurante.length, 8)}/8 · F:${Math.min(fotosDespues.length, 8)}/8`
+              : `Usa <strong>🖼 Elegir Fotos del Banco</strong> para seleccionar 1 foto de fachada y hasta 8 fotos por etapa.`}
           </div>
         </div>
       </div>
@@ -1554,13 +1614,13 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
       <div style="margin-top:9px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; font-size:0.76rem;">
         <strong>Láminas a incluir en PDF:</strong>
         <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
-          <input type="checkbox" id="feChkAntes" ${incluirLaminaAntes ? "checked" : ""} /> Fotos Antes (${fotosAntes.length})
+          <input type="checkbox" id="feChkAntes" ${incluirLaminaAntes ? "checked" : ""} /> Fotos Antes (${Math.min(fotosAntes.length, 8)}/8)
         </label>
         <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
-          <input type="checkbox" id="feChkDurante" ${incluirLaminaDurante ? "checked" : ""} /> Fotos Durante (${fotosDurante.length})
+          <input type="checkbox" id="feChkDurante" ${incluirLaminaDurante ? "checked" : ""} /> Fotos Durante (${Math.min(fotosDurante.length, 8)}/8)
         </label>
         <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
-          <input type="checkbox" id="feChkDespues" ${incluirLaminaDespues ? "checked" : ""} /> Fotos Después (${fotosDespues.length})
+          <input type="checkbox" id="feChkDespues" ${incluirLaminaDespues ? "checked" : ""} /> Fotos Después (${Math.min(fotosDespues.length, 8)}/8)
         </label>
         <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer; color:#0369a1;">
           <input type="checkbox" id="feChkPersResg" ${mostrarPersonasResguardo ? "checked" : ""} /> Mostrar también personas en resguardo (opc.)
@@ -1599,8 +1659,9 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
               </div>
               <div class="fe-photo-slot">
                 ${fotoFachadaElegidaUrl
-                  ? `<img src="${escaparHtml(fotoFachadaElegidaUrl)}" alt="${escaparHtml(fachadaObj?.leyenda || `Fachada ${o.nombre}`)}" class="fe-img-zoom" />`
-                  : `<div class="btn-fe-elegir-slot" data-fe-slot="fachada" style="height:100%; display:flex; align-items:center; justify-content:center; padding:12px; text-align:center; color:#64748b; font-size:0.78rem; cursor:pointer;">Haz clic para elegir la foto principal del <strong>Banco de Imágenes</strong></div>`}
+                  ? `<img src="${escaparHtml(fotoFachadaElegidaUrl)}" alt="${escaparHtml(fachadaObj?.leyenda || `Foto de ${tipoFachadaCtx} — ${o.nombre}`)}" class="fe-img-zoom" />
+                     <button type="button" class="fe-fachada-btn-quick no-print-entrega btn-fe-elegir-slot" data-fe-slot="fachada" title="Elegir foto de ${escaparHtml(tipoFachadaCtx)}">🖼 Cambiar Fachada</button>`
+                  : `<div class="btn-fe-elegir-slot" data-fe-slot="fachada" style="height:100%; display:flex; align-items:center; justify-content:center; padding:12px; text-align:center; color:#64748b; font-size:0.78rem; cursor:pointer;">Haz clic para elegir la foto de <strong>${escaparHtml(tipoFachadaCtx)}</strong> del <strong>Banco de Imágenes</strong></div>`}
               </div>
             </div>
 
@@ -1825,8 +1886,10 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
     window.FVR_BANCO_FOTOS?.abrirSelectorParaFicha?.({
       obra: o,
       tipoFicha: "ENTREGA",
-      claveAmbito: "CONSOLIDADO",
-      ambitoLabel: calc.esParcial ? `Entrega Parcial (${calc.seleccionados.length} edif.)` : "Entrega Completa",
+      claveAmbito: claveAmbitoEnt,
+      ambitoLabel: calc.esParcial
+        ? (bloqueUnicoEnt ? `Entrega Parcial (${bloqueUnicoEnt.bloque})` : `Entrega Parcial (${calc.seleccionados.length} edif.)`)
+        : "Entrega Completa (Urbanismo)",
       bloqueIdsPreferidos: [...seleccionBloquesIds],
       slotInicial: slotIni,
       onGuardado: async () => {

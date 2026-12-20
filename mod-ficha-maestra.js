@@ -999,6 +999,14 @@ function inyectarEstilosFichaMaestra() {
       padding: 8px 14px;
       background: #ffffff;
     }
+    .fm-fotos-grid.cols-5 {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .fm-fotos-grid.cols-6 {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+    }
     .fm-foto-item {
       position: relative;
       height: 122px;
@@ -1113,6 +1121,7 @@ function inyectarEstilosFichaMaestra() {
     @media (max-width: 1080px) {
       .fm-lamina { grid-template-columns: 1fr; }
       .fm-comp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fm-fotos-grid.cols-5, .fm-fotos-grid.cols-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .fm-meta-strip { grid-template-columns: 1fr; }
       .fm-actores-strip, .fm-fechas-strip { border-left: none; padding-left: 0; }
       .fm-impacto-bar { grid-template-columns: 1fr; background: #f1f5f9; }
@@ -1121,7 +1130,7 @@ function inyectarEstilosFichaMaestra() {
     @media (max-width: 640px) {
       .fm-metas-4 { grid-template-columns: repeat(2, 1fr); }
       .fm-comp-grid { grid-template-columns: 1fr; }
-      .fm-fotos-grid { grid-template-columns: repeat(2, 1fr); }
+      .fm-fotos-grid, .fm-fotos-grid.cols-5, .fm-fotos-grid.cols-6 { grid-template-columns: repeat(2, 1fr); }
     }
 
     @media print {
@@ -1166,6 +1175,13 @@ function inyectarEstilosFichaMaestra() {
       }
       body.imprimiendo-ficha-maestra .fm-fotos-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-fotos-grid.cols-5 {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-fotos-grid.cols-6 {
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        gap: 6px !important;
       }
       body.imprimiendo-ficha-maestra .fm-impacto-bar {
         grid-template-columns: 1fr auto !important;
@@ -1421,12 +1437,13 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
     fotosAvance = cfgFotosEj.fotos_ejecutiva_ids
       .map((id) => mapaFotosPorId.get(Number(id)))
       .filter((f) => f && esUrlFotoValida(f.url))
-      .slice(0, 4);
+      .slice(0, 6);
   } else {
     fotosAvance = (o.galeriaFotos || [])
       .filter((f) => esUrlFotoValida(f.url) && f.url !== urlFachada)
-      .slice(0, 4);
+      .slice(0, 6);
   }
+  const claseFotosEj = fotosAvance.length >= 6 ? "fm-fotos-grid cols-6" : fotosAvance.length === 5 ? "fm-fotos-grid cols-5" : "fm-fotos-grid";
 
   const estNorm = normalizarEstadoVE(o.ubicacion?.estado || "CARACAS");
   const [cLat, cLng] = VE_COORDENADAS_ESTADOS[estNorm] || [10.4806, -66.9036];
@@ -1660,7 +1677,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
               <span>REGISTRO FOTOGRÁFICO DEL AVANCE</span>
               <span style="font-size:0.7rem; color:#fde68a;">INFRAESTRUCTURA PARA UN MEJOR MAÑANA</span>
             </div>
-            <div class="fm-fotos-grid">
+            <div class="${claseFotosEj}">
               ${fotosAvance.length
                 ? fotosAvance
                     .map(
@@ -1674,7 +1691,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                     )
                     .join("")
                 : `<div id="btnFmGaleriaVacia" style="grid-column:1/-1; text-align:center; padding:18px; color:#64748b; font-size:0.78rem; background:#f8fafc; border-radius:8px; border:1px dashed #cbd5e1; cursor:pointer;">
-                     Haz clic aquí o pulsa <strong>Elegir Fotos del Banco</strong> para seleccionar hasta 4 fotografías del avance.
+                     Haz clic aquí o pulsa <strong>Elegir Fotos del Banco</strong> para seleccionar hasta 6 fotografías del avance.
                    </div>`}
             </div>`
             : ""}
