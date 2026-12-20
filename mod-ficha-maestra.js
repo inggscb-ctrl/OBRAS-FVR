@@ -783,18 +783,12 @@ function inyectarEstilosFichaMaestra() {
       margin-top: 2px;
       text-transform: uppercase;
     }
-    .fm-logos-png-pair {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
     .fm-logo-fvr-png {
-      height: 48px;
+      height: 74px;
       width: auto;
       display: block;
       object-fit: contain;
-      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.32));
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.34));
     }
 
     .fm-meta-strip {
@@ -1037,10 +1031,16 @@ function inyectarEstilosFichaMaestra() {
 
     .fm-impacto-bar {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr auto;
       align-items: stretch;
       background: #f1f5f9;
       border-top: 2px solid #cbd5e1;
+    }
+    .fm-impacto-bar.solo-logo {
+      display: flex;
+      justify-content: flex-end;
+      background: transparent;
+      border-top: none;
     }
     .fm-imp-kpis {
       display: grid;
@@ -1065,6 +1065,15 @@ function inyectarEstilosFichaMaestra() {
       font-weight: 900;
       color: #0f2c59;
       font-variant-numeric: tabular-nums;
+    }
+    .fm-brand-logo-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 28px;
+      background: linear-gradient(120deg, #0b2247 0%, #143870 100%);
+      border-left: 3px solid #d4a017;
+      color: #ffffff;
     }
 
 
@@ -1103,6 +1112,7 @@ function inyectarEstilosFichaMaestra() {
       .fm-meta-strip { grid-template-columns: 1fr; }
       .fm-actores-strip, .fm-fechas-strip { border-left: none; padding-left: 0; }
       .fm-impacto-bar { grid-template-columns: 1fr; background: #f1f5f9; }
+      .fm-brand-logo-box { border-left: none; border-top: 3px solid #d4a017; padding: 10px 18px; }
     }
     @media (max-width: 640px) {
       .fm-metas-4 { grid-template-columns: repeat(2, 1fr); }
@@ -1161,7 +1171,13 @@ function inyectarEstilosFichaMaestra() {
         gap: 6px !important;
       }
       body.imprimiendo-ficha-maestra .fm-impacto-bar {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: 1fr auto !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-brand-logo-box {
+        padding: 8px 24px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-logo-fvr-png {
+        height: 66px !important;
       }
     }
   `;
@@ -1606,9 +1622,6 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                 <h1>PLAN VENEZUELA RENACE</h1>
                 <small>RECONSTRUCCIÓN Y DESARROLLO DE ${escaparHtml(estadoNombre)}</small>
               </div>
-              <div class="fm-logos-png-pair">
-                <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fm-logo-fvr-png" onerror="this.style.display='none'" />
-              </div>
             </div>
 
             <div class="fm-meta-strip">
@@ -1734,9 +1747,16 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                 <strong>${fmtNum(o.metricas?.personal || 0)}</strong>
               </div>
             </div>
-
+            <div class="fm-brand-logo-box">
+              <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fm-logo-fvr-png" onerror="this.style.display='none'" />
+            </div>
           </footer>`
-          : ""}
+          : `
+          <footer class="fm-impacto-bar solo-logo">
+            <div class="fm-brand-logo-box">
+              <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fm-logo-fvr-png" onerror="this.style.display='none'" />
+            </div>
+          </footer>`}
       </div>
     </div>
   `;
