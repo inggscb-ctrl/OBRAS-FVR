@@ -1445,12 +1445,8 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
   const o = obra || window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
   if (!o) {
     root.innerHTML = `
-      <div class="fe-builder-bar no-print-entrega" style="background:#ffffff; border-color:#e2e8f0;">
+      <div class="fe-builder-bar no-print-entrega" style="background:#ffffff; border-color:#e2e8f0; border-radius:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div>
-            <strong style="font-size:0.94rem; color:var(--primario);">Ficha de Entrega Presidencial</strong>
-            <small style="display:block; color:var(--texto-suave);">Selecciona una obra en la barra superior para armar y visualizar su Ficha Presidencial.</small>
-          </div>
           <div class="fvr-ficha-seg" role="tablist" aria-label="Tipo de ficha">
             ${window.FVR_PERMISOS?.puede?.("ficha_tecnica") !== false
               ? `<button type="button" id="btnFeIrTecnica" class="fvr-ficha-seg-btn">Técnica Integral</button>`
@@ -1460,15 +1456,27 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
               : ""}
             <button type="button" class="fvr-ficha-seg-btn activa" disabled>Entrega Presidencial</button>
           </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" id="btnFeEditarObraVacia" class="fvr-tb-btn-neutro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Editar Obra / Edificios</span></button>
+            <button type="button" id="btnFeImprimirVacia" class="fvr-tb-btn-primario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimir / PDF</span></button>
+          </div>
         </div>
       </div>
       <div class="card" style="padding:32px 20px; text-align:center; border:1.5px dashed var(--borde, #cbd5e1); background:var(--superficie-suave, #f8fafc); color:var(--texto-suave);">
         <strong style="display:block; color:var(--primario); font-size:0.95rem; margin-bottom:6px;">Ninguna obra seleccionada todavía</strong>
-        Usa los filtros superiores (Estado, Municipio, Parroquia, Semáforo o buscador) y elige la obra en el desplegable de arriba para cargar su <strong>Ficha de Entrega Presidencial</strong>.
+        Usa los filtros superiores y elige la obra en el desplegable de arriba para cargar su <strong>Ficha de Entrega Presidencial</strong>.
       </div>
     `;
     document.getElementById("btnFeIrTecnica")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("tecnica"));
     document.getElementById("btnFeIrEjecutiva")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("ejecutiva"));
+    document.getElementById("btnFeEditarObraVacia")?.addEventListener("click", () => {
+      alert("Selecciona primero una obra en el desplegable superior para editarla.");
+      window.FVR_APP?.enfocarSelectorObra?.();
+    });
+    document.getElementById("btnFeImprimirVacia")?.addEventListener("click", () => {
+      alert("Selecciona primero una obra en el desplegable superior para imprimir su ficha.");
+      window.FVR_APP?.enfocarSelectorObra?.();
+    });
     return;
   }
 
@@ -1562,10 +1570,10 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
           <button type="button" class="fvr-ficha-seg-btn activa" disabled>Entrega Presidencial</button>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-          <button type="button" id="btnFeIrEditarBlq" class="fvr-tb-btn-neutro">Editar Obra / Edificios</button>
+          <button type="button" id="btnFeIrEditarBlq" class="fvr-tb-btn-neutro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Editar Obra / Edificios</span></button>
           <button type="button" id="btnFeAbrirBancoFotos" class="fvr-tb-btn-neutro">Fotos del Banco</button>
           <button type="button" id="btnFeToggleOpciones" class="fvr-tb-btn-neutro ${opcionesEntregaAbiertas ? "activo" : ""}" aria-expanded="${opcionesEntregaAbiertas ? "true" : "false"}">⚙ Opciones de entrega${calc.esParcial ? ` (Parcial ${calc.seleccionados.length}/${bloques.length})` : ""}</button>
-          <button type="button" id="btnFeImprimirPDF" class="fvr-tb-btn-primario">Imprimir / PDF Presidencial</button>
+          <button type="button" id="btnFeImprimirPDF" class="fvr-tb-btn-primario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimir / PDF</span></button>
         </div>
       </div>
 

@@ -409,6 +409,15 @@ window.FVR_APP = {
   actualizarResumenMapa: () => renderizarResumenMapaInicio(),
   organizarMenu: () => organizarMenuPorCategorias(),
   abrirEditarObra: (tab = "general") => abrirPanelEditarObraEnTab(tab),
+  enfocarSelectorObra: () => {
+    const sel = document.getElementById("selectorObra");
+    if (sel) {
+      sel.scrollIntoView({ behavior: "smooth", block: "center" });
+      sel.classList.add("fvr-selector-resaltado");
+      sel.focus();
+      setTimeout(() => sel.classList.remove("fvr-selector-resaltado"), 1800);
+    }
+  },
   puedeAsignarSupervisor: () => {
     const rol = String(window.FVR_AUTH?.rolEfectivo || "").toUpperCase();
     return ROLES_ASIGNAR_SUPERVISOR.has(rol);
@@ -941,52 +950,283 @@ function inyectarEstiloBarraConMunicipio() {
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Barra superior más sobria y aireada */
+    /* Barra superior limpia estilo maqueta */
     header.topbar {
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14) !important;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+      background: #ffffff !important;
+      background-image: none !important;
+      color: #0f172a !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+      min-height: 58px !important;
+      padding: 8px 18px !important;
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 1200 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 12px !important;
     }
-    .btn-menu-desplegable {
-      border-radius: 9px !important;
-      font-weight: 700 !important;
-      letter-spacing: 0.1px;
-      border: 1px solid rgba(255, 255, 255, 0.22) !important;
-      transition: background 0.15s ease, border-color 0.15s ease;
+    header.topbar h1,
+    header.topbar #topTitulo,
+    header.topbar .topbar-titulo,
+    header.topbar .brand-text h1 {
+      color: #0f2c59 !important;
+      font-weight: 800 !important;
+      text-shadow: none !important;
+    }
+    header.topbar p,
+    header.topbar small,
+    header.topbar .topbar-sub,
+    header.topbar .brand-text small,
+    header.topbar .brand-text span {
+      color: #64748b !important;
+      text-shadow: none !important;
+    }
+    header.topbar .fvr-topbar-sep {
+      width: 1px;
+      height: 24px;
+      background: #e2e8f0;
+      display: inline-block;
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+    header.topbar .fvr-topbar-seccion {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+    header.topbar #estadoConexion {
+      margin-left: auto;
+      background: #f8fafc !important;
+      color: #334155 !important;
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 999px !important;
+      padding: 5px 12px !important;
+      font-size: 0.77rem !important;
+      font-weight: 600 !important;
+      white-space: nowrap;
+      box-shadow: none !important;
+    }
+    @media (max-width: 720px) {
+      header.topbar .fvr-topbar-sep,
+      header.topbar .fvr-topbar-seccion {
+        display: none !important;
+      }
     }
 
-    /* Menú desplegable agrupado en 4 categorías limpias */
+    /* Botón hamburguesa limpio a la izquierda */
+    #btnToggleMenuHeader.btn-menu-desplegable {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      min-width: 38px !important;
+      height: 38px !important;
+      padding: 0 10px !important;
+      border-radius: 10px !important;
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+      border: 1px solid #e2e8f0 !important;
+      font-weight: 700 !important;
+      font-size: 0.82rem !important;
+      box-shadow: none !important;
+      flex-shrink: 0 !important;
+      order: -10 !important;
+      transition: background 0.14s ease, border-color 0.14s ease !important;
+    }
+    #btnToggleMenuHeader.btn-menu-desplegable:hover,
+    #btnToggleMenuHeader.btn-menu-desplegable.abierto {
+      background: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+      color: #0f2c59 !important;
+    }
+    #btnToggleMenuHeader .menu-contador {
+      background: #0f2c59 !important;
+      color: #ffffff !important;
+      border-radius: 999px !important;
+      font-size: 0.68rem !important;
+      padding: 1px 6px !important;
+    }
+
+    /* Fondo semitransparente detrás del sidebar abierto */
+    #fvrSidebarBackdrop {
+      position: fixed;
+      inset: 0;
+      top: 58px;
+      background: rgba(15, 23, 42, 0.24);
+      backdrop-filter: blur(1px);
+      z-index: 1185;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+    #fvrSidebarBackdrop.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Menú lateral blanco izquierdo (estilo maqueta con íconos lineales) */
+    #barraBotonesHeader {
+      display: none !important;
+    }
     #barraBotonesHeader.menu-abierto {
-      padding: 14px 16px 16px !important;
-      border-radius: 12px !important;
-      box-shadow: 0 14px 36px rgba(9, 24, 52, 0.32) !important;
-      gap: 7px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      justify-content: flex-start !important;
+      position: fixed !important;
+      top: 58px !important;
+      left: 0 !important;
+      right: auto !important;
+      bottom: 0 !important;
+      width: 274px !important;
+      max-width: 86vw !important;
+      max-height: calc(100vh - 58px) !important;
+      background: #ffffff !important;
+      background-image: none !important;
+      border: none !important;
+      border-right: 1px solid #e2e8f0 !important;
+      border-radius: 0 !important;
+      box-shadow: 10px 0 32px rgba(15, 23, 42, 0.13) !important;
+      padding: 12px 10px 28px !important;
+      gap: 2px !important;
+      overflow-y: auto !important;
+      z-index: 1190 !important;
+      margin: 0 !important;
     }
     #barraBotonesHeader .menu-cat-titulo-fvr {
-      grid-column: 1 / -1;
-      width: 100%;
-      flex-basis: 100%;
-      font-size: 0.67rem !important;
+      display: block !important;
+      width: 100% !important;
+      font-size: 0.68rem !important;
       font-weight: 800 !important;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #93c5fd !important;
-      padding: 10px 4px 4px !important;
-      margin-top: 4px !important;
-      border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+      text-transform: uppercase !important;
+      letter-spacing: 0.85px !important;
+      color: #94a3b8 !important;
+      padding: 14px 12px 5px !important;
+      margin: 4px 0 2px !important;
+      border-top: 1px solid #f1f5f9 !important;
+      background: transparent !important;
     }
     #barraBotonesHeader .menu-cat-titulo-fvr.primera-cat {
-      border-top: none !important;
-      margin-top: 2px !important;
-      padding-top: 4px !important;
+      display: none !important;
     }
     #barraBotonesHeader > button {
-      border-radius: 8px !important;
-      font-weight: 600 !important;
-      font-size: 0.81rem !important;
-      padding: 8px 11px !important;
-      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 11px !important;
+      width: 100% !important;
+      min-height: 38px !important;
+      padding: 8px 12px !important;
+      margin: 0 !important;
+      border: none !important;
+      border-bottom: none !important;
+      border-radius: 9px !important;
+      background: transparent !important;
+      background-image: none !important;
+      color: #1e293b !important;
+      font-size: 0.86rem !important;
+      font-weight: 500 !important;
+      text-align: left !important;
+      box-shadow: none !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      cursor: pointer !important;
+      transition: background 0.13s ease, color 0.13s ease !important;
     }
-    /* Ocultar Imprimir global del menú: cada ficha/reporte tiene su propio botón Imprimir/PDF contextual */
+    #barraBotonesHeader > button::before,
+    #barraBotonesHeader > button::after {
+      content: none !important;
+      display: none !important;
+    }
+    #barraBotonesHeader > button:hover {
+      background: #f8fafc !important;
+      color: #0f2c59 !important;
+    }
+    #barraBotonesHeader > button.activo {
+      background: #eff6ff !important;
+      color: #0f2c59 !important;
+      font-weight: 700 !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    #barraBotonesHeader > button .fvr-nav-ico {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      color: #64748b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #barraBotonesHeader > button.activo .fvr-nav-ico,
+    #barraBotonesHeader > button:hover .fvr-nav-ico {
+      color: #0f2c59;
+    }
+    #barraBotonesHeader > button .asig-badge-cnt,
+    #barraBotonesHeader > button .ln-badge-cnt,
+    #barraBotonesHeader > button span[class*="badge"],
+    #barraBotonesHeader > button span[class*="cnt"] {
+      margin-left: auto !important;
+      background: #e2e8f0 !important;
+      color: #334155 !important;
+      border-radius: 999px !important;
+      min-width: 22px !important;
+      height: 22px !important;
+      padding: 0 7px !important;
+      font-size: 0.72rem !important;
+      font-weight: 700 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    /* Control Multivista limpio al pie del sidebar */
+    #barraBotonesHeader #barraControlMultivista {
+      order: 999 !important;
+      margin-top: 14px !important;
+      padding: 10px !important;
+      border-radius: 10px !important;
+      background: #f8fafc !important;
+      border: 1px solid #e2e8f0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 6px !important;
+    }
+    #barraBotonesHeader #barraControlMultivista .btn-multivista-toggle {
+      background: #ffffff !important;
+      color: #334155 !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 8px !important;
+      font-size: 0.76rem !important;
+      font-weight: 600 !important;
+      padding: 6px 10px !important;
+      justify-content: center !important;
+    }
+    #barraBotonesHeader #barraControlMultivista .btn-multivista-toggle.activa {
+      background: #eff6ff !important;
+      color: #0f2c59 !important;
+      border-color: #93c5fd !important;
+    }
+    #barraBotonesHeader #barraControlMultivista .mv-estado-txt {
+      color: #64748b !important;
+      font-size: 0.71rem !important;
+      text-align: center !important;
+    }
+    #barraBotonesHeader #barraControlMultivista .btn-solo-inicio-menu {
+      background: #ffffff !important;
+      color: #0f2c59 !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 7px !important;
+      font-size: 0.75rem !important;
+      padding: 5px 8px !important;
+    }
+    /* Ocultar Imprimir global y botones legados individuales del menú */
     #barraBotonesHeader #btnImprimir {
       display: none !important;
     }
@@ -1245,15 +1485,19 @@ function inyectarEstiloBarraConMunicipio() {
 
     /* Botones neutros + primario único en las barras no-print de las Fichas */
     .fvr-tb-btn-neutro {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 7px !important;
       background: #ffffff !important;
       color: #1e293b !important;
       border: 1px solid #cbd5e1 !important;
-      border-radius: 8px !important;
-      padding: 6px 11px !important;
-      font-size: 0.77rem !important;
+      border-radius: 9px !important;
+      padding: 7px 13px !important;
+      font-size: 0.8rem !important;
       font-weight: 600 !important;
       cursor: pointer;
       white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
       transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
     .fvr-tb-btn-neutro:hover {
@@ -1267,16 +1511,30 @@ function inyectarEstiloBarraConMunicipio() {
       color: #0f2c59 !important;
     }
     .fvr-tb-btn-primario {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 7px !important;
       background: #0f2c59 !important;
       color: #ffffff !important;
       border: 1px solid #0f2c59 !important;
-      border-radius: 8px !important;
-      padding: 6px 13px !important;
-      font-size: 0.78rem !important;
+      border-radius: 9px !important;
+      padding: 7px 15px !important;
+      font-size: 0.8rem !important;
       font-weight: 700 !important;
       cursor: pointer;
       white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(15, 44, 89, 0.18) !important;
       transition: background 0.14s ease;
+    }
+    .fvr-tb-btn-neutro svg,
+    .fvr-tb-btn-primario svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    .fvr-selector-resaltado {
+      border-color: #0f2c59 !important;
+      box-shadow: 0 0 0 3px rgba(15, 44, 89, 0.22) !important;
     }
     .fvr-tb-btn-primario:hover {
       background: #163b75 !important;
@@ -1339,6 +1597,86 @@ function inyectarEstiloBarraConMunicipio() {
   }
 }
 
+
+const ICONOS_MENU_SVG = {
+  btnVistaMapaInicio: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>`,
+  btnToggleSalaSituacional: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
+  btnVistaFichas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+  btnToggleDashboard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>`,
+  btnToggleReportesRapidos: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  btnToggleNuevaObra: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  btnEditarObraGeneral: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+  btnToggleAsignarSupervisores: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  btnToggleAvancesSemanales: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+  btnToggleFotos: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
+  btnToggleExpedientes: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`,
+  btnToggleSinEtiqueta: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`,
+  btnToggleListaNegra: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`,
+  btnTogglePartidas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>`,
+  btnToggleCronograma: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+  btnToggleEntesProcura: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><line x1="8" y1="6" x2="8" y2="6.01"/><line x1="16" y1="6" x2="16" y2="6.01"/><line x1="12" y1="6" x2="12" y2="6.01"/><line x1="8" y1="10" x2="8" y2="10.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="12" y1="10" x2="12" y2="10.01"/></svg>`,
+  btnToggleOAC: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+  btnTogglePsicosocial: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+  btnToggleDirectorio: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+  btnTogglePersonalizar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`,
+  btnPanelUsuariosAdmin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  btnTogglePermisosAdmin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+  btnAccesoSeguridad: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+  _default: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/></svg>`
+};
+
+function inyectarIconosMenuSidebar() {
+  const barra = document.getElementById("barraBotonesHeader");
+  if (!barra) return;
+  Array.from(barra.children).forEach((el) => {
+    if (el.tagName !== "BUTTON") return;
+    if (el.querySelector(".fvr-nav-ico")) return;
+    const ico = ICONOS_MENU_SVG[el.id] || ICONOS_MENU_SVG._default;
+    const span = document.createElement("span");
+    span.className = "fvr-nav-ico";
+    span.setAttribute("aria-hidden", "true");
+    span.innerHTML = ico;
+    el.insertBefore(span, el.firstChild);
+  });
+}
+
+function adaptarTopbarLimpia() {
+  const topbar = document.querySelector("header.topbar");
+  if (!topbar) return;
+  // Cambiar logo blanco a logo a color en la barra superior blanca y ocultar el de Presidencia en topbar
+  topbar.querySelectorAll("img").forEach((img) => {
+    const src = String(img.getAttribute("src") || "").toLowerCase();
+    if (src.includes("logo-fvr-blanco")) {
+      img.setAttribute("src", "./logo-fvr-color.png");
+      img.style.height = "34px";
+      img.style.width = "auto";
+      img.style.filter = "none";
+    } else if (src.includes("logo-presidencia")) {
+      img.style.display = "none";
+      const sep = img.nextElementSibling;
+      if (sep && sep.tagName === "SPAN" && !sep.textContent.trim()) {
+        sep.style.display = "none";
+      }
+    }
+  });
+  if (!document.getElementById("fvrTopbarSeccionActiva")) {
+    const refBrand = topbar.querySelector(".brand") || topbar.firstElementChild;
+    const sep = document.createElement("span");
+    sep.className = "fvr-topbar-sep";
+    sep.setAttribute("aria-hidden", "true");
+    const secLbl = document.createElement("span");
+    secLbl.id = "fvrTopbarSeccionActiva";
+    secLbl.className = "fvr-topbar-seccion";
+    secLbl.textContent = "Inicio / Mapa";
+    if (refBrand && refBrand.nextSibling) {
+      topbar.insertBefore(sep, refBrand.nextSibling);
+      topbar.insertBefore(secLbl, sep.nextSibling);
+    } else {
+      topbar.appendChild(sep);
+      topbar.appendChild(secLbl);
+    }
+  }
+}
 
 const GRUPOS_MENU_FVR = [
   {
@@ -1412,6 +1750,7 @@ function organizarMenuPorCategorias() {
     const frag = document.createDocumentFragment();
     for (const el of ordenDeseado) frag.appendChild(el);
     barra.appendChild(frag);
+    inyectarIconosMenuSidebar();
   } finally {
     setTimeout(() => {
       window.__fvrOrganizandoMenu = false;
@@ -1610,10 +1949,21 @@ function adaptarInterfazAjustesIntegrales() {
   const barra = document.getElementById("barraBotonesHeader");
   const topbarEl = document.querySelector("header.topbar");
 
+  adaptarTopbarLimpia();
+
+  let backdropMenu = document.getElementById("fvrSidebarBackdrop");
+  if (!backdropMenu) {
+    backdropMenu = document.createElement("div");
+    backdropMenu.id = "fvrSidebarBackdrop";
+    document.body.appendChild(backdropMenu);
+    backdropMenu.addEventListener("click", () => cerrarMenuHeader());
+  }
+
   function cerrarMenuHeader() {
     const b = document.getElementById("barraBotonesHeader");
     const t = document.getElementById("btnToggleMenuHeader");
     b?.classList.remove("menu-abierto");
+    document.getElementById("fvrSidebarBackdrop")?.classList.remove("visible");
     if (t) {
       t.classList.remove("abierto");
       t.setAttribute("aria-expanded", "false");
@@ -1629,12 +1979,14 @@ function adaptarInterfazAjustesIntegrales() {
     btnMenu.className = "btn-menu-desplegable";
     btnMenu.setAttribute("aria-expanded", "false");
     btnMenu.setAttribute("aria-controls", "barraBotonesHeader");
-    btnMenu.innerHTML = `<span class="menu-ico" aria-hidden="true">☰</span><span>Menú</span><span class="menu-flecha" aria-hidden="true">▾</span>`;
-    topbarEl.insertBefore(btnMenu, barra);
+    btnMenu.setAttribute("title", "Abrir / cerrar menú principal");
+    btnMenu.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`;
+    topbarEl.insertBefore(btnMenu, topbarEl.firstChild);
 
     btnMenu.addEventListener("click", (ev) => {
       ev.stopPropagation();
       const abierto = barra.classList.toggle("menu-abierto");
+      document.getElementById("fvrSidebarBackdrop")?.classList.toggle("visible", abierto);
       btnMenu.classList.toggle("abierto", abierto);
       btnMenu.setAttribute("aria-expanded", abierto ? "true" : "false");
       if (abierto) {
@@ -3599,7 +3951,7 @@ function actualizarBotonYPanelAsignarSupervisores() {
   const pendientes = obtenerObrasPendientesPorAsignar();
   const n = pendientes.length;
   const btn = document.getElementById("btnToggleAsignarSupervisores");
-  if (btn) btn.innerHTML = n > 0 ? `Asignar Obras <span class="asig-badge-cnt" title="${n} obra(s) pendiente(s) por asignar">${n}</span>` : "Asignar Obras";
+  if (btn) { btn.innerHTML = n > 0 ? `Asignar Obras <span class="asig-badge-cnt" title="${n} obra(s) pendiente(s) por asignar">${n}</span>` : "Asignar Obras"; inyectarIconosMenuSidebar(); }
   const tabPend = document.getElementById("tabAsigPendientes");
   if (tabPend) tabPend.textContent = `Pendientes por Asignar (${n})`;
   const panel = document.getElementById("panelAsignarSupervisoresFVR");
@@ -4320,13 +4672,13 @@ function actualizarEtiquetaBotonMenu() {
     if (firmaBtn !== ultimaFirmaBtnMenu) {
       ultimaFirmaBtnMenu = firmaBtn;
       if (menuAbierto) {
-        btnMenu.innerHTML = `<span class="menu-ico" aria-hidden="true">✕</span><span>Cerrar</span><span class="menu-flecha" aria-hidden="true">▴</span>`;
+        btnMenu.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
       } else {
         const badgeHtml =
           totalAbiertos > 1 || multivistaActiva
             ? `<span class="menu-contador" title="${totalAbiertos} secciones activas">${totalAbiertos}</span>`
             : "";
-        btnMenu.innerHTML = `<span class="menu-ico" aria-hidden="true">☰</span><span>Menú</span>${badgeHtml}<span class="menu-flecha" aria-hidden="true">▾</span>`;
+        btnMenu.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>${badgeHtml}`;
       }
     }
   }
@@ -4354,6 +4706,32 @@ function actualizarEtiquetaBotonMenu() {
   if (btnSolo) {
     btnSolo.classList.toggle("oculto", secundariosAbiertos === 0 && inicioVis && !multivistaActiva);
   }
+
+  // Actualizar nombre de sección activa en la barra superior
+  const secEl = document.getElementById("fvrTopbarSeccionActiva");
+  if (secEl) {
+    if (estaPanelVisible(document.getElementById("fichaTecnica")) || estaPanelVisible(document.getElementById("fichaEjecutiva")) || estaPanelVisible(document.getElementById("panelFichaEntregaFVR"))) {
+      secEl.textContent = "Fichas";
+    } else if (estaPanelVisible(document.getElementById("panelSalaSituacional"))) {
+      secEl.textContent = "CCO (Control Operaciones)";
+    } else if (estaPanelVisible(document.getElementById("panelEditarObraGeneral"))) {
+      secEl.textContent = "Editar Obra";
+    } else if (estaPanelVisible(document.getElementById("panelAsignarSupervisoresFVR"))) {
+      secEl.textContent = "Asignar Obras";
+    } else if (estaPanelVisible(document.getElementById("panelDirectorioFVR"))) {
+      secEl.textContent = "Directorio";
+    } else if (estaPanelVisible(document.getElementById("panelListaNegraFVR"))) {
+      secEl.textContent = "Lista Negra";
+    } else if (estaPanelVisible(document.getElementById("panelReportesRapidosFVR"))) {
+      secEl.textContent = "Reportes Rápidos";
+    } else if (inicioVis) {
+      secEl.textContent = "Inicio / Mapa";
+    } else {
+      const activoBtn = document.querySelector("#barraBotonesHeader > button.activo");
+      secEl.textContent = activoBtn ? activoBtn.textContent.replace(/\d+$/, "").trim() : "OBRAS-FVR";
+    }
+  }
+  inyectarIconosMenuSidebar();
 }
 
 function sincronizarEstadosBotonesMenu({ asegurarAlgoVisible = true } = {}) {

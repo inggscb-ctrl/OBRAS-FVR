@@ -715,29 +715,35 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
   if (!o) {
     root.innerHTML = `
       <div class="ft-toolbar no-print-tecnica">
-        <div>
-          <strong style="color:var(--primario);">Ficha Técnica Integral</strong>
-          <small style="display:block; color:var(--texto-suave);">Selecciona una obra en la barra superior para cargar su expediente técnico.</small>
+        <div class="fvr-ficha-seg" role="tablist" aria-label="Tipo de ficha">
+          <button type="button" class="fvr-ficha-seg-btn activa" disabled>Técnica Integral</button>
+          ${window.FVR_PERMISOS?.puede?.("ficha_ejecutiva") !== false
+            ? `<button type="button" id="btnFtIrEjecutiva" class="fvr-ficha-seg-btn">Ejecutiva 16:9</button>`
+            : ""}
+          ${window.FVR_PERMISOS?.puede?.("ficha_entrega") !== false
+            ? `<button type="button" id="btnFtIrEntrega" class="fvr-ficha-seg-btn">Entrega Presidencial</button>`
+            : ""}
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <div class="fvr-ficha-seg" role="tablist" aria-label="Tipo de ficha">
-            <button type="button" class="fvr-ficha-seg-btn activa" disabled>Técnica Integral</button>
-            ${window.FVR_PERMISOS?.puede?.("ficha_ejecutiva") !== false
-              ? `<button type="button" id="btnFtIrEjecutiva" class="fvr-ficha-seg-btn">Ejecutiva 16:9</button>`
-              : ""}
-            ${window.FVR_PERMISOS?.puede?.("ficha_entrega") !== false
-              ? `<button type="button" id="btnFtIrEntrega" class="fvr-ficha-seg-btn">Entrega Presidencial</button>`
-              : ""}
-          </div>
+          <button type="button" id="btnFtEditarObraVacia" class="fvr-tb-btn-neutro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Editar Obra / Edificios</span></button>
+          <button type="button" id="btnFtImprimirVacia" class="fvr-tb-btn-primario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimir / PDF</span></button>
         </div>
       </div>
       <div style="padding:32px 20px; text-align:center; border:1.5px dashed var(--borde, #cbd5e1); border-radius:10px; background:var(--superficie-suave, #f8fafc); color:var(--texto-suave);">
         <strong style="display:block; color:var(--primario); font-size:0.95rem; margin-bottom:6px;">Ninguna obra seleccionada todavía</strong>
-        Usa los filtros superiores (Estado, Municipio, Parroquia, Semáforo o buscador) y elige la obra en el desplegable de arriba para cargar su <strong>Ficha Técnica Integral</strong>.
+        Usa los filtros superiores y elige la obra en el desplegable de arriba para cargar su <strong>Ficha Técnica Integral</strong>.
       </div>
     `;
     document.getElementById("btnFtIrEjecutiva")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("ejecutiva"));
     document.getElementById("btnFtIrEntrega")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("entrega"));
+    document.getElementById("btnFtEditarObraVacia")?.addEventListener("click", () => {
+      alert("Selecciona primero una obra en el desplegable superior para editarla.");
+      window.FVR_APP?.enfocarSelectorObra?.();
+    });
+    document.getElementById("btnFtImprimirVacia")?.addEventListener("click", () => {
+      alert("Selecciona primero una obra en el desplegable superior para imprimir su ficha.");
+      window.FVR_APP?.enfocarSelectorObra?.();
+    });
     return;
   }
 
@@ -872,9 +878,9 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
           ? `<button type="button" id="btnFtIrEntrega" class="fvr-ficha-seg-btn">Entrega Presidencial</button>`
           : ""}
       </div>
-      <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
-        <button type="button" id="btnFtEditarObra" class="fvr-tb-btn-neutro">Editar Obra / Edificios</button>
-        <button type="button" id="btnFtImprimir" class="fvr-tb-btn-primario">Imprimir / PDF Técnico</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" id="btnFtEditarObra" class="fvr-tb-btn-neutro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Editar Obra / Edificios</span></button>
+        <button type="button" id="btnFtImprimir" class="fvr-tb-btn-primario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimir / PDF</span></button>
       </div>
     </div>
 
