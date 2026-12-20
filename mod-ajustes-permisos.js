@@ -440,6 +440,13 @@ function aplicarVisibilidadDinamicaBotones() {
     ocultarBtnMenu(btnOldRep, false);
   }
 
+  // Notificaciones "Pendientes por Cargar": visibles únicamente para Ingeniero Supervisor
+  const esSupActivo = String(auth.rolEfectivo || "").toUpperCase() === "INGENIERO_SUPERVISOR";
+  ocultarBtnMenu(document.getElementById("btnTogglePendientesSupervisor"), esSupActivo);
+  if (!esSupActivo) {
+    document.getElementById("panelPendientesSupervisorFVR")?.classList.add("oculto");
+  }
+
   // Reorganizar categorías del menú lateral para ocultar encabezados sin opciones visibles
   window.FVR_APP?.organizarMenu?.();
 

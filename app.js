@@ -101,6 +101,7 @@ const MAPA_BOTON_PANELES_MENU = {
   btnToggleDashboard: ["panelDashboardEstadal"],
   btnToggleNuevaObra: ["panelNuevaObra"],
   btnToggleAsignarSupervisores: ["panelAsignarSupervisoresFVR"],
+  btnTogglePendientesSupervisor: ["panelPendientesSupervisorFVR"],
   btnEditarObraGeneral: ["panelEditarObraGeneral"],
   btnToggleSinEtiqueta: ["panelSinEtiquetaGris"],
   btnToggleListaNegra: ["panelListaNegraFVR"],
@@ -1001,8 +1002,13 @@ function inyectarEstiloBarraConMunicipio() {
       text-overflow: ellipsis;
       max-width: 240px;
     }
+    header.topbar > div,
+    header.topbar > .brand {
+      flex: 0 0 auto !important;
+      margin-right: 0 !important;
+    }
     header.topbar #estadoConexion {
-      margin-left: auto;
+      margin-left: auto !important;
       background: #f8fafc !important;
       color: #334155 !important;
       border: 1px solid #e2e8f0 !important;
@@ -1620,6 +1626,7 @@ const ICONOS_MENU_SVG = {
   btnToggleNuevaObra: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
   btnEditarObraGeneral: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
   btnToggleAsignarSupervisores: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  btnTogglePendientesSupervisor: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
   btnToggleAvancesSemanales: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
   btnToggleFotos: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
   btnToggleExpedientes: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`,
@@ -1702,7 +1709,7 @@ const GRUPOS_MENU_FVR = [
   },
   {
     titulo: "Gestión de Obras",
-    ids: ["btnToggleNuevaObra", "btnEditarObraGeneral", "btnToggleAsignarSupervisores", "btnToggleAvancesSemanales", "btnToggleFotos", "btnToggleExpedientes"]
+    ids: ["btnToggleNuevaObra", "btnEditarObraGeneral", "btnToggleAsignarSupervisores", "btnTogglePendientesSupervisor", "btnToggleAvancesSemanales", "btnToggleFotos", "btnToggleExpedientes"]
   },
   {
     titulo: "Control y Atención Especial",
@@ -1851,112 +1858,23 @@ function esObraPendienteDetallesSupervisor(o) {
 }
 
 function renderizarBandejaFlujoObras() {
-  let box = document.getElementById("bandejaFlujoObrasFVR");
-  if (!box) {
-    box = document.createElement("section");
-    box.id = "bandejaFlujoObrasFVR";
-    box.className = "bandeja-flujo-fvr oculto";
-    const barraFiltros = document.querySelector(".controles-barra");
-    if (barraFiltros && barraFiltros.parentNode) {
-      barraFiltros.parentNode.insertBefore(box, barraFiltros.nextSibling);
-    }
-  }
+  // Las notificaciones de flujo nunca se despliegan automáticamente en pantalla:
+  // viven en el menú lateral con su contador en vivo ("Asignar Obras" y "Pendientes por Cargar").
+  const box = document.getElementById("bandejaFlujoObrasFVR");
+  if (box) box.classList.add("oculto");
 
   if (!tieneSesionOperativa() || !datosCargadosParaSesion || document.body.classList.contains("sin-sesion")) {
-    box.classList.add("oculto");
+    actualizarBotonYPanelPendientesSupervisor();
     return;
   }
 
   const auth = window.FVR_AUTH || {};
   const rolEf = String(auth.rolEfectivo || "").toUpperCase();
 
-  // 1. DIRECTOR GENERAL (Ing. Osmel Mejías) y SUPER ADMIN:
-  // Oculto de la pantalla principal; se gestiona exclusivamente desde el botón "Asignar Obras" con contador en vivo.
   if (rolEf === "DIRECTOR_GENERAL" || rolEf === "SUPER_ADMIN") {
-    box.classList.add("oculto");
     actualizarBotonYPanelAsignarSupervisores();
-    return;
   }
-
-  // 2. NOTIFICACIÓN Y ACTIVACIÓN PARA EL INGENIERO SUPERVISOR: obras recién asignadas pendientes por completar detalles
-  if (rolEf === "INGENIERO_SUPERVISOR") {
-    const pendientesDet = (autorizadas || []).filter((o) => esObraPendienteDetallesSupervisor(o));
-    if (!pendientesDet.length) {
-      box.classList.add("oculto");
-      return;
-    }
-
-    box.classList.remove("oculto");
-    box.classList.add("modo-sup");
-    box.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div>
-          <strong style="color:#15803d; font-size:0.9rem;">✅ Obras Activadas Asignadas a Ti — Pendientes por Cargar Detalles (${pendientesDet.length})</strong>
-          <small style="display:block; color:#166534;">El Director General te asignó estas obras. Pulsa <strong>Completar Detalles</strong> para cargar GPS, fechas, metas, edificios/casas, contactos y residentes.</small>
-        </div>
-        <button type="button" id="btnToggleTablaPendDetSup" class="secundario" style="padding:4px 10px; font-size:0.76rem;">Mostrar / Ocultar</button>
-      </div>
-      <div id="wrapTablaPendDetSup" style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Obra / Estado</th>
-              <th>Empresa / Inspección</th>
-              <th>Pendiente por Cargar</th>
-              <th>Acción</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${pendientesDet
-              .slice(0, 15)
-              .map((o) => {
-                const faltas = [];
-                if (!o.ubicacion?.esCoordenadaExacta) faltas.push("GPS en mapa");
-                if (!o.cronograma?.inicio || o.cronograma.inicio === "Por definir") faltas.push("Fechas");
-                if ((o.metricas?.totalViviendas || 0) === 0 && (o.metricas?.edificios || 0) === 0 && (o.metricas?.instituciones || 0) === 0) faltas.push("Metas / Edificios");
-                return `
-                  <tr>
-                    <td><strong>${escaparHtml(o.codigo)}</strong> · ${escaparHtml(o.ubicacion?.estado)}<small style="display:block; color:var(--texto-suave);">${escaparHtml(o.nombre.slice(0, 58))}</small></td>
-                    <td style="font-size:0.76rem;">${escaparHtml(o.actores?.contratista || "Por asignar")} / ${escaparHtml(o.actores?.inspectora || "—")}</td>
-                    <td><span class="badge badge-AMARILLO" style="font-size:0.7rem;">${escaparHtml(faltas.join(" · "))}</span></td>
-                    <td style="white-space:nowrap;">
-                      <button type="button" class="btn-completar-det-sup" data-oid="${o.id}" style="background:#15803d; padding:5px 10px; font-size:0.76rem;">Completar Detalles</button>
-                    </td>
-                  </tr>
-                `;
-              })
-              .join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-
-    document.getElementById("btnToggleTablaPendDetSup")?.addEventListener("click", () => {
-      document.getElementById("wrapTablaPendDetSup")?.classList.toggle("oculto");
-    });
-
-    box.querySelectorAll(".btn-completar-det-sup").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const oid = Number(btn.getAttribute("data-oid"));
-        window.FVR_APP.seleccionarObraPorId(oid);
-        const panelEd = document.getElementById("panelEditarObraGeneral");
-        if (panelEd && obraActual) {
-          if (!multivistaActiva) {
-            inicioMapaActivo = false;
-            aplicarVisibilidadInicioMapa();
-            cerrarPanelesSecundarios(["panelEditarObraGeneral"]);
-          }
-          panelEd.classList.remove("oculto");
-          poblarFormularioEditarObra(obraActual);
-          sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true });
-          panelEd.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      });
-    });
-    return;
-  }
-
-  box.classList.add("oculto");
+  actualizarBotonYPanelPendientesSupervisor();
 }
 
 function adaptarInterfazAjustesIntegrales() {
@@ -4037,6 +3955,188 @@ function renderizarPanelAsignarSupervisores() {
   });
 }
 
+function obtenerObrasPendientesDetallesSupervisor() {
+  return (autorizadas || []).filter((o) => esObraPendienteDetallesSupervisor(o));
+}
+
+function crearInterfazPendientesSupervisor() {
+  const barra = document.getElementById("barraBotonesHeader");
+  const contExtra = document.getElementById("contenedorModulosExtra");
+  if (!barra || !contExtra) return;
+
+  if (!document.getElementById("btnTogglePendientesSupervisor")) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btnTogglePendientesSupervisor";
+    btn.className = "fvr-perm-oculto";
+    btn.style.display = "none";
+    btn.textContent = "Pendientes por Cargar";
+    btn.title = "Obras asignadas a ti con detalles pendientes por completar (GPS, fechas, metas / edificios)";
+    const refBtn = document.getElementById("btnToggleAsignarSupervisores") || document.getElementById("btnEditarObraGeneral");
+    if (refBtn && refBtn.nextSibling) barra.insertBefore(btn, refBtn.nextSibling);
+    else barra.appendChild(btn);
+
+    btn.addEventListener("click", () => {
+      const panel = document.getElementById("panelPendientesSupervisorFVR");
+      if (!panel) return;
+      panel.classList.toggle("oculto");
+      if (!panel.classList.contains("oculto")) {
+        renderizarPanelPendientesSupervisor();
+      }
+    });
+  }
+
+  if (!document.getElementById("panelPendientesSupervisorFVR")) {
+    const sec = document.createElement("section");
+    sec.id = "panelPendientesSupervisorFVR";
+    sec.className = "contenedor oculto";
+    sec.innerHTML = `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h3 style="margin:0;">Obras Asignadas — Pendientes por Cargar Detalles</h3>
+            <small id="pendSupSubtitulo" style="color:var(--texto-suave);">Pulsa <strong>Completar Detalles</strong> en cualquier obra para cargar GPS, fechas, metas, edificios/casas, contactos y residentes.</small>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <input id="pendSupBuscarTexto" type="search" placeholder="Buscar por código, nombre, estado o contratista..." style="min-width:220px; padding:6px 10px; font-size:0.8rem;" />
+            <button type="button" id="btnCerrarPendSup" class="secundario">Cerrar</button>
+          </div>
+        </div>
+        <div style="margin-top:12px; overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Obra / Estado</th>
+                <th>Empresa / Inspección</th>
+                <th>Pendiente por Cargar</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyPendientesSupervisor">
+              <tr><td colspan="4">Cargando obras pendientes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    contExtra.appendChild(sec);
+
+    document.getElementById("btnCerrarPendSup")?.addEventListener("click", () => {
+      sec.classList.add("oculto");
+      sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true });
+    });
+    document.getElementById("pendSupBuscarTexto")?.addEventListener("input", renderizarPanelPendientesSupervisor);
+  }
+}
+
+function actualizarBotonYPanelPendientesSupervisor() {
+  crearInterfazPendientesSupervisor();
+  const auth = window.FVR_AUTH || {};
+  const rolEf = String(auth.rolEfectivo || "").toUpperCase();
+  const esSup = rolEf === "INGENIERO_SUPERVISOR" && tieneSesionOperativa() && !document.body.classList.contains("sin-sesion");
+
+  const btn = document.getElementById("btnTogglePendientesSupervisor");
+  const panel = document.getElementById("panelPendientesSupervisorFVR");
+
+  if (!esSup) {
+    if (btn) {
+      btn.style.display = "none";
+      btn.classList.add("fvr-perm-oculto");
+    }
+    panel?.classList.add("oculto");
+    return;
+  }
+
+  const pendientes = obtenerObrasPendientesDetallesSupervisor();
+  const n = pendientes.length;
+  if (btn) {
+    btn.style.display = "";
+    btn.classList.remove("fvr-perm-oculto");
+    btn.innerHTML =
+      n > 0
+        ? `Pendientes por Cargar <span class="asig-badge-cnt" title="${n} obra(s) pendiente(s) por completar detalles">${n}</span>`
+        : "Pendientes por Cargar";
+    inyectarIconosMenuSidebar();
+  }
+  if (panel && !panel.classList.contains("oculto")) {
+    renderizarPanelPendientesSupervisor();
+  }
+}
+
+function renderizarPanelPendientesSupervisor() {
+  const tbody = document.getElementById("tbodyPendientesSupervisor");
+  const sub = document.getElementById("pendSupSubtitulo");
+  if (!tbody) return;
+
+  const pendientes = obtenerObrasPendientesDetallesSupervisor();
+  if (sub) {
+    sub.innerHTML = pendientes.length
+      ? `Tienes <strong>${pendientes.length} obra(s)</strong> asignadas con detalles por completar. Al guardar GPS, fechas y metas, se descuentan automáticamente del contador.`
+      : "Todas tus obras asignadas tienen GPS, fechas y metas completas.";
+  }
+
+  const q = (document.getElementById("pendSupBuscarTexto")?.value || "").toLowerCase().trim();
+  const filtradasPend = pendientes.filter((o) => {
+    if (!q) return true;
+    const blob = `${o.codigo || ""} ${o.nombre || ""} ${o.ubicacion?.estado || ""} ${o.actores?.contratista || ""} ${o.actores?.inspectora || ""}`.toLowerCase();
+    return blob.includes(q);
+  });
+
+  if (!filtradasPend.length) {
+    tbody.innerHTML = pendientes.length
+      ? `<tr><td colspan="4">No se encontraron obras pendientes para esa búsqueda.</td></tr>`
+      : `<tr><td colspan="4" style="color:#15803d; font-weight:700;">¡Al día! No tienes obras pendientes por cargar detalles.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtradasPend
+    .map((o) => {
+      const faltas = [];
+      if (!o.ubicacion?.esCoordenadaExacta) faltas.push("GPS en mapa");
+      if (!o.cronograma?.inicio || o.cronograma.inicio === "Por definir") faltas.push("Fechas");
+      if ((o.metricas?.totalViviendas || 0) === 0 && (o.metricas?.edificios || 0) === 0 && (o.metricas?.instituciones || 0) === 0) {
+        faltas.push("Metas / Edificios");
+      }
+      return `
+        <tr>
+          <td>
+            <strong>${escaparHtml(o.codigo)}</strong> · ${escaparHtml(o.ubicacion?.estado || "")}
+            <small style="display:block; color:var(--texto-suave);">${escaparHtml(o.nombre)}</small>
+          </td>
+          <td style="font-size:0.78rem;">
+            <div><strong>Emp:</strong> ${escaparHtml(o.actores?.contratista || "Por asignar")}</div>
+            <div><strong>Insp:</strong> ${escaparHtml(o.actores?.inspectora || "—")}</div>
+          </td>
+          <td><span class="badge badge-AMARILLO" style="font-size:0.7rem;">${escaparHtml(faltas.join(" · "))}</span></td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn-completar-det-sup fvr-tb-btn-primario" data-oid="${o.id}" style="padding:5px 11px; font-size:0.76rem;">Completar Detalles</button>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  tbody.querySelectorAll(".btn-completar-det-sup").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const oid = Number(btn.getAttribute("data-oid"));
+      window.FVR_APP.seleccionarObraPorId(oid);
+      const panelEd = document.getElementById("panelEditarObraGeneral");
+      if (panelEd && obraActual) {
+        if (!multivistaActiva) {
+          inicioMapaActivo = false;
+          aplicarVisibilidadInicioMapa();
+          cerrarPanelesSecundarios(["panelEditarObraGeneral"]);
+        }
+        panelEd.classList.remove("oculto");
+        poblarFormularioEditarObra(obraActual);
+        cambiarTabEditarObra("general");
+        sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true });
+        panelEd.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
+}
+
 function renderizarResumenMapaInicio() {
   const sec = document.getElementById("panelResumenMapaInicio");
   const kpisPrin = document.getElementById("resMapaKpisPrincipales");
@@ -4735,6 +4835,8 @@ function actualizarEtiquetaBotonMenu() {
       secEl.textContent = "Editar Obra";
     } else if (estaPanelVisible(document.getElementById("panelAsignarSupervisoresFVR"))) {
       secEl.textContent = "Asignar Obras";
+    } else if (estaPanelVisible(document.getElementById("panelPendientesSupervisorFVR"))) {
+      secEl.textContent = "Pendientes por Cargar";
     } else if (estaPanelVisible(document.getElementById("panelDirectorioFVR"))) {
       secEl.textContent = "Directorio";
     } else if (estaPanelVisible(document.getElementById("panelListaNegraFVR"))) {
@@ -5312,6 +5414,7 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
     "panelSinEtiquetaGris",
     "panelListaNegraFVR",
     "panelAsignarSupervisoresFVR",
+    "panelPendientesSupervisorFVR",
     "panelPermisosSuperAdmin",
     "panelSeguridadAdmin",
     "panelNuevaObra",
@@ -5571,6 +5674,7 @@ async function iniciarAplicacion() {
   }
   adaptarInterfazAjustesIntegrales();
   crearInterfazAsignarSupervisores();
+  crearInterfazPendientesSupervisor();
   // Cargar módulos de Bloques 4, 6 y Soporte Técnico sin requerir cambios en index.html
   import("./mod-partidas.js").catch((err) => console.warn("Módulo mod-partidas.js pendiente:", err));
   import("./mod-soporte.js").catch((err) => console.warn("Módulo mod-soporte.js pendiente:", err));
