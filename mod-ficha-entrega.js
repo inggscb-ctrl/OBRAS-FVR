@@ -15,6 +15,7 @@ let incluirLaminaDespues = true;
 let mostrarPersonasResguardo = false;
 let mostrarDescFotosEntrega = true;
 let mostrarCertificadoEntrega = true;
+let opcionesEntregaAbiertas = false;
 let mapaEntregaInst = null;
 
 function escaparHtml(valor) {
@@ -1444,20 +1445,20 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
   const o = obra || window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
   if (!o) {
     root.innerHTML = `
-      <div class="fe-builder-bar no-print-entrega">
+      <div class="fe-builder-bar no-print-entrega" style="background:#ffffff; border-color:#e2e8f0;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <strong style="font-size:0.96rem; color:var(--primario);">Ficha de Entrega Presidencial (16:9 · 4 Láminas)</strong>
-            <small style="display:block; color:var(--texto-suave);">Selecciona una obra en el desplegable superior para armar y visualizar su Ficha Presidencial.</small>
+            <strong style="font-size:0.94rem; color:var(--primario);">Ficha de Entrega Presidencial</strong>
+            <small style="display:block; color:var(--texto-suave);">Selecciona una obra en la barra superior para armar y visualizar su Ficha Presidencial.</small>
           </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <div class="fvr-ficha-seg" role="tablist" aria-label="Tipo de ficha">
             ${window.FVR_PERMISOS?.puede?.("ficha_tecnica") !== false
-              ? `<button type="button" id="btnFeIrTecnica" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Técnica Integral</button>`
+              ? `<button type="button" id="btnFeIrTecnica" class="fvr-ficha-seg-btn">Técnica Integral</button>`
               : ""}
             ${window.FVR_PERMISOS?.puede?.("ficha_ejecutiva") !== false
-              ? `<button type="button" id="btnFeIrEjecutiva" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Ejecutiva</button>`
+              ? `<button type="button" id="btnFeIrEjecutiva" class="fvr-ficha-seg-btn">Ejecutiva 16:9</button>`
               : ""}
-            <button type="button" class="secundario fvr-ficha-tab-activa entrega" style="padding:5px 10px; font-size:0.76rem;" disabled>✓ Ficha Entrega Presidencial</button>
+            <button type="button" class="fvr-ficha-seg-btn activa" disabled>Entrega Presidencial</button>
           </div>
         </div>
       </div>
@@ -1549,25 +1550,26 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
   };
 
   root.innerHTML = `
-    <div class="fe-builder-bar no-print-entrega">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-bottom:9px; margin-bottom:9px; border-bottom:1px solid var(--borde, #dbe3ee);">
-        <div>
-          <strong style="font-size:0.96rem; color:var(--primario);">Ficha de Entrega Presidencial (16:9 · 4 Láminas)</strong>
-          <small style="display:block; color:var(--texto-suave);">Selecciona las edificaciones a entregar (completa o parcial). Tablas, impacto, resguardo y organización comunitaria se calculan automáticamente.</small>
-        </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-          <button type="button" id="btnFeIrEditarBlq" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Editar Obra / Edificios</button>
+    <div class="fe-builder-bar no-print-entrega" style="background:#ffffff; border-color:#e2e8f0; border-radius:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div class="fvr-ficha-seg" role="tablist" aria-label="Tipo de ficha">
           ${window.FVR_PERMISOS?.puede?.("ficha_tecnica") !== false
-            ? `<button type="button" id="btnFeIrTecnica" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Técnica Integral</button>`
+            ? `<button type="button" id="btnFeIrTecnica" class="fvr-ficha-seg-btn">Técnica Integral</button>`
             : ""}
           ${window.FVR_PERMISOS?.puede?.("ficha_ejecutiva") !== false
-            ? `<button type="button" id="btnFeIrEjecutiva" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Ejecutiva</button>`
+            ? `<button type="button" id="btnFeIrEjecutiva" class="fvr-ficha-seg-btn">Ejecutiva 16:9</button>`
             : ""}
-          <button type="button" class="secundario fvr-ficha-tab-activa entrega" style="padding:5px 10px; font-size:0.76rem;" disabled>✓ Ficha Entrega Presidencial</button>
-          <button type="button" id="btnFeAbrirBancoFotos" style="background:#e11d48; padding:5px 11px; font-size:0.76rem;">🖼 Elegir Fotos del Banco</button>
-          <button type="button" id="btnFeImprimirPDF" style="background:#0f2c59; padding:6px 13px; font-size:0.78rem;">Imprimir / PDF Presidencial (16:9)</button>
+          <button type="button" class="fvr-ficha-seg-btn activa" disabled>Entrega Presidencial</button>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button type="button" id="btnFeIrEditarBlq" class="fvr-tb-btn-neutro">Editar Obra / Edificios</button>
+          <button type="button" id="btnFeAbrirBancoFotos" class="fvr-tb-btn-neutro">Fotos del Banco</button>
+          <button type="button" id="btnFeToggleOpciones" class="fvr-tb-btn-neutro ${opcionesEntregaAbiertas ? "activo" : ""}" aria-expanded="${opcionesEntregaAbiertas ? "true" : "false"}">⚙ Opciones de entrega${calc.esParcial ? ` (Parcial ${calc.seleccionados.length}/${bloques.length})` : ""}</button>
+          <button type="button" id="btnFeImprimirPDF" class="fvr-tb-btn-primario">Imprimir / PDF Presidencial</button>
         </div>
       </div>
+
+      <div id="feOpcionesAvanzadasWrap" class="${opcionesEntregaAbiertas ? "" : "oculto"}" style="margin-top:10px; padding-top:10px; border-top:1px solid #f1f5f9;">
 
       ${bloques.length
         ? `
@@ -1635,6 +1637,7 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
         <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer; color:#15803d; font-weight:700;">
           <input type="checkbox" id="feChkCertHab" ${mostrarCertificadoEntrega ? "checked" : ""} /> Incluir Certificado de Habitabilidad (Etiqueta Blanca)
         </label>
+      </div>
       </div>
     </div>
 
@@ -1944,6 +1947,16 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
 
   document.getElementById("btnFeIrEjecutiva")?.addEventListener("click", () => {
     window.FVR_APP?.mostrarVista?.("ejecutiva");
+  });
+
+  document.getElementById("btnFeToggleOpciones")?.addEventListener("click", () => {
+    opcionesEntregaAbiertas = !opcionesEntregaAbiertas;
+    document.getElementById("feOpcionesAvanzadasWrap")?.classList.toggle("oculto", !opcionesEntregaAbiertas);
+    const btnO = document.getElementById("btnFeToggleOpciones");
+    if (btnO) {
+      btnO.classList.toggle("activo", opcionesEntregaAbiertas);
+      btnO.setAttribute("aria-expanded", opcionesEntregaAbiertas ? "true" : "false");
+    }
   });
 
   document.getElementById("btnFeImprimirPDF")?.addEventListener("click", imprimirFichaEntregaPDF);

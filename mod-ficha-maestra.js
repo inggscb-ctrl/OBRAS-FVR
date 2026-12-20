@@ -161,6 +161,7 @@ let togglesFicha = leerTogglesGuardados();
 let configObraCache = new Map();
 let avancesBloquesObraCache = new Map();
 let bloqueVistaFicha = "CONSOLIDADO";
+let configVistaAbiertoFM = false;
 let bloqueSeleccionadoCargador = null;
 let miniMapaInst = null;
 
@@ -1330,18 +1331,18 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
 
   if (!o) {
     root.innerHTML = `
-      <div class="fm-toolbar no-print-ficha" style="justify-content:space-between; align-items:center;">
+      <div class="fm-toolbar no-print-ficha" style="justify-content:space-between; align-items:center; background:#ffffff; border-bottom:1px solid #e2e8f0;">
         <div>
-          <strong style="color:var(--primario);">Ficha Ejecutiva — Lámina Gerencial 16:9</strong>
-          <small style="display:block; color:var(--texto-suave);">Selecciona una obra en el desplegable superior para generar su lámina ejecutiva 16:9.</small>
+          <strong style="color:var(--primario);">Ficha Ejecutiva 16:9</strong>
+          <small style="display:block; color:var(--texto-suave);">Selecciona una obra en la barra superior para generar su lámina gerencial.</small>
         </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <div class="fvr-ficha-seg" role="tablist" aria-label="Tipo de ficha">
           ${window.FVR_PERMISOS?.puede?.("ficha_tecnica") !== false
-            ? `<button type="button" id="btnFmIrTecnica" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Técnica Integral</button>`
+            ? `<button type="button" id="btnFmIrTecnica" class="fvr-ficha-seg-btn">Técnica Integral</button>`
             : ""}
-          <button type="button" class="secundario fvr-ficha-tab-activa" style="padding:5px 10px; font-size:0.76rem;" disabled>✓ Ficha Ejecutiva</button>
+          <button type="button" class="fvr-ficha-seg-btn activa" disabled>Ejecutiva 16:9</button>
           ${window.FVR_PERMISOS?.puede?.("ficha_entrega") !== false
-            ? `<button type="button" id="btnFmIrEntrega" class="secundario" style="padding:5px 10px; font-size:0.76rem; border-color:#d4a017; color:#854d0e;">Ficha Entrega Presidencial</button>`
+            ? `<button type="button" id="btnFmIrEntrega" class="fvr-ficha-seg-btn">Entrega Presidencial</button>`
             : ""}
         </div>
       </div>
@@ -1474,49 +1475,45 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   const colsCss = `repeat(${Math.max(1, Math.min(5, compsParaMostrar.length))}, minmax(0, 1fr))`;
 
   root.innerHTML = `
-    <div class="fm-toolbar no-print-ficha" style="flex-direction:column; align-items:stretch; gap:8px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-bottom:8px; border-bottom:1px solid var(--borde, #dbe3ee);">
-        <div>
-          <strong style="color:var(--primario);">Ficha Ejecutiva — Lámina Gerencial 16:9</strong>
-          <small style="display:block; color:var(--texto-suave);">Avance ponderado por componentes, metas físicas, registro fotográfico (hasta 6 fotos) e impacto social.</small>
-        </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-          ${!esEnteAdscrito ? `<button type="button" id="btnFmEditarObra" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Editar Obra / Edificios</button>` : ""}
-          ${window.FVR_PERMISOS?.puede?.("ficha_tecnica") !== false
-            ? `<button type="button" id="btnFmIrTecnica" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Técnica Integral</button>`
-            : ""}
-          <button type="button" class="secundario fvr-ficha-tab-activa" style="padding:5px 10px; font-size:0.76rem;" disabled>✓ Ficha Ejecutiva</button>
-          ${!esEnteAdscrito && window.FVR_PERMISOS?.puede?.("ficha_entrega") !== false
-            ? `<button type="button" id="btnFmIrEntrega" class="secundario" style="padding:5px 10px; font-size:0.76rem; border-color:#d4a017; color:#854d0e;">Ficha Entrega Presidencial</button>`
-            : ""}
-          <button type="button" id="btnFmImprimir" style="background:#0f2c59; padding:6px 13px; font-size:0.78rem;">Imprimir / PDF 16:9</button>
-        </div>
-      </div>
-
+    <div class="fm-toolbar no-print-ficha" style="flex-direction:column; align-items:stretch; gap:8px; background:#ffffff; border-bottom:1px solid #e2e8f0;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div class="fm-toggles-wrap">
-          <strong style="color:#0f2c59; font-size:0.76rem;">Mostrar / Imprimir:</strong>
-          <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="contratista" ${togglesFicha.contratista ? "checked" : ""} />Contratista</label>
-          <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="inspeccion" ${togglesFicha.inspeccion ? "checked" : ""} />Inspección</label>
-          <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="supervisor" ${togglesFicha.supervisor ? "checked" : ""} />Supervisor</label>
-          <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="etiqueta" ${togglesFicha.etiqueta ? "checked" : ""} />Etiqueta CPH</label>
-          <label class="fm-toggle-pill" title="Muestra el Certificado de Habitabilidad (Etiqueta Blanca) en obras entregadas o listas para entrega sin sustituir la etiqueta CPH"><input type="checkbox" data-fm-tog="certificado" ${togglesFicha.certificado ? "checked" : ""} />Certificado</label>
-          <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="gps" ${togglesFicha.gps ? "checked" : ""} />Mapa GPS</label>
-          <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="fotos" ${togglesFicha.fotos ? "checked" : ""} />Fotos</label>
-          <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="impacto" ${togglesFicha.impacto ? "checked" : ""} />Impacto</label>
-          <label class="fm-toggle-pill"><input type="checkbox" data-fm-tog="mostrarNA" ${togglesFicha.mostrarNA ? "checked" : ""} />Ver N/A</label>
+        <div class="fvr-ficha-seg" role="tablist" aria-label="Tipo de ficha">
+          ${window.FVR_PERMISOS?.puede?.("ficha_tecnica") !== false
+            ? `<button type="button" id="btnFmIrTecnica" class="fvr-ficha-seg-btn">Técnica Integral</button>`
+            : ""}
+          <button type="button" class="fvr-ficha-seg-btn activa" disabled>Ejecutiva 16:9</button>
+          ${!esEnteAdscrito && window.FVR_PERMISOS?.puede?.("ficha_entrega") !== false
+            ? `<button type="button" id="btnFmIrEntrega" class="fvr-ficha-seg-btn">Entrega Presidencial</button>`
+            : ""}
         </div>
 
         <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
           ${bloquesObra.length > 0
-            ? `<select id="fmSelBloqueVista" style="padding:5px 8px; font-size:0.76rem; font-weight:700;">
-                <option value="CONSOLIDADO" ${bloqueVistaFicha === "CONSOLIDADO" ? "selected" : ""}>Vista: Obra Consolidada (${bloquesObra.length} edif./casas)</option>
-                ${bloquesObra.map((b) => `<option value="${b.id}" ${String(bloqueVistaFicha) === String(b.id) ? "selected" : ""}>Ficha: ${escaparHtml(b.bloque)} (${escaparHtml(b.etiquetaClase || "GRIS")})</option>`).join("")}
+            ? `<select id="fmSelBloqueVista" style="padding:5px 9px; font-size:0.76rem; font-weight:600; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc;">
+                <option value="CONSOLIDADO" ${bloqueVistaFicha === "CONSOLIDADO" ? "selected" : ""}>Obra Consolidada (${bloquesObra.length} edif./casas)</option>
+                ${bloquesObra.map((b) => `<option value="${b.id}" ${String(bloqueVistaFicha) === String(b.id) ? "selected" : ""}>${escaparHtml(b.bloque)} (${escaparHtml(b.etiquetaClase || "GRIS")})</option>`).join("")}
               </select>`
             : ""}
-          ${!esEnteAdscrito ? `<button type="button" id="btnFmElegirFotosBanco" style="background:#e11d48; padding:5px 10px; font-size:0.75rem;">🖼 Elegir Fotos del Banco</button>` : ""}
-          ${puedeCargarComponentes() ? `<button type="button" id="btnFmIrCargarComp" style="background:#15803d; padding:5px 10px; font-size:0.75rem;">Actualizar Frentes</button>` : ""}
-          ${puedeConfigurarPesos() ? `<button type="button" id="btnFmAbrirPesos" class="secundario" style="padding:5px 10px; font-size:0.75rem; border-color:#d4a017; color:#854d0e;">⚙ Pesos / N/A / Frentes</button>` : ""}
+          ${!esEnteAdscrito ? `<button type="button" id="btnFmEditarObra" class="fvr-tb-btn-neutro">Editar Obra / Edificios</button>` : ""}
+          ${!esEnteAdscrito ? `<button type="button" id="btnFmElegirFotosBanco" class="fvr-tb-btn-neutro">Fotos del Banco</button>` : ""}
+          ${puedeCargarComponentes() ? `<button type="button" id="btnFmIrCargarComp" class="fvr-tb-btn-neutro">Actualizar Frentes</button>` : ""}
+          ${puedeConfigurarPesos() ? `<button type="button" id="btnFmAbrirPesos" class="fvr-tb-btn-neutro">Pesos / N/A</button>` : ""}
+          <div class="fvr-popover-wrap">
+            <button type="button" id="btnFmToggleConfigVista" class="fvr-tb-btn-neutro ${configVistaAbiertoFM ? "activo" : ""}" aria-expanded="${configVistaAbiertoFM ? "true" : "false"}">⚙ Configurar vista</button>
+            <div id="fmPopoverConfigVista" class="fvr-popover-panel ${configVistaAbiertoFM ? "" : "oculto"}">
+              <strong style="font-size:0.72rem; color:#475569; text-transform:uppercase; letter-spacing:0.4px; padding-bottom:4px; border-bottom:1px solid #f1f5f9;">Mostrar / Imprimir en lámina</strong>
+              <label><input type="checkbox" data-fm-tog="contratista" ${togglesFicha.contratista ? "checked" : ""} />Contratista</label>
+              <label><input type="checkbox" data-fm-tog="inspeccion" ${togglesFicha.inspeccion ? "checked" : ""} />Inspección</label>
+              <label><input type="checkbox" data-fm-tog="supervisor" ${togglesFicha.supervisor ? "checked" : ""} />Supervisor</label>
+              <label><input type="checkbox" data-fm-tog="etiqueta" ${togglesFicha.etiqueta ? "checked" : ""} />Etiqueta CPH</label>
+              <label title="Muestra el Certificado de Habitabilidad (Etiqueta Blanca) sin sustituir la etiqueta CPH"><input type="checkbox" data-fm-tog="certificado" ${togglesFicha.certificado ? "checked" : ""} />Certificado Habitable</label>
+              <label><input type="checkbox" data-fm-tog="gps" ${togglesFicha.gps ? "checked" : ""} />Mapa GPS</label>
+              <label><input type="checkbox" data-fm-tog="fotos" ${togglesFicha.fotos ? "checked" : ""} />Registro Fotográfico</label>
+              <label><input type="checkbox" data-fm-tog="impacto" ${togglesFicha.impacto ? "checked" : ""} />Barra de Impacto</label>
+              <label><input type="checkbox" data-fm-tog="mostrarNA" ${togglesFicha.mostrarNA ? "checked" : ""} />Mostrar N/A</label>
+            </div>
+          </div>
+          <button type="button" id="btnFmImprimir" class="fvr-tb-btn-primario">Imprimir / PDF 16:9</button>
         </div>
       </div>
     </div>
@@ -1735,6 +1732,30 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
       </div>
     </div>
   `;
+
+  const btnCfgFm = document.getElementById("btnFmToggleConfigVista");
+  const popCfgFm = document.getElementById("fmPopoverConfigVista");
+  btnCfgFm?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    configVistaAbiertoFM = !configVistaAbiertoFM;
+    popCfgFm?.classList.toggle("oculto", !configVistaAbiertoFM);
+    btnCfgFm.classList.toggle("activo", configVistaAbiertoFM);
+    btnCfgFm.setAttribute("aria-expanded", configVistaAbiertoFM ? "true" : "false");
+  });
+  popCfgFm?.addEventListener("click", (ev) => ev.stopPropagation());
+  if (!window.__fvrFmPopDocListener) {
+    window.__fvrFmPopDocListener = true;
+    document.addEventListener("click", () => {
+      if (!configVistaAbiertoFM) return;
+      configVistaAbiertoFM = false;
+      document.getElementById("fmPopoverConfigVista")?.classList.add("oculto");
+      const b = document.getElementById("btnFmToggleConfigVista");
+      if (b) {
+        b.classList.remove("activo");
+        b.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
 
   root.querySelectorAll("[data-fm-tog]").forEach((chk) => {
     chk.addEventListener("change", () => {

@@ -930,20 +930,433 @@ function inyectarEstiloBarraConMunicipio() {
     @media print {
       .bandeja-flujo-fvr { display: none !important; }
     }
+
+    /* =========================================================================
+       TEMA EJECUTIVO LIMPIO DEL SISTEMA (NO ALTERA LAS 3 FICHAS NI SUS PDFs)
+       ========================================================================= */
+    body {
+      background-color: #f4f6f9 !important;
+      font-family: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Barra superior más sobria y aireada */
+    header.topbar {
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+    .btn-menu-desplegable {
+      border-radius: 9px !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.1px;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    /* Menú desplegable agrupado en 4 categorías limpias */
+    #barraBotonesHeader.menu-abierto {
+      padding: 14px 16px 16px !important;
+      border-radius: 12px !important;
+      box-shadow: 0 14px 36px rgba(9, 24, 52, 0.32) !important;
+      gap: 7px !important;
+    }
+    #barraBotonesHeader .menu-cat-titulo-fvr {
+      grid-column: 1 / -1;
+      width: 100%;
+      flex-basis: 100%;
+      font-size: 0.67rem !important;
+      font-weight: 800 !important;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #93c5fd !important;
+      padding: 10px 4px 4px !important;
+      margin-top: 4px !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+    }
+    #barraBotonesHeader .menu-cat-titulo-fvr.primera-cat {
+      border-top: none !important;
+      margin-top: 2px !important;
+      padding-top: 4px !important;
+    }
+    #barraBotonesHeader > button {
+      border-radius: 8px !important;
+      font-weight: 600 !important;
+      font-size: 0.81rem !important;
+      padding: 8px 11px !important;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+    /* Ocultar Imprimir global del menú: cada ficha/reporte tiene su propio botón Imprimir/PDF contextual */
+    #barraBotonesHeader #btnImprimir {
+      display: none !important;
+    }
+
+    /* Barra de filtros compacta en 1 sola fila + cajón desplegable + píldoras activas */
+    .controles-barra.fvr-filtros-compactos {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 8px !important;
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 12px !important;
+      padding: 10px 14px !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    }
+    .fvr-filtros-fila-principal {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      flex-wrap: nowrap;
+    }
+    .fvr-filtros-fila-principal #selectorObra {
+      flex: 1.55;
+      min-width: 240px;
+      font-weight: 600;
+      color: #0f172a;
+      background-color: #f8fafc;
+    }
+    .fvr-filtros-fila-principal #filtroTexto {
+      flex: 1;
+      min-width: 180px;
+    }
+    .btn-toggle-filtros-fvr {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px !important;
+      border-radius: 8px !important;
+      border: 1px solid #cbd5e1 !important;
+      background: #ffffff !important;
+      color: #1e293b !important;
+      font-size: 0.81rem !important;
+      font-weight: 600 !important;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .btn-toggle-filtros-fvr:hover,
+    .btn-toggle-filtros-fvr.abierto {
+      background: #f8fafc !important;
+      border-color: #0f2c59 !important;
+      color: #0f2c59 !important;
+    }
+    .fvr-filtros-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #0f2c59;
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+    .fvr-drawer-filtros {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .fvr-drawer-filtros.oculto {
+      display: none !important;
+    }
+    .fvr-chips-filtros {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .fvr-chips-filtros.oculto {
+      display: none !important;
+    }
+    .fvr-filtro-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 0.73rem;
+      font-weight: 600;
+    }
+    .fvr-filtro-chip button {
+      border: none !important;
+      background: transparent !important;
+      color: #1e3a8a !important;
+      padding: 0 2px !important;
+      font-size: 0.85rem !important;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: none !important;
+    }
+    .fvr-filtro-chip button:hover {
+      color: #dc2626 !important;
+    }
+    @media (max-width: 900px) {
+      .fvr-filtros-fila-principal {
+        flex-wrap: wrap;
+      }
+      .fvr-filtros-fila-principal #selectorObra {
+        flex: 1 1 100%;
+      }
+      .fvr-filtros-fila-principal #filtroTexto {
+        flex: 1 1 160px;
+      }
+      .fvr-drawer-filtros {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 560px) {
+      .fvr-drawer-filtros {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Tarjetas del sistema limpias (sin afectar las 3 fichas ni sus láminas) */
+    main .card,
+    #contenedorModulosExtra .card,
+    #seccionMapa,
+    #panelResumenMapaInicio {
+      background: #ffffff;
+      border: 1px solid #e2e8f0 !important;
+      border-top-width: 1px !important;
+      border-radius: 12px !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    }
+    #panelResumenMapaInicio .kpi-box,
+    #contenedorModulosExtra .kpi-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-top-width: 2.5px;
+      border-radius: 10px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Inputs y selects limpios fuera de las fichas */
+    .controles-barra select,
+    .controles-barra input,
+    #contenedorModulosExtra select,
+    #contenedorModulosExtra input[type="text"],
+    #contenedorModulosExtra input[type="search"],
+    #contenedorModulosExtra input[type="number"],
+    #contenedorModulosExtra input[type="date"],
+    #contenedorModulosExtra input[type="email"],
+    #contenedorModulosExtra textarea {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .controles-barra select:focus,
+    .controles-barra input:focus,
+    #contenedorModulosExtra select:focus,
+    #contenedorModulosExtra input:focus,
+    #contenedorModulosExtra textarea:focus {
+      outline: none;
+      border-color: #0f2c59;
+      box-shadow: 0 0 0 3px rgba(15, 44, 89, 0.10);
+    }
+
+    /* Tablas más aireadas en paneles del sistema (excluyendo tablas internas de fichas) */
+    #panelResumenMapaInicio table,
+    #contenedorModulosExtra > section:not(#panelFichaEntregaFVR) table {
+      border-collapse: collapse;
+    }
+    #panelResumenMapaInicio table th,
+    #contenedorModulosExtra > section:not(#panelFichaEntregaFVR) table th {
+      background: #f8fafc !important;
+      color: #475569 !important;
+      font-size: 0.72rem !important;
+      font-weight: 700 !important;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      border-bottom: 1.5px solid #e2e8f0 !important;
+      border-left: none !important;
+      border-right: none !important;
+      padding: 9px 11px !important;
+    }
+    #panelResumenMapaInicio table td,
+    #contenedorModulosExtra > section:not(#panelFichaEntregaFVR) table td {
+      border-bottom: 1px solid #f1f5f9 !important;
+      border-left: none !important;
+      border-right: none !important;
+      padding: 9px 11px !important;
+    }
+    #panelResumenMapaInicio table tbody tr:hover,
+    #contenedorModulosExtra > section:not(#panelFichaEntregaFVR) table tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    /* Botones secundarios uniformes y sobrios */
+    button.secundario {
+      background: #ffffff !important;
+      color: #1e293b !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 8px !important;
+      font-weight: 600 !important;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    button.secundario:hover:not(:disabled) {
+      background: #f8fafc !important;
+      border-color: #94a3b8 !important;
+      color: #0f2c59 !important;
+    }
+
+    /* Control segmentado unificado para el selector de Fichas (solo barra no-print) */
+    .fvr-ficha-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 9px;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+    }
+    .fvr-ficha-seg-btn {
+      border: none !important;
+      background: transparent !important;
+      color: #475569 !important;
+      padding: 5px 11px !important;
+      border-radius: 7px !important;
+      font-size: 0.76rem !important;
+      font-weight: 600 !important;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: none !important;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .fvr-ficha-seg-btn:hover:not(:disabled) {
+      color: #0f2c59 !important;
+      background: rgba(255, 255, 255, 0.55) !important;
+    }
+    .fvr-ficha-seg-btn.activa {
+      background: #ffffff !important;
+      color: #0f2c59 !important;
+      font-weight: 800 !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12) !important;
+      cursor: default !important;
+    }
+
+    /* Botones neutros + primario único en las barras no-print de las Fichas */
+    .fvr-tb-btn-neutro {
+      background: #ffffff !important;
+      color: #1e293b !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 8px !important;
+      padding: 6px 11px !important;
+      font-size: 0.77rem !important;
+      font-weight: 600 !important;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .fvr-tb-btn-neutro:hover {
+      background: #f8fafc !important;
+      border-color: #94a3b8 !important;
+      color: #0f2c59 !important;
+    }
+    .fvr-tb-btn-neutro.activo {
+      background: #eff6ff !important;
+      border-color: #0f2c59 !important;
+      color: #0f2c59 !important;
+    }
+    .fvr-tb-btn-primario {
+      background: #0f2c59 !important;
+      color: #ffffff !important;
+      border: 1px solid #0f2c59 !important;
+      border-radius: 8px !important;
+      padding: 6px 13px !important;
+      font-size: 0.78rem !important;
+      font-weight: 700 !important;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease;
+    }
+    .fvr-tb-btn-primario:hover {
+      background: #163b75 !important;
+    }
+
+    /* Popover limpio para Configurar vista en Ficha Ejecutiva (no-print) */
+    .fvr-popover-wrap {
+      position: relative;
+      display: inline-block;
+    }
+    .fvr-popover-panel {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 950;
+      width: 245px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .fvr-popover-panel.oculto {
+      display: none !important;
+    }
+    .fvr-popover-panel label {
+      display: flex !important;
+      align-items: center;
+      gap: 8px;
+      margin: 0 !important;
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 0.78rem !important;
+      font-weight: 600 !important;
+      color: #1e293b !important;
+      cursor: pointer;
+    }
+    .fvr-popover-panel label:hover {
+      background: #f8fafc;
+    }
+    .fvr-popover-panel input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: #0f2c59;
+    }
   `;
   document.head.appendChild(st);
+
+  // Cargar fuente Inter suavemente si hay conexión (con fallback instantáneo a system-ui)
+  if (!document.getElementById("fvrFuenteInterLink")) {
+    const lnk = document.createElement("link");
+    lnk.id = "fvrFuenteInterLink";
+    lnk.rel = "stylesheet";
+    lnk.href = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap";
+    document.head.appendChild(lnk);
+  }
 }
 
 
-const ORDEN_BOTONES_MENU_FVR = [
-  "btnVistaMapaInicio", "btnToggleSalaSituacional", "btnVistaFichas", "btnImprimir",
-  "btnToggleNuevaObra", "btnEditarObraGeneral",
-  "btnToggleAvancesSemanales", "btnToggleFotos", "btnToggleExpedientes",
-  "btnToggleAsignarSupervisores", "btnTogglePartidas", "btnToggleCronograma", "btnToggleSinEtiqueta", "btnToggleListaNegra",
-  "btnToggleReportesRapidos",
-  "btnToggleEntesProcura", "btnToggleOAC", "btnTogglePsicosocial",
-  "btnToggleDirectorio", "btnToggleDashboard", "btnTogglePersonalizar",
-  "btnPanelUsuariosAdmin", "btnTogglePermisosAdmin", "btnAccesoSeguridad"
+const GRUPOS_MENU_FVR = [
+  {
+    titulo: "Operación y Consultas",
+    ids: ["btnVistaMapaInicio", "btnToggleSalaSituacional", "btnVistaFichas", "btnToggleDashboard", "btnToggleReportesRapidos"]
+  },
+  {
+    titulo: "Gestión de Obras",
+    ids: ["btnToggleNuevaObra", "btnEditarObraGeneral", "btnToggleAsignarSupervisores", "btnToggleAvancesSemanales", "btnToggleFotos", "btnToggleExpedientes"]
+  },
+  {
+    titulo: "Control y Atención Especial",
+    ids: ["btnToggleSinEtiqueta", "btnToggleListaNegra", "btnTogglePartidas", "btnToggleCronograma", "btnToggleEntesProcura", "btnToggleOAC", "btnTogglePsicosocial"]
+  },
+  {
+    titulo: "Administración y Perfil",
+    ids: ["btnToggleDirectorio", "btnTogglePersonalizar", "btnPanelUsuariosAdmin", "btnTogglePermisosAdmin", "btnAccesoSeguridad", "btnImprimir"]
+  }
 ];
 
 function organizarMenuPorCategorias() {
@@ -952,7 +1365,6 @@ function organizarMenuPorCategorias() {
 
   window.__fvrOrganizandoMenu = true;
   try {
-    // Eliminar títulos separadores antiguos si existieran en el DOM
     barra.querySelectorAll(".menu-cat-titulo-fvr").forEach((el) => el.remove());
 
     const ctrlMultivista = document.getElementById("barraControlMultivista");
@@ -961,15 +1373,35 @@ function organizarMenuPorCategorias() {
       ordenDeseado.push(ctrlMultivista);
     }
 
-    for (const id of ORDEN_BOTONES_MENU_FVR) {
-      const b = document.getElementById(id);
-      if (b && b.parentElement === barra) {
-        ordenDeseado.push(b);
+    const esBtnVisibleEnMenu = (b) => {
+      if (!b || b.parentElement !== barra) return false;
+      if (b.id === "btnImprimir" || b.id === "btnVistaEjecutiva" || b.id === "btnVistaTecnica" || b.id === "btnVistaEntregaPresidencial") return false;
+      if (b.style.display === "none" || b.classList.contains("oculto")) return false;
+      return true;
+    };
+
+    const yaEnOrden = new Set(ordenDeseado);
+    let esPrimeraCat = true;
+    for (const grp of GRUPOS_MENU_FVR) {
+      const botonesGrupo = grp.ids
+        .map((id) => document.getElementById(id))
+        .filter((b) => b && b.parentElement === barra);
+      const hayVisibles = botonesGrupo.some(esBtnVisibleEnMenu);
+      if (hayVisibles) {
+        const hdr = document.createElement("div");
+        hdr.className = `menu-cat-titulo-fvr${esPrimeraCat ? " primera-cat" : ""}`;
+        hdr.textContent = grp.titulo;
+        ordenDeseado.push(hdr);
+        esPrimeraCat = false;
+      }
+      for (const b of botonesGrupo) {
+        if (!yaEnOrden.has(b)) {
+          ordenDeseado.push(b);
+          yaEnOrden.add(b);
+        }
       }
     }
 
-    // Preservar cualquier otro elemento hijo no listado al final
-    const yaEnOrden = new Set(ordenDeseado);
     Array.from(barra.children).forEach((el) => {
       if (!yaEnOrden.has(el)) {
         ordenDeseado.push(el);
@@ -977,17 +1409,9 @@ function organizarMenuPorCategorias() {
       }
     });
 
-    // Idempotente: solo mutar el DOM si realmente cambió el orden
-    const actuales = Array.from(barra.children);
-    const yaOrdenado =
-      actuales.length === ordenDeseado.length &&
-      actuales.every((el, idx) => el === ordenDeseado[idx]);
-
-    if (!yaOrdenado) {
-      const frag = document.createDocumentFragment();
-      for (const el of ordenDeseado) frag.appendChild(el);
-      barra.appendChild(frag);
-    }
+    const frag = document.createDocumentFragment();
+    for (const el of ordenDeseado) frag.appendChild(el);
+    barra.appendChild(frag);
   } finally {
     setTimeout(() => {
       window.__fvrOrganizandoMenu = false;
@@ -1523,14 +1947,57 @@ function adaptarInterfazAjustesIntegrales() {
     selFiltroMuni.insertAdjacentElement("afterend", selFiltroPar);
 
     const contBarra = selFiltroEstado.closest(".controles-barra");
-    contBarra?.classList.add("con-filtro-municipio");
-    if (contBarra && !document.getElementById("btnLimpiarFiltrosBarra")) {
+    contBarra?.classList.add("con-filtro-municipio", "fvr-filtros-compactos");
+    if (contBarra && !document.getElementById("fvrFilaFiltrosPrincipal")) {
+      const filaPrin = document.createElement("div");
+      filaPrin.id = "fvrFilaFiltrosPrincipal";
+      filaPrin.className = "fvr-filtros-fila-principal";
+
+      const drawerAv = document.createElement("div");
+      drawerAv.id = "fvrDrawerFiltrosAvanzados";
+      drawerAv.className = "fvr-drawer-filtros oculto";
+
+      const chipsBar = document.createElement("div");
+      chipsBar.id = "fvrChipsFiltrosActivos";
+      chipsBar.className = "fvr-chips-filtros oculto";
+
+      const btnToggleFiltros = document.createElement("button");
+      btnToggleFiltros.type = "button";
+      btnToggleFiltros.id = "btnToggleFiltrosAvanzados";
+      btnToggleFiltros.className = "btn-toggle-filtros-fvr";
+      btnToggleFiltros.innerHTML = `<span>Filtros</span><span id="badgeCountFiltrosBarra" class="fvr-filtros-badge oculto">0</span><span aria-hidden="true">▾</span>`;
+
       const btnLimF = document.createElement("button");
       btnLimF.type = "button";
       btnLimF.id = "btnLimpiarFiltrosBarra";
       btnLimF.className = "secundario oculto";
-      btnLimF.textContent = "Limpiar filtros";
-      contBarra.appendChild(btnLimF);
+      btnLimF.style.padding = "7px 11px";
+      btnLimF.style.fontSize = "0.78rem";
+      btnLimF.textContent = "Limpiar";
+
+      const selObraEl = document.getElementById("selectorObra");
+      const inpTxtEl = document.getElementById("filtroTexto");
+      const selEtqEl = document.getElementById("filtroEtiqueta");
+
+      if (selObraEl) filaPrin.appendChild(selObraEl);
+      if (inpTxtEl) filaPrin.appendChild(inpTxtEl);
+      filaPrin.appendChild(btnToggleFiltros);
+      filaPrin.appendChild(btnLimF);
+
+      drawerAv.appendChild(selFiltroEstado);
+      drawerAv.appendChild(selFiltroMuni);
+      drawerAv.appendChild(selFiltroPar);
+      if (selEtqEl) drawerAv.appendChild(selEtqEl);
+
+      contBarra.insertBefore(filaPrin, contBarra.firstChild);
+      contBarra.appendChild(chipsBar);
+      contBarra.appendChild(drawerAv);
+
+      btnToggleFiltros.addEventListener("click", () => {
+        const abierto = !drawerAv.classList.toggle("oculto");
+        btnToggleFiltros.classList.toggle("abierto", abierto);
+      });
+
       btnLimF.addEventListener("click", () => {
         const selE = document.getElementById("filtroEstado");
         if (selE && !selE.disabled) selE.value = "";
@@ -3650,11 +4117,57 @@ function aplicarFiltros(mantenerId = null) {
   });
 
   const btnLimF = document.getElementById("btnLimpiarFiltrosBarra");
-  if (btnLimF) {
-    const selEstEl = document.getElementById("filtroEstado");
-    const hayFiltroManual =
-      Boolean((selEstEl && !selEstEl.disabled && fEstado) || fMuni || fParroq || fEtq || q);
-    btnLimF.classList.toggle("oculto", !hayFiltroManual);
+  const selEstEl = document.getElementById("filtroEstado");
+  const chipsActivos = [];
+  if (selEstEl && !selEstEl.disabled && fEstado) {
+    chipsActivos.push({ tipo: "estado", label: VE_ESTADOS_ETIQUETAS[normalizarEstadoVE(fEstado)] || fEstado });
+  }
+  if (fMuni) chipsActivos.push({ tipo: "municipio", label: `Mun: ${fMuni}` });
+  if (fParroq) chipsActivos.push({ tipo: "parroquia", label: `Pq: ${fParroq}` });
+  if (fEtq) chipsActivos.push({ tipo: "etiqueta", label: `Etiqueta: ${fEtq}` });
+  const hayFiltroManual = Boolean(chipsActivos.length > 0 || q);
+  if (btnLimF) btnLimF.classList.toggle("oculto", !hayFiltroManual);
+
+  const badgeCnt = document.getElementById("badgeCountFiltrosBarra");
+  if (badgeCnt) {
+    badgeCnt.textContent = String(chipsActivos.length);
+    badgeCnt.classList.toggle("oculto", chipsActivos.length === 0);
+  }
+  const chipsBox = document.getElementById("fvrChipsFiltrosActivos");
+  if (chipsBox) {
+    if (!chipsActivos.length) {
+      chipsBox.classList.add("oculto");
+      chipsBox.innerHTML = "";
+    } else {
+      chipsBox.classList.remove("oculto");
+      chipsBox.innerHTML = chipsActivos
+        .map(
+          (ch) =>
+            `<span class="fvr-filtro-chip">${escaparHtml(ch.label)}<button type="button" data-rm-filtro="${ch.tipo}" title="Quitar filtro" aria-label="Quitar filtro">×</button></span>`
+        )
+        .join("");
+      chipsBox.querySelectorAll("[data-rm-filtro]").forEach((bRm) => {
+        bRm.addEventListener("click", () => {
+          const t = bRm.getAttribute("data-rm-filtro");
+          if (t === "estado" && selEstEl && !selEstEl.disabled) {
+            selEstEl.value = "";
+            poblarFiltroMunicipioPrincipal(false);
+          } else if (t === "municipio") {
+            const sm = document.getElementById("filtroMunicipio");
+            if (sm) sm.value = "";
+            poblarFiltroParroquiaPrincipal(false);
+          } else if (t === "parroquia") {
+            const sp = document.getElementById("filtroParroquia");
+            if (sp) sp.value = "";
+          } else if (t === "etiqueta") {
+            const se = document.getElementById("filtroEtiqueta");
+            if (se) se.value = "";
+          }
+          modoMapa = "todas";
+          aplicarFiltros();
+        });
+      });
+    }
   }
 
   const sel = document.getElementById("selectorObra");
