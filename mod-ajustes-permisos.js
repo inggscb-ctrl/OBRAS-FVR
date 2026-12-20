@@ -13,9 +13,9 @@ const CACHE_ROLES_KEY = "fvr_plantillas_roles_v7";
 const ATRIBUTOS_CATALOGO = [
   { clave: "ver_obras", nombre: "Ver Obras y Mapa", btnIds: ["btnVistaMapaInicio"] },
   { clave: "sala_situacional", nombre: "CCO (Centro de Control de Operaciones)", btnIds: ["btnToggleSalaSituacional"] },
-  { clave: "ficha_ejecutiva", nombre: "Ficha Ejecutiva", btnIds: ["btnVistaEjecutiva"] },
-  { clave: "ficha_entrega", nombre: "Ficha Entrega Presidencial", btnIds: ["btnVistaEntregaPresidencial"] },
-  { clave: "ficha_tecnica", nombre: "Ficha Técnica Integral", btnIds: ["btnVistaTecnica"] },
+  { clave: "ficha_tecnica", nombre: "Ficha Técnica Integral (en Fichas)", btnIds: [] },
+  { clave: "ficha_ejecutiva", nombre: "Ficha Ejecutiva (en Fichas)", btnIds: [] },
+  { clave: "ficha_entrega", nombre: "Ficha Entrega Presidencial (en Fichas)", btnIds: [] },
   { clave: "imprimir", nombre: "Imprimir / PDF", btnIds: ["btnImprimir"] },
   { clave: "dashboard", nombre: "Dashboard General", btnIds: ["btnToggleDashboard"] },
   { clave: "crear_obra", nombre: "Nueva Obra (Contrataciones)", btnIds: ["btnToggleNuevaObra"] },
@@ -379,11 +379,24 @@ function aplicarVisibilidadDinamicaBotones() {
     }
   }
 
+  // Botón unificado "Fichas": visible si el usuario tiene acceso a al menos una de las 3 fichas
+  const puedeAlgunaFicha = Boolean(mapa.ficha_tecnica || mapa.ficha_ejecutiva || mapa.ficha_entrega);
+  const btnFichasUnif = document.getElementById("btnVistaFichas");
+  if (btnFichasUnif) {
+    btnFichasUnif.style.display = puedeAlgunaFicha ? "" : "none";
+  }
+  ["btnVistaEjecutiva", "btnVistaTecnica", "btnVistaEntregaPresidencial"].forEach((oldId) => {
+    const oldEl = document.getElementById(oldId);
+    if (oldEl) oldEl.style.display = "none";
+  });
+
   const estApp = window.FVR_APP?.obtenerEstado?.();
   if (estApp) {
     if (estApp.vistaActual === "ejecutiva" && !mapa.ficha_ejecutiva) {
       window.FVR_APP.mostrarVista("mapa");
     } else if (estApp.vistaActual === "tecnica" && !mapa.ficha_tecnica) {
+      window.FVR_APP.mostrarVista("mapa");
+    } else if (estApp.vistaActual === "entrega" && !mapa.ficha_entrega) {
       window.FVR_APP.mostrarVista("mapa");
     }
   }

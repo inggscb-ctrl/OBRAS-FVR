@@ -843,10 +843,15 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
         <strong style="color:var(--primario);">Ficha Técnica Integral — Expediente Técnico de Obra</strong>
         <small style="display:block; color:var(--texto-suave);">Detalle técnico completo: viviendas, edificios, apartamentos, etiquetas a color, responsables, cronograma, resguardo y trazabilidad.</small>
       </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
         <button type="button" id="btnFtEditarObra" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Editar Obra / Edificios</button>
-        <button type="button" id="btnFtIrEjecutiva" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Ejecutiva</button>
-        <button type="button" id="btnFtIrEntrega" class="secundario" style="padding:5px 10px; font-size:0.76rem; border-color:#d4a017; color:#854d0e;">Ficha Entrega Presidencial</button>
+        <button type="button" class="secundario fvr-ficha-tab-activa" style="padding:5px 10px; font-size:0.76rem;" disabled>✓ Ficha Técnica Integral</button>
+        ${window.FVR_PERMISOS?.puede?.("ficha_ejecutiva") !== false
+          ? `<button type="button" id="btnFtIrEjecutiva" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Ejecutiva</button>`
+          : ""}
+        ${window.FVR_PERMISOS?.puede?.("ficha_entrega") !== false
+          ? `<button type="button" id="btnFtIrEntrega" class="secundario" style="padding:5px 10px; font-size:0.76rem; border-color:#d4a017; color:#854d0e;">Ficha Entrega Presidencial</button>`
+          : ""}
         <button type="button" id="btnFtImprimir" style="background:#0f2c59; padding:6px 13px; font-size:0.78rem;">Imprimir / Guardar PDF Técnico</button>
       </div>
     </div>
@@ -1314,7 +1319,7 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
   document.getElementById("btnFtImprimir")?.addEventListener("click", imprimirFichaTecnicaPDF);
   document.getElementById("btnFtEditarObra")?.addEventListener("click", () => window.FVR_APP?.abrirEditarObra?.("edificios"));
   document.getElementById("btnFtIrEjecutiva")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("ejecutiva"));
-  document.getElementById("btnFtIrEntrega")?.addEventListener("click", () => window.FVR_FICHA_ENTREGA?.abrir?.(o));
+  document.getElementById("btnFtIrEntrega")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("entrega"));
 
   root.querySelectorAll("[data-ft-tipo]").forEach((btn) => {
     btn.addEventListener("click", () => {

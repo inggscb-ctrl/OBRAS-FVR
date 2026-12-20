@@ -1197,37 +1197,11 @@ function inyectarEstilosFichaEntrega() {
 }
 
 function crearInterfazFichaEntrega() {
-  const barra = document.getElementById("barraBotonesHeader");
   const contExtra = document.getElementById("contenedorModulosExtra");
-  if (!barra || !contExtra) return;
+  if (!contExtra) return;
 
-  if (!document.getElementById("btnVistaEntregaPresidencial")) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "btnVistaEntregaPresidencial";
-    btn.textContent = "Ficha Entrega Presidencial";
-    const refEj = document.getElementById("btnVistaEjecutiva");
-    if (refEj && refEj.nextSibling) {
-      barra.insertBefore(btn, refEj.nextSibling);
-    } else {
-      barra.appendChild(btn);
-    }
-
-    btn.addEventListener("click", () => {
-      const obra = window.FVR_APP?.obtenerEstado?.()?.obraActual || null;
-      const panel = document.getElementById("panelFichaEntregaFVR");
-      if (!panel) return;
-      if (!obra && panel.classList.contains("oculto")) {
-        alert("Selecciona primero una obra en el desplegable superior o en el mapa.");
-        document.getElementById("selectorObra")?.focus();
-        return;
-      }
-      panel.classList.toggle("oculto");
-      if (!panel.classList.contains("oculto")) {
-        renderizarFichaEntrega(obra);
-      }
-    });
-  }
+  // El acceso desde el Menú está unificado en el botón "Fichas" (#btnVistaFichas)
+  document.getElementById("btnVistaEntregaPresidencial")?.remove();
 
   if (!document.getElementById("panelFichaEntregaFVR")) {
     const sec = document.createElement("section");
@@ -1552,16 +1526,22 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
 
   root.innerHTML = `
     <div class="fe-builder-bar no-print-entrega">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-bottom:9px; margin-bottom:9px; border-bottom:1px solid var(--borde, #dbe3ee);">
         <div>
-          <strong style="font-size:0.96rem; color:var(--primario);">Armador de Ficha de Entrega Presidencial (16:9 · 4 Láminas)</strong>
-          <small style="display:block; color:var(--texto-suave);">Selecciona las edificaciones a entregar (completa o parcial). Las tablas, impacto, resguardo y organización comunitaria se calculan automáticamente.</small>
+          <strong style="font-size:0.96rem; color:var(--primario);">Ficha de Entrega Presidencial (16:9 · 4 Láminas)</strong>
+          <small style="display:block; color:var(--texto-suave);">Selecciona las edificaciones a entregar (completa o parcial). Tablas, impacto, resguardo y organización comunitaria se calculan automáticamente.</small>
         </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" id="btnFeAbrirBancoFotos" style="background:#e11d48; padding:6px 12px; font-size:0.78rem;">🖼 Elegir Fotos del Banco</button>
-          <button type="button" id="btnFeIrEditarBlq" class="secundario" style="padding:6px 11px; font-size:0.77rem;">Editar Edificios / Datos Comunitarios</button>
-          <button type="button" id="btnFeImprimirPDF" style="background:#0f2c59; padding:6px 13px; font-size:0.8rem;">Imprimir / Guardar PDF Presidencial (16:9)</button>
-          <button type="button" id="btnFeCerrarPanel" class="secundario" style="padding:6px 10px; font-size:0.78rem;">Cerrar</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button type="button" id="btnFeIrEditarBlq" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Editar Obra / Edificios</button>
+          ${window.FVR_PERMISOS?.puede?.("ficha_tecnica") !== false
+            ? `<button type="button" id="btnFeIrTecnica" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Técnica Integral</button>`
+            : ""}
+          ${window.FVR_PERMISOS?.puede?.("ficha_ejecutiva") !== false
+            ? `<button type="button" id="btnFeIrEjecutiva" class="secundario" style="padding:5px 10px; font-size:0.76rem;">Ficha Ejecutiva</button>`
+            : ""}
+          <button type="button" class="secundario fvr-ficha-tab-activa entrega" style="padding:5px 10px; font-size:0.76rem;" disabled>✓ Ficha Entrega Presidencial</button>
+          <button type="button" id="btnFeAbrirBancoFotos" style="background:#e11d48; padding:5px 11px; font-size:0.76rem;">🖼 Elegir Fotos del Banco</button>
+          <button type="button" id="btnFeImprimirPDF" style="background:#0f2c59; padding:6px 13px; font-size:0.78rem;">Imprimir / PDF Presidencial (16:9)</button>
         </div>
       </div>
 
@@ -1934,11 +1914,15 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
     window.FVR_APP?.abrirEditarObra?.("edificios");
   });
 
-  document.getElementById("btnFeImprimirPDF")?.addEventListener("click", imprimirFichaEntregaPDF);
-
-  document.getElementById("btnFeCerrarPanel")?.addEventListener("click", () => {
-    document.getElementById("panelFichaEntregaFVR")?.classList.add("oculto");
+  document.getElementById("btnFeIrTecnica")?.addEventListener("click", () => {
+    window.FVR_APP?.mostrarVista?.("tecnica");
   });
+
+  document.getElementById("btnFeIrEjecutiva")?.addEventListener("click", () => {
+    window.FVR_APP?.mostrarVista?.("ejecutiva");
+  });
+
+  document.getElementById("btnFeImprimirPDF")?.addEventListener("click", imprimirFichaEntregaPDF);
 
   root.querySelectorAll(".fe-img-zoom").forEach((img) => {
     img.addEventListener("click", () => {
@@ -1964,19 +1948,16 @@ function abrirFichaEntregaPresidencial(obra = null) {
     alert("Selecciona primero una obra en el desplegable superior.");
     return;
   }
-  const panel = document.getElementById("panelFichaEntregaFVR");
-  const btn = document.getElementById("btnVistaEntregaPresidencial");
-  if (!panel) return;
-  if (panel.classList.contains("oculto")) {
-    if (btn) btn.click();
-    else {
+  if (window.FVR_APP?.mostrarVista) {
+    window.FVR_APP.mostrarVista("entrega");
+  } else {
+    const panel = document.getElementById("panelFichaEntregaFVR");
+    if (panel) {
       panel.classList.remove("oculto");
       renderizarFichaEntrega(o);
     }
-  } else {
-    renderizarFichaEntrega(o);
   }
-  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.getElementById("panelFichaEntregaFVR")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 window.FVR_FICHA_ENTREGA = {

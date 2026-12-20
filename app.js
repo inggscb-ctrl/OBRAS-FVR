@@ -67,6 +67,7 @@ let autorizadas = [];  // Cartera estrictamente autorizada por Rol y Atributos (
 let filtradas = [];
 let obraActual = null;
 let vistaActual = "mapa";
+let ultimaFichaActiva = "tecnica";
 let modoMapa = "todas";
 let estilos = obtenerEstilos();
 let mapa = null;
@@ -96,9 +97,7 @@ const ESTADO_TRABAJO_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas de inactividad rein
 
 const MAPA_BOTON_PANELES_MENU = {
   btnToggleSalaSituacional: ["panelSalaSituacional"],
-  btnVistaEjecutiva: ["fichaEjecutiva"],
-  btnVistaEntregaPresidencial: ["panelFichaEntregaFVR"],
-  btnVistaTecnica: ["fichaTecnica"],
+  btnVistaFichas: ["fichaTecnica", "fichaEjecutiva", "panelFichaEntregaFVR"],
   btnToggleDashboard: ["panelDashboardEstadal"],
   btnToggleNuevaObra: ["panelNuevaObra"],
   btnToggleAsignarSupervisores: ["panelAsignarSupervisoresFVR"],
@@ -164,6 +163,7 @@ function guardarEstadoTrabajoActual() {
       inicioMapaActivo: Boolean(inicioMapaActivo),
       multivistaActiva: Boolean(multivistaActiva),
       botonesActivos,
+      ultimaFichaActiva,
       filtros: {
         estado: selEst && !selEst.disabled ? selEst.value || "" : "",
         municipio: document.getElementById("filtroMunicipio")?.value || "",
@@ -910,6 +910,23 @@ function inyectarEstiloBarraConMunicipio() {
       margin-top: 8px;
       font-size: 0.79rem;
     }
+    /* Botón unificado "Fichas": ocultar botones legados individuales sin modificar index.html */
+    #btnVistaEjecutiva,
+    #btnVistaTecnica,
+    #btnVistaEntregaPresidencial {
+      display: none !important;
+    }
+    .fvr-ficha-tab-activa {
+      background: #0f2c59 !important;
+      color: #ffffff !important;
+      border-color: #0f2c59 !important;
+      font-weight: 800 !important;
+      cursor: default !important;
+    }
+    .fvr-ficha-tab-activa.entrega {
+      background: #b45309 !important;
+      border-color: #b45309 !important;
+    }
     @media print {
       .bandeja-flujo-fvr { display: none !important; }
     }
@@ -919,7 +936,7 @@ function inyectarEstiloBarraConMunicipio() {
 
 
 const ORDEN_BOTONES_MENU_FVR = [
-  "btnVistaMapaInicio", "btnToggleSalaSituacional", "btnVistaEjecutiva", "btnVistaEntregaPresidencial", "btnVistaTecnica", "btnImprimir",
+  "btnVistaMapaInicio", "btnToggleSalaSituacional", "btnVistaFichas", "btnImprimir",
   "btnToggleNuevaObra", "btnEditarObraGeneral",
   "btnToggleAvancesSemanales", "btnToggleFotos", "btnToggleExpedientes",
   "btnToggleAsignarSupervisores", "btnTogglePartidas", "btnToggleCronograma", "btnToggleSinEtiqueta", "btnToggleListaNegra",
@@ -1250,8 +1267,10 @@ function adaptarInterfazAjustesIntegrales() {
           id === "btnAccesoSeguridad" ||
           id === "btnImprimir" ||
           id === "btnVistaMapaInicio" ||
+          id === "btnVistaFichas" ||
           id === "btnVistaEjecutiva" ||
           id === "btnVistaTecnica" ||
+          id === "btnVistaEntregaPresidencial" ||
           String(btn.getAttribute("onclick") || "").toLowerCase().includes("print")
         ) {
           return;
@@ -1353,6 +1372,47 @@ function adaptarInterfazAjustesIntegrales() {
         renderizarResumenMapaInicio();
       }
       sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true });
+    });
+  }
+
+  if (barra && !document.getElementById("btnVistaFichas")) {
+    const btnFichas = document.createElement("button");
+    btnFichas.type = "button";
+    btnFichas.id = "btnVistaFichas";
+    btnFichas.textContent = "Fichas";
+    btnFichas.title = "Abrir Fichas de Obra (Técnica Integral, Ejecutiva 16:9 y Entrega Presidencial)";
+    const refBtnF = document.getElementById("btnToggleSalaSituacional") || document.getElementById("btnVistaMapaInicio");
+    if (refBtnF && refBtnF.nextSibling) {
+      barra.insertBefore(btnFichas, refBtnF.nextSibling);
+    } else {
+      barra.appendChild(btnFichas);
+    }
+    btnFichas.addEventListener("click", () => {
+      const pTec = document.getElementById("fichaTecnica");
+      const pEj = document.getElementById("fichaEjecutiva");
+      const pEnt = document.getElementById("panelFichaEntregaFVR");
+      const algunaAbierta = estaPanelVisible(pTec) || estaPanelVisible(pEj) || estaPanelVisible(pEnt);
+      if (algunaAbierta) {
+        pTec?.classList.add("oculto");
+        pEj?.classList.add("oculto");
+        pEnt?.classList.add("oculto");
+        sincronizarEstadosBotonesMenu({ asegurarAlgoVisible: true });
+        return;
+      }
+      const ordenPref = [ultimaFichaActiva, "tecnica", "ejecutiva", "entrega"].filter(
+        (v, idx, arr) => v && arr.indexOf(v) === idx
+      );
+      const permisoPorFicha = {
+        tecnica: "ficha_tecnica",
+        ejecutiva: "ficha_ejecutiva",
+        entrega: "ficha_entrega"
+      };
+      const destino = ordenPref.find((k) => tienePermiso(permisoPorFicha[k]));
+      if (!destino) {
+        alert("Tu perfil no tiene permisos habilitados para visualizar fichas de obra.");
+        return;
+      }
+      mostrarVistaPrincipal(destino);
     });
   }
 
@@ -3805,10 +3865,15 @@ function sincronizarEstadosBotonesMenu({ asegurarAlgoVisible = true } = {}) {
     document.getElementById(btnId)?.classList.toggle("activo", abierto);
   });
 
-  if (estaPanelVisible(document.getElementById("fichaEjecutiva"))) {
-    vistaActual = "ejecutiva";
-  } else if (estaPanelVisible(document.getElementById("fichaTecnica"))) {
+  if (estaPanelVisible(document.getElementById("fichaTecnica"))) {
     vistaActual = "tecnica";
+    ultimaFichaActiva = "tecnica";
+  } else if (estaPanelVisible(document.getElementById("fichaEjecutiva"))) {
+    vistaActual = "ejecutiva";
+    ultimaFichaActiva = "ejecutiva";
+  } else if (estaPanelVisible(document.getElementById("panelFichaEntregaFVR"))) {
+    vistaActual = "entrega";
+    ultimaFichaActiva = "entrega";
   } else {
     vistaActual = "mapa";
   }
@@ -3835,7 +3900,8 @@ export function mostrarVistaPrincipal(vista, { soloInicio = false } = {}) {
   let destino = vista || "mapa";
   if (destino === "ejecutiva" && !tienePermiso("ficha_ejecutiva")) destino = "mapa";
   if (destino === "tecnica" && !tienePermiso("ficha_tecnica")) destino = "mapa";
-  if ((destino === "ejecutiva" || destino === "tecnica") && !obraActual) {
+  if (destino === "entrega" && !tienePermiso("ficha_entrega")) destino = "mapa";
+  if ((destino === "ejecutiva" || destino === "tecnica" || destino === "entrega") && !obraActual) {
     alert("Selecciona primero una obra en el desplegable superior o en el mapa.");
     document.getElementById("selectorObra")?.focus();
     destino = "mapa";
@@ -3854,23 +3920,43 @@ export function mostrarVistaPrincipal(vista, { soloInicio = false } = {}) {
     actualizarMapa();
     renderizarResumenMapaInicio();
   } else if (destino === "ejecutiva") {
+    ultimaFichaActiva = "ejecutiva";
     if (!multivistaActiva) {
       inicioMapaActivo = false;
       aplicarVisibilidadInicioMapa();
       cerrarPanelesSecundarios(["fichaEjecutiva"]);
     }
     document.getElementById("fichaEjecutiva")?.classList.remove("oculto");
+    window.FVR_FICHA_MAESTRA?.renderizar?.(obraActual);
     if (inicioMapaActivo) {
       modoMapa = "obra";
       actualizarMapa();
     }
   } else if (destino === "tecnica") {
+    ultimaFichaActiva = "tecnica";
     if (!multivistaActiva) {
       inicioMapaActivo = false;
       aplicarVisibilidadInicioMapa();
       cerrarPanelesSecundarios(["fichaTecnica"]);
     }
     document.getElementById("fichaTecnica")?.classList.remove("oculto");
+    window.FVR_FICHA_TECNICA?.renderizar?.(obraActual);
+    if (inicioMapaActivo) {
+      modoMapa = "obra";
+      actualizarMapa();
+    }
+  } else if (destino === "entrega") {
+    ultimaFichaActiva = "entrega";
+    if (!multivistaActiva) {
+      inicioMapaActivo = false;
+      aplicarVisibilidadInicioMapa();
+      cerrarPanelesSecundarios(["panelFichaEntregaFVR"]);
+    }
+    const pEnt = document.getElementById("panelFichaEntregaFVR");
+    if (pEnt) {
+      pEnt.classList.remove("oculto");
+      window.FVR_FICHA_ENTREGA?.renderizar?.(obraActual);
+    }
     if (inicioMapaActivo) {
       modoMapa = "obra";
       actualizarMapa();
@@ -4444,16 +4530,45 @@ async function cargarDatosPrivadosSistema() {
           multivistaActiva = true; // Permite abrir múltiples paneles restaurados sin que se cierren entre sí
 
           botonesARestaurar.forEach((btnId) => {
+            if (btnId === "btnVistaFichas") {
+              const pref = estadoGuardado.ultimaFichaActiva || "tecnica";
+              if (obraActual) {
+                if (pref === "ejecutiva" && tienePermiso("ficha_ejecutiva")) {
+                  ultimaFichaActiva = "ejecutiva";
+                  document.getElementById("fichaEjecutiva")?.classList.remove("oculto");
+                  window.FVR_FICHA_MAESTRA?.renderizar?.(obraActual, { forzarRecarga: true });
+                } else if (pref === "entrega" && tienePermiso("ficha_entrega")) {
+                  ultimaFichaActiva = "entrega";
+                  document.getElementById("panelFichaEntregaFVR")?.classList.remove("oculto");
+                  window.FVR_FICHA_ENTREGA?.renderizar?.(obraActual, { forzarRecarga: true });
+                } else if (tienePermiso("ficha_tecnica")) {
+                  ultimaFichaActiva = "tecnica";
+                  document.getElementById("fichaTecnica")?.classList.remove("oculto");
+                  window.FVR_FICHA_TECNICA?.renderizar?.(obraActual, { forzarRecarga: true });
+                }
+              }
+              return;
+            }
             if (btnId === "btnVistaEjecutiva") {
               if (obraActual && tienePermiso("ficha_ejecutiva")) {
+                ultimaFichaActiva = "ejecutiva";
                 document.getElementById("fichaEjecutiva")?.classList.remove("oculto");
               }
               return;
             }
             if (btnId === "btnVistaTecnica") {
               if (obraActual && tienePermiso("ficha_tecnica")) {
+                ultimaFichaActiva = "tecnica";
                 document.getElementById("fichaTecnica")?.classList.remove("oculto");
                 window.FVR_FICHA_TECNICA?.renderizar?.(obraActual, { forzarRecarga: true });
+              }
+              return;
+            }
+            if (btnId === "btnVistaEntregaPresidencial") {
+              if (obraActual && tienePermiso("ficha_entrega")) {
+                ultimaFichaActiva = "entrega";
+                document.getElementById("panelFichaEntregaFVR")?.classList.remove("oculto");
+                window.FVR_FICHA_ENTREGA?.renderizar?.(obraActual, { forzarRecarga: true });
               }
               return;
             }
