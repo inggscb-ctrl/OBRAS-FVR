@@ -964,6 +964,8 @@ function inyectarEstiloBarraConMunicipio() {
       z-index: 1200 !important;
       display: flex !important;
       align-items: center !important;
+      justify-content: flex-start !important;
+      flex-wrap: nowrap !important;
       gap: 12px !important;
     }
     header.topbar h1,
@@ -1115,7 +1117,7 @@ function inyectarEstiloBarraConMunicipio() {
       display: none !important;
     }
     #barraBotonesHeader > button {
-      display: flex !important;
+      display: flex;
       align-items: center !important;
       justify-content: flex-start !important;
       gap: 11px !important;
@@ -1125,6 +1127,7 @@ function inyectarEstiloBarraConMunicipio() {
       margin: 0 !important;
       border: none !important;
       border-bottom: none !important;
+      outline: none !important;
       border-radius: 9px !important;
       background: transparent !important;
       background-image: none !important;
@@ -1139,20 +1142,30 @@ function inyectarEstiloBarraConMunicipio() {
       cursor: pointer !important;
       transition: background 0.13s ease, color 0.13s ease !important;
     }
+    /* Respetar estrictamente permisos de usuario/rol y elementos ocultos */
+    header.topbar #barraBotonesHeader > button.oculto,
+    header.topbar #barraBotonesHeader > button.fvr-perm-oculto,
+    header.topbar #barraBotonesHeader > button[style*="display: none"],
+    header.topbar #barraBotonesHeader > button[style*="display:none"] {
+      display: none !important;
+    }
     #barraBotonesHeader > button::before,
     #barraBotonesHeader > button::after {
       content: none !important;
       display: none !important;
     }
-    #barraBotonesHeader > button:hover {
+    header.topbar #barraBotonesHeader.menu-abierto > button:hover {
       background: #f8fafc !important;
       color: #0f2c59 !important;
+      border: none !important;
+      box-shadow: none !important;
     }
-    #barraBotonesHeader > button.activo {
+    header.topbar #barraBotonesHeader.menu-abierto > button.activo {
       background: #eff6ff !important;
       color: #0f2c59 !important;
       font-weight: 700 !important;
       border: none !important;
+      outline: none !important;
       box-shadow: none !important;
     }
     #barraBotonesHeader > button .fvr-nav-ico {
@@ -1676,6 +1689,10 @@ function adaptarTopbarLimpia() {
       topbar.appendChild(secLbl);
     }
   }
+  const estConn = document.getElementById("estadoConexion");
+  if (estConn && estConn.parentElement !== topbar) {
+    topbar.appendChild(estConn);
+  }
 }
 
 const GRUPOS_MENU_FVR = [
@@ -1714,7 +1731,7 @@ function organizarMenuPorCategorias() {
     const esBtnVisibleEnMenu = (b) => {
       if (!b || b.parentElement !== barra) return false;
       if (b.id === "btnImprimir" || b.id === "btnVistaEjecutiva" || b.id === "btnVistaTecnica" || b.id === "btnVistaEntregaPresidencial") return false;
-      if (b.style.display === "none" || b.classList.contains("oculto")) return false;
+      if (b.style.display === "none" || b.classList.contains("oculto") || b.classList.contains("fvr-perm-oculto")) return false;
       return true;
     };
 
@@ -4931,7 +4948,7 @@ function inicializarEventos() {
       setTimeout(() => {
         Object.entries(MAPA_BOTON_PANELES_MENU).forEach(([btnId, panelIds]) => {
           const b = document.getElementById(btnId);
-          if (b && (b.style.display === "none" || b.classList.contains("oculto"))) {
+          if (b && (b.style.display === "none" || b.classList.contains("oculto") || b.classList.contains("fvr-perm-oculto"))) {
             panelIds.forEach((pid) => document.getElementById(pid)?.classList.add("oculto"));
           }
         });

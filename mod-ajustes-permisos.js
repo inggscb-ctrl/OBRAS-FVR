@@ -369,25 +369,51 @@ function aplicarVisibilidadDinamicaBotones() {
   const auth = obtenerAuth();
   const { mapa } = calcularPermisosEfectivos();
 
+  const ocultarBtnMenu = (el, visible) => {
+    if (!el) return;
+    el.style.display = visible ? "" : "none";
+    el.classList.toggle("fvr-perm-oculto", !visible);
+  };
+
   for (const attr of ATRIBUTOS_CATALOGO) {
     const permitido = Boolean(mapa[attr.clave]);
     for (const btnId of attr.btnIds) {
-      const el = document.getElementById(btnId);
-      if (el) {
-        el.style.display = permitido ? "" : "none";
-      }
+      ocultarBtnMenu(document.getElementById(btnId), permitido);
     }
   }
 
   // Botón unificado "Fichas": visible si el usuario tiene acceso a al menos una de las 3 fichas
   const puedeAlgunaFicha = Boolean(mapa.ficha_tecnica || mapa.ficha_ejecutiva || mapa.ficha_entrega);
-  const btnFichasUnif = document.getElementById("btnVistaFichas");
-  if (btnFichasUnif) {
-    btnFichasUnif.style.display = puedeAlgunaFicha ? "" : "none";
-  }
+  ocultarBtnMenu(document.getElementById("btnVistaFichas"), puedeAlgunaFicha);
   ["btnVistaEjecutiva", "btnVistaTecnica", "btnVistaEntregaPresidencial"].forEach((oldId) => {
-    const oldEl = document.getElementById(oldId);
-    if (oldEl) oldEl.style.display = "none";
+    ocultarBtnMenu(document.getElementById(oldId), false);
+  });
+
+  // Cerrar de inmediato cualquier panel abierto cuyo permiso no corresponda al usuario/rol actual
+  const PANELES_POR_PERMISO = {
+    sala_situacional: ["panelSalaSituacional"],
+    dashboard: ["panelDashboardEstadal"],
+    crear_obra: ["panelNuevaObra"],
+    asignar_supervisores: ["panelAsignarSupervisoresFVR"],
+    editar_obra: ["panelEditarObraGeneral"],
+    sin_etiqueta: ["panelSinEtiquetaGris"],
+    lista_negra: ["panelListaNegraFVR"],
+    avances: ["panelAvancesSemanales"],
+    reportes_rapidos: ["panelReportesRapidosFVR"],
+    fotos: ["panelFotosObra", "panelGestionFotos"],
+    cronograma: ["panelCronogramaAlertas"],
+    expedientes: ["panelExpedientesFVR"],
+    partidas: ["panelPartidasFVR"],
+    oac: ["panelOACFVR"],
+    psicosocial: ["panelPsicosocialFVR"],
+    entes_procura: ["panelEntesProcuraFVR"],
+    directorio: ["panelDirectorioFVR"],
+    personalizar: ["panelPersonalizar"]
+  };
+  Object.entries(PANELES_POR_PERMISO).forEach(([claveP, idsPaneles]) => {
+    if (!mapa[claveP]) {
+      idsPaneles.forEach((pid) => document.getElementById(pid)?.classList.add("oculto"));
+    }
   });
 
   const estApp = window.FVR_APP?.obtenerEstado?.();
@@ -404,18 +430,18 @@ function aplicarVisibilidadDinamicaBotones() {
   const enModoSuperAdmin = Boolean(
     auth.esSuperAdmin && String(auth.rolEfectivo || "").toUpperCase() === "SUPER_ADMIN"
   );
-  const btnAtrib = document.getElementById("btnTogglePermisosAdmin");
-  if (btnAtrib) {
-    btnAtrib.style.display = enModoSuperAdmin ? "" : "none";
-  }
+  ocultarBtnMenu(document.getElementById("btnTogglePermisosAdmin"), enModoSuperAdmin);
   if (!enModoSuperAdmin) {
     document.getElementById("panelPermisosSuperAdmin")?.classList.add("oculto");
   }
 
   const btnOldRep = document.getElementById("btnToggleReporte");
   if (btnOldRep && document.getElementById("btnToggleAvancesSemanales")) {
-    btnOldRep.style.display = "none";
+    ocultarBtnMenu(btnOldRep, false);
   }
+
+  // Reorganizar categorías del menú lateral para ocultar encabezados sin opciones visibles
+  window.FVR_APP?.organizarMenu?.();
 
   ["topTitulo", "ejTituloInst"].forEach((id) => {
     const el = document.getElementById(id);
