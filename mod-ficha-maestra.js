@@ -247,6 +247,14 @@ function calcularPlazoObraFM(fechaISO, estatusCls, avanceNum) {
   return { texto: `Vencido hace ${venc} d`, cls: "vencido" };
 }
 
+function limpiarTextoEtiquetaFM(txt) {
+  return String(txt || "")
+    .replace(/\s*\(\s*CPH\s*\)/gi, "")
+    .replace(/\bCPH\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 function evaluarEstadoCertificadoFM(obra, bloqueSelObj, avanceMostrado) {
   const est = String(obra?.estatus || "").toLowerCase();
   const tieneFechaEntrega = Boolean(
@@ -289,6 +297,8 @@ let togglesFicha = leerTogglesGuardados();
 let configObraCache = new Map();
 let avancesBloquesObraCache = new Map();
 let extrasFichaObraCache = new Map();
+let zoomModoFM = "FIT"; // "FIT" (autoajustado a pantalla) o número (ej. 1, 1.25, 1.5)
+let fmStageResizeObs = null;
 let bloqueVistaFicha = "CONSOLIDADO";
 let configVistaAbiertoFM = false;
 let bloqueSeleccionadoCargador = null;
@@ -614,12 +624,12 @@ async function cargarExtrasFichaEjecutiva(obraId, forzar = false) {
     const [rObra, rBloques] = await Promise.all([
       supabase
         .from("obras")
-        .select("estado_obra, fecha_culminacion, fecha_culminacion_proyectada, fecha_entrega, cantidad_personal, cantidad_frentes_trabajo, trabajadores_comunidad, comuna, consejo_comunal, condominio, vocera_comunal, situacion_familias")
+        .select("estado_obra, fecha_culminacion, fecha_culminacion_proyectada, fecha_entrega, fecha_inspeccion_habitabilidad, cantidad_personal, cantidad_frentes_trabajo, trabajadores_comunidad, comuna, consejo_comunal, condominio, vocera_comunal, situacion_familias")
         .eq("id", oid)
         .maybeSingle(),
       supabase
         .from("seguimiento_edificaciones_bloques")
-        .select("id, bloque, tipo_unidad, etiqueta_habitabilidad, n_modulos, unidades_total, unidades_culminadas, unidades_entregadas, familias_carpas, personas_carpas, familias_refugio_solidario, personas_refugio_solidario, familias_campamento, personas_campamento, situacion_familias, comuna, consejo_comunal, condominio")
+        .select("id, bloque, tipo_unidad, etiqueta_habitabilidad, fecha_inspeccion_habitabilidad, fecha_ultima_entrega, n_modulos, unidades_total, unidades_culminadas, unidades_entregadas, familias_carpas, personas_carpas, familias_refugio_solidario, personas_refugio_solidario, familias_campamento, personas_campamento, situacion_familias, comuna, consejo_comunal, condominio")
         .eq("id_obra", oid)
         .order("id", { ascending: true })
     ]);
@@ -687,15 +697,16 @@ function inyectarEstilosFichaMaestra() {
     #fichaEjecutiva.ficha-maestra-activa:not(.oculto) {
       display: block !important;
       padding: 0 !important;
-      overflow: hidden !important;
+      overflow: visible !important;
       border: 1px solid #cbd5e1 !important;
       border-radius: 12px !important;
-      background: #ffffff !important;
+      background: #e2e8f0 !important;
     }
     .fm-toolbar {
       padding: 10px 14px;
       background: #ffffff;
       border-bottom: 1px solid #e2e8f0;
+      border-radius: 12px 12px 0 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -703,29 +714,97 @@ function inyectarEstilosFichaMaestra() {
       gap: 10px;
       font-size: 0.78rem;
     }
+    .fm-zoom-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 4px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+    }
+    .fm-zoom-btn {
+      border: none;
+      background: transparent;
+      color: #042D5D;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      line-height: 1.1;
+    }
+    .fm-zoom-btn:hover {
+      background: #e2e8f0;
+    }
+    .fm-zoom-btn.activo {
+      background: #042D5D;
+      color: #ffffff;
+    }
+    .fm-zoom-pct {
+      font-size: 0.70rem;
+      font-weight: 800;
+      color: #334155;
+      min-width: 38px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================================================
+       VISOR WYSIWYG 16:9 — IDÉNTICO EN PANTALLA Y EN IMPRESIÓN (1344 × 756 px)
+       ========================================================================= */
+    .fm-stage-viewport {
+      width: 100%;
+      padding: 14px;
+      background: #e2e8f0;
+      border-radius: 0 0 12px 12px;
+      overflow-x: auto;
+      overflow-y: visible;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      box-sizing: border-box;
+    }
+    .fm-stage-viewport.zoom-scroll {
+      justify-content: flex-start;
+    }
+    .fm-stage-scaler {
+      position: relative;
+      flex-shrink: 0;
+      width: 1344px;
+      height: 756px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #ffffff;
+    }
 
     .fm-lamina, .fm-lamina * {
       box-sizing: border-box;
     }
     .fm-lamina {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1344px;
+      height: 756px;
+      transform-origin: top left;
       display: flex;
       flex-direction: column;
       background-color: #f4f7fa;
-      background-image: url("./fondo-ficha-ejecutiva.jpg?v=35");
-      background-size: 100% 100%;
+      background-image: url("./fondo-ficha-ejecutiva.jpg?v=36");
+      background-size: 1344px 756px;
       background-position: top left;
       background-repeat: no-repeat;
       color: #000000;
       font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      min-height: 710px;
-      line-height: 1.24;
+      line-height: 1.22;
       -webkit-font-smoothing: antialiased;
+      overflow: hidden;
     }
 
     /* =========================================================================
-       OPCIÓN 2: CABEZAL BLANCO INSTITUCIONAL + ONDA CURVA + PANEL DERECHO AZUL
+       ZONA 1: CABEZAL BLANCO SUPERIOR (y = 0 .. 112px, SIEMPRE ENCIMA DE LA ONDA)
        ========================================================================= */
     header.fm-top-masthead {
       position: relative;
@@ -734,9 +813,9 @@ function inyectarEstilosFichaMaestra() {
       box-shadow: none;
       background: transparent;
       color: #000000;
-      width: 100%;
-      flex: 0 0 15.6%;
-      min-height: 108px;
+      width: 1344px;
+      height: 112px;
+      flex: 0 0 112px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -745,18 +824,19 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      padding: 8px 22px 10px;
+      gap: 16px;
+      padding: 8px 24px 6px;
+      height: 100%;
     }
     .fm-mast-left {
       display: flex;
       align-items: center;
       gap: 15px;
-      flex: 1.38;
+      flex: 1.42;
       min-width: 0;
     }
     .fm-mast-logo {
-      height: 62px;
+      height: 64px;
       width: auto;
       display: block;
       object-fit: contain;
@@ -770,84 +850,93 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
       margin-bottom: 3px;
     }
     .fm-estado-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
       padding: 2px 9px;
       border-radius: 4px;
       background: #042D5D;
       color: #ffffff;
       font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
-      font-size: 0.70rem;
+      font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.55px;
+      letter-spacing: 0.5px;
       text-transform: uppercase;
       line-height: 1.2;
+      white-space: nowrap;
     }
     .fm-mast-estado {
       font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.74rem;
+      font-size: 11.5px;
       font-weight: 600;
       letter-spacing: 0.5px;
       color: #06295C;
       text-transform: uppercase;
       line-height: 1.15;
+      white-space: nowrap;
     }
     .fm-mast-ident h1 {
       margin: 1px 0 3px !important;
       padding: 0 !important;
       font-family: "Montserrat", "Plus Jakarta Sans", sans-serif !important;
-      font-size: 1.50rem !important;
+      font-size: 22px !important;
       font-weight: 800 !important;
-      letter-spacing: -0.2px;
+      letter-spacing: -0.25px;
       color: #042D5D !important;
       line-height: 1.06 !important;
       text-transform: uppercase;
       text-shadow: none !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .fm-obra-ubi-line {
       display: flex;
       align-items: center;
       gap: 5px;
-      font-size: 0.70rem;
+      font-size: 11px;
       font-weight: 600;
       color: #000000;
       text-transform: uppercase;
       line-height: 1.18;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .fm-obra-ubi-line svg {
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       color: #073362;
       flex-shrink: 0;
       display: block;
     }
+    .fm-obra-ubi-line span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
-    /* Actores en el cabezal blanco: etiqueta normal + valor en negro negrita sin cortes bruscos */
+    /* Actores en el cabezal blanco */
     .fm-actores-strip {
-      flex: 0.98;
-      min-width: 225px;
-      max-width: 375px;
+      flex: 0.96;
+      min-width: 245px;
+      max-width: 390px;
       padding: 2px 14px;
       border-left: 1.5px solid #cbd5e1;
       display: flex;
       flex-direction: column;
       gap: 3px;
-      font-size: 0.68rem;
+      font-size: 10.8px;
       font-weight: 500;
       line-height: 1.22;
       color: #111827;
       text-transform: uppercase;
     }
     .fm-actor-row {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
+      white-space: nowrap;
       overflow: hidden;
+      text-overflow: ellipsis;
     }
     .fm-actor-row span {
       font-weight: 500;
@@ -864,7 +953,7 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       align-items: center;
       gap: 14px;
-      padding-left: 16px;
+      padding-left: 14px;
       border-left: 1.5px solid #cbd5e1;
       flex-shrink: 0;
     }
@@ -877,19 +966,19 @@ function inyectarEstilosFichaMaestra() {
     .fm-fecha-item {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       color: #000000;
     }
     .fm-fecha-item svg {
-      width: 27px;
-      height: 27px;
+      width: 26px;
+      height: 26px;
       color: #073362;
       flex-shrink: 0;
       display: block;
     }
     .fm-fecha-item small {
       display: block;
-      font-size: 0.62rem;
+      font-size: 9.8px;
       font-weight: 500;
       letter-spacing: 0.2px;
       color: #111827 !important;
@@ -899,78 +988,82 @@ function inyectarEstilosFichaMaestra() {
     .fm-fecha-item strong {
       display: block;
       font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
-      font-size: 1.02rem;
+      font-size: 15.5px;
       font-weight: 800;
       color: #000000 !important;
       letter-spacing: 0.1px;
       line-height: 1.15;
     }
 
-    /* Onda curva integrada directamente en fondo-ficha-ejecutiva.jpg */
-
-    /* ================= CUERPO: ÁREA IZQUIERDA (75.15%) + PANEL DERECHO AZUL (24.85%) ================= */
+    /* =========================================================================
+       ZONA 2: CUERPO (y = 112 .. 756px -> 644px exactos)
+       Izquierda 1010px (75.15%) | Derecha 334px (24.85%)
+       ========================================================================= */
     .fm-body-row {
       display: flex;
       align-items: stretch;
-      width: 100%;
-      flex: 1;
+      width: 1344px;
+      height: 644px;
+      flex: 0 0 644px;
       background: transparent;
     }
 
-    /* COLUMNA PRINCIPAL IZQUIERDA (alineada 1:1 con x = 75.15% del fondo) */
+    /* COLUMNA PRINCIPAL IZQUIERDA (padding-top: 66px -> y=178px, 15px libre debajo de la onda!) */
     .fm-main {
-      flex: 0 0 75.15%;
-      width: 75.15%;
-      max-width: 75.15%;
+      flex: 0 0 1010px;
+      width: 1010px;
+      height: 644px;
       min-width: 0;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 44px 18px 15px 18px;
-      gap: 10px;
+      padding: 66px 16px 12px 18px;
+      gap: 7px;
       background: transparent;
+      overflow: hidden;
     }
     .fm-main-top {
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 7px;
       min-height: 0;
     }
     .fm-sec-block {
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 5px;
     }
     .fm-sec-fotos {
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 5px;
       min-height: 0;
     }
 
-    /* 4 TARJETAS KPI: ÍCONOS EXACTOS SIN RECUADRO + NÚMEROS CENTRADOS */
+    /* 4 TARJETAS KPI */
     .fm-metas-4 {
       display: flex;
-      gap: 10px;
+      gap: 9px;
+      flex-shrink: 0;
     }
     .fm-meta-card {
       flex: 1;
       min-width: 0;
       background: #ffffff;
       border: 1px solid #dce6f0;
-      border-radius: 10px;
-      padding: 11px 11px;
+      border-radius: 9px;
+      padding: 7px 9px;
       display: flex;
       align-items: center;
-      gap: 10px;
-      box-shadow: 0 2px 6px rgba(2, 66, 130, 0.05);
+      gap: 8px;
+      box-shadow: 0 2px 5px rgba(2, 66, 130, 0.05);
     }
     .fm-meta-ico {
-      width: 42px;
-      height: 42px;
+      width: 36px;
+      height: 36px;
       color: #073362;
       display: flex;
       align-items: center;
@@ -978,8 +1071,8 @@ function inyectarEstilosFichaMaestra() {
       flex-shrink: 0;
     }
     .fm-meta-ico svg {
-      width: 42px;
-      height: 42px;
+      width: 36px;
+      height: 36px;
       display: block;
     }
     .fm-meta-txt {
@@ -989,27 +1082,27 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-meta-txt small {
       display: block;
-      font-size: 0.66rem;
+      font-size: 9.8px;
       font-weight: 700;
       color: #000000 !important;
       text-transform: uppercase;
-      line-height: 1.18;
+      line-height: 1.15;
     }
     .fm-meta-txt strong {
       display: block;
       font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
-      font-size: 1.56rem;
+      font-size: 22px;
       font-weight: 800;
       color: #000000 !important;
-      line-height: 1.08;
-      margin: 2px 0 2px;
+      line-height: 1.06;
+      margin: 2px 0 1px;
       font-variant-numeric: tabular-nums;
       text-align: center;
     }
     .fm-meta-txt span {
       display: block;
-      font-size: 0.63rem;
-      font-weight: 400;
+      font-size: 9.6px;
+      font-weight: 500;
       color: #111827;
       line-height: 1.15;
       white-space: nowrap;
@@ -1017,93 +1110,95 @@ function inyectarEstilosFichaMaestra() {
       text-overflow: ellipsis;
     }
 
-    /* FRANJAS DIVISORIAS DE SECCIÓN EN #024282 */
+    /* FRANJAS DIVISORIAS DE SECCIÓN */
     .fm-comp-banner {
       background: linear-gradient(95deg, #033F7B 0%, #085A9D 100%);
       color: #ffffff;
-      padding: 5px 12px;
+      padding: 4px 11px;
       border-radius: 6px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.75rem;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.35px;
+      letter-spacing: 0.3px;
       text-transform: uppercase;
+      flex-shrink: 0;
     }
     .fm-comp-banner-l {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
     }
     .fm-comp-banner-l svg {
-      width: 17px;
-      height: 17px;
+      width: 15px;
+      height: 15px;
       color: #ffffff;
       flex-shrink: 0;
       display: block;
     }
     .fm-comp-banner-r {
-      font-size: 0.67rem;
+      font-size: 10px;
       color: #EEFFFF;
       font-weight: 500;
-      letter-spacing: 0.35px;
+      letter-spacing: 0.3px;
     }
 
-    /* 5 COMPONENTES: CABECERA EN 1 LÍNEA (PORCENTAJE AL LADO DEL NOMBRE) + BARRAS Y COLORES ORIGINALES */
+    /* 5 COMPONENTES: CABECERA EN 1 LÍNEA + 5 ACTIVIDADES + PIE */
     .fm-comp-grid {
       display: flex;
-      gap: 8px;
+      gap: 7px;
+      flex-shrink: 0;
     }
     .fm-comp-col {
       flex: 1;
       min-width: 0;
       background: #ffffff;
       border: 1px solid #d7e2ed;
-      border-radius: 9px;
+      border-radius: 8px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04);
     }
     .fm-comp-col.inactivo {
       opacity: 0.45;
     }
     .fm-comp-hdr {
       color: #ffffff;
-      padding: 6px 8px;
+      padding: 5px 7px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 5px;
+      gap: 4px;
     }
     .fm-comp-hdr-l {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       min-width: 0;
       flex: 1;
     }
     .fm-comp-hdr-ico {
-      width: 19px;
-      height: 19px;
+      width: 16px;
+      height: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
     .fm-comp-hdr-ico svg {
-      width: 19px;
-      height: 19px;
+      width: 16px;
+      height: 16px;
       color: #ffffff;
       display: block;
     }
     .fm-comp-hdr-nom {
       display: block;
-      font-size: 0.68rem;
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: 0.2px;
+      letter-spacing: 0.15px;
       text-transform: uppercase;
       white-space: nowrap;
       overflow: hidden;
@@ -1112,7 +1207,7 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-comp-hdr-pct {
       display: block;
-      font-size: 0.78rem;
+      font-size: 11px;
       font-weight: 900;
       line-height: 1.1;
       white-space: nowrap;
@@ -1120,17 +1215,18 @@ function inyectarEstilosFichaMaestra() {
       font-variant-numeric: tabular-nums;
     }
     .fm-comp-body {
-      padding: 8px 9px;
+      padding: 5px 7px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 3.5px;
       flex: 1;
     }
     .fm-act-row {
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 0.67rem;
+      gap: 4px;
+      font-size: 9.8px;
+      line-height: 1.18;
     }
     .fm-act-row.na {
       opacity: 0.42;
@@ -1145,9 +1241,9 @@ function inyectarEstilosFichaMaestra() {
       text-overflow: ellipsis;
     }
     .fm-act-track {
-      width: 44px;
+      width: 40px;
       flex-shrink: 0;
-      height: 7px;
+      height: 6px;
       border-radius: 999px;
       background: #e2e8f0;
       overflow: hidden;
@@ -1161,14 +1257,14 @@ function inyectarEstilosFichaMaestra() {
       color: #000000;
       font-variant-numeric: tabular-nums;
       text-align: right;
-      width: 29px;
+      width: 26px;
       flex-shrink: 0;
     }
     .fm-comp-aporte {
-      font-size: 0.61rem;
+      font-size: 9px;
       font-weight: 500;
       color: #111827;
-      padding: 4px 8px;
+      padding: 3px 7px;
       background: #ffffff;
       border-top: 1px solid #e2e8f0;
       display: flex;
@@ -1179,25 +1275,25 @@ function inyectarEstilosFichaMaestra() {
       color: #000000;
     }
 
-    /* REGISTRO FOTOGRÁFICO (HASTA 6 FOTOS EN 1 FILA — LLENA EL ALTO DISPONIBLE SIN HUECO BLANCO) */
+    /* REGISTRO FOTOGRÁFICO (6 FOTOS EN 1 FILA — AJUSTA AL ALTO LIBRE SIN DESBORDAR) */
     .fm-fotos-grid {
       flex: 1;
       display: flex;
       align-items: stretch;
-      gap: 8px;
-      min-height: 132px;
+      gap: 7px;
+      min-height: 86px;
+      max-height: 124px;
     }
     .fm-foto-item {
       flex: 1;
       min-width: 0;
       position: relative;
-      min-height: 132px;
       height: 100%;
-      border-radius: 8px;
+      border-radius: 7px;
       overflow: hidden;
       background: #dbe4ee;
       border: 1px solid #cbd5e1;
-      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.07);
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06);
     }
     .fm-foto-item img {
       width: 100%;
@@ -1210,9 +1306,9 @@ function inyectarEstilosFichaMaestra() {
       position: absolute;
       left: 5px;
       top: 5px;
-      padding: 1.5px 7px;
+      padding: 1.5px 6px;
       border-radius: 4px;
-      font-size: 0.57rem;
+      font-size: 8.5px;
       font-weight: 800;
       color: #ffffff;
       background: rgba(2, 66, 130, 0.90);
@@ -1222,8 +1318,8 @@ function inyectarEstilosFichaMaestra() {
       left: 0;
       right: 0;
       bottom: 0;
-      padding: 3px 6px;
-      font-size: 0.59rem;
+      padding: 2.5px 5px;
+      font-size: 8.8px;
       font-weight: 700;
       color: #ffffff;
       background: linear-gradient(180deg, rgba(2, 66, 130, 0) 0%, rgba(2, 66, 130, 0.88) 45%);
@@ -1232,39 +1328,40 @@ function inyectarEstilosFichaMaestra() {
       text-overflow: ellipsis;
     }
 
-    /* FRANJA DE 3 TARJETAS DE GESTIÓN EJECUTIVA (ENTRE FOTOS E IMPACTO SOCIAL) */
+    /* FRANJA DE 3 TARJETAS DE GESTIÓN EJECUTIVA */
     .fm-extra-3 {
       display: flex;
-      gap: 9px;
+      gap: 8px;
       align-items: stretch;
+      flex-shrink: 0;
     }
     .fm-ex-card {
       flex: 1;
       min-width: 0;
       background: #ffffff;
       border: 1px solid #dce6f0;
-      border-radius: 10px;
-      padding: 8px 10px;
-      box-shadow: 0 2px 6px rgba(2, 66, 130, 0.05);
+      border-radius: 9px;
+      padding: 6px 9px;
+      box-shadow: 0 2px 5px rgba(2, 66, 130, 0.05);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 5px;
+      gap: 4px;
     }
     .fm-ex-hdr {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding-bottom: 4px;
+      padding-bottom: 3px;
       border-bottom: 1px solid #e2e8f0;
     }
     .fm-ex-title {
       font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
-      font-size: 0.63rem;
+      font-size: 9.5px;
       font-weight: 800;
       color: #042D5D;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.25px;
       text-transform: uppercase;
       white-space: nowrap;
       overflow: hidden;
@@ -1273,11 +1370,11 @@ function inyectarEstilosFichaMaestra() {
     .fm-ex-pill {
       display: inline-flex;
       align-items: center;
-      padding: 1.5px 7px;
+      padding: 1.5px 6px;
       border-radius: 999px;
-      font-size: 0.58rem;
+      font-size: 8.8px;
       font-weight: 800;
-      letter-spacing: 0.25px;
+      letter-spacing: 0.2px;
       text-transform: uppercase;
       white-space: nowrap;
       flex-shrink: 0;
@@ -1294,10 +1391,10 @@ function inyectarEstilosFichaMaestra() {
     .fm-ex-body {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      font-size: 0.66rem;
+      gap: 3px;
+      font-size: 10px;
       color: #111827;
-      line-height: 1.22;
+      line-height: 1.2;
     }
     .fm-ex-kv {
       display: flex;
@@ -1332,7 +1429,7 @@ function inyectarEstilosFichaMaestra() {
       border-radius: 5px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      font-size: 0.61rem;
+      font-size: 9.2px;
       font-weight: 700;
       color: #000000;
       white-space: nowrap;
@@ -1351,7 +1448,7 @@ function inyectarEstilosFichaMaestra() {
     .fm-ex-dot.GRIS { background: #94a3b8; }
     .fm-ex-dot.NEGRO { background: #0f172a; }
     .fm-ex-foot-note {
-      font-size: 0.61rem;
+      font-size: 9.2px;
       color: #334155;
       padding-top: 3px;
       border-top: 1px dashed #e2e8f0;
@@ -1378,24 +1475,25 @@ function inyectarEstilosFichaMaestra() {
       border: none;
       background: transparent;
       padding: 0;
+      flex-shrink: 0;
     }
     .fm-imp-kpis {
       width: 100%;
       background: #ffffff;
       border: 1px solid #dce6f0;
-      border-radius: 10px;
-      box-shadow: 0 2px 6px rgba(2, 66, 130, 0.05);
+      border-radius: 9px;
+      box-shadow: 0 2px 5px rgba(2, 66, 130, 0.05);
       display: flex;
       align-items: center;
-      padding: 10px 12px;
+      padding: 7px 10px;
     }
     .fm-imp-dato {
       flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 11px;
-      padding: 0 12px;
+      gap: 10px;
+      padding: 0 10px;
       border-right: 1px solid #cbd5e1;
     }
     .fm-imp-dato:last-child {
@@ -1409,8 +1507,8 @@ function inyectarEstilosFichaMaestra() {
       flex-shrink: 0;
     }
     .fm-imp-ico svg {
-      width: 40px;
-      height: 40px;
+      width: 34px;
+      height: 34px;
       display: block;
     }
     .fm-imp-txt {
@@ -1418,7 +1516,7 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-imp-txt small {
       display: block;
-      font-size: 0.67rem;
+      font-size: 9.8px;
       font-weight: 700;
       color: #000000 !important;
       text-transform: uppercase;
@@ -1428,34 +1526,39 @@ function inyectarEstilosFichaMaestra() {
     .fm-imp-txt strong {
       display: block;
       font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
-      font-size: 1.60rem;
+      font-size: 23px;
       font-weight: 800;
       color: #000000 !important;
       line-height: 1.05;
       font-variant-numeric: tabular-nums;
     }
 
-    /* ================= PANEL EJECUTIVO DERECHO (alineado 1:1 con x = 24.85% del fondo) ================= */
+    /* =========================================================================
+       PANEL EJECUTIVO DERECHO AZUL (334px = 24.85% exacto)
+       padding-top: 56px -> y=168px (separado de la curva dorada, alineado al isotipo!)
+       ========================================================================= */
     .fm-sidebar {
-      flex: 0 0 24.85%;
-      width: 24.85%;
-      max-width: 24.85%;
+      flex: 0 0 334px;
+      width: 334px;
+      height: 644px;
       background: transparent;
       color: #ffffff;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 36px 16px 14px 18px;
-      gap: 10px;
+      padding: 56px 18px 12px 18px;
+      gap: 8px;
       border-left: none;
+      overflow: hidden;
     }
 
     .fm-avance-box {
-      padding: 0 2px 2px;
+      padding: 0 2px;
+      flex-shrink: 0;
     }
     .fm-avance-lbl {
       font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.78rem;
+      font-size: 11.5px;
       font-weight: 700;
       letter-spacing: 0.45px;
       color: #ffffff;
@@ -1463,15 +1566,15 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-avance-num {
       font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
-      font-size: 2.55rem;
+      font-size: 38px;
       font-weight: 800;
-      line-height: 1.04;
+      line-height: 1.02;
       color: #ffffff;
-      margin: 3px 0 8px;
+      margin: 2px 0 6px;
       font-variant-numeric: tabular-nums;
     }
     .fm-avance-bar {
-      height: 13px;
+      height: 11px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.24);
       border: 1.5px solid rgba(255, 255, 255, 0.60);
@@ -1483,9 +1586,15 @@ function inyectarEstilosFichaMaestra() {
       border-radius: 999px;
       background: linear-gradient(90deg, #59B8E2 0%, #8BD1EA 50%, #FFB41D 100%);
     }
+    .fm-avance-sub-row {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
     .fm-avance-sub {
-      margin-top: 6px;
-      font-size: 0.69rem;
+      font-size: 10px;
       letter-spacing: 0.35px;
       color: #EDFFFF;
       font-weight: 500;
@@ -1494,7 +1603,8 @@ function inyectarEstilosFichaMaestra() {
 
     .fm-fachada-box {
       position: relative;
-      height: 148px;
+      height: 132px;
+      flex-shrink: 0;
       border-radius: 8px;
       background: #0f172a;
       overflow: hidden;
@@ -1510,34 +1620,35 @@ function inyectarEstilosFichaMaestra() {
     .fm-fachada-tag {
       position: absolute;
       left: 0;
-      top: 8px;
-      padding: 3px 11px;
+      top: 7px;
+      padding: 2.5px 10px;
       border-radius: 0 4px 4px 0;
-      font-size: 0.68rem;
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: 0.45px;
+      letter-spacing: 0.4px;
       background: #FFB41D;
       color: #024282;
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
     }
 
-    /* HABITABILIDAD Y CERTIFICACIÓN — ETIQUETAS REALES SIN BORDES, ESQUINAS RECTAS */
+    /* HABITABILIDAD Y CERTIFICACIÓN — SIN NOMBRE DEL COLOR, SOLO FECHA DE INSPECCIÓN Y FECHA DE ENTREGA */
     .fm-hab-box {
-      padding-top: 9px;
-      border-top: 1px solid rgba(255, 255, 255, 0.30);
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.28);
+      flex-shrink: 0;
     }
     .fm-hab-hdr {
-      font-size: 0.73rem;
+      font-size: 10.8px;
       font-weight: 800;
-      letter-spacing: 0.45px;
+      letter-spacing: 0.4px;
       color: #ffffff;
       text-transform: uppercase;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       text-align: center;
     }
     .fm-hab-dual {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       align-items: flex-start;
       justify-content: space-between;
     }
@@ -1552,13 +1663,13 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
     }
     .fm-etq-oficial-img,
     .fm-cert-img {
       display: block;
       width: 100%;
-      max-width: 114px;
+      max-width: 126px;
       aspect-ratio: 960 / 710;
       height: auto;
       object-fit: cover;
@@ -1571,18 +1682,18 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-hab-single .fm-etq-oficial-img,
     .fm-hab-single .fm-cert-img {
-      max-width: 136px;
+      max-width: 138px;
     }
     .fm-etq-stack {
       display: block;
       box-sizing: border-box;
       width: 100%;
-      max-width: 114px;
+      max-width: 126px;
       margin: 0 auto;
       padding-right: 6px;
     }
     .fm-hab-single .fm-etq-stack {
-      max-width: 136px;
+      max-width: 138px;
       padding-right: 8px;
     }
     .fm-etq-stack .fm-etq-oficial-img {
@@ -1598,36 +1709,38 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-etq-stack .fm-etq-oficial-img:nth-child(2) { margin-left: 3px; z-index: 2; }
     .fm-etq-stack .fm-etq-oficial-img:nth-child(3) { margin-left: 6px; z-index: 3; }
-    .fm-hab-cap {
-      font-size: 0.56rem;
+    .fm-hab-fecha {
+      font-size: 9.8px;
       font-weight: 700;
-      color: #e0f2fe;
-      text-transform: uppercase;
-      letter-spacing: 0.25px;
+      color: #EDFFFF;
+      letter-spacing: 0.2px;
       text-align: center;
       line-height: 1.15;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
-    .fm-hab-cap.cert {
-      color: #86efac;
+    .fm-hab-fecha.cert {
+      color: #a7f3d0;
     }
 
-    /* UBICACIÓN GPS EN PANEL DERECHO */
+    /* UBICACIÓN GPS: TÍTULO + COORDENADAS EN 1 SOLA LÍNEA SOBRE EL MAPA */
     .fm-gps-box {
-      padding-top: 9px;
-      border-top: 1px solid rgba(255, 255, 255, 0.30);
-      display: flex;
-      gap: 9px;
-      align-items: center;
-    }
-    .fm-gps-info {
-      width: 96px;
-      flex-shrink: 0;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.28);
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .fm-gps-hdr-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      white-space: nowrap;
     }
     .fm-gps-hdr {
-      font-size: 0.72rem;
+      font-size: 10.5px;
       font-weight: 800;
       color: #ffffff;
       letter-spacing: 0.35px;
@@ -1635,15 +1748,16 @@ function inyectarEstilosFichaMaestra() {
       line-height: 1.15;
     }
     .fm-gps-coord {
-      font-size: 0.72rem;
+      font-size: 10.5px;
       font-weight: 700;
-      color: #ffffff;
-      line-height: 1.25;
+      color: #EDFFFF;
+      line-height: 1.15;
       font-variant-numeric: tabular-nums;
-      word-break: break-word;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .fm-gps-map-wrap {
-      flex: 1;
+      width: 100%;
       border-radius: 7px;
       overflow: hidden;
       border: 1.5px solid rgba(255, 255, 255, 0.45);
@@ -1651,7 +1765,7 @@ function inyectarEstilosFichaMaestra() {
     }
     #fmMiniMapa {
       width: 100%;
-      height: 66px;
+      height: 76px;
       z-index: 1;
     }
     #fmMiniMapa .leaflet-control-zoom a {
@@ -1667,15 +1781,15 @@ function inyectarEstilosFichaMaestra() {
 
     /* LEMA INCLINADO EXACTO (VECTOR CALIGRÁFICO + TRAZO DORADO CURVO) */
     .fm-side-foot {
-      padding-top: 4px;
+      padding-top: 2px;
       display: flex;
       justify-content: center;
       align-items: center;
+      flex-shrink: 0;
     }
     .fm-side-foot-svg {
       display: block;
-      width: 214px;
-      max-width: 96%;
+      width: 188px;
       height: auto;
     }
 
@@ -1707,35 +1821,8 @@ function inyectarEstilosFichaMaestra() {
       outline: 2px solid #024282;
     }
 
-    @media (max-width: 1080px) {
-      .fm-lamina { background-image: none; aspect-ratio: auto; min-height: 0; }
-      header.fm-top-masthead { background: #ffffff; min-height: 0; border-bottom: 4px solid #FFB41D; box-shadow: inset 0 -2px 0 #0078C9; }
-      .fm-mast-inner { flex-wrap: wrap; gap: 10px; padding: 10px 14px; }
-      .fm-actores-strip { max-width: none; border-left: none; padding: 6px 0 0; border-top: 1px solid #e2e8f0; flex: 1 1 100%; }
-      .fm-fechas-strip { border-left: none; padding-left: 0; }
-      .fm-body-row { flex-direction: column; }
-      .fm-main { flex: 1 1 auto; width: 100%; max-width: 100%; padding: 12px 14px; }
-      .fm-sidebar { flex: 1 1 auto; width: 100%; max-width: 100%; background: linear-gradient(180deg, #024282 0%, #012E5E 100%); padding: 14px; }
-      .fm-metas-4 { flex-wrap: wrap; }
-      .fm-meta-card { flex: 1 1 45%; }
-      .fm-comp-grid { flex-wrap: wrap; }
-      .fm-comp-col { flex: 1 1 46%; }
-      .fm-fotos-grid { flex-wrap: wrap; }
-      .fm-extra-3 { flex-wrap: wrap; }
-      .fm-ex-card { flex: 1 1 100%; }
-      .fm-foto-item { flex: 1 1 30%; }
-    }
-    @media (max-width: 640px) {
-      .fm-meta-card { flex: 1 1 100%; }
-      .fm-comp-col { flex: 1 1 100%; }
-      .fm-foto-item { flex: 1 1 46%; }
-      .fm-imp-kpis { flex-direction: column; gap: 8px; }
-      .fm-imp-dato { width: 100%; border-right: none; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
-      .fm-imp-dato:last-child { border-bottom: none; padding-bottom: 0; }
-    }
-
     /* =========================================================================
-       BLOQUEO ESTRICTO DE IMPRESIÓN EN 1 SOLA HOJA HORIZONTAL (CARTA / A4)
+       IMPRESIÓN 100% WYSIWYG EN 1 SOLA HOJA HORIZONTAL (IDÉNTICA A LA PANTALLA)
        ========================================================================= */
     @media print {
       body.imprimiendo-ficha-maestra * {
@@ -1776,246 +1863,38 @@ function inyectarEstilosFichaMaestra() {
         border: none !important;
         border-radius: 0 !important;
         box-shadow: none !important;
+        background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
-      body.imprimiendo-ficha-maestra .fm-lamina {
-        width: 100% !important;
-        aspect-ratio: auto !important;
-        height: 194mm !important;
-        min-height: 194mm !important;
-        max-height: 196mm !important;
-        background-image: url("./fondo-ficha-ejecutiva.jpg?v=35") !important;
-        background-size: 100% 100% !important;
-        background-position: top left !important;
-        background-repeat: no-repeat !important;
+      body.imprimiendo-ficha-maestra .fm-stage-viewport {
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+        border-radius: 0 !important;
+        display: flex !important;
+        justify-content: center !important;
+        align-items: flex-start !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-stage-scaler {
+        width: 268mm !important;
+        height: 150.75mm !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
         overflow: hidden !important;
+        margin: 0 auto !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
-      body.imprimiendo-ficha-maestra header.fm-top-masthead {
-        background: transparent !important;
-        border-bottom: none !important;
-        box-shadow: none !important;
-        flex: 0 0 30.5mm !important;
-        height: 30.5mm !important;
-        min-height: 30.5mm !important;
-        max-height: 30.5mm !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-mast-inner {
-        flex-wrap: nowrap !important;
-        padding: 2mm 5mm 2mm !important;
-        gap: 10px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-mast-logo {
-        height: 48px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-estado-pill {
-        font-size: 0.58rem !important;
-        padding: 1.5px 7px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-mast-estado {
-        font-size: 0.64rem !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-mast-ident h1 {
-        font-size: 1.24rem !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-obra-ubi-line {
-        font-size: 0.64rem !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-actores-strip {
-        border-left: 1px solid #cbd5e1 !important;
-        border-top: none !important;
-        padding: 0 11px !important;
-        font-size: 0.60rem !important;
-        min-width: 190px !important;
-        max-width: 280px !important;
-        flex: 0.90 !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-fechas-strip {
-        border-left: 1px solid #cbd5e1 !important;
-        padding-left: 12px !important;
-        gap: 10px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-fecha-item svg {
-        width: 22px !important;
-        height: 22px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-fecha-item strong {
-        font-size: 0.90rem !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-body-row {
-        flex-direction: row !important;
-        height: 163.5mm !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-main {
-        flex: 0 0 75.15% !important;
-        width: 75.15% !important;
-        max-width: 75.15% !important;
-        background: transparent !important;
-        padding: 12mm 4.5mm 4mm 4.5mm !important;
-        gap: 6px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-main-top {
-        flex: 1 !important;
-        justify-content: space-between !important;
-        gap: 6px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-sec-block,
-      body.imprimiendo-ficha-maestra .fm-sec-fotos {
-        gap: 4px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-metas-4 {
-        flex-wrap: nowrap !important;
-        gap: 7px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-meta-card {
-        padding: 6px 8px !important;
-        gap: 7px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-meta-ico {
-        width: 32px !important;
-        height: 32px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-meta-ico svg {
-        width: 32px !important;
-        height: 32px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-meta-txt strong {
-        font-size: 1.32rem !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-comp-banner {
-        padding: 4px 10px !important;
-        font-size: 0.67rem !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-comp-grid {
-        flex-wrap: nowrap !important;
-        gap: 6px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-comp-hdr {
-        padding: 4.5px 6px !important;
-        gap: 4px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-comp-hdr-ico {
-        width: 15px !important;
-        height: 15px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-comp-hdr-ico svg {
-        width: 15px !important;
-        height: 15px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-comp-hdr-nom {
-        font-size: 0.57rem !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-comp-hdr-pct {
-        font-size: 0.66rem !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-comp-body {
-        padding: 5px 6px !important;
-        gap: 3.5px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-act-row {
-        font-size: 0.59rem !important;
-        gap: 3px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-act-track {
-        width: 34px !important;
-        height: 5.5px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-comp-aporte {
-        padding: 3px 6px !important;
-        font-size: 0.54rem !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-fotos-grid {
-        flex: 1 !important;
-        flex-wrap: nowrap !important;
-        gap: 6px !important;
-        min-height: 21mm !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-foto-item {
-        height: 100% !important;
-        min-height: 21mm !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-extra-3 {
-        flex-wrap: nowrap !important;
-        gap: 6px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-ex-card {
-        flex: 1 !important;
-        padding: 5px 7px !important;
-        gap: 3px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-ex-title {
-        font-size: 0.54rem !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-ex-pill {
-        font-size: 0.50rem !important;
-        padding: 1px 5px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-ex-body {
-        font-size: 0.57rem !important;
-        gap: 2.5px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-ex-dot-chip {
-        font-size: 0.53rem !important;
-        padding: 1px 4px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-ex-foot-note {
-        font-size: 0.53rem !important;
-        padding-top: 2px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-imp-kpis {
-        padding: 7px 10px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-imp-ico svg {
-        width: 30px !important;
-        height: 30px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-imp-txt strong {
-        font-size: 1.32rem !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-sidebar {
-        flex: 0 0 24.85% !important;
-        width: 24.85% !important;
-        max-width: 24.85% !important;
-        background: transparent !important;
-        padding: 9.5mm 4mm 4mm 4.5mm !important;
-        gap: 5px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-avance-num {
-        font-size: 2.25rem !important;
-        margin: 1px 0 5px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-avance-bar {
-        height: 10px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-fachada-box {
-        height: 122px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-hab-box {
-        padding-top: 6px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-hab-hdr {
-        font-size: 0.63rem !important;
-        margin-bottom: 5px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-etq-oficial-img,
-      body.imprimiendo-ficha-maestra .fm-cert-img {
-        max-width: 96px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-gps-box {
-        padding-top: 6px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-gps-info {
-        width: 80px !important;
-      }
-      body.imprimiendo-ficha-maestra #fmMiniMapa {
-        height: 58px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-side-foot-svg {
-        width: 184px !important;
+      body.imprimiendo-ficha-maestra .fm-lamina {
+        width: 1344px !important;
+        height: 756px !important;
+        transform: scale(0.7536) !important;
+        transform-origin: top left !important;
+        background-image: url("./fondo-ficha-ejecutiva.jpg?v=36") !important;
+        background-size: 1344px 756px !important;
       }
     }
   `;
@@ -2156,6 +2035,33 @@ function pintarMiniMapaGPS(lat, lng, tituloPin, esExacta) {
   setTimeout(() => miniMapaInst?.invalidateSize(), 180);
 }
 
+function actualizarEscalaLaminaFM() {
+  const vp = document.getElementById("fmStageViewport");
+  const scaler = document.getElementById("fmStageScaler");
+  const lamina = document.getElementById("fmLaminaCanvas");
+  const lblPct = document.getElementById("fmZoomPctLbl");
+  if (!vp || !scaler || !lamina) return;
+  if (document.body.classList.contains("imprimiendo-ficha-maestra")) return;
+
+  const dispW = Math.max(280, (vp.clientWidth || 1000) - 28);
+  const escalaFit = Math.min(1, dispW / 1344);
+  const escala = zoomModoFM === "FIT" ? escalaFit : Math.max(0.45, Math.min(1.6, Number(zoomModoFM) || escalaFit));
+
+  scaler.style.width = `${Math.round(1344 * escala)}px`;
+  scaler.style.height = `${Math.round(756 * escala)}px`;
+  lamina.style.transform = `scale(${escala.toFixed(4)})`;
+  vp.classList.toggle("zoom-scroll", Math.round(1344 * escala) > dispW + 2);
+
+  if (lblPct) {
+    lblPct.textContent = `${Math.round(escala * 100)}%`;
+  }
+  document.querySelectorAll("[data-fm-zoom]").forEach((btn) => {
+    const val = btn.getAttribute("data-fm-zoom");
+    const activa = (val === "FIT" && zoomModoFM === "FIT") || (val === "1" && zoomModoFM === 1);
+    btn.classList.toggle("activo", activa);
+  });
+}
+
 function imprimirFichaMaestra16x9() {
   let st = document.getElementById("estiloPaginaFichaMaestra");
   if (!st) {
@@ -2165,17 +2071,26 @@ function imprimirFichaMaestra16x9() {
     document.head.appendChild(st);
   }
   document.body.classList.add("imprimiendo-ficha-maestra");
+  const scaler = document.getElementById("fmStageScaler");
+  const lamina = document.getElementById("fmLaminaCanvas");
+  if (scaler && lamina) {
+    scaler.style.width = "268mm";
+    scaler.style.height = "150.75mm";
+    lamina.style.transform = "scale(0.7536)";
+  }
   if (miniMapaInst) miniMapaInst.invalidateSize();
   const limpiar = () => {
     document.body.classList.remove("imprimiendo-ficha-maestra");
     document.getElementById("estiloPaginaFichaMaestra")?.remove();
+    actualizarEscalaLaminaFM();
+    if (miniMapaInst) setTimeout(() => miniMapaInst?.invalidateSize?.(), 60);
     window.removeEventListener("afterprint", limpiar);
   };
   window.addEventListener("afterprint", limpiar);
   setTimeout(() => {
     window.print();
     setTimeout(limpiar, 1500);
-  }, 80);
+  }, 100);
 }
 
 export async function renderizarFichaMaestra(obra = null, { forzarRecarga = false } = {}) {
@@ -2252,7 +2167,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
     ? (Number(bloqueSelObj.avanceNum) || 0)
     : (Number(o.metricas?.avanceNum) || 0);
 
-  const etiquetaTexto = bloqueSelObj ? (bloqueSelObj.etiqueta || o.etiqueta) : o.etiqueta;
+  const etiquetaTexto = limpiarTextoEtiquetaFM(bloqueSelObj ? (bloqueSelObj.etiqueta || o.etiqueta) : o.etiqueta);
   const etiquetaClase = bloqueSelObj ? (bloqueSelObj.etiquetaClase || o.etiquetaClase || "GRIS") : (o.etiquetaClase || "GRIS");
   const etiquetasListaFM = bloqueSelObj
     ? [String(etiquetaClase || "GRIS").toUpperCase()]
@@ -2318,7 +2233,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   const deltaSem = o.metricas?.deltaSemanal;
   const deltaHtml =
     deltaSem !== null && deltaSem !== undefined && !bloqueSelObj
-      ? `<div style="margin-top:6px;"><span class="badge ${deltaSem > 0 ? "badge-VERDE" : deltaSem === 0 ? "badge-AMARILLO" : "badge-ROJO"}" style="font-size:0.68rem;">Δ ${deltaSem > 0 ? "+" : ""}${fmtPct(deltaSem)} vs. sem. ant.</span></div>`
+      ? `<span class="badge ${deltaSem > 0 ? "badge-VERDE" : deltaSem === 0 ? "badge-AMARILLO" : "badge-ROJO"}" style="font-size:9px; padding:1.5px 6px; line-height:1.15; white-space:nowrap;">Δ ${deltaSem > 0 ? "+" : ""}${fmtPct(deltaSem)}</span>`
       : "";
 
   const actoresLineas = [];
@@ -2351,6 +2266,24 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
 
   // === DATOS PARA LAS 3 TARJETAS DE GESTIÓN EJECUTIVA ===
   const bloqueDbSel = bloqueSelObj ? bloquesDb.find((b) => Number(b.id) === Number(bloqueSelObj.id)) || null : null;
+
+  // Fechas oficiales para mostrar debajo de las etiquetas (sin nombre del color ni CPH)
+  const fechaInspeccionRawFM =
+    bloqueDbSel?.fecha_inspeccion_habitabilidad ||
+    bloqueSelObj?.fechaInspeccionHabitabilidad ||
+    obraDb?.fecha_inspeccion_habitabilidad ||
+    o.fechaInspeccionHabitabilidad ||
+    o.habitabilidad?.fechaInspeccion ||
+    "";
+  const fechaInspeccionTxtFM = fmtFechaLamina(fechaInspeccionRawFM);
+
+  const fechaEntregaCertRawFM =
+    bloqueDbSel?.fecha_ultima_entrega ||
+    bloqueSelObj?.fechaUltimaEntrega ||
+    obraDb?.fecha_entrega ||
+    o.cronograma?.entrega ||
+    "";
+  const fechaEntregaCertTxtFM = fmtFechaLamina(fechaEntregaCertRawFM);
 
   // Tarjeta 1: Estatus, Ritmo semanal (Δ) y Plazo
   const estatusInfoFM = formatearEstatusObraFM(obraDb?.estado_obra || o.estatus);
@@ -2451,8 +2384,8 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
               <label><input type="checkbox" data-fm-tog="contratista" ${togglesFicha.contratista ? "checked" : ""} />Contratista</label>
               <label><input type="checkbox" data-fm-tog="inspeccion" ${togglesFicha.inspeccion ? "checked" : ""} />Inspección</label>
               <label><input type="checkbox" data-fm-tog="supervisor" ${togglesFicha.supervisor ? "checked" : ""} />Supervisor</label>
-              <label><input type="checkbox" data-fm-tog="etiqueta" ${togglesFicha.etiqueta ? "checked" : ""} />Etiqueta CPH</label>
-              <label title="Muestra el Certificado de Habitabilidad (Etiqueta Blanca) sin sustituir la etiqueta CPH"><input type="checkbox" data-fm-tog="certificado" ${togglesFicha.certificado ? "checked" : ""} />Certificado Habitable</label>
+              <label><input type="checkbox" data-fm-tog="etiqueta" ${togglesFicha.etiqueta ? "checked" : ""} />Etiqueta de Habitabilidad</label>
+              <label title="Muestra el Certificado de Habitabilidad (Etiqueta Blanca) sin sustituir la etiqueta de habitabilidad"><input type="checkbox" data-fm-tog="certificado" ${togglesFicha.certificado ? "checked" : ""} />Certificado Habitable</label>
               <label><input type="checkbox" data-fm-tog="gps" ${togglesFicha.gps ? "checked" : ""} />Mapa GPS</label>
               <label><input type="checkbox" data-fm-tog="fotos" ${togglesFicha.fotos ? "checked" : ""} />Registro Fotográfico</label>
               <label><input type="checkbox" data-fm-tog="tarjetasGestion" ${togglesFicha.tarjetasGestion ? "checked" : ""} />Tarjetas de Gestión (3)</label>
@@ -2460,12 +2393,21 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
               <label><input type="checkbox" data-fm-tog="mostrarNA" ${togglesFicha.mostrarNA ? "checked" : ""} />Mostrar N/A</label>
             </div>
           </div>
+          <div class="fm-zoom-bar" title="Zoom de vista previa (idéntica a la impresión)">
+            <button type="button" class="fm-zoom-btn" id="btnFmZoomMenos" title="Alejar">−</button>
+            <span id="fmZoomPctLbl" class="fm-zoom-pct">100%</span>
+            <button type="button" class="fm-zoom-btn" id="btnFmZoomMas" title="Acercar">+</button>
+            <button type="button" class="fm-zoom-btn ${zoomModoFM === "FIT" ? "activo" : ""}" data-fm-zoom="FIT" title="Ajustar toda la ficha a tu pantalla">Ajustar</button>
+            <button type="button" class="fm-zoom-btn ${zoomModoFM === 1 ? "activo" : ""}" data-fm-zoom="1" title="Tamaño real 100%">100%</button>
+          </div>
           <button type="button" id="btnFmImprimir" class="fvr-tb-btn-primario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimir / PDF</span></button>
         </div>
       </div>
     </div>
 
-    <div class="fm-lamina">
+    <div id="fmStageViewport" class="fm-stage-viewport">
+      <div id="fmStageScaler" class="fm-stage-scaler">
+        <div id="fmLaminaCanvas" class="fm-lamina">
       <!-- CABEZAL BLANCO INSTITUCIONAL + ONDA CURVA DORADA Y AZUL -->
       <header class="fm-top-masthead">
         <div class="fm-mast-inner">
@@ -2636,7 +2578,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                 </div>
               </div>
 
-              <!-- Tarjeta 2: Edificaciones por Etiqueta CPH y Resguardo Familiar -->
+              <!-- Tarjeta 2: Edificaciones por Etiqueta y Resguardo Familiar -->
               <div class="fm-ex-card">
                 <div class="fm-ex-hdr">
                   <span class="fm-ex-title">${bloqueSelObj ? "Detalle del Bloque" : "Bloques por Etiqueta"}</span>
@@ -2654,7 +2596,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                        </div>`
                     : chipsEtiqHtmlFM
                     ? `<div class="fm-ex-dots">${chipsEtiqHtmlFM}</div>`
-                    : `<div class="fm-ex-kv"><span>Clasificación CPH:</span><strong>${escaparHtml(etiquetaTexto || "Sin etiqueta")}</strong></div>`}
+                    : `<div class="fm-ex-kv"><span>Clasificación:</span><strong>${escaparHtml(etiquetaTexto || "Sin etiqueta")}</strong></div>`}
                 </div>
                 <div class="fm-ex-foot-note ${totalResguardoFM > 0 ? "alerta-resg" : ""}" title="${escaparHtml(totalResguardoFM > 0 ? `Resguardo: ${totalResguardoFM} familias (${desgloseResgPartes.join(" · ")})` : (situacionFamTxt || "Sin familias en resguardo temporal"))}">
                   ${totalResguardoFM > 0
@@ -2726,8 +2668,10 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             <div class="fm-avance-bar">
               <div class="fm-avance-fill" style="width:${Math.min(100, Math.max(0, avanceMostrado)).toFixed(2)}%;"></div>
             </div>
-            <div class="fm-avance-sub">DE EJECUCIÓN${tieneDesglose ? " · PONDERADO" : ""}</div>
-            ${deltaHtml}
+            <div class="fm-avance-sub-row">
+              <span class="fm-avance-sub">DE EJECUCIÓN${tieneDesglose ? " · PONDERADO" : ""}</span>
+              ${deltaHtml}
+            </div>
           </div>
 
           <div class="fm-fachada-box">
@@ -2747,19 +2691,19 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                    ${togglesFicha.etiqueta
                      ? `<div class="fm-hab-col">
                           ${imgsCphFM.length === 1
-                            ? `<img src="${imgsCphFM[0].src}" alt="Etiqueta Oficial ${escaparHtml(etiquetaTexto)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`
+                            ? `<img src="${imgsCphFM[0].src}" alt="Etiqueta de Habitabilidad — ${escaparHtml(o.nombre)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`
                             : imgsCphFM.length > 1
                             ? `<div class="fm-etq-stack">${imgsCphFM
-                                .map((x) => `<img src="${x.src}" alt="Etiqueta Oficial ${escaparHtml(x.cls)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`)
+                                .map((x) => `<img src="${x.src}" alt="Etiqueta de Habitabilidad — ${escaparHtml(o.nombre)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`)
                                 .join("")}</div>`
-                            : `<span class="badge badge-${escaparHtml(etiquetaClase)}" style="font-size:0.66rem;">${escaparHtml(etiquetaTexto)}</span>`}
-                          <span class="fm-hab-cap">${escaparHtml(etiquetasListaFM.length > 1 ? etiquetasListaFM.join(" / ") : etiquetaTexto)}</span>
+                            : `<span class="badge badge-${escaparHtml(etiquetaClase)}" style="font-size:10px;">Sin etiqueta</span>`}
+                          <span class="fm-hab-fecha" title="Fecha de inspección de habitabilidad">Insp.: ${escaparHtml(fechaInspeccionTxtFM)}</span>
                         </div>`
                      : ""}
                    ${mostrarCertFM
                      ? `<div class="fm-hab-col">
                           <img src="${CERT_HABITABILIDAD_IMG_FM}" alt="Certificado de Habitabilidad — ${escaparHtml(o.nombre)}" class="fm-cert-img fm-img-zoom" onerror="this.parentElement.style.display='none'" />
-                          <span class="fm-hab-cap cert">✓ ${escaparHtml(certInfoFM.estado)}</span>
+                          <span class="fm-hab-fecha cert" title="Fecha de entrega oficial">Entrega: ${escaparHtml(fechaEntregaCertTxtFM)}</span>
                         </div>`
                      : ""}
                  </div>
@@ -2768,7 +2712,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
 
           ${togglesFicha.gps
             ? `<div class="fm-gps-box">
-                 <div class="fm-gps-info">
+                 <div class="fm-gps-hdr-row">
                    <span class="fm-gps-hdr">UBICACIÓN GPS</span>
                    <span id="fmGpsCoordLabel" class="fm-gps-coord">${esGpsExacto ? `${Number(latMapa).toFixed(4)}, ${Number(lngMapa).toFixed(4)}` : "Ref. Estadal"}</span>
                  </div>
@@ -2782,6 +2726,8 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             <svg class="fm-side-foot-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 682 258" fill="none" aria-label="Obras que Transforman Vidas"><path fill="#FFFFFF" fill-rule="evenodd" d="M67.0,128.1L59.0,128.0L54.0,124.8L51.0,121.0L48.6,113.0L52.1,95.0L64.4,68.0L83.8,40.0L102.7,21.0L122.0,9.3L132.0,9.3L139.4,17.0L140.1,33.0L134.5,50.0L123.0,73.8L110.4,93.0L97.0,108.5L83.9,120.0L67.0,128.1Z M131.0,94.4L128.0,93.6L127.5,89.0L136.7,67.0L160.5,16.0L164.0,10.7L167.0,9.9L167.7,16.0L145.5,62.0L147.0,63.0L158.0,56.5L162.0,55.9L165.6,59.0L167.6,69.0L149.6,88.0L144.0,89.3L138.0,84.8L131.0,94.4Z M66.6,123.0L81.0,115.0L94.2,103.0L106.0,89.0L118.2,70.0L130.5,46.0L134.6,33.0L135.0,19.0L130.0,14.2L126.0,14.0L118.0,17.1L105.8,26.0L103.0,31.0L103.7,35.0L84.6,56.0L74.0,74.5L65.6,80.0L56.4,103.0L55.5,113.0L57.0,119.8L62.0,123.6L66.6,123.0Z M351.0,48.2L347.0,47.6L341.7,42.0L354.0,27.0L357.5,28.0L355.9,35.0L357.0,36.7L369.0,24.2L374.0,22.3L374.7,27.0L369.7,38.0L375.0,40.6L392.6,21.0L401.0,15.1L405.0,14.4L407.8,18.0L406.6,22.0L390.4,34.0L390.8,38.0L394.0,40.0L422.5,22.0L409.0,35.3L394.0,43.6L389.0,43.9L381.0,39.3L368.0,46.7L360.0,40.6L351.0,48.2Z M309.0,97.3L304.1,95.0L304.0,87.7L318.9,52.0L317.0,50.6L309.0,54.9L305.3,52.0L305.3,48.0L312.0,36.9L320.0,29.6L325.0,28.0L330.0,29.0L337.8,26.0L338.5,29.0L332.2,40.0L331.4,46.0L324.6,57.0L322.9,77.0L309.0,97.3Z M244.0,71.2L240.6,70.0L239.7,66.0L248.3,58.0L245.0,52.0L245.7,49.0L254.0,38.3L260.0,34.6L263.0,34.6L265.6,39.0L257.0,42.5L253.6,46.0L252.9,50.0L258.0,52.2L263.0,49.7L267.3,50.0L261.7,53.0L254.0,66.0L244.0,71.2Z M315.6,47.0L322.9,39.0L323.0,35.6L321.0,35.8L315.3,42.0L313.4,46.0L314.0,47.6L315.6,47.0Z M208.0,72.2L203.0,72.2L200.8,69.0L208.0,55.9L220.0,45.4L232.6,45.0L227.1,60.0L230.0,62.2L237.9,57.0L239.3,57.0L238.9,59.0L225.0,68.2L222.0,68.5L216.0,65.1L208.0,72.2Z M174.0,82.0L171.0,82.9L168.8,81.0L171.5,74.0L171.0,67.0L180.0,54.9L182.0,53.4L189.0,53.9L196.0,48.7L199.0,49.1L198.9,56.0L190.0,60.4L174.0,82.0Z M481.0,163.0L477.0,162.6L474.9,159.0L476.2,149.0L502.4,78.0L500.0,76.4L490.0,84.2L488.0,83.0L488.6,81.0L504.0,69.1L508.0,67.9L511.0,69.7L510.6,76.0L484.6,144.0L485.0,149.6L494.0,141.1L555.9,64.0L561.0,58.6L564.0,58.5L565.1,61.0L563.9,64.0L495.0,149.2L481.0,163.0Z M575.0,144.5L572.0,143.8L571.4,140.0L579.0,122.0L579.5,117.0L577.0,116.8L564.0,128.3L560.0,128.1L556.0,123.0L553.0,122.1L546.1,128.0L538.0,131.5L533.1,126.0L536.3,116.0L544.0,104.9L547.0,104.7L547.4,109.0L539.8,122.0L542.0,125.5L546.0,124.3L577.0,97.5L586.0,98.2L608.1,63.0L614.0,59.9L614.7,64.0L592.2,104.0L584.8,120.0L577.6,142.0L575.0,144.5Z M145.3,80.0L158.9,68.0L159.9,64.0L158.0,61.0L151.9,65.0L144.7,74.0L141.7,80.0L145.3,80.0Z M314.0,84.0L318.6,75.0L318.0,69.7L312.0,78.6L311.7,83.0L314.0,84.0Z M642.0,119.3L637.0,119.4L635.0,115.0L646.0,103.9L645.5,101.0L641.1,100.0L641.7,98.0L652.0,85.9L658.0,81.5L661.0,81.6L663.2,84.0L663.0,87.2L655.1,90.0L650.7,96.0L654.0,100.0L658.0,97.8L662.1,98.0L657.0,102.0L654.3,110.0L650.7,114.0L642.0,119.3Z M606.0,118.4L600.2,117.0L600.0,111.3L608.0,99.6L617.0,91.6L630.1,92.0L624.4,105.0L626.0,108.5L630.0,108.7L637.0,101.8L640.0,101.7L635.0,108.1L624.0,115.5L621.0,115.5L616.0,111.4L606.0,118.4Z M551.0,98.0L548.5,94.0L554.0,91.3L554.8,96.0L551.0,98.0Z M569.6,118.0L578.8,108.0L578.0,103.6L573.3,106.0L568.0,113.0L566.2,118.0L569.6,118.0Z M200.0,235.1L196.0,232.9L195.8,223.0L203.8,199.0L213.4,178.0L213.0,174.3L205.4,177.0L201.1,182.0L198.1,190.0L189.0,196.0L184.0,195.4L182.5,192.0L185.0,187.4L191.0,183.0L191.1,179.0L189.0,177.4L169.0,191.9L164.2,190.0L163.9,182.0L161.0,180.8L144.0,200.2L141.0,199.7L136.7,194.0L155.0,171.6L161.0,174.2L169.0,169.4L171.5,170.0L173.5,174.0L170.4,183.0L174.0,185.4L187.0,176.5L192.0,166.8L202.0,159.1L206.0,159.4L207.4,163.0L196.9,169.0L196.0,175.0L202.0,176.2L211.7,172.0L218.9,166.0L240.4,125.0L248.0,115.9L252.0,115.5L255.0,119.0L254.3,124.0L233.0,153.0L228.1,163.0L230.0,165.0L236.0,164.3L239.0,161.8L246.0,160.5L255.0,152.9L259.0,152.3L263.5,155.0L266.0,166.0L261.0,169.3L254.0,178.8L247.0,183.5L243.0,182.8L240.0,179.0L244.7,167.0L244.0,164.9L239.0,164.2L226.7,171.0L224.6,175.0L223.1,197.0L218.7,209.0L207.1,229.0L200.0,235.1Z M306.0,171.3L303.3,167.0L307.3,155.0L318.0,140.1L324.0,143.3L332.0,139.7L338.0,142.6L344.3,137.0L349.0,136.2L351.0,140.1L346.6,153.0L350.0,154.8L378.0,129.4L389.0,128.0L391.0,129.8L385.1,143.0L386.0,146.7L392.0,144.3L403.0,135.0L414.0,121.6L421.0,123.8L425.0,120.0L430.0,119.1L432.0,123.0L429.0,131.0L430.0,134.2L443.1,129.0L431.0,140.0L427.0,141.1L423.0,138.8L423.7,130.0L421.0,127.6L402.0,150.0L396.0,145.8L383.0,153.7L375.0,150.5L365.0,157.5L357.0,153.3L351.0,156.3L348.0,160.0L342.0,160.3L339.9,158.0L340.2,151.0L338.0,150.0L325.0,162.8L323.0,159.0L325.0,150.6L306.0,171.3Z M31.0,249.3L27.6,248.0L27.5,244.0L69.0,156.6L67.0,155.1L58.0,157.6L13.0,176.5L8.9,176.0L9.2,172.0L14.0,168.6L21.0,167.6L72.0,148.1L78.0,142.4L88.0,144.1L107.0,137.6L126.0,134.3L126.6,137.0L125.0,139.2L95.0,145.7L79.5,152.0L53.0,204.1L34.8,246.0L31.0,249.3Z M275.0,179.4L272.3,179.0L271.6,176.0L275.3,166.0L273.0,163.5L269.0,164.5L268.2,163.0L277.0,159.5L285.0,147.4L290.0,151.5L297.0,146.1L300.0,146.0L302.4,155.0L297.0,153.2L292.0,155.8L275.0,179.4Z M250.7,176.0L253.9,171.0L253.0,168.7L247.7,173.0L248.0,176.0L250.7,176.0Z M108.0,208.2L104.0,208.4L101.0,205.0L104.0,195.6L119.0,181.0L133.0,179.1L133.2,183.0L127.2,194.0L132.0,199.0L126.0,204.1L116.0,200.5L108.0,208.2Z M206.4,223.0L219.0,194.0L219.6,187.0L218.0,182.6L204.0,216.0L203.0,222.1L206.4,223.0Z M74.0,217.3L70.0,217.4L68.8,214.0L80.9,188.0L84.0,187.0L89.0,189.3L94.0,185.5L98.0,185.7L99.6,192.0L91.0,193.8L74.0,217.3Z"/><path fill="#FFB41D" fill-rule="evenodd" d="M265.0,244.2L257.0,243.8L255.9,238.0L262.0,233.7L299.0,222.9L414.0,195.5L467.0,185.8L526.0,177.7L583.0,173.8L593.6,175.0L581.0,179.1L510.0,188.4L422.0,204.3L265.0,244.2Z"/></svg>
           </div>
         </aside>
+      </div>
+        </div>
       </div>
     </div>
   `;
@@ -2866,8 +2812,44 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
     });
   });
 
+  // Controles de zoom WYSIWYG (idéntica a la impresión) + autoajuste al ancho disponible
+  const obtenerEscalaActual = () => {
+    const vp = document.getElementById("fmStageViewport");
+    const fit = Math.min(1, Math.max(280, (vp?.clientWidth || 1000) - 28) / 1344);
+    return zoomModoFM === "FIT" ? fit : Number(zoomModoFM) || fit;
+  };
+  document.getElementById("btnFmZoomMenos")?.addEventListener("click", () => {
+    zoomModoFM = Math.max(0.5, Number((obtenerEscalaActual() - 0.1).toFixed(2)));
+    actualizarEscalaLaminaFM();
+  });
+  document.getElementById("btnFmZoomMas")?.addEventListener("click", () => {
+    zoomModoFM = Math.min(1.5, Number((obtenerEscalaActual() + 0.1).toFixed(2)));
+    actualizarEscalaLaminaFM();
+  });
+  root.querySelectorAll("[data-fm-zoom]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const v = btn.getAttribute("data-fm-zoom");
+      zoomModoFM = v === "FIT" ? "FIT" : Number(v) || "FIT";
+      actualizarEscalaLaminaFM();
+    });
+  });
+
+  actualizarEscalaLaminaFM();
+  if (typeof ResizeObserver !== "undefined") {
+    try { fmStageResizeObs?.disconnect?.(); } catch {}
+    const vpEl = document.getElementById("fmStageViewport");
+    if (vpEl) {
+      fmStageResizeObs = new ResizeObserver(() => actualizarEscalaLaminaFM());
+      fmStageResizeObs.observe(vpEl);
+    }
+  } else if (!window.__fvrFmWinResizeListener) {
+    window.__fvrFmWinResizeListener = true;
+    window.addEventListener("resize", actualizarEscalaLaminaFM);
+  }
+
   if (togglesFicha.gps) {
     pintarMiniMapaGPS(latMapa, lngMapa, `${o.codigo}${bloqueSelObj ? ` · ${bloqueSelObj.bloque}` : ""}`, esGpsExacto);
+    setTimeout(() => miniMapaInst?.invalidateSize?.(), 120);
   }
 }
 
