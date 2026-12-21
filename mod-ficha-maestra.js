@@ -998,23 +998,18 @@ function inyectarEstilosFichaMaestra() {
       #fmMiniMapa .leaflet-control-attribution { display: none !important; }
     }
 
-    /* LEMA CURSIVO CON TRAZO DORADO CURVO */
+    /* LEMA INCLINADO EXACTO (VECTOR CALIGRÁFICO + TRAZO DORADO CURVO) */
     .fm-side-foot {
       padding-top: 4px;
-      text-align: center;
+      display: flex;
+      justify-content: center;
+      align-items: center;
     }
-    .fm-side-foot-txt {
-      font-family: "Dancing Script", "Brush Script MT", "Segoe Script", cursive;
-      font-size: 1.52rem;
-      font-weight: 700;
-      color: #ffffff;
-      line-height: 1.05;
-    }
-    .fm-side-foot-swoosh {
+    .fm-side-foot-svg {
       display: block;
-      width: 146px;
-      height: 10px;
-      margin: 1px auto 0;
+      width: 212px;
+      max-width: 96%;
+      height: auto;
     }
 
     /* ================= COLUMNA PRINCIPAL DERECHA ================= */
@@ -1236,45 +1231,51 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-comp-hdr {
       color: #ffffff;
-      padding: 7px 9px;
+      padding: 6px 8px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    .fm-comp-hdr-l {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 1;
     }
     .fm-comp-hdr-ico {
-      width: 28px;
-      height: 28px;
+      width: 19px;
+      height: 19px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
     .fm-comp-hdr-ico svg {
-      width: 28px;
-      height: 28px;
+      width: 19px;
+      height: 19px;
       color: #ffffff;
       display: block;
     }
-    .fm-comp-hdr-txt {
-      flex: 1;
-      min-width: 0;
-      line-height: 1.08;
-    }
     .fm-comp-hdr-nom {
       display: block;
-      font-size: 0.67rem;
+      font-size: 0.69rem;
       font-weight: 800;
-      letter-spacing: 0.25px;
+      letter-spacing: 0.2px;
       text-transform: uppercase;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      line-height: 1.1;
     }
     .fm-comp-hdr-pct {
       display: block;
-      font-size: 1.08rem;
+      font-size: 0.78rem;
       font-weight: 900;
-      margin-top: 1px;
+      line-height: 1.1;
+      white-space: nowrap;
+      flex-shrink: 0;
       font-variant-numeric: tabular-nums;
     }
     .fm-comp-body {
@@ -1460,13 +1461,13 @@ function inyectarEstilosFichaMaestra() {
     /* ESQUINA INFERIOR DERECHA CON ONDA CURVA OFICIAL #FFB41D + #0078C9 + #024282 */
     .fm-wave-logo-corner {
       position: relative;
-      width: 280px;
-      height: 86px;
+      width: 286px;
+      height: 92px;
       flex-shrink: 0;
       display: flex;
       align-items: flex-end;
       justify-content: flex-end;
-      padding: 0 24px 10px 0;
+      padding: 0 22px 8px 0;
     }
     .fm-wave-bg {
       position: absolute;
@@ -1480,11 +1481,11 @@ function inyectarEstilosFichaMaestra() {
     .fm-logo-fvr-png {
       position: relative;
       z-index: 2;
-      height: 60px;
+      height: 66px;
       width: auto;
       display: block;
       object-fit: contain;
-      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.30));
     }
 
     .fm-modal-overlay {
@@ -1664,8 +1665,8 @@ function inyectarEstilosFichaMaestra() {
       body.imprimiendo-ficha-maestra #fmMiniMapa {
         height: 58px !important;
       }
-      body.imprimiendo-ficha-maestra .fm-side-foot-txt {
-        font-size: 1.24rem !important;
+      body.imprimiendo-ficha-maestra .fm-side-foot-svg {
+        width: 184px !important;
       }
       body.imprimiendo-ficha-maestra .fm-sub-strip {
         flex-direction: row !important;
@@ -1716,22 +1717,22 @@ function inyectarEstilosFichaMaestra() {
         padding: 6px 12px 6px !important;
       }
       body.imprimiendo-ficha-maestra .fm-comp-hdr {
-        padding: 5px 6px !important;
-        gap: 6px !important;
+        padding: 4.5px 6px !important;
+        gap: 4px !important;
       }
       body.imprimiendo-ficha-maestra .fm-comp-hdr-ico {
-        width: 22px !important;
-        height: 22px !important;
+        width: 15px !important;
+        height: 15px !important;
       }
       body.imprimiendo-ficha-maestra .fm-comp-hdr-ico svg {
-        width: 22px !important;
-        height: 22px !important;
+        width: 15px !important;
+        height: 15px !important;
       }
       body.imprimiendo-ficha-maestra .fm-comp-hdr-nom {
-        font-size: 0.56rem !important;
+        font-size: 0.57rem !important;
       }
       body.imprimiendo-ficha-maestra .fm-comp-hdr-pct {
-        font-size: 0.88rem !important;
+        font-size: 0.66rem !important;
       }
       body.imprimiendo-ficha-maestra .fm-comp-body {
         padding: 5px 6px !important;
@@ -1774,12 +1775,12 @@ function inyectarEstilosFichaMaestra() {
         font-size: 1.28rem !important;
       }
       body.imprimiendo-ficha-maestra .fm-wave-logo-corner {
-        width: 228px !important;
-        height: 70px !important;
-        padding: 0 18px 7px 0 !important;
+        width: 234px !important;
+        height: 74px !important;
+        padding: 0 18px 6px 0 !important;
       }
       body.imprimiendo-ficha-maestra .fm-logo-fvr-png {
-        height: 49px !important;
+        height: 54px !important;
       }
     }
   `;
@@ -2249,10 +2250,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             : ""}
 
           <div class="fm-side-foot">
-            <div class="fm-side-foot-txt">Obras que<br/>Transforman Vidas</div>
-            <svg class="fm-side-foot-swoosh" viewBox="0 0 160 12" fill="none" aria-hidden="true">
-              <path d="M8 9.5 C 52 2.5, 110 2.0, 152 6.5" stroke="#FFB41D" stroke-width="2.8" stroke-linecap="round"/>
-            </svg>
+            <svg class="fm-side-foot-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 682 258" fill="none" aria-label="Obras que Transforman Vidas"><path fill="#FFFFFF" fill-rule="evenodd" d="M67.0,128.1L59.0,128.0L54.0,124.8L51.0,121.0L48.6,113.0L52.1,95.0L64.4,68.0L83.8,40.0L102.7,21.0L122.0,9.3L132.0,9.3L139.4,17.0L140.1,33.0L134.5,50.0L123.0,73.8L110.4,93.0L97.0,108.5L83.9,120.0L67.0,128.1Z M131.0,94.4L128.0,93.6L127.5,89.0L136.7,67.0L160.5,16.0L164.0,10.7L167.0,9.9L167.7,16.0L145.5,62.0L147.0,63.0L158.0,56.5L162.0,55.9L165.6,59.0L167.6,69.0L149.6,88.0L144.0,89.3L138.0,84.8L131.0,94.4Z M66.6,123.0L81.0,115.0L94.2,103.0L106.0,89.0L118.2,70.0L130.5,46.0L134.6,33.0L135.0,19.0L130.0,14.2L126.0,14.0L118.0,17.1L105.8,26.0L103.0,31.0L103.7,35.0L84.6,56.0L74.0,74.5L65.6,80.0L56.4,103.0L55.5,113.0L57.0,119.8L62.0,123.6L66.6,123.0Z M351.0,48.2L347.0,47.6L341.7,42.0L354.0,27.0L357.5,28.0L355.9,35.0L357.0,36.7L369.0,24.2L374.0,22.3L374.7,27.0L369.7,38.0L375.0,40.6L392.6,21.0L401.0,15.1L405.0,14.4L407.8,18.0L406.6,22.0L390.4,34.0L390.8,38.0L394.0,40.0L422.5,22.0L409.0,35.3L394.0,43.6L389.0,43.9L381.0,39.3L368.0,46.7L360.0,40.6L351.0,48.2Z M309.0,97.3L304.1,95.0L304.0,87.7L318.9,52.0L317.0,50.6L309.0,54.9L305.3,52.0L305.3,48.0L312.0,36.9L320.0,29.6L325.0,28.0L330.0,29.0L337.8,26.0L338.5,29.0L332.2,40.0L331.4,46.0L324.6,57.0L322.9,77.0L309.0,97.3Z M244.0,71.2L240.6,70.0L239.7,66.0L248.3,58.0L245.0,52.0L245.7,49.0L254.0,38.3L260.0,34.6L263.0,34.6L265.6,39.0L257.0,42.5L253.6,46.0L252.9,50.0L258.0,52.2L263.0,49.7L267.3,50.0L261.7,53.0L254.0,66.0L244.0,71.2Z M315.6,47.0L322.9,39.0L323.0,35.6L321.0,35.8L315.3,42.0L313.4,46.0L314.0,47.6L315.6,47.0Z M208.0,72.2L203.0,72.2L200.8,69.0L208.0,55.9L220.0,45.4L232.6,45.0L227.1,60.0L230.0,62.2L237.9,57.0L239.3,57.0L238.9,59.0L225.0,68.2L222.0,68.5L216.0,65.1L208.0,72.2Z M174.0,82.0L171.0,82.9L168.8,81.0L171.5,74.0L171.0,67.0L180.0,54.9L182.0,53.4L189.0,53.9L196.0,48.7L199.0,49.1L198.9,56.0L190.0,60.4L174.0,82.0Z M481.0,163.0L477.0,162.6L474.9,159.0L476.2,149.0L502.4,78.0L500.0,76.4L490.0,84.2L488.0,83.0L488.6,81.0L504.0,69.1L508.0,67.9L511.0,69.7L510.6,76.0L484.6,144.0L485.0,149.6L494.0,141.1L555.9,64.0L561.0,58.6L564.0,58.5L565.1,61.0L563.9,64.0L495.0,149.2L481.0,163.0Z M575.0,144.5L572.0,143.8L571.4,140.0L579.0,122.0L579.5,117.0L577.0,116.8L564.0,128.3L560.0,128.1L556.0,123.0L553.0,122.1L546.1,128.0L538.0,131.5L533.1,126.0L536.3,116.0L544.0,104.9L547.0,104.7L547.4,109.0L539.8,122.0L542.0,125.5L546.0,124.3L577.0,97.5L586.0,98.2L608.1,63.0L614.0,59.9L614.7,64.0L592.2,104.0L584.8,120.0L577.6,142.0L575.0,144.5Z M145.3,80.0L158.9,68.0L159.9,64.0L158.0,61.0L151.9,65.0L144.7,74.0L141.7,80.0L145.3,80.0Z M314.0,84.0L318.6,75.0L318.0,69.7L312.0,78.6L311.7,83.0L314.0,84.0Z M642.0,119.3L637.0,119.4L635.0,115.0L646.0,103.9L645.5,101.0L641.1,100.0L641.7,98.0L652.0,85.9L658.0,81.5L661.0,81.6L663.2,84.0L663.0,87.2L655.1,90.0L650.7,96.0L654.0,100.0L658.0,97.8L662.1,98.0L657.0,102.0L654.3,110.0L650.7,114.0L642.0,119.3Z M606.0,118.4L600.2,117.0L600.0,111.3L608.0,99.6L617.0,91.6L630.1,92.0L624.4,105.0L626.0,108.5L630.0,108.7L637.0,101.8L640.0,101.7L635.0,108.1L624.0,115.5L621.0,115.5L616.0,111.4L606.0,118.4Z M551.0,98.0L548.5,94.0L554.0,91.3L554.8,96.0L551.0,98.0Z M569.6,118.0L578.8,108.0L578.0,103.6L573.3,106.0L568.0,113.0L566.2,118.0L569.6,118.0Z M200.0,235.1L196.0,232.9L195.8,223.0L203.8,199.0L213.4,178.0L213.0,174.3L205.4,177.0L201.1,182.0L198.1,190.0L189.0,196.0L184.0,195.4L182.5,192.0L185.0,187.4L191.0,183.0L191.1,179.0L189.0,177.4L169.0,191.9L164.2,190.0L163.9,182.0L161.0,180.8L144.0,200.2L141.0,199.7L136.7,194.0L155.0,171.6L161.0,174.2L169.0,169.4L171.5,170.0L173.5,174.0L170.4,183.0L174.0,185.4L187.0,176.5L192.0,166.8L202.0,159.1L206.0,159.4L207.4,163.0L196.9,169.0L196.0,175.0L202.0,176.2L211.7,172.0L218.9,166.0L240.4,125.0L248.0,115.9L252.0,115.5L255.0,119.0L254.3,124.0L233.0,153.0L228.1,163.0L230.0,165.0L236.0,164.3L239.0,161.8L246.0,160.5L255.0,152.9L259.0,152.3L263.5,155.0L266.0,166.0L261.0,169.3L254.0,178.8L247.0,183.5L243.0,182.8L240.0,179.0L244.7,167.0L244.0,164.9L239.0,164.2L226.7,171.0L224.6,175.0L223.1,197.0L218.7,209.0L207.1,229.0L200.0,235.1Z M306.0,171.3L303.3,167.0L307.3,155.0L318.0,140.1L324.0,143.3L332.0,139.7L338.0,142.6L344.3,137.0L349.0,136.2L351.0,140.1L346.6,153.0L350.0,154.8L378.0,129.4L389.0,128.0L391.0,129.8L385.1,143.0L386.0,146.7L392.0,144.3L403.0,135.0L414.0,121.6L421.0,123.8L425.0,120.0L430.0,119.1L432.0,123.0L429.0,131.0L430.0,134.2L443.1,129.0L431.0,140.0L427.0,141.1L423.0,138.8L423.7,130.0L421.0,127.6L402.0,150.0L396.0,145.8L383.0,153.7L375.0,150.5L365.0,157.5L357.0,153.3L351.0,156.3L348.0,160.0L342.0,160.3L339.9,158.0L340.2,151.0L338.0,150.0L325.0,162.8L323.0,159.0L325.0,150.6L306.0,171.3Z M31.0,249.3L27.6,248.0L27.5,244.0L69.0,156.6L67.0,155.1L58.0,157.6L13.0,176.5L8.9,176.0L9.2,172.0L14.0,168.6L21.0,167.6L72.0,148.1L78.0,142.4L88.0,144.1L107.0,137.6L126.0,134.3L126.6,137.0L125.0,139.2L95.0,145.7L79.5,152.0L53.0,204.1L34.8,246.0L31.0,249.3Z M275.0,179.4L272.3,179.0L271.6,176.0L275.3,166.0L273.0,163.5L269.0,164.5L268.2,163.0L277.0,159.5L285.0,147.4L290.0,151.5L297.0,146.1L300.0,146.0L302.4,155.0L297.0,153.2L292.0,155.8L275.0,179.4Z M250.7,176.0L253.9,171.0L253.0,168.7L247.7,173.0L248.0,176.0L250.7,176.0Z M108.0,208.2L104.0,208.4L101.0,205.0L104.0,195.6L119.0,181.0L133.0,179.1L133.2,183.0L127.2,194.0L132.0,199.0L126.0,204.1L116.0,200.5L108.0,208.2Z M206.4,223.0L219.0,194.0L219.6,187.0L218.0,182.6L204.0,216.0L203.0,222.1L206.4,223.0Z M74.0,217.3L70.0,217.4L68.8,214.0L80.9,188.0L84.0,187.0L89.0,189.3L94.0,185.5L98.0,185.7L99.6,192.0L91.0,193.8L74.0,217.3Z"/><path fill="#FFB41D" fill-rule="evenodd" d="M265.0,244.2L257.0,243.8L255.9,238.0L262.0,233.7L299.0,222.9L414.0,195.5L467.0,185.8L526.0,177.7L583.0,173.8L593.6,175.0L581.0,179.1L510.0,188.4L422.0,204.3L265.0,244.2Z"/></svg>
           </div>
         </aside>
 
@@ -2303,11 +2301,11 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                   return `
                     <div class="fm-comp-col ${c.activo ? "" : "inactivo"}">
                       <div class="fm-comp-hdr" style="background:${c.color};">
-                        <span class="fm-comp-hdr-ico">${iconoComponenteFM(c.clave)}</span>
-                        <div class="fm-comp-hdr-txt">
-                          <span class="fm-comp-hdr-nom">${escaparHtml(c.nombre)}</span>
-                          <span class="fm-comp-hdr-pct">${c.activo ? fmtPct(c.avancePct, 1) : "N/A"}</span>
-                        </div>
+                        <span class="fm-comp-hdr-l">
+                          <span class="fm-comp-hdr-ico">${iconoComponenteFM(c.clave)}</span>
+                          <span class="fm-comp-hdr-nom" title="${escaparHtml(c.nombre)}">${escaparHtml(c.nombre)}</span>
+                        </span>
+                        <span class="fm-comp-hdr-pct">${c.activo ? fmtPct(c.avancePct, 1) : "N/A"}</span>
                       </div>
                       <div class="fm-comp-body">
                         ${actsVis.length
@@ -2398,7 +2396,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                 <path d="M 24 88 C 88 84, 144 33, 206 17 C 234 10, 258 8, 280 10 L 280 88 Z" fill="#0078C9"/>
                 <path d="M 42 88 C 102 84, 155 38, 214 23 C 240 16, 260 14, 280 16 L 280 88 Z" fill="#024282"/>
               </svg>
-              <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fm-logo-fvr-png" onerror="this.style.display='none'" />
+              <img src="./logo-fvr-ejecutiva.png?v=30" alt="Plan Venezuela Renace" class="fm-logo-fvr-png" onerror="this.onerror=null; this.src='./logo-fvr-blanco.png';" />
             </div>
           </footer>
         </div>
