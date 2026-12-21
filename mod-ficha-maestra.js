@@ -792,7 +792,7 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       flex-direction: column;
       background-color: #f4f7fa;
-      background-image: url("./fondo-ficha-ejecutiva.jpg?v=36");
+      background-image: url("./fondo-ficha-ejecutiva.jpg?v=37");
       background-size: 1344px 756px;
       background-position: top left;
       background-repeat: no-repeat;
@@ -1023,20 +1023,21 @@ function inyectarEstilosFichaMaestra() {
       overflow: hidden;
     }
     .fm-main-top {
-      flex: 1;
+      flex: 1 1 0;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 7px;
       min-height: 0;
     }
     .fm-sec-block {
+      flex: 0 0 auto;
       display: flex;
       flex-direction: column;
       gap: 5px;
     }
     .fm-sec-fotos {
-      flex: 1;
+      flex: 1 1 0;
       display: flex;
       flex-direction: column;
       gap: 5px;
@@ -1275,20 +1276,21 @@ function inyectarEstilosFichaMaestra() {
       color: #000000;
     }
 
-    /* REGISTRO FOTOGRÁFICO (6 FOTOS EN 1 FILA — AJUSTA AL ALTO LIBRE SIN DESBORDAR) */
+    /* REGISTRO FOTOGRÁFICO (6 FOTOS EN 1 FILA — RELLENA 100% DEL ESPACIO DISPONIBLE SIN HUECO) */
     .fm-fotos-grid {
-      flex: 1;
+      flex: 1 1 0;
       display: flex;
       align-items: stretch;
       gap: 7px;
-      min-height: 86px;
-      max-height: 124px;
+      min-height: 76px;
+      height: 100%;
     }
     .fm-foto-item {
-      flex: 1;
+      flex: 1 1 0;
       min-width: 0;
+      min-height: 0;
       position: relative;
-      height: 100%;
+      align-self: stretch;
       border-radius: 7px;
       overflow: hidden;
       background: #dbe4ee;
@@ -1296,6 +1298,8 @@ function inyectarEstilosFichaMaestra() {
       box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06);
     }
     .fm-foto-item img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -1893,7 +1897,7 @@ function inyectarEstilosFichaMaestra() {
         height: 756px !important;
         transform: scale(0.7536) !important;
         transform-origin: top left !important;
-        background-image: url("./fondo-ficha-ejecutiva.jpg?v=36") !important;
+        background-image: url("./fondo-ficha-ejecutiva.jpg?v=37") !important;
         background-size: 1344px 756px !important;
       }
     }
@@ -2544,7 +2548,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                       `
                       )
                       .join("")
-                  : `<div id="btnFmGaleriaVacia" style="width:100%; display:flex; align-items:center; justify-content:center; text-align:center; padding:18px; color:#64748b; font-size:0.78rem; background:#ffffff; border-radius:8px; border:1px dashed #cbd5e1; cursor:pointer;">
+                  : `<div id="btnFmGaleriaVacia" style="flex:1; width:100%; height:100%; display:flex; align-items:center; justify-content:center; text-align:center; padding:14px; color:#64748b; font-size:12px; background:#ffffff; border-radius:8px; border:1px dashed #cbd5e1; cursor:pointer;">
                        Haz clic aquí o pulsa <strong style="margin:0 4px;">Fotos del Banco</strong> para seleccionar hasta 6 fotografías del avance.
                      </div>`}
               </div>
