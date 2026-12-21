@@ -2107,6 +2107,284 @@ function inyectarEstiloBarraConMunicipio() {
       }
     }
 
+
+    /* Elementos visuales exclusivos de móvil (>640px quedan ocultos / idénticos) */
+    .res-mapa-fila-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      gap: 8px;
+    }
+    .res-mapa-mini-track {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      /* Espacio inferior para que el botón flotante de Soporte nunca tape la última fila */
+      body:not(.sin-sesion) {
+        padding-bottom: calc(64px + env(safe-area-inset-bottom, 12px)) !important;
+      }
+
+      /* 1. Barra Auditoría Super Admin compacta y alineada */
+      #barraSimuladorRoles.barra-simulador-fvr {
+        padding: 7px 10px !important;
+        gap: 5px !important;
+        font-size: 0.72rem !important;
+      }
+      #barraSimuladorRoles.barra-simulador-fvr > div {
+        width: 100% !important;
+        gap: 5px !important;
+      }
+      #barraSimuladorRoles.barra-simulador-fvr strong {
+        font-size: 0.72rem !important;
+        line-height: 1.2 !important;
+      }
+      #barraSimuladorRoles.barra-simulador-fvr select {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 1 1 100% !important;
+        padding: 6px 9px !important;
+        font-size: 0.80rem !important;
+      }
+
+      /* 2. Tarjeta de Filtros: corrige regla grid 2-col de styles.css y usa 2 filas limpias */
+      body:not(.sin-sesion) .controles-barra.fvr-filtros-compactos {
+        display: flex !important;
+        flex-direction: column !important;
+        grid-template-columns: none !important;
+        width: calc(100% - 16px) !important;
+        margin: 8px auto 0 !important;
+        padding: 10px !important;
+        gap: 7px !important;
+      }
+      .fvr-filtros-fila-principal {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: stretch !important;
+        gap: 7px !important;
+        width: 100% !important;
+      }
+      .fvr-filtros-fila-principal #selectorObra {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 8px 10px !important;
+        font-size: 0.82rem !important;
+      }
+      .fvr-filtros-fila-principal #filtroTexto {
+        flex: 1 1 0 !important;
+        width: auto !important;
+        min-width: 0 !important;
+        padding: 8px 10px !important;
+        font-size: 0.82rem !important;
+      }
+      .fvr-filtros-fila-principal #btnToggleFiltrosAvanzados {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        white-space: nowrap !important;
+        padding: 8px 12px !important;
+        font-size: 0.80rem !important;
+      }
+      .fvr-filtros-fila-principal #btnLimpiarFiltrosBarra {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        padding: 7px 10px !important;
+      }
+
+      /* 3. Tarjeta del Mapa: botones lado a lado, altura equilibrada y leyenda compacta 2 cols */
+      #seccionMapa {
+        padding: 12px 11px !important;
+        margin-bottom: 10px !important;
+      }
+      #seccionMapa .fvr-mapa-acciones-wrap {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 6px !important;
+        width: 100% !important;
+      }
+      #seccionMapa #btnMapaVerTodas,
+      #seccionMapa #btnMapaEnfocarObra {
+        width: 100% !important;
+        padding: 7px 6px !important;
+        font-size: 0.72rem !important;
+        text-align: center !important;
+        justify-content: center !important;
+        line-height: 1.18 !important;
+      }
+      #seccionMapa #infoCoordenada {
+        width: 100% !important;
+        font-size: 0.72rem !important;
+        line-height: 1.28 !important;
+      }
+      #seccionMapa #mapa {
+        height: 280px !important;
+      }
+      #leyendaEtiquetasMapa.leyenda-etiquetas-mapa {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 4px 8px !important;
+        padding: 7px 9px !important;
+        font-size: 0.69rem !important;
+        line-height: 1.22 !important;
+      }
+      #leyendaEtiquetasMapa .leyenda-etq-item {
+        min-width: 0 !important;
+      }
+      #leyendaEtiquetasMapa .leyenda-etq-item:nth-child(4) {
+        grid-column: 1 / -1 !important;
+      }
+
+      /* 4. Resumen del Mapa: 8 KPIs más compactos y proporcionados */
+      #panelResumenMapaInicio {
+        padding: 12px 11px !important;
+      }
+      #panelResumenMapaInicio #resMapaAccionesRapidas {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
+        width: 100% !important;
+        gap: 6px !important;
+      }
+      #panelResumenMapaInicio .kpis-fila {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 7px !important;
+      }
+      #panelResumenMapaInicio #resMapaKpisRol {
+        margin-top: 7px !important;
+      }
+      #panelResumenMapaInicio #resMapaKpisPrincipales .kpi-box,
+      #panelResumenMapaInicio #resMapaKpisRol .kpi-box {
+        padding: 8px 9px !important;
+        border-radius: 9px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+      }
+      #panelResumenMapaInicio #resMapaKpisPrincipales .kpi-box > small,
+      #panelResumenMapaInicio #resMapaKpisRol .kpi-box > small {
+        font-size: 0.61rem !important;
+        line-height: 1.18 !important;
+        letter-spacing: 0.15px !important;
+        margin-bottom: 3px !important;
+      }
+      #panelResumenMapaInicio #resMapaKpisPrincipales .kpi-box strong,
+      #panelResumenMapaInicio #resMapaKpisRol .kpi-box strong {
+        font-size: 0.96rem !important;
+        line-height: 1.18 !important;
+      }
+      #panelResumenMapaInicio #resMapaKpisPrincipales .kpi-box div small,
+      #panelResumenMapaInicio #resMapaKpisRol .kpi-box div small {
+        font-size: 0.64rem !important;
+        line-height: 1.24 !important;
+        margin-top: 2px !important;
+        margin-bottom: 0 !important;
+      }
+
+      /* 5. Semáforo de Habitabilidad y Obras por Estado: filas compactas + píldora inline + mini barra */
+      #panelResumenMapaInicio #resMapaBloquesDetalle {
+        margin-top: 8px !important;
+        gap: 8px !important;
+      }
+      #panelResumenMapaInicio #resMapaBloquesDetalle > .kpi-box {
+        padding: 10px 10px !important;
+        border-radius: 10px !important;
+      }
+      #panelResumenMapaInicio #resMapaBloquesDetalle > .kpi-box > strong {
+        font-size: 0.84rem !important;
+        line-height: 1.22 !important;
+        margin-bottom: 5px !important;
+      }
+      #panelResumenMapaInicio .res-mapa-fila-etq,
+      #panelResumenMapaInicio .res-mapa-fila-est {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 4px !important;
+        padding: 7px 6px !important;
+        border-radius: 6px !important;
+      }
+      #panelResumenMapaInicio .res-mapa-fila-etq:active,
+      #panelResumenMapaInicio .res-mapa-fila-est:active {
+        background: #eff6ff !important;
+      }
+      #panelResumenMapaInicio .res-mapa-fila-etq .badge {
+        font-size: 0.64rem !important;
+        padding: 2.5px 7.5px !important;
+        line-height: 1.2 !important;
+      }
+      #panelResumenMapaInicio .res-mapa-fila-est .res-mapa-est-nom {
+        font-size: 0.78rem !important;
+        line-height: 1.18 !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+      }
+      #panelResumenMapaInicio .res-mapa-fila-val {
+        display: inline-flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 6px !important;
+        flex-shrink: 0 !important;
+      }
+      #panelResumenMapaInicio .res-mapa-fila-val small {
+        display: inline-flex !important;
+        align-items: center !important;
+        margin: 0 !important;
+        padding: 2px 6px !important;
+        border-radius: 999px !important;
+        background: #f1f5f9 !important;
+        color: #334155 !important;
+        font-size: 0.63rem !important;
+        font-weight: 700 !important;
+        line-height: 1.15 !important;
+        text-transform: none !important;
+        letter-spacing: 0 !important;
+        white-space: nowrap !important;
+      }
+      #panelResumenMapaInicio .res-mapa-fila-val strong {
+        font-size: 0.92rem !important;
+        line-height: 1.1 !important;
+        min-width: 24px !important;
+        text-align: right !important;
+        color: #0f172a !important;
+      }
+      #panelResumenMapaInicio .res-mapa-mini-track {
+        display: block !important;
+        width: 100% !important;
+        height: 4px !important;
+        border-radius: 999px !important;
+        background: #e2e8f0 !important;
+        overflow: hidden !important;
+      }
+      #panelResumenMapaInicio .res-mapa-mini-fill {
+        height: 100% !important;
+        border-radius: 999px !important;
+      }
+
+      /* 6. Botón flotante de Soporte compacto circular en móvil (no tapa cifras ni filas) */
+      #btnSoporteFlotanteFVR {
+        width: 40px !important;
+        height: 40px !important;
+        padding: 0 !important;
+        right: 10px !important;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+        border-radius: 50% !important;
+        justify-content: center !important;
+        gap: 0 !important;
+        opacity: 0.92 !important;
+        box-shadow: 0 4px 12px rgba(9, 29, 60, 0.34) !important;
+      }
+      #btnSoporteFlotanteFVR > span:last-child {
+        display: none !important;
+      }
+      #btnSoporteFlotanteFVR > span:first-child {
+        font-size: 1.05rem !important;
+        line-height: 1 !important;
+      }
+    }
+
     @media (max-width: 370px) {
       .kpis-fila {
         grid-template-columns: 1fr !important;
@@ -2758,6 +3036,7 @@ function adaptarInterfazAjustesIntegrales() {
       headerMapa.style.flexWrap = "wrap";
       headerMapa.style.gap = "8px";
       const wrapBotonesMapa = document.createElement("div");
+      wrapBotonesMapa.className = "fvr-mapa-acciones-wrap";
       wrapBotonesMapa.style.display = "flex";
       wrapBotonesMapa.style.alignItems = "center";
       wrapBotonesMapa.style.flexWrap = "wrap";
@@ -4955,15 +5234,20 @@ function renderizarResumenMapaInicio() {
   kpisRol.innerHTML = tarjetasRol.join("");
   kpisRol.classList.toggle("oculto", tarjetasRol.length === 0);
 
+  const semBarColors = { ROJO: "#dc2626", AMARILLO: "#eab308", VERDE: "#16a34a", BLANCA: "#0f2c59", GRIS: "#64748b" };
   const semHtml = ["ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS"]
     .map((clave) => {
       const cnt = porEtiqueta[clave] || 0;
       const pctBar = lista.length ? Math.round((cnt / lista.length) * 100) : 0;
+      const barW = cnt > 0 ? Math.max(3, pctBar) : 0;
       const nom = COLORES_ETIQUETA[clave]?.nombre || clave;
       return `
         <div class="res-mapa-fila-etq" data-etq="${clave}" style="display:flex; justify-content:space-between; align-items:center; padding:5px 6px; border-bottom:1px solid var(--borde); cursor:pointer; border-radius:6px;" title="Haz clic para filtrar el mapa por ${escaparHtml(nom)}">
-          <span class="badge badge-${clave}">${escaparHtml(nom)}</span>
-          <span><small style="color:var(--texto-suave); margin-right:8px;">${pctBar}%</small><strong>${cnt}</strong></span>
+          <div class="res-mapa-fila-top">
+            <span class="badge badge-${clave}">${escaparHtml(nom)}</span>
+            <span class="res-mapa-fila-val"><small style="color:var(--texto-suave); margin-right:8px;">${pctBar}%</small><strong>${cnt}</strong></span>
+          </div>
+          <div class="res-mapa-mini-track" aria-hidden="true"><div class="res-mapa-mini-fill" style="width:${barW}%; background:${semBarColors[clave] || "#64748b"};"></div></div>
         </div>
       `;
     })
@@ -4988,13 +5272,18 @@ function renderizarResumenMapaInicio() {
 
   if (estadosLista.length > 1) {
     bloqueDerechoTitulo = "Obras Visibles por Estado (clic para filtrar mapa)";
+    const maxEstadoCnt = Math.max(1, ...estadosLista.map(([, i]) => i.count));
     bloqueDerechoHtml = estadosLista
       .map(([est, info]) => {
         const promE = info.count ? (info.suma / info.count).toFixed(1).replace(".", ",") : "0,0";
+        const barW = info.count > 0 ? Math.max(3, Math.round((info.count / maxEstadoCnt) * 100)) : 0;
         return `
           <div class="res-mapa-fila-est" data-est="${escaparHtml(est)}" style="display:flex; justify-content:space-between; align-items:center; padding:5px 6px; border-bottom:1px solid var(--borde); cursor:pointer; font-size:0.84rem; border-radius:6px;" title="Filtrar mapa por ${escaparHtml(est)}">
-            <span><strong>${escaparHtml(est)}</strong></span>
-            <span><small style="color:var(--texto-suave); margin-right:8px;">Prom: ${promE}%</small><strong>${info.count}</strong></span>
+            <div class="res-mapa-fila-top">
+              <span class="res-mapa-est-nom"><strong>${escaparHtml(est)}</strong></span>
+              <span class="res-mapa-fila-val"><small style="color:var(--texto-suave); margin-right:8px;">Prom: ${promE}%</small><strong>${info.count}</strong></span>
+            </div>
+            <div class="res-mapa-mini-track" aria-hidden="true"><div class="res-mapa-mini-fill" style="width:${barW}%; background:linear-gradient(90deg, #0f2c59 0%, #2563eb 100%);"></div></div>
           </div>
         `;
       })
