@@ -577,12 +577,12 @@ async function guardarConfigObraEnDb(obraId, cfgObj) {
 function inyectarEstilosFichaMaestra() {
   if (document.getElementById("estilosFichaMaestraFVR")) return;
 
-  if (!document.getElementById("fvrFuenteGeoramaLink")) {
-    const lnkG = document.createElement("link");
-    lnkG.id = "fvrFuenteGeoramaLink";
-    lnkG.rel = "stylesheet";
-    lnkG.href = "https://fonts.googleapis.com/css2?family=Georama:wght@400;500;600;700;800;900&display=swap";
-    document.head.appendChild(lnkG);
+  if (!document.getElementById("fvrFuenteFichaEjLink")) {
+    const lnkF = document.createElement("link");
+    lnkF.id = "fvrFuenteFichaEjLink";
+    lnkF.rel = "stylesheet";
+    lnkF.href = "https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";
+    document.head.appendChild(lnkF);
   }
 
   const st = document.createElement("style");
@@ -630,10 +630,11 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       flex-direction: column;
       background: #f4f7fa;
-      color: #0f172a;
-      font-family: "Georama", "Inter", system-ui, -apple-system, sans-serif;
+      color: #000000;
+      font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
       width: 100%;
       line-height: 1.24;
+      -webkit-font-smoothing: antialiased;
     }
 
     /* =========================================================================
@@ -676,21 +677,22 @@ function inyectarEstilosFichaMaestra() {
       flex: 1;
     }
     .fm-mast-estado {
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.65px;
-      color: #0078C9;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.80rem;
+      font-weight: 500;
+      letter-spacing: 0.55px;
+      color: #06295C;
       text-transform: uppercase;
-      line-height: 1.1;
+      line-height: 1.15;
     }
     .fm-mast-ident h1 {
-      margin: 2px 0 3px !important;
+      margin: 2px 0 4px !important;
       padding: 0 !important;
-      font-family: "Georama", sans-serif !important;
-      font-size: 1.56rem !important;
-      font-weight: 900 !important;
-      letter-spacing: 0.3px;
-      color: #024282 !important;
+      font-family: "Montserrat", "Plus Jakarta Sans", sans-serif !important;
+      font-size: 1.54rem !important;
+      font-weight: 800 !important;
+      letter-spacing: -0.2px;
+      color: #042D5D !important;
       line-height: 1.06 !important;
       text-transform: uppercase;
       text-shadow: none !important;
@@ -699,33 +701,34 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       align-items: center;
       gap: 5px;
-      font-size: 0.74rem;
-      font-weight: 600;
-      color: #334155;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: #000000;
       text-transform: uppercase;
       line-height: 1.2;
     }
     .fm-obra-ubi-line svg {
       width: 14px;
       height: 14px;
-      color: #024282;
+      color: #073362;
       flex-shrink: 0;
       display: block;
     }
 
-    /* Actores en el cabezal blanco */
+    /* Actores en el cabezal blanco: etiqueta normal + valor en negro negrita */
     .fm-actores-strip {
       flex: 0.85;
       min-width: 210px;
-      max-width: 315px;
+      max-width: 325px;
       padding: 2px 16px;
       border-left: 1.5px solid #cbd5e1;
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      font-size: 0.72rem;
-      line-height: 1.25;
-      color: #1e293b;
+      gap: 4px;
+      font-size: 0.70rem;
+      font-weight: 500;
+      line-height: 1.24;
+      color: #111827;
       text-transform: uppercase;
     }
     .fm-actor-row {
@@ -733,10 +736,14 @@ function inyectarEstilosFichaMaestra() {
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .fm-actor-row strong {
-      font-weight: 800;
-      color: #024282;
+    .fm-actor-row span {
+      font-weight: 500;
+      color: #111827;
       margin-right: 4px;
+    }
+    .fm-actor-row strong {
+      font-weight: 700;
+      color: #000000;
     }
 
     /* Fechas lado a lado en el extremo derecho del cabezal blanco */
@@ -758,31 +765,31 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #024282;
+      color: #000000;
     }
     .fm-fecha-item svg {
       width: 27px;
       height: 27px;
-      color: #024282;
+      color: #073362;
       flex-shrink: 0;
       display: block;
     }
     .fm-fecha-item small {
       display: block;
       font-size: 0.62rem;
-      font-weight: 700;
-      letter-spacing: 0.35px;
-      color: #475569 !important;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      color: #111827 !important;
       text-transform: uppercase;
-      line-height: 1.1;
+      line-height: 1.15;
     }
     .fm-fecha-item strong {
       display: block;
-      font-family: "Georama", sans-serif;
-      font-size: 1.06rem;
-      font-weight: 900;
-      color: #024282 !important;
-      letter-spacing: 0.3px;
+      font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #000000 !important;
+      letter-spacing: 0.1px;
       line-height: 1.15;
     }
 
@@ -847,7 +854,7 @@ function inyectarEstilosFichaMaestra() {
     .fm-meta-ico {
       width: 42px;
       height: 42px;
-      color: #024282;
+      color: #073362;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -865,27 +872,28 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-meta-txt small {
       display: block;
-      font-size: 0.65rem;
-      font-weight: 800;
-      color: #0f172a !important;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: #000000 !important;
       text-transform: uppercase;
-      line-height: 1.15;
+      line-height: 1.18;
     }
     .fm-meta-txt strong {
       display: block;
-      font-family: "Georama", sans-serif;
-      font-size: 1.62rem;
-      font-weight: 900;
-      color: #024282 !important;
-      line-height: 1.06;
-      margin: 2px 0 1px;
+      font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
+      font-size: 1.56rem;
+      font-weight: 800;
+      color: #000000 !important;
+      line-height: 1.08;
+      margin: 2px 0 2px;
       font-variant-numeric: tabular-nums;
       text-align: center;
     }
     .fm-meta-txt span {
       display: block;
       font-size: 0.63rem;
-      color: #475569;
+      font-weight: 400;
+      color: #111827;
       line-height: 1.15;
       white-space: nowrap;
       overflow: hidden;
@@ -894,16 +902,17 @@ function inyectarEstilosFichaMaestra() {
 
     /* FRANJAS DIVISORIAS DE SECCIÓN EN #024282 */
     .fm-comp-banner {
-      background: linear-gradient(95deg, #024282 0%, #055A9E 100%);
+      background: linear-gradient(95deg, #033F7B 0%, #085A9D 100%);
       color: #ffffff;
       padding: 5px 12px;
       border-radius: 6px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.76rem;
-      font-weight: 800;
-      letter-spacing: 0.5px;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.35px;
       text-transform: uppercase;
     }
     .fm-comp-banner-l {
@@ -919,10 +928,10 @@ function inyectarEstilosFichaMaestra() {
       display: block;
     }
     .fm-comp-banner-r {
-      font-size: 0.68rem;
-      color: #c9ecfc;
-      font-weight: 700;
-      letter-spacing: 0.4px;
+      font-size: 0.67rem;
+      color: #EEFFFF;
+      font-weight: 500;
+      letter-spacing: 0.35px;
     }
 
     /* 5 COMPONENTES: CABECERA EN 1 LÍNEA (PORCENTAJE AL LADO DEL NOMBRE) + BARRAS Y COLORES ORIGINALES */
@@ -1012,8 +1021,8 @@ function inyectarEstilosFichaMaestra() {
     .fm-act-nom {
       flex: 1;
       min-width: 0;
-      font-weight: 600;
-      color: #1e293b;
+      font-weight: 500;
+      color: #111827;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1031,8 +1040,8 @@ function inyectarEstilosFichaMaestra() {
       border-radius: 999px;
     }
     .fm-act-pct {
-      font-weight: 800;
-      color: #0f172a;
+      font-weight: 700;
+      color: #000000;
       font-variant-numeric: tabular-nums;
       text-align: right;
       width: 29px;
@@ -1040,12 +1049,17 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-comp-aporte {
       font-size: 0.61rem;
-      color: #475569;
+      font-weight: 500;
+      color: #111827;
       padding: 4px 8px;
-      background: #f8fafc;
+      background: #ffffff;
       border-top: 1px solid #e2e8f0;
       display: flex;
       justify-content: space-between;
+    }
+    .fm-comp-aporte strong {
+      font-weight: 700;
+      color: #000000;
     }
 
     /* REGISTRO FOTOGRÁFICO (HASTA 6 FOTOS EN 1 FILA) */
@@ -1127,7 +1141,7 @@ function inyectarEstilosFichaMaestra() {
       border-right: none;
     }
     .fm-imp-ico {
-      color: #024282;
+      color: #073161;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1143,19 +1157,19 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-imp-txt small {
       display: block;
-      font-size: 0.66rem;
-      font-weight: 800;
-      color: #0f172a !important;
+      font-size: 0.67rem;
+      font-weight: 700;
+      color: #000000 !important;
       text-transform: uppercase;
-      letter-spacing: 0.3px;
-      line-height: 1.1;
+      letter-spacing: 0.25px;
+      line-height: 1.15;
     }
     .fm-imp-txt strong {
       display: block;
-      font-family: "Georama", sans-serif;
-      font-size: 1.64rem;
-      font-weight: 900;
-      color: #024282 !important;
+      font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
+      font-size: 1.60rem;
+      font-weight: 800;
+      color: #000000 !important;
       line-height: 1.05;
       font-variant-numeric: tabular-nums;
     }
@@ -1184,19 +1198,20 @@ function inyectarEstilosFichaMaestra() {
       padding: 0 2px 2px;
     }
     .fm-avance-lbl {
-      font-size: 0.80rem;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.78rem;
       font-weight: 700;
-      letter-spacing: 0.55px;
-      color: #c9ecfc;
+      letter-spacing: 0.45px;
+      color: #ffffff;
       text-transform: uppercase;
     }
     .fm-avance-num {
-      font-family: "Georama", sans-serif;
-      font-size: 2.75rem;
-      font-weight: 900;
-      line-height: 1.03;
+      font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
+      font-size: 2.55rem;
+      font-weight: 800;
+      line-height: 1.04;
       color: #ffffff;
-      margin: 2px 0 7px;
+      margin: 3px 0 8px;
       font-variant-numeric: tabular-nums;
     }
     .fm-avance-bar {
@@ -1213,11 +1228,11 @@ function inyectarEstilosFichaMaestra() {
       background: linear-gradient(90deg, #59B8E2 0%, #8BD1EA 50%, #FFB41D 100%);
     }
     .fm-avance-sub {
-      margin-top: 5px;
-      font-size: 0.70rem;
-      letter-spacing: 0.45px;
-      color: #dbeafe;
-      font-weight: 600;
+      margin-top: 6px;
+      font-size: 0.69rem;
+      letter-spacing: 0.35px;
+      color: #EDFFFF;
+      font-weight: 500;
       text-transform: uppercase;
     }
 
@@ -1364,9 +1379,9 @@ function inyectarEstilosFichaMaestra() {
       line-height: 1.15;
     }
     .fm-gps-coord {
-      font-size: 0.71rem;
-      font-weight: 600;
-      color: #c9ecfc;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #ffffff;
       line-height: 1.25;
       font-variant-numeric: tabular-nums;
       word-break: break-word;
@@ -1984,13 +1999,13 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   const actoresLineas = [];
   if (togglesFicha.contratista) {
     const lblEjec = esEnteAdscrito ? "ENTE EJECUTOR:" : "EMPRESA:";
-    actoresLineas.push(`<div class="fm-actor-row" title="${escaparHtml(o.actores?.contratista || "Por asignar")}"><strong>${lblEjec}</strong> ${escaparHtml(o.actores?.contratista || "Por asignar")}</div>`);
+    actoresLineas.push(`<div class="fm-actor-row" title="${escaparHtml(o.actores?.contratista || "Por asignar")}"><span>${lblEjec}</span><strong>${escaparHtml(o.actores?.contratista || "Por asignar")}</strong></div>`);
   }
   if (togglesFicha.inspeccion) {
-    actoresLineas.push(`<div class="fm-actor-row" title="${escaparHtml(o.actores?.inspectora || "Sin asignar")}"><strong>INSPECCIÓN:</strong> ${escaparHtml(o.actores?.inspectora || "Sin asignar")}</div>`);
+    actoresLineas.push(`<div class="fm-actor-row" title="${escaparHtml(o.actores?.inspectora || "Sin asignar")}"><span>INSPECCIÓN:</span><strong>${escaparHtml(o.actores?.inspectora || "Sin asignar")}</strong></div>`);
   }
   if (togglesFicha.supervisor) {
-    actoresLineas.push(`<div class="fm-actor-row" title="${escaparHtml(o.actores?.ingenieroSupervisor || "Por asignar")}"><strong>SUPERVISOR:</strong> ${escaparHtml(o.actores?.ingenieroSupervisor || "Por asignar")}</div>`);
+    actoresLineas.push(`<div class="fm-actor-row" title="${escaparHtml(o.actores?.ingenieroSupervisor || "Por asignar")}"><span>SUPERVISOR:</span><strong>${escaparHtml(o.actores?.ingenieroSupervisor || "Por asignar")}</strong></div>`);
   }
 
   const { titulo: tituloUrbanismoFM, ubicacion: ubicacionSectorFM } = extraerUrbanismoYUbicacionFM(o, bloqueSelObj);
