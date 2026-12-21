@@ -629,10 +629,15 @@ function inyectarEstilosFichaMaestra() {
     .fm-lamina {
       display: flex;
       flex-direction: column;
-      background: #f4f7fa;
+      background-color: #f4f7fa;
+      background-image: url("./fondo-ficha-ejecutiva.jpg?v=33");
+      background-size: 100% 100%;
+      background-position: top left;
+      background-repeat: no-repeat;
       color: #000000;
       font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
       width: 100%;
+      min-height: 730px;
       line-height: 1.24;
       -webkit-font-smoothing: antialiased;
     }
@@ -645,18 +650,20 @@ function inyectarEstilosFichaMaestra() {
       margin: 0;
       border: none;
       box-shadow: none;
-      background: #ffffff;
-      color: #0f172a;
+      background: transparent;
+      color: #000000;
       width: 100%;
+      min-height: 114px;
       display: flex;
       flex-direction: column;
+      justify-content: center;
     }
     .fm-mast-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding: 11px 20px 8px;
+      padding: 12px 22px 16px;
     }
     .fm-mast-left {
       display: flex;
@@ -793,40 +800,29 @@ function inyectarEstilosFichaMaestra() {
       line-height: 1.15;
     }
 
-    /* Onda curva fina dorado + azul debajo del cabezal blanco */
-    .fm-mast-wave-wrap {
-      width: 100%;
-      height: 18px;
-      line-height: 0;
-      background: #f4f7fa;
-      position: relative;
-      overflow: hidden;
-    }
-    .fm-mast-wave-svg {
-      display: block;
-      width: 100%;
-      height: 18px;
-    }
+    /* Onda curva integrada directamente en fondo-ficha-ejecutiva.jpg */
 
-    /* ================= CUERPO: ÁREA IZQUIERDA (73%) + PANEL DERECHO AZUL (27%) ================= */
+    /* ================= CUERPO: ÁREA IZQUIERDA (75.15%) + PANEL DERECHO AZUL (24.85%) ================= */
     .fm-body-row {
       display: flex;
       align-items: stretch;
       width: 100%;
       flex: 1;
-      background: #f4f7fa;
+      background: transparent;
     }
 
-    /* COLUMNA PRINCIPAL IZQUIERDA */
+    /* COLUMNA PRINCIPAL IZQUIERDA (alineada 1:1 con x = 75.15% del fondo) */
     .fm-main {
-      flex: 1;
+      flex: 0 0 75.15%;
+      width: 75.15%;
+      max-width: 75.15%;
       min-width: 0;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 10px 14px 12px 16px;
-      gap: 9px;
-      background: #f4f7fa;
+      padding: 40px 18px 14px 18px;
+      gap: 10px;
+      background: transparent;
     }
     .fm-main-top {
       display: flex;
@@ -1174,24 +1170,19 @@ function inyectarEstilosFichaMaestra() {
       font-variant-numeric: tabular-nums;
     }
 
-    /* ================= PANEL EJECUTIVO DERECHO AZUL PROFUNDO ================= */
+    /* ================= PANEL EJECUTIVO DERECHO (alineado 1:1 con x = 24.85% del fondo) ================= */
     .fm-sidebar {
-      width: 268px;
-      flex-shrink: 0;
-      background-color: #024282;
-      background-image:
-        url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyODAgMjAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIj48ZyBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDc1Ij48cG9seWdvbiBwb2ludHM9IjIyNSwxMzUgODAsMCAxMzIsMCIvPjxwb2x5Z29uIHBvaW50cz0iMjI1LDEzNSAxNjIsMCAyMDIsMCIvPjxwb2x5Z29uIHBvaW50cz0iMjI1LDEzNSAyMzAsMCAyNjgsMCIvPjxwb2x5Z29uIHBvaW50cz0iMjI1LDEzNSAyODAsMTggMjgwLDYyIi8+PHBvbHlnb24gcG9pbnRzPSIyMjUsMTM1IDI4MCw4OCAyODAsMTI4Ii8+PC9nPjwvc3ZnPg=="),
-        linear-gradient(180deg, #024282 0%, #023B75 55%, #012E5E 100%);
-      background-size: 100% 210px, 100% 100%;
-      background-position: right top, center;
-      background-repeat: no-repeat;
+      flex: 0 0 24.85%;
+      width: 24.85%;
+      max-width: 24.85%;
+      background: transparent;
       color: #ffffff;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 13px 14px 11px;
+      padding: 26px 16px 12px 18px;
       gap: 10px;
-      border-left: 1px solid rgba(2, 66, 130, 0.12);
+      border-left: none;
     }
 
     .fm-avance-box {
@@ -1452,11 +1443,14 @@ function inyectarEstilosFichaMaestra() {
     }
 
     @media (max-width: 1080px) {
-      .fm-mast-inner { flex-wrap: wrap; gap: 10px; }
+      .fm-lamina { background-image: none; min-height: 0; }
+      header.fm-top-masthead { background: #ffffff; min-height: 0; border-bottom: 4px solid #FFB41D; box-shadow: inset 0 -2px 0 #0078C9; }
+      .fm-mast-inner { flex-wrap: wrap; gap: 10px; padding: 10px 14px; }
       .fm-actores-strip { max-width: none; border-left: none; padding: 6px 0 0; border-top: 1px solid #e2e8f0; flex: 1 1 100%; }
       .fm-fechas-strip { border-left: none; padding-left: 0; }
       .fm-body-row { flex-direction: column; }
-      .fm-sidebar { width: 100%; }
+      .fm-main { flex: 1 1 auto; width: 100%; max-width: 100%; padding: 12px 14px; }
+      .fm-sidebar { flex: 1 1 auto; width: 100%; max-width: 100%; background: linear-gradient(180deg, #024282 0%, #012E5E 100%); padding: 14px; }
       .fm-metas-4 { flex-wrap: wrap; }
       .fm-meta-card { flex: 1 1 45%; }
       .fm-comp-grid { flex-wrap: wrap; }
@@ -1521,16 +1515,30 @@ function inyectarEstilosFichaMaestra() {
         page-break-inside: avoid !important;
       }
       body.imprimiendo-ficha-maestra .fm-lamina {
+        width: 100% !important;
         height: 194mm !important;
+        min-height: 194mm !important;
         max-height: 196mm !important;
+        background-image: url("./fondo-ficha-ejecutiva.jpg?v=33") !important;
+        background-size: 100% 100% !important;
+        background-position: top left !important;
+        background-repeat: no-repeat !important;
         overflow: hidden !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
+      body.imprimiendo-ficha-maestra header.fm-top-masthead {
+        background: transparent !important;
+        border-bottom: none !important;
+        box-shadow: none !important;
+        height: 31mm !important;
+        min-height: 31mm !important;
+        max-height: 31mm !important;
+      }
       body.imprimiendo-ficha-maestra .fm-mast-inner {
         flex-wrap: nowrap !important;
-        padding: 7px 14px 5px !important;
-        gap: 12px !important;
+        padding: 3mm 5mm 2.5mm !important;
+        gap: 10px !important;
       }
       body.imprimiendo-ficha-maestra .fm-mast-logo {
         height: 48px !important;
@@ -1565,16 +1573,17 @@ function inyectarEstilosFichaMaestra() {
       body.imprimiendo-ficha-maestra .fm-fecha-item strong {
         font-size: 0.90rem !important;
       }
-      body.imprimiendo-ficha-maestra .fm-mast-wave-wrap,
-      body.imprimiendo-ficha-maestra .fm-mast-wave-svg {
-        height: 14px !important;
-      }
       body.imprimiendo-ficha-maestra .fm-body-row {
         flex-direction: row !important;
+        height: 163mm !important;
       }
       body.imprimiendo-ficha-maestra .fm-main {
-        padding: 8px 11px 9px 12px !important;
-        gap: 6px !important;
+        flex: 0 0 75.15% !important;
+        width: 75.15% !important;
+        max-width: 75.15% !important;
+        background: transparent !important;
+        padding: 11.5mm 4.5mm 3.5mm 4.5mm !important;
+        gap: 5px !important;
       }
       body.imprimiendo-ficha-maestra .fm-main-top {
         gap: 6px !important;
@@ -1658,9 +1667,12 @@ function inyectarEstilosFichaMaestra() {
         font-size: 1.32rem !important;
       }
       body.imprimiendo-ficha-maestra .fm-sidebar {
-        width: 228px !important;
-        padding: 9px 11px 8px !important;
-        gap: 6px !important;
+        flex: 0 0 24.85% !important;
+        width: 24.85% !important;
+        max-width: 24.85% !important;
+        background: transparent !important;
+        padding: 6.5mm 4mm 3.5mm 4.5mm !important;
+        gap: 5px !important;
       }
       body.imprimiendo-ficha-maestra .fm-avance-num {
         font-size: 2.25rem !important;
@@ -2106,16 +2118,6 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
               </div>
             </div>
           </div>
-        </div>
-
-        <div class="fm-mast-wave-wrap" aria-hidden="true">
-          <svg class="fm-mast-wave-svg" viewBox="0 0 1280 22" preserveAspectRatio="none">
-            <rect x="0" y="0" width="1280" height="22" fill="#f4f7fa"/>
-            <path d="M 0 0 L 1280 0 L 1280 6 C 980 2, 680 6, 390 12 C 210 16, 85 11, 0 5 Z" fill="#ffffff"/>
-            <path d="M 0 5 C 85 11, 210 16, 390 12 C 680 6, 980 2, 1280 6 L 1280 12 C 980 7, 680 11, 390 17 C 210 21, 85 16, 0 10 Z" fill="#FFB41D"/>
-            <path d="M 0 10 C 85 16, 210 21, 390 17 C 680 11, 980 7, 1280 12 L 1280 22 L 960 22 C 740 16, 540 19, 390 21 C 210 23, 85 19, 0 14 Z" fill="#0078C9"/>
-            <path d="M 960 11 C 1075 11, 1185 13, 1280 16 L 1280 22 L 960 22 Z" fill="#024282"/>
-          </svg>
         </div>
       </header>
 
