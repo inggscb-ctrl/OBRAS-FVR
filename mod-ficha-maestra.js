@@ -1845,6 +1845,99 @@ function inyectarEstilosFichaMaestra() {
       color: #042D5D;
       cursor: pointer;
     }
+    .fvr-tb-btn-hd {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      background: #0f766e !important;
+      color: #ffffff !important;
+      border: 1px solid #0f766e !important;
+      border-radius: 9px !important;
+      padding: 7px 13px !important;
+      font-size: 0.8rem !important;
+      font-weight: 700 !important;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(15, 118, 110, 0.22) !important;
+      transition: background 0.14s ease;
+    }
+    .fvr-tb-btn-hd:hover:not(:disabled) {
+      background: #115e59 !important;
+    }
+    .fvr-tb-btn-hd:disabled {
+      opacity: 0.72;
+      cursor: wait;
+    }
+    .fvr-tb-btn-hd svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Ajuste fino móvil de la barra de Ficha Ejecutiva (cero cortes a la derecha) */
+    @media (max-width: 640px) {
+      #fichaEjecutiva.ficha-maestra-activa:not(.oculto) {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+      }
+      .fm-toolbar,
+      .fm-toolbar > div,
+      .fm-toolbar > div > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+      }
+      .fm-toolbar .fvr-ficha-seg {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        width: 100% !important;
+        gap: 3px !important;
+        box-sizing: border-box !important;
+      }
+      .fm-toolbar .fvr-ficha-seg-btn {
+        min-width: 0 !important;
+        padding: 6px 4px !important;
+        font-size: 0.68rem !important;
+        white-space: normal !important;
+        line-height: 1.15 !important;
+        text-align: center !important;
+      }
+      .fm-toolbar #fmSelBloqueVista,
+      .fm-toolbar .fm-sel-print-mode,
+      .fm-toolbar .fvr-popover-wrap {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      .fm-toolbar #fmSelBloqueVista {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+      }
+      .fm-toolbar .fvr-tb-btn-neutro,
+      .fm-toolbar .fvr-tb-btn-primario,
+      .fm-toolbar .fvr-tb-btn-hd {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        font-size: 0.73rem !important;
+        padding: 6px 9px !important;
+        box-sizing: border-box !important;
+      }
+      .fm-zoom-bar {
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      .fm-zoom-btn {
+        padding: 3px 6px !important;
+        font-size: 0.69rem !important;
+      }
+      .fm-zoom-pct {
+        min-width: 32px !important;
+        font-size: 0.67rem !important;
+      }
+    }
 
     /* =========================================================================
        IMPRESIÓN DUAL:
@@ -2336,7 +2429,8 @@ function pintarMiniMapaGPS(lat, lng, tituloPin, esExacta) {
   }).setView([latN, lngN], zoomInicial);
 
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
-    maxZoom: 18
+    maxZoom: 18,
+    crossOrigin: true
   }).addTo(miniMapaInst);
 
   L.circleMarker([latN, lngN], {
@@ -2415,6 +2509,331 @@ function imprimirFichaMaestra16x9() {
     window.print();
     setTimeout(limpiar, 1500);
   }, 150);
+}
+
+
+function cargarHtml2CanvasFM() {
+  if (typeof window.html2canvas === "function") return Promise.resolve(window.html2canvas);
+  if (window.__fvrH2cPromise) return window.__fvrH2cPromise;
+  window.__fvrH2cPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+    s.async = true;
+    s.crossOrigin = "anonymous";
+    s.onload = () => {
+      if (typeof window.html2canvas === "function") resolve(window.html2canvas);
+      else reject(new Error("No se pudo inicializar el motor de imagen."));
+    };
+    s.onerror = () => {
+      window.__fvrH2cPromise = null;
+      reject(new Error("Sin conexión para cargar el exportador HD (requiere internet la primera vez)."));
+    };
+    document.head.appendChild(s);
+  });
+  return window.__fvrH2cPromise;
+}
+
+function mostrarAvisoExportFM(msg, esError = false) {
+  let el = document.getElementById("fvrExportHdToast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "fvrExportHdToast";
+    el.style.cssText = "position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:9999; padding:10px 16px; border-radius:10px; font-size:0.82rem; font-weight:700; color:#ffffff; box-shadow:0 10px 26px rgba(9,29,60,0.35); max-width:90vw; text-align:center; transition:opacity 0.2s ease;";
+    document.body.appendChild(el);
+  }
+  el.style.background = esError ? "#b91c1c" : "#0f766e";
+  el.style.opacity = "1";
+  el.textContent = msg;
+  clearTimeout(window.__fvrExportToastTimer);
+  window.__fvrExportToastTimer = setTimeout(() => {
+    if (el) el.style.opacity = "0";
+  }, esError ? 5200 : 3600);
+}
+
+function sanitizarNombreArchivoFM(txt) {
+  return String(txt || "obra")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9_-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 48) || "obra";
+}
+
+async function imagenADataUrlCoverFM(src, outW, outH) {
+  if (!src) return null;
+  const esExterna = /^https?:\/\//i.test(src) && !src.startsWith(window.location.origin);
+  let loadSrc = src;
+  let revoke = null;
+  try {
+    if (esExterna) {
+      const resp = await fetch(src, { mode: "cors", cache: "no-store" });
+      if (!resp.ok) return null;
+      const blob = await resp.blob();
+      loadSrc = URL.createObjectURL(blob);
+      revoke = loadSrc;
+    }
+    const img = await new Promise((resolve, reject) => {
+      const im = new Image();
+      if (!esExterna && !/^data:/i.test(loadSrc)) im.crossOrigin = "anonymous";
+      im.onload = () => resolve(im);
+      im.onerror = () => reject(new Error("img load fail"));
+      im.src = loadSrc;
+    });
+    const natW = img.naturalWidth || 0;
+    const natH = img.naturalHeight || 0;
+    if (!natW || !natH) return null;
+    const tw = Math.max(1, Math.round(outW));
+    const th = Math.max(1, Math.round(outH));
+    const cv = document.createElement("canvas");
+    cv.width = tw;
+    cv.height = th;
+    const ctx = cv.getContext("2d");
+    const imgR = natW / natH;
+    const boxR = tw / th;
+    let sx = 0, sy = 0, sw = natW, sh = natH;
+    if (imgR > boxR) {
+      sw = natH * boxR;
+      sx = (natW - sw) / 2;
+    } else {
+      sh = natW / boxR;
+      sy = (natH - sh) / 2;
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
+    const out = cv.toDataURL("image/png");
+    cv.width = 0;
+    cv.height = 0;
+    return out;
+  } catch {
+    return null;
+  } finally {
+    if (revoke) { try { URL.revokeObjectURL(revoke); } catch {} }
+  }
+}
+
+async function generarSnapshotMapaStreetFM(lat, lng, zoom, cssW, cssH) {
+  const latN = Number(lat);
+  const lngN = Number(lng);
+  if (!Number.isFinite(latN) || !Number.isFinite(lngN)) return null;
+  const dpr = 2;
+  const tw = Math.round(cssW * dpr);
+  const th = Math.round(cssH * dpr);
+  const n = Math.pow(2, zoom);
+  const worldPx = n * 256;
+  const toX = (lon) => ((lon + 180) / 360) * worldPx;
+  const toY = (la) => {
+    const rad = (la * Math.PI) / 180;
+    return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * worldPx;
+  };
+  const cx = toX(lngN);
+  const cy = toY(latN);
+  const left = cx - cssW / 2;
+  const top = cy - cssH / 2;
+  const tx0 = Math.floor(left / 256);
+  const tx1 = Math.floor((left + cssW) / 256);
+  const ty0 = Math.floor(top / 256);
+  const ty1 = Math.floor((top + cssH) / 256);
+
+  const cv = document.createElement("canvas");
+  cv.width = tw;
+  cv.height = th;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#dbe4ee";
+  ctx.fillRect(0, 0, tw, th);
+
+  const maxIdx = Math.pow(2, zoom) - 1;
+  const tareas = [];
+  for (let ty = ty0; ty <= ty1; ty++) {
+    if (ty < 0 || ty > maxIdx) continue;
+    for (let tx = tx0; tx <= tx1; tx++) {
+      const txWrap = ((tx % n) + n) % n;
+      const url = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ty}/${txWrap}`;
+      const dx = Math.round((tx * 256 - left) * dpr);
+      const dy = Math.round((ty * 256 - top) * dpr);
+      tareas.push(
+        new Promise((res) => {
+          const im = new Image();
+          im.crossOrigin = "anonymous";
+          im.onload = () => { ctx.drawImage(im, dx, dy, Math.ceil(256 * dpr), Math.ceil(256 * dpr)); res(true); };
+          im.onerror = () => res(false);
+          im.src = url;
+        })
+      );
+    }
+  }
+  const okArr = await Promise.all(tareas);
+  if (!okArr.some(Boolean)) {
+    cv.width = 0; cv.height = 0;
+    return null;
+  }
+  // Pin rojo nítido en el centro
+  ctx.beginPath();
+  ctx.arc(tw / 2, th / 2, 7.5 * dpr, 0, Math.PI * 2);
+  ctx.fillStyle = "#dc2626";
+  ctx.fill();
+  ctx.lineWidth = 2.6 * dpr;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+
+  const out = cv.toDataURL("image/png");
+  cv.width = 0;
+  cv.height = 0;
+  return out;
+}
+
+async function descargarFichaEjecutivaPNG(obra, bloqueSelObj, ctxMapa) {
+  const btn = document.getElementById("btnFmDescargarPNG");
+  const laminaOrig = document.getElementById("fmLaminaCanvas");
+  if (!laminaOrig || (btn && btn.disabled)) return;
+
+  const htmlOrig = btn ? btn.innerHTML : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">⏳ Generando HD…</span>`;
+  }
+
+  let canvas = null;
+  try {
+    const html2canvas = await cargarHtml2CanvasFM();
+    if (document.fonts?.ready) {
+      try { await document.fonts.ready; } catch {}
+    }
+
+    // 1. Pre-recortar y embeber en base64 (evita errores CORS y deformación object-fit:cover)
+    const imgsMap = new Map();
+    const imgsLive = Array.from(laminaOrig.querySelectorAll("img"));
+    const escalaLive = (() => {
+      const m = String(laminaOrig.style.transform || "").match(/scale\(([\d.]+)\)/);
+      return m ? Math.max(0.1, Number(m[1]) || 1) : 1;
+    })();
+    let fallosExt = 0;
+
+    await Promise.all(
+      imgsLive.map(async (imgEl, idx) => {
+        const src = imgEl.currentSrc || imgEl.getAttribute("src") || "";
+        if (!src) return;
+        imgEl.setAttribute("data-fm-exp-idx", String(idx));
+        const cs = window.getComputedStyle(imgEl);
+        const r = imgEl.getBoundingClientRect();
+        const boxW = Math.max(8, Math.round(r.width / escalaLive));
+        const boxH = Math.max(8, Math.round(r.height / escalaLive));
+        if (cs.objectFit === "cover") {
+          const cropped = await imagenADataUrlCoverFM(src, boxW * 2, boxH * 2);
+          if (cropped) {
+            imgsMap.set(String(idx), cropped);
+          } else if (/^https?:\/\//i.test(src) && !src.startsWith(window.location.origin)) {
+            fallosExt++;
+          }
+        }
+      })
+    );
+
+    // 2. Snapshot 2x del mini-mapa GPS (si está activo) para evitar fallos de translate3d/CORS
+    let mapaSnapUrl = null;
+    if (ctxMapa?.activo && document.getElementById("fmMiniMapa")) {
+      const zMap = miniMapaInst ? miniMapaInst.getZoom() : (ctxMapa.esExacta ? 13 : 11);
+      const center = miniMapaInst ? miniMapaInst.getCenter() : { lat: ctxMapa.lat, lng: ctxMapa.lng };
+      mapaSnapUrl = await generarSnapshotMapaStreetFM(center.lat, center.lng, zMap, 298, 76);
+    }
+
+    // 3. Renderizar en escala segura (2x = 2688x1512 px; con respaldo automático 1.5x / 1.25x si el teléfono limita RAM)
+    const esMovil = window.innerWidth <= 768;
+    const escalasIntento = esMovil ? [2, 1.5, 1.25] : [2, 1.5];
+    let ultimoError = null;
+
+    for (const sc of escalasIntento) {
+      try {
+        canvas = await html2canvas(laminaOrig, {
+          scale: sc,
+          width: 1344,
+          height: 756,
+          windowWidth: 1400,
+          windowHeight: 900,
+          scrollX: 0,
+          scrollY: 0,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: "#f4f7fa",
+          logging: false,
+          onclone: (doc) => {
+            const scaler = doc.getElementById("fmStageScaler");
+            const lam = doc.getElementById("fmLaminaCanvas");
+            if (scaler) {
+              scaler.style.width = "1344px";
+              scaler.style.height = "756px";
+              scaler.style.transform = "none";
+              scaler.style.boxShadow = "none";
+              scaler.style.borderRadius = "0";
+            }
+            if (lam) {
+              lam.style.position = "relative";
+              lam.style.left = "0";
+              lam.style.top = "0";
+              lam.style.width = "1344px";
+              lam.style.height = "756px";
+              lam.style.transform = "none";
+              lam.querySelectorAll(".no-print-ficha").forEach((el) => { el.style.display = "none"; });
+              lam.querySelectorAll(".fm-solo-print").forEach((el) => { el.style.display = "inline"; });
+              lam.querySelectorAll("img[data-fm-exp-idx]").forEach((clImg) => {
+                const key = clImg.getAttribute("data-fm-exp-idx");
+                if (imgsMap.has(key)) {
+                  clImg.src = imgsMap.get(key);
+                  clImg.style.objectFit = "fill";
+                }
+              });
+              const mm = doc.getElementById("fmMiniMapa");
+              if (mm) {
+                mm.querySelectorAll(".leaflet-control-zoom, .leaflet-control-attribution").forEach((c) => { c.style.display = "none"; });
+                if (mapaSnapUrl) {
+                  mm.innerHTML = `<img src="${mapaSnapUrl}" style="width:100%;height:100%;display:block;" alt="Mapa GPS"/>`;
+                }
+              }
+            }
+          }
+        });
+        if (canvas && canvas.width > 0 && canvas.height > 0) break;
+      } catch (errTry) {
+        ultimoError = errTry;
+        canvas = null;
+      }
+    }
+
+    if (!canvas) throw (ultimoError || new Error("Memoria insuficiente para generar la imagen."));
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error("No se pudo codificar el archivo PNG.");
+
+    const cod = sanitizarNombreArchivoFM(obra?.codigo || "FVR");
+    const nom = sanitizarNombreArchivoFM(obra?.nombre || "obra");
+    const blq = bloqueSelObj?.bloque ? `-${sanitizarNombreArchivoFM(bloqueSelObj.bloque)}` : "";
+    const fileName = `Ficha-Ejecutiva-${cod}-${nom}${blq}-HD.png`;
+
+    const urlObj = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = urlObj;
+    a.download = fileName;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(urlObj), 4000);
+
+    const dimsTxt = `${canvas.width} × ${canvas.height} px`;
+    mostrarAvisoExportFM(
+      fallosExt > 0
+        ? `Imagen HD descargada (${dimsTxt}). ${fallosExt} foto(s) externa(s) no permitieron incrustarse.`
+        : `Imagen HD descargada (${dimsTxt})`
+    );
+  } catch (err) {
+    mostrarAvisoExportFM("No se pudo generar la imagen HD: " + (err?.message || "Intenta nuevamente."), true);
+  } finally {
+    laminaOrig.querySelectorAll("img[data-fm-exp-idx]").forEach((el) => el.removeAttribute("data-fm-exp-idx"));
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = htmlOrig;
+    }
+  }
 }
 
 export async function renderizarFichaMaestra(obra = null, { forzarRecarga = false } = {}) {
@@ -2728,6 +3147,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             <option value="slide169" ${modoImpresionFM === "slide169" ? "selected" : ""}>Panorámica 16:9</option>
             <option value="papel" ${modoImpresionFM === "papel" ? "selected" : ""}>Papel Carta / A4</option>
           </select>
+          <button type="button" id="btnFmDescargarPNG" class="fvr-tb-btn-hd" title="Descargar la Ficha Ejecutiva como imagen PNG de alta resolución (2688 × 1512 px)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>Imagen HD</span></button>
           <button type="button" id="btnFmImprimir" class="fvr-tb-btn-primario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimir / PDF</span></button>
         </div>
       </div>
@@ -3125,6 +3545,14 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   document.getElementById("fmSelModoImpresion")?.addEventListener("change", (ev) => {
     modoImpresionFM = ev.target.value === "papel" ? "papel" : "slide169";
     try { localStorage.setItem(PRINT_MODE_KEY_FM, modoImpresionFM); } catch {}
+  });
+  document.getElementById("btnFmDescargarPNG")?.addEventListener("click", () => {
+    descargarFichaEjecutivaPNG(o, bloqueSelObj, {
+      activo: Boolean(togglesFicha.gps),
+      lat: latMapa,
+      lng: lngMapa,
+      esExacta: esGpsExacto
+    });
   });
   document.getElementById("btnFmImprimir")?.addEventListener("click", imprimirFichaMaestra16x9);
   document.getElementById("btnFmEditarObra")?.addEventListener("click", () => window.FVR_APP?.abrirEditarObra?.("edificios"));

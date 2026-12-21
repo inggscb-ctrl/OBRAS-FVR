@@ -1149,6 +1149,70 @@ function inyectarEstilosFichaEntrega() {
       border-color: #0f2c59;
       box-shadow: 0 0 0 2px rgba(15, 44, 89, 0.14);
     }
+    .fvr-tb-btn-hd {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      background: #0f766e !important;
+      color: #ffffff !important;
+      border: 1px solid #0f766e !important;
+      border-radius: 9px !important;
+      padding: 7px 13px !important;
+      font-size: 0.8rem !important;
+      font-weight: 700 !important;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(15, 118, 110, 0.22) !important;
+      transition: background 0.14s ease;
+    }
+    .fvr-tb-btn-hd:hover:not(:disabled) {
+      background: #115e59 !important;
+    }
+    .fvr-tb-btn-hd:disabled {
+      opacity: 0.72;
+      cursor: wait;
+    }
+    .fvr-tb-btn-hd svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      #panelFichaEntregaFVR,
+      .fe-builder-bar,
+      .fe-builder-bar > div,
+      .fe-builder-bar > div > div {
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+      }
+      .fe-builder-bar .fvr-ficha-seg {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        width: 100% !important;
+        gap: 3px !important;
+        box-sizing: border-box !important;
+      }
+      .fe-builder-bar .fvr-ficha-seg-btn {
+        min-width: 0 !important;
+        padding: 6px 4px !important;
+        font-size: 0.68rem !important;
+        white-space: normal !important;
+        line-height: 1.15 !important;
+        text-align: center !important;
+      }
+      .fe-builder-bar .fvr-tb-btn-neutro,
+      .fe-builder-bar .fvr-tb-btn-primario,
+      .fe-builder-bar .fvr-tb-btn-hd,
+      .fe-builder-bar .fe-sel-print-mode {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        font-size: 0.73rem !important;
+        padding: 6px 9px !important;
+        box-sizing: border-box !important;
+      }
+    }
 
     /* =========================================================================
        IMPRESIÓN DUAL — FICHA DE ENTREGA PRESIDENCIAL:
@@ -1589,11 +1653,13 @@ function pintarMapaSatelitalEntrega(obra, seleccionados) {
 
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
     maxNativeZoom: 18,
-    maxZoom: 20
+    maxZoom: 20,
+    crossOrigin: true
   }).addTo(mapaEntregaInst);
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
     maxNativeZoom: 18,
-    maxZoom: 20
+    maxZoom: 20,
+    crossOrigin: true
   }).addTo(mapaEntregaInst);
 
   const pts = [];
@@ -1659,6 +1725,426 @@ function imprimirFichaEntregaPDF() {
     window.print();
     setTimeout(limpiar, 1500);
   }, 180);
+}
+
+
+function cargarHtml2CanvasFE() {
+  if (typeof window.html2canvas === "function") return Promise.resolve(window.html2canvas);
+  if (window.__fvrH2cPromise) return window.__fvrH2cPromise;
+  window.__fvrH2cPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+    s.async = true;
+    s.crossOrigin = "anonymous";
+    s.onload = () => {
+      if (typeof window.html2canvas === "function") resolve(window.html2canvas);
+      else reject(new Error("No se pudo inicializar el motor de imagen."));
+    };
+    s.onerror = () => {
+      window.__fvrH2cPromise = null;
+      reject(new Error("Sin conexión para cargar el exportador HD (requiere internet la primera vez)."));
+    };
+    document.head.appendChild(s);
+  });
+  return window.__fvrH2cPromise;
+}
+
+function mostrarAvisoExportFE(msg, esError = false) {
+  let el = document.getElementById("fvrExportHdToast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "fvrExportHdToast";
+    el.style.cssText = "position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:9999; padding:10px 16px; border-radius:10px; font-size:0.82rem; font-weight:700; color:#ffffff; box-shadow:0 10px 26px rgba(9,29,60,0.35); max-width:90vw; text-align:center; transition:opacity 0.2s ease;";
+    document.body.appendChild(el);
+  }
+  el.style.background = esError ? "#b91c1c" : "#0f766e";
+  el.style.opacity = "1";
+  el.textContent = msg;
+  clearTimeout(window.__fvrExportToastTimer);
+  window.__fvrExportToastTimer = setTimeout(() => {
+    if (el) el.style.opacity = "0";
+  }, esError ? 5200 : 3600);
+}
+
+function sanitizarNombreArchivoFE(txt) {
+  return String(txt || "obra")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9_-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 48) || "obra";
+}
+
+async function imagenADataUrlCoverFE(src, outW, outH) {
+  if (!src) return null;
+  const esExterna = /^https?:\/\//i.test(src) && !src.startsWith(window.location.origin);
+  let loadSrc = src;
+  let revoke = null;
+  try {
+    if (esExterna) {
+      const resp = await fetch(src, { mode: "cors", cache: "no-store" });
+      if (!resp.ok) return null;
+      const blob = await resp.blob();
+      loadSrc = URL.createObjectURL(blob);
+      revoke = loadSrc;
+    }
+    const img = await new Promise((resolve, reject) => {
+      const im = new Image();
+      if (!esExterna && !/^data:/i.test(loadSrc)) im.crossOrigin = "anonymous";
+      im.onload = () => resolve(im);
+      im.onerror = () => reject(new Error("img load fail"));
+      im.src = loadSrc;
+    });
+    const natW = img.naturalWidth || 0;
+    const natH = img.naturalHeight || 0;
+    if (!natW || !natH) return null;
+    const tw = Math.max(1, Math.round(outW));
+    const th = Math.max(1, Math.round(outH));
+    const cv = document.createElement("canvas");
+    cv.width = tw;
+    cv.height = th;
+    const ctx = cv.getContext("2d");
+    const imgR = natW / natH;
+    const boxR = tw / th;
+    let sx = 0, sy = 0, sw = natW, sh = natH;
+    if (imgR > boxR) {
+      sw = natH * boxR;
+      sx = (natW - sw) / 2;
+    } else {
+      sh = natW / boxR;
+      sy = (natH - sh) / 2;
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
+    const out = cv.toDataURL("image/png");
+    cv.width = 0;
+    cv.height = 0;
+    return out;
+  } catch {
+    return null;
+  } finally {
+    if (revoke) { try { URL.revokeObjectURL(revoke); } catch {} }
+  }
+}
+
+async function generarSnapshotMapaSatelitalFE(obra, seleccionados, cssW, cssH) {
+  const estNorm = normalizarEstadoVE(obra?.ubicacion?.estado || "CARACAS");
+  const [cLat, cLng] = VE_COORDENADAS_ESTADOS[estNorm] || [10.4806, -66.9036];
+  const oLat = Number(obra?.ubicacion?.lat);
+  const oLng = Number(obra?.ubicacion?.lng);
+  let centerLat = Number.isFinite(oLat) ? oLat : cLat;
+  let centerLng = Number.isFinite(oLng) ? oLng : cLng;
+  let zoom = obra?.ubicacion?.esCoordenadaExacta ? 17 : 12;
+
+  const pines = [];
+  (seleccionados || []).forEach((b, idx) => {
+    if (b.tieneGps && Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng))) {
+      pines.push({
+        lat: Number(b.lat),
+        lng: Number(b.lng),
+        num: String(b.bloque || "").match(/\d+/)?.[0] || String(idx + 1)
+      });
+    }
+  });
+
+  if (pines.length > 1) {
+    const lats = pines.map((p) => p.lat);
+    const lngs = pines.map((p) => p.lng);
+    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+    centerLat = (minLat + maxLat) / 2;
+    centerLng = (minLng + maxLng) / 2;
+    // Seleccionar el zoom más cercano que contenga todos los marcadores con margen
+    for (let z = 18; z >= 10; z--) {
+      const world = Math.pow(2, z) * 256;
+      const dx = ((maxLng - minLng) / 360) * world;
+      const toY0 = (la) => {
+        const rad = (la * Math.PI) / 180;
+        return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * world;
+      };
+      const dy = Math.abs(toY0(minLat) - toY0(maxLat));
+      if (dx <= cssW - 56 && dy <= cssH - 56) { zoom = z; break; }
+    }
+  } else if (pines.length === 1) {
+    centerLat = pines[0].lat;
+    centerLng = pines[0].lng;
+    zoom = 17;
+  }
+
+  const dpr = 2;
+  const tw = Math.round(cssW * dpr);
+  const th = Math.round(cssH * dpr);
+  const n = Math.pow(2, zoom);
+  const worldPx = n * 256;
+  const toX = (lon) => ((lon + 180) / 360) * worldPx;
+  const toY = (la) => {
+    const rad = (la * Math.PI) / 180;
+    return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * worldPx;
+  };
+  const cx = toX(centerLng);
+  const cy = toY(centerLat);
+  const left = cx - cssW / 2;
+  const top = cy - cssH / 2;
+  const tx0 = Math.floor(left / 256);
+  const tx1 = Math.floor((left + cssW) / 256);
+  const ty0 = Math.floor(top / 256);
+  const ty1 = Math.floor((top + cssH) / 256);
+
+  const cv = document.createElement("canvas");
+  cv.width = tw;
+  cv.height = th;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, tw, th);
+
+  const maxIdx = n - 1;
+  const cargarCapa = async (baseUrl) => {
+    const tareas = [];
+    for (let ty = ty0; ty <= ty1; ty++) {
+      if (ty < 0 || ty > maxIdx) continue;
+      for (let tx = tx0; tx <= tx1; tx++) {
+        const txWrap = ((tx % n) + n) % n;
+        const url = `${baseUrl}/${zoom}/${ty}/${txWrap}`;
+        const dx = Math.round((tx * 256 - left) * dpr);
+        const dy = Math.round((ty * 256 - top) * dpr);
+        tareas.push(
+          new Promise((res) => {
+            const im = new Image();
+            im.crossOrigin = "anonymous";
+            im.onload = () => { ctx.drawImage(im, dx, dy, Math.ceil(256 * dpr), Math.ceil(256 * dpr)); res(true); };
+            im.onerror = () => res(false);
+            im.src = url;
+          })
+        );
+      }
+    }
+    return Promise.all(tareas);
+  };
+
+  const okSat = await cargarCapa("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile");
+  if (!okSat.some(Boolean)) {
+    cv.width = 0; cv.height = 0;
+    return null;
+  }
+  await cargarCapa("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile");
+
+  if (pines.length > 0) {
+    pines.forEach((p) => {
+      const px = (toX(p.lng) - left) * dpr;
+      const py = (toY(p.lat) - top) * dpr;
+      ctx.beginPath();
+      ctx.arc(px, py, 11 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = "#0f2c59";
+      ctx.fill();
+      ctx.lineWidth = 2.2 * dpr;
+      ctx.strokeStyle = "#facc15";
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `900 ${Math.round(10 * dpr)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(p.num).slice(0, 3), px, py + 0.5 * dpr);
+    });
+  } else {
+    ctx.beginPath();
+    ctx.arc(tw / 2, th / 2, 7.5 * dpr, 0, Math.PI * 2);
+    ctx.fillStyle = "#dc2626";
+    ctx.fill();
+    ctx.lineWidth = 2.6 * dpr;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+  }
+
+  const out = cv.toDataURL("image/png");
+  cv.width = 0;
+  cv.height = 0;
+  return out;
+}
+
+async function descargarPortadaPresidencialPNG(obra, seleccionados) {
+  const btn = document.getElementById("btnFeDescargarPortadaPNG");
+  const slideOrig = document.getElementById("feLaminaPortada");
+  if (!slideOrig || (btn && btn.disabled)) return;
+
+  const htmlOrig = btn ? btn.innerHTML : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">⏳ Generando HD…</span>`;
+  }
+
+  let canvas = null;
+  try {
+    const html2canvas = await cargarHtml2CanvasFE();
+    if (document.fonts?.ready) {
+      try { await document.fonts.ready; } catch {}
+    }
+
+    // 1. Pre-recortar fotos/etiquetas cover en base64 (fachada ajustada al cuadro 16:9 de la portada)
+    const imgsMap = new Map();
+    const imgsLive = Array.from(slideOrig.querySelectorAll("img"));
+    let fallosExt = 0;
+
+    await Promise.all(
+      imgsLive.map(async (imgEl, idx) => {
+        const src = imgEl.currentSrc || imgEl.getAttribute("src") || "";
+        if (!src) return;
+        imgEl.setAttribute("data-fe-exp-idx", String(idx));
+        const cs = window.getComputedStyle(imgEl);
+        const esFachada = Boolean(imgEl.closest(".fe-photo-slot"));
+        const r = imgEl.getBoundingClientRect();
+        const boxW = esFachada ? 310 : Math.max(24, Math.round(r.width));
+        const boxH = esFachada ? 262 : Math.max(24, Math.round(r.height));
+        if (cs.objectFit === "cover" || esFachada) {
+          const cropped = await imagenADataUrlCoverFE(src, boxW * 2, boxH * 2);
+          if (cropped) {
+            imgsMap.set(String(idx), cropped);
+          } else if (/^https?:\/\//i.test(src) && !src.startsWith(window.location.origin)) {
+            fallosExt++;
+          }
+        }
+      })
+    );
+
+    // 2. Generar mapa satelital 2x exacto para el cuadro de la portada (independiente del ancho móvil)
+    const mapaSnapUrl = await generarSnapshotMapaSatelitalFE(obra, seleccionados, 310, 262);
+
+    // 3. Capturar únicamente la portada en 1344 x 756 px (2x = 2688 x 1512 px; respaldo 1.5x / 1.25x)
+    const esMovil = window.innerWidth <= 768;
+    const escalasIntento = esMovil ? [2, 1.5, 1.25] : [2, 1.5];
+    let ultimoError = null;
+
+    for (const sc of escalasIntento) {
+      try {
+        canvas = await html2canvas(slideOrig, {
+          scale: sc,
+          width: 1344,
+          height: 756,
+          windowWidth: 1400,
+          windowHeight: 900,
+          scrollX: 0,
+          scrollY: 0,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: "#ffffff",
+          logging: false,
+          onclone: (doc) => {
+            const sl = doc.getElementById("feLaminaPortada");
+            if (!sl) return;
+            sl.style.width = "1344px";
+            sl.style.minWidth = "1344px";
+            sl.style.maxWidth = "1344px";
+            sl.style.height = "756px";
+            sl.style.minHeight = "756px";
+            sl.style.maxHeight = "756px";
+            sl.style.display = "flex";
+            sl.style.flexDirection = "column";
+            sl.style.boxSizing = "border-box";
+            sl.style.padding = "15px 24px 48px";
+            sl.style.margin = "0";
+            sl.style.border = "none";
+            sl.style.borderRadius = "0";
+            sl.style.boxShadow = "none";
+            sl.style.backgroundColor = "#ffffff";
+            sl.style.backgroundImage = 'url("./fondo-ficha-presidencial.jpg")';
+            sl.style.backgroundSize = "100% 100%";
+            sl.style.backgroundPosition = "center bottom";
+            sl.style.backgroundRepeat = "no-repeat";
+
+            // Forzar cuadrícula panorámica 2 columnas aunque se exporte desde teléfono
+            const gm = sl.querySelector(".fe-grid-main");
+            if (gm) {
+              gm.style.flex = "1 1 0";
+              gm.style.minHeight = "0";
+              gm.style.gridTemplateColumns = "1.04fr 1fr";
+              gm.style.alignItems = "stretch";
+              gm.style.gap = "15px";
+            }
+            const colIzq = sl.querySelector(".fe-col-izq");
+            const colDer = sl.querySelector(".fe-col-der");
+            if (colIzq) { colIzq.style.height = "100%"; colIzq.style.minHeight = "0"; colIzq.style.justifyContent = "space-between"; colIzq.style.gap = "10px"; }
+            if (colDer) { colDer.style.height = "100%"; colDer.style.minHeight = "0"; colDer.style.justifyContent = "space-between"; colDer.style.gap = "9px"; }
+
+            const mc = sl.querySelector(".fe-media-card");
+            if (mc) {
+              mc.style.flex = "1.08 1 0";
+              mc.style.height = "auto";
+              mc.style.minHeight = "255px";
+              mc.style.gridTemplateColumns = "1fr 1fr";
+            }
+            const ms = sl.querySelector(".fe-map-slot");
+            const ps = sl.querySelector(".fe-photo-slot");
+            if (ms) { ms.style.position = "relative"; ms.style.height = "100%"; ms.style.minHeight = "0"; }
+            if (ps) { ps.style.position = "relative"; ps.style.height = "100%"; ps.style.minHeight = "0"; }
+            const ec = sl.querySelector(".fe-eval-card");
+            if (ec) {
+              ec.style.flex = "0.92 1 0";
+              ec.style.gridTemplateColumns = ec.classList.contains("con-cert") ? "266px 1fr" : "170px 1fr";
+            }
+            sl.querySelectorAll(".fe-doble-bloque").forEach((db) => {
+              db.style.gridTemplateColumns = "1fr 1fr";
+            });
+            sl.querySelectorAll(".no-print-entrega").forEach((el) => { el.style.display = "none"; });
+            sl.querySelectorAll(".fe-solo-print").forEach((el) => { el.style.display = "inline"; });
+
+            sl.querySelectorAll("img[data-fe-exp-idx]").forEach((clImg) => {
+              const key = clImg.getAttribute("data-fe-exp-idx");
+              if (imgsMap.has(key)) {
+                clImg.src = imgsMap.get(key);
+                clImg.style.objectFit = "fill";
+              }
+            });
+
+            const mm = doc.getElementById("feMiniMapa");
+            if (mm) {
+              mm.querySelectorAll(".leaflet-control-zoom, .leaflet-control-attribution").forEach((c) => { c.style.display = "none"; });
+              if (mapaSnapUrl) {
+                mm.innerHTML = `<img src="${mapaSnapUrl}" style="width:100%;height:100%;display:block;" alt="Mapa Satelital"/>`;
+              }
+            }
+          }
+        });
+        if (canvas && canvas.width > 0 && canvas.height > 0) break;
+      } catch (errTry) {
+        ultimoError = errTry;
+        canvas = null;
+      }
+    }
+
+    if (!canvas) throw (ultimoError || new Error("Memoria insuficiente para generar la imagen."));
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error("No se pudo codificar el archivo PNG.");
+
+    const cod = sanitizarNombreArchivoFE(obra?.codigo || "FVR");
+    const nom = sanitizarNombreArchivoFE(obra?.nombre || "obra");
+    const fileName = `Ficha-Presidencial-${cod}-${nom}-Portada-HD.png`;
+
+    const urlObj = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = urlObj;
+    a.download = fileName;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(urlObj), 4000);
+
+    const dimsTxt = `${canvas.width} × ${canvas.height} px`;
+    mostrarAvisoExportFE(
+      fallosExt > 0
+        ? `Portada HD descargada (${dimsTxt}). ${fallosExt} foto(s) externa(s) no permitieron incrustarse.`
+        : `Portada HD descargada (${dimsTxt})`
+    );
+  } catch (err) {
+    mostrarAvisoExportFE("No se pudo generar la portada HD: " + (err?.message || "Intenta nuevamente."), true);
+  } finally {
+    slideOrig.querySelectorAll("img[data-fe-exp-idx]").forEach((el) => el.removeAttribute("data-fe-exp-idx"));
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = htmlOrig;
+    }
+  }
 }
 
 function renderLaminaFotosHtml(tituloEtapa, slotClave, obra, subUbicacion, fotosLista) {
@@ -1938,6 +2424,7 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
             <option value="slide169" ${modoImpresionFE === "slide169" ? "selected" : ""}>Panorámica 16:9</option>
             <option value="papel" ${modoImpresionFE === "papel" ? "selected" : ""}>Papel Carta / A4</option>
           </select>
+          <button type="button" id="btnFeDescargarPortadaPNG" class="fvr-tb-btn-hd" title="Descargar solo la portada (Lámina 1) como imagen PNG de alta resolución (2688 × 1512 px)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>Portada HD</span></button>
           <button type="button" id="btnFeImprimirPDF" class="fvr-tb-btn-primario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimir / PDF</span></button>
         </div>
       </div>
@@ -2016,7 +2503,7 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
 
     <div class="fe-slides-stack">
       <!-- LÁMINA 1: RESUMEN ENTREGA PRESIDENCIAL -->
-      <article class="fe-slide">
+      <article id="feLaminaPortada" class="fe-slide">
         <div class="fe-header">
           <div class="fe-header-left">
             <div class="fe-header-bar"></div>
@@ -2336,6 +2823,9 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
   document.getElementById("feSelModoImpresion")?.addEventListener("change", (ev) => {
     modoImpresionFE = ev.target.value === "papel" ? "papel" : "slide169";
     try { localStorage.setItem(PRINT_MODE_KEY_FE, modoImpresionFE); } catch {}
+  });
+  document.getElementById("btnFeDescargarPortadaPNG")?.addEventListener("click", () => {
+    descargarPortadaPresidencialPNG(o, calc.seleccionados);
   });
   document.getElementById("btnFeImprimirPDF")?.addEventListener("click", imprimirFichaEntregaPDF);
 
