@@ -48,7 +48,9 @@ export function obtenerEstilos() {
       ...ESTILOS_DEFECTO,
       ...(saved || {}),
       tema: temaResuelto,
-      tituloInstitucional: limpiarTituloInstitucional(saved?.tituloInstitucional),
+      tituloInstitucional: ESTILOS_DEFECTO.tituloInstitucional,
+      colorPrimario: ESTILOS_DEFECTO.colorPrimario,
+      colorAcento: ESTILOS_DEFECTO.colorAcento,
       secciones: { ...ESTILOS_DEFECTO.secciones, ...(saved?.secciones || {}) }
     };
     if (saved && /autoridad\s+[uú]nica/i.test(String(saved.tituloInstitucional || ""))) {

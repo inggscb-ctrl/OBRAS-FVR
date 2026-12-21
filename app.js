@@ -953,6 +953,9 @@ function inyectarEstiloBarraConMunicipio() {
 
     /* Barra superior limpia estilo maqueta */
     header.topbar {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
       background: #ffffff !important;
       background-image: none !important;
       color: #0f172a !important;
@@ -967,7 +970,7 @@ function inyectarEstiloBarraConMunicipio() {
       align-items: center !important;
       justify-content: flex-start !important;
       flex-wrap: nowrap !important;
-      gap: 12px !important;
+      gap: 10px !important;
     }
     header.topbar h1,
     header.topbar #topTitulo,
@@ -1009,6 +1012,10 @@ function inyectarEstiloBarraConMunicipio() {
     }
     header.topbar #estadoConexion {
       margin-left: auto !important;
+      min-width: 0 !important;
+      max-width: 290px !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
       background: #f8fafc !important;
       color: #334155 !important;
       border: 1px solid #e2e8f0 !important;
@@ -1245,8 +1252,11 @@ function inyectarEstiloBarraConMunicipio() {
       font-size: 0.75rem !important;
       padding: 5px 8px !important;
     }
-    /* Ocultar Imprimir global y botones legados individuales del menú */
-    #barraBotonesHeader #btnImprimir {
+    /* Ocultar Imprimir global, Personalizar (suspendido temporalmente) y botones legados del menú */
+    #barraBotonesHeader #btnImprimir,
+    #barraBotonesHeader #btnTogglePersonalizar,
+    #btnTogglePersonalizar,
+    #panelPersonalizar {
       display: none !important;
     }
 
@@ -2239,7 +2249,7 @@ const GRUPOS_MENU_FVR = [
   },
   {
     titulo: "Administración y Perfil",
-    ids: ["btnToggleDirectorio", "btnTogglePersonalizar", "btnPanelUsuariosAdmin", "btnTogglePermisosAdmin", "btnAccesoSeguridad", "btnImprimir"]
+    ids: ["btnToggleDirectorio", "btnPanelUsuariosAdmin", "btnTogglePermisosAdmin", "btnAccesoSeguridad", "btnImprimir"]
   }
 ];
 
@@ -4069,14 +4079,16 @@ function poblarFormularioEditarObra(o) {
 }
 
 function aplicarEstilos() {
-  if (/autoridad\s+[uú]nica/i.test(String(estilos.tituloInstitucional || ""))) {
-    estilos.tituloInstitucional = "FUNDACIÓN VENEZUELA RENACE";
-  }
+  // Opción "Personalizar" suspendida: fijar paleta institucional oficial (conservando Modo Azul / Modo Claro)
+  estilos.tituloInstitucional = ESTILOS_DEFECTO.tituloInstitucional;
+  estilos.colorPrimario = ESTILOS_DEFECTO.colorPrimario;
+  estilos.colorAcento = ESTILOS_DEFECTO.colorAcento;
 
-  document.documentElement.style.setProperty("--primario", estilos.colorPrimario);
-  document.documentElement.style.setProperty("--acento", estilos.colorAcento);
+  document.documentElement.style.setProperty("--primario", ESTILOS_DEFECTO.colorPrimario);
+  document.documentElement.style.setProperty("--acento", ESTILOS_DEFECTO.colorAcento);
   const esTemaOscuro = estilos.tema !== "claro";
   document.body.classList.toggle("tema-oscuro", esTemaOscuro);
+  document.getElementById("panelPersonalizar")?.classList.add("oculto");
   sincronizarAparienciaTemaTopbar();
 
   document.getElementById("topTitulo").textContent = estilos.tituloInstitucional;
@@ -5651,9 +5663,9 @@ function inicializarEventos() {
     }
   });
 
-  document.getElementById("btnTogglePersonalizar").addEventListener("click", () => {
-    document.getElementById("panelPersonalizar").classList.toggle("oculto");
-    refrescarTamanoMapa();
+  document.getElementById("btnTogglePersonalizar")?.addEventListener("click", () => {
+    // Opción Personalizar suspendida temporalmente
+    document.getElementById("panelPersonalizar")?.classList.add("oculto");
   });
 
   document.getElementById("btnToggleReporte").addEventListener("click", () => {

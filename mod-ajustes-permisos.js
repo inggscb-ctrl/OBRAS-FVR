@@ -33,7 +33,7 @@ const ATRIBUTOS_CATALOGO = [
   { clave: "psicosocial", nombre: "Atención Psicosocial (Privado)", btnIds: ["btnTogglePsicosocial"] },
   { clave: "entes_procura", nombre: "Entes Adscritos / Procura", btnIds: ["btnToggleEntesProcura"] },
   { clave: "directorio", nombre: "Directorio", btnIds: ["btnToggleDirectorio"] },
-  { clave: "personalizar", nombre: "Personalizar Diseño", btnIds: ["btnTogglePersonalizar"] },
+  // { clave: "personalizar", nombre: "Personalizar Diseño", btnIds: ["btnTogglePersonalizar"] }, // Suspendido temporalmente
   {
     clave: "sesion_unica",
     nombre: "Sesión única por dispositivo",
@@ -70,7 +70,7 @@ const MATRIZ_POR_DEFECTO = {
     ficha_ejecutiva: true, ficha_entrega: true, ficha_tecnica: true, imprimir: true,
     dashboard: false, crear_obra: true, asignar_supervisores: true, editar_obra: true, bloques: true,
     sin_etiqueta: true, lista_negra: true, avances: true, reportes_rapidos: true, fotos: true, cronograma: true,
-    expedientes: true, partidas: true, oac: true, psicosocial: true, entes_procura: true, directorio: true, personalizar: true, sesion_unica: false
+    expedientes: true, partidas: true, oac: true, psicosocial: true, entes_procura: true, directorio: true, personalizar: false, sesion_unica: false
   },
   PRESIDENCIA: {
     ver_obras: true, sala_situacional: true,
