@@ -197,6 +197,14 @@ function extraerUrbanismoYUbicacionFM(obra, bloqueSelObj = null) {
   };
 }
 
+function formatearEstadoObraFM(estadoNombre) {
+  const raw = String(estadoNombre || "VENEZUELA").trim().toUpperCase();
+  if (!raw || raw === "VENEZUELA") return "VENEZUELA";
+  if (/^(ESTADO|EDO\.?|DISTRITO|DEPENDENCIAS)/.test(raw)) return raw;
+  if (raw === "CARACAS" || raw === "DISTRITO CAPITAL" || raw === "DTTO. CAPITAL") return "DISTRITO CAPITAL";
+  return `ESTADO ${raw}`;
+}
+
 function evaluarEstadoCertificadoFM(obra, bloqueSelObj, avanceMostrado) {
   const est = String(obra?.estatus || "").toLowerCase();
   const tieneFechaEntrega = Boolean(
@@ -630,14 +638,15 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       flex-direction: column;
       background-color: #f4f7fa;
-      background-image: url("./fondo-ficha-ejecutiva.jpg?v=33");
+      background-image: url("./fondo-ficha-ejecutiva.jpg?v=34");
       background-size: 100% 100%;
       background-position: top left;
       background-repeat: no-repeat;
       color: #000000;
       font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
       width: 100%;
-      min-height: 730px;
+      aspect-ratio: 16 / 9;
+      min-height: 710px;
       line-height: 1.24;
       -webkit-font-smoothing: antialiased;
     }
@@ -653,7 +662,8 @@ function inyectarEstilosFichaMaestra() {
       background: transparent;
       color: #000000;
       width: 100%;
-      min-height: 114px;
+      flex: 0 0 15.6%;
+      min-height: 108px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -662,18 +672,18 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      padding: 12px 22px 16px;
+      gap: 14px;
+      padding: 8px 22px 10px;
     }
     .fm-mast-left {
       display: flex;
       align-items: center;
-      gap: 16px;
-      flex: 1.35;
+      gap: 15px;
+      flex: 1.38;
       min-width: 0;
     }
     .fm-mast-logo {
-      height: 60px;
+      height: 62px;
       width: auto;
       display: block;
       object-fit: contain;
@@ -683,20 +693,42 @@ function inyectarEstilosFichaMaestra() {
       min-width: 0;
       flex: 1;
     }
+    .fm-mast-estado-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+    .fm-estado-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 4px;
+      background: #042D5D;
+      color: #ffffff;
+      font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
+      font-size: 0.70rem;
+      font-weight: 800;
+      letter-spacing: 0.55px;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
     .fm-mast-estado {
       font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.80rem;
-      font-weight: 500;
-      letter-spacing: 0.55px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
       color: #06295C;
       text-transform: uppercase;
       line-height: 1.15;
     }
     .fm-mast-ident h1 {
-      margin: 2px 0 4px !important;
+      margin: 1px 0 3px !important;
       padding: 0 !important;
       font-family: "Montserrat", "Plus Jakarta Sans", sans-serif !important;
-      font-size: 1.54rem !important;
+      font-size: 1.50rem !important;
       font-weight: 800 !important;
       letter-spacing: -0.2px;
       color: #042D5D !important;
@@ -708,11 +740,11 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       align-items: center;
       gap: 5px;
-      font-size: 0.72rem;
-      font-weight: 500;
+      font-size: 0.70rem;
+      font-weight: 600;
       color: #000000;
       text-transform: uppercase;
-      line-height: 1.2;
+      line-height: 1.18;
     }
     .fm-obra-ubi-line svg {
       width: 14px;
@@ -722,26 +754,27 @@ function inyectarEstilosFichaMaestra() {
       display: block;
     }
 
-    /* Actores en el cabezal blanco: etiqueta normal + valor en negro negrita */
+    /* Actores en el cabezal blanco: etiqueta normal + valor en negro negrita sin cortes bruscos */
     .fm-actores-strip {
-      flex: 0.85;
-      min-width: 210px;
-      max-width: 325px;
-      padding: 2px 16px;
+      flex: 0.98;
+      min-width: 225px;
+      max-width: 375px;
+      padding: 2px 14px;
       border-left: 1.5px solid #cbd5e1;
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      font-size: 0.70rem;
+      gap: 3px;
+      font-size: 0.68rem;
       font-weight: 500;
-      line-height: 1.24;
+      line-height: 1.22;
       color: #111827;
       text-transform: uppercase;
     }
     .fm-actor-row {
-      white-space: nowrap;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      text-overflow: ellipsis;
     }
     .fm-actor-row span {
       font-weight: 500;
@@ -820,14 +853,29 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 40px 18px 14px 18px;
+      padding: 44px 18px 15px 18px;
       gap: 10px;
       background: transparent;
     }
     .fm-main-top {
+      flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 0;
+    }
+    .fm-sec-block {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .fm-sec-fotos {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 0;
     }
 
     /* 4 TARJETAS KPI: ÍCONOS EXACTOS SIN RECUADRO + NÚMEROS CENTRADOS */
@@ -841,10 +889,10 @@ function inyectarEstilosFichaMaestra() {
       background: #ffffff;
       border: 1px solid #dce6f0;
       border-radius: 10px;
-      padding: 9px 10px;
+      padding: 11px 11px;
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 10px;
       box-shadow: 0 2px 6px rgba(2, 66, 130, 0.05);
     }
     .fm-meta-ico {
@@ -999,10 +1047,10 @@ function inyectarEstilosFichaMaestra() {
       font-variant-numeric: tabular-nums;
     }
     .fm-comp-body {
-      padding: 7px 8px;
+      padding: 8px 9px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
       flex: 1;
     }
     .fm-act-row {
@@ -1058,16 +1106,20 @@ function inyectarEstilosFichaMaestra() {
       color: #000000;
     }
 
-    /* REGISTRO FOTOGRÁFICO (HASTA 6 FOTOS EN 1 FILA) */
+    /* REGISTRO FOTOGRÁFICO (HASTA 6 FOTOS EN 1 FILA — LLENA EL ALTO DISPONIBLE SIN HUECO BLANCO) */
     .fm-fotos-grid {
+      flex: 1;
       display: flex;
+      align-items: stretch;
       gap: 8px;
+      min-height: 132px;
     }
     .fm-foto-item {
       flex: 1;
       min-width: 0;
       position: relative;
-      height: 112px;
+      min-height: 132px;
+      height: 100%;
       border-radius: 8px;
       overflow: hidden;
       background: #dbe4ee;
@@ -1180,7 +1232,7 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 26px 16px 12px 18px;
+      padding: 36px 16px 14px 18px;
       gap: 10px;
       border-left: none;
     }
@@ -1229,7 +1281,7 @@ function inyectarEstilosFichaMaestra() {
 
     .fm-fachada-box {
       position: relative;
-      height: 152px;
+      height: 148px;
       border-radius: 8px;
       background: #0f172a;
       overflow: hidden;
@@ -1443,7 +1495,7 @@ function inyectarEstilosFichaMaestra() {
     }
 
     @media (max-width: 1080px) {
-      .fm-lamina { background-image: none; min-height: 0; }
+      .fm-lamina { background-image: none; aspect-ratio: auto; min-height: 0; }
       header.fm-top-masthead { background: #ffffff; min-height: 0; border-bottom: 4px solid #FFB41D; box-shadow: inset 0 -2px 0 #0078C9; }
       .fm-mast-inner { flex-wrap: wrap; gap: 10px; padding: 10px 14px; }
       .fm-actores-strip { max-width: none; border-left: none; padding: 6px 0 0; border-top: 1px solid #e2e8f0; flex: 1 1 100%; }
@@ -1516,10 +1568,11 @@ function inyectarEstilosFichaMaestra() {
       }
       body.imprimiendo-ficha-maestra .fm-lamina {
         width: 100% !important;
+        aspect-ratio: auto !important;
         height: 194mm !important;
         min-height: 194mm !important;
         max-height: 196mm !important;
-        background-image: url("./fondo-ficha-ejecutiva.jpg?v=33") !important;
+        background-image: url("./fondo-ficha-ejecutiva.jpg?v=34") !important;
         background-size: 100% 100% !important;
         background-position: top left !important;
         background-repeat: no-repeat !important;
@@ -1531,20 +1584,25 @@ function inyectarEstilosFichaMaestra() {
         background: transparent !important;
         border-bottom: none !important;
         box-shadow: none !important;
-        height: 31mm !important;
-        min-height: 31mm !important;
-        max-height: 31mm !important;
+        flex: 0 0 30.5mm !important;
+        height: 30.5mm !important;
+        min-height: 30.5mm !important;
+        max-height: 30.5mm !important;
       }
       body.imprimiendo-ficha-maestra .fm-mast-inner {
         flex-wrap: nowrap !important;
-        padding: 3mm 5mm 2.5mm !important;
+        padding: 2mm 5mm 2mm !important;
         gap: 10px !important;
       }
       body.imprimiendo-ficha-maestra .fm-mast-logo {
         height: 48px !important;
       }
+      body.imprimiendo-ficha-maestra .fm-estado-pill {
+        font-size: 0.58rem !important;
+        padding: 1.5px 7px !important;
+      }
       body.imprimiendo-ficha-maestra .fm-mast-estado {
-        font-size: 0.68rem !important;
+        font-size: 0.64rem !important;
       }
       body.imprimiendo-ficha-maestra .fm-mast-ident h1 {
         font-size: 1.24rem !important;
@@ -1555,11 +1613,11 @@ function inyectarEstilosFichaMaestra() {
       body.imprimiendo-ficha-maestra .fm-actores-strip {
         border-left: 1px solid #cbd5e1 !important;
         border-top: none !important;
-        padding: 0 12px !important;
-        font-size: 0.62rem !important;
-        min-width: 175px !important;
-        max-width: 245px !important;
-        flex: 0.78 !important;
+        padding: 0 11px !important;
+        font-size: 0.60rem !important;
+        min-width: 190px !important;
+        max-width: 280px !important;
+        flex: 0.90 !important;
       }
       body.imprimiendo-ficha-maestra .fm-fechas-strip {
         border-left: 1px solid #cbd5e1 !important;
@@ -1575,18 +1633,24 @@ function inyectarEstilosFichaMaestra() {
       }
       body.imprimiendo-ficha-maestra .fm-body-row {
         flex-direction: row !important;
-        height: 163mm !important;
+        height: 163.5mm !important;
       }
       body.imprimiendo-ficha-maestra .fm-main {
         flex: 0 0 75.15% !important;
         width: 75.15% !important;
         max-width: 75.15% !important;
         background: transparent !important;
-        padding: 11.5mm 4.5mm 3.5mm 4.5mm !important;
-        gap: 5px !important;
+        padding: 12mm 4.5mm 4mm 4.5mm !important;
+        gap: 6px !important;
       }
       body.imprimiendo-ficha-maestra .fm-main-top {
+        flex: 1 !important;
+        justify-content: space-between !important;
         gap: 6px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-sec-block,
+      body.imprimiendo-ficha-maestra .fm-sec-fotos {
+        gap: 4px !important;
       }
       body.imprimiendo-ficha-maestra .fm-metas-4 {
         flex-wrap: nowrap !important;
@@ -1650,11 +1714,14 @@ function inyectarEstilosFichaMaestra() {
         font-size: 0.54rem !important;
       }
       body.imprimiendo-ficha-maestra .fm-fotos-grid {
+        flex: 1 !important;
         flex-wrap: nowrap !important;
         gap: 6px !important;
+        min-height: 28mm !important;
       }
       body.imprimiendo-ficha-maestra .fm-foto-item {
-        height: 96px !important;
+        height: 100% !important;
+        min-height: 28mm !important;
       }
       body.imprimiendo-ficha-maestra .fm-imp-kpis {
         padding: 7px 10px !important;
@@ -1671,7 +1738,7 @@ function inyectarEstilosFichaMaestra() {
         width: 24.85% !important;
         max-width: 24.85% !important;
         background: transparent !important;
-        padding: 6.5mm 4mm 3.5mm 4.5mm !important;
+        padding: 9.5mm 4mm 4mm 4.5mm !important;
         gap: 5px !important;
       }
       body.imprimiendo-ficha-maestra .fm-avance-num {
@@ -2020,7 +2087,16 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
     actoresLineas.push(`<div class="fm-actor-row" title="${escaparHtml(o.actores?.ingenieroSupervisor || "Por asignar")}"><span>SUPERVISOR:</span><strong>${escaparHtml(o.actores?.ingenieroSupervisor || "Por asignar")}</strong></div>`);
   }
 
-  const { titulo: tituloUrbanismoFM, ubicacion: ubicacionSectorFM } = extraerUrbanismoYUbicacionFM(o, bloqueSelObj);
+  const { titulo: tituloUrbanismoFM, ubicacion: ubicacionSectorBase } = extraerUrbanismoYUbicacionFM(o, bloqueSelObj);
+  const estadoEtiquetaFM = formatearEstadoObraFM(estadoNombre);
+  const ubicacionSectorFM = (() => {
+    const base = String(ubicacionSectorBase || "").trim();
+    const estUp = String(estadoNombre || "").trim().toUpperCase();
+    if (!estUp || estUp === "VENEZUELA") return base || "—";
+    if (!base || base === "—") return estadoEtiquetaFM;
+    if (base.toUpperCase().includes(estUp)) return base;
+    return `${base}, ${estadoEtiquetaFM}`;
+  })();
 
   const imgsCphFM = togglesFicha.etiqueta
     ? etiquetasListaFM
@@ -2088,7 +2164,10 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
           <div class="fm-mast-left">
             <img src="./logo-fvr-color.png" alt="Plan Venezuela Renace" class="fm-mast-logo" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
             <div class="fm-mast-ident">
-              <div class="fm-mast-estado">${escaparHtml(estadoNombre)} · SE CONSTRUYE HOY</div>
+              <div class="fm-mast-estado-row">
+                <span class="fm-estado-pill">${escaparHtml(estadoEtiquetaFM)}</span>
+                <span class="fm-mast-estado">SE CONSTRUYE HOY</span>
+              </div>
               <h1>${escaparHtml(tituloUrbanismoFM)}</h1>
               <div class="fm-obra-ubi-line">
                 ${FM_SVG_ICONS.pin}
@@ -2145,6 +2224,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             </div>
 
             <!-- 5 COMPONENTES: CABECERAS EN 1 LÍNEA (PORCENTAJE AL LADO DEL NOMBRE) + BARRAS Y COLORES ORIGINALES -->
+            <div class="fm-sec-block">
             <div class="fm-comp-banner">
               <span class="fm-comp-banner-l">${FM_SVG_ICONS.barras}<span>AVANCE POR COMPONENTE / FRENTES DE TRABAJO ${tieneDesglose ? "" : "(SIN DESGLOSE CARGADO AÚN)"}</span></span>
               <span class="fm-comp-banner-r">CONSTRUYENDO COMUNIDADES MÁS FUERTES</span>
@@ -2191,9 +2271,12 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                 .join("")}
             </div>
 
+            </div>
+
             <!-- REGISTRO FOTOGRÁFICO (HASTA 6 FOTOS) -->
             ${togglesFicha.fotos
               ? `
+              <div class="fm-sec-fotos">
               <div class="fm-comp-banner">
                 <span class="fm-comp-banner-l">${FM_SVG_ICONS.camara}<span>REGISTRO FOTOGRÁFICO DEL AVANCE</span></span>
                 <span class="fm-comp-banner-r">INFRAESTRUCTURA PARA UN MEJOR MAÑANA</span>
@@ -2211,9 +2294,10 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                       `
                       )
                       .join("")
-                  : `<div id="btnFmGaleriaVacia" style="width:100%; text-align:center; padding:18px; color:#64748b; font-size:0.78rem; background:#ffffff; border-radius:8px; border:1px dashed #cbd5e1; cursor:pointer;">
-                       Haz clic aquí o pulsa <strong>Fotos del Banco</strong> para seleccionar hasta 6 fotografías del avance.
+                  : `<div id="btnFmGaleriaVacia" style="width:100%; display:flex; align-items:center; justify-content:center; text-align:center; padding:18px; color:#64748b; font-size:0.78rem; background:#ffffff; border-radius:8px; border:1px dashed #cbd5e1; cursor:pointer;">
+                       Haz clic aquí o pulsa <strong style="margin:0 4px;">Fotos del Banco</strong> para seleccionar hasta 6 fotografías del avance.
                      </div>`}
+              </div>
               </div>`
               : ""}
           </div>
