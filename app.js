@@ -1644,25 +1644,26 @@ function inyectarEstiloBarraConMunicipio() {
     }
 
     /* =========================================================================
-       MODALIDAD PANTALLA OSCURA — AZUL INSTITUCIONAL FVR (PREDETERMINADO)
-       Respeta intactas las 3 láminas imprimibles (Ejecutiva, Técnica, Entrega)
+       MODALIDAD AZUL OSCURO INSTITUCIONAL (PREDETERMINADO) CON TARJETAS CLARAS
+       Marco, barra superior, menú lateral y fondo en azul FVR; tarjetas y formularios
+       en fondo claro (#ffffff / #f8fafc) para máxima legibilidad y contraste.
        ========================================================================= */
     body.tema-oscuro {
       --primario: #0f2c59;
       --primario-oscuro: #091d3c;
       --acento: #d4a017;
-      --fondo: #07152b;
-      --superficie: #0e2242;
-      --superficie-suave: #132c54;
-      --texto: #f1f5f9;
-      --texto-suave: #9fb5d1;
-      --borde: #223f6e;
-      --sombra-suave: 0 4px 16px rgba(2, 10, 24, 0.42);
-      --sombra-card: 0 12px 30px rgba(2, 10, 24, 0.52);
-      background-color: #07152b !important;
-      background-image: radial-gradient(circle at top right, rgba(22, 61, 120, 0.28), transparent 48%) !important;
-      color: #f1f5f9 !important;
-      color-scheme: dark;
+      --fondo: #081833;
+      --superficie: #ffffff;
+      --superficie-suave: #f8fafc;
+      --texto: #0f172a;
+      --texto-suave: #475569;
+      --borde: #dbe3ee;
+      --sombra-suave: 0 6px 18px rgba(2, 10, 24, 0.28);
+      --sombra-card: 0 12px 30px rgba(2, 10, 24, 0.38);
+      background-color: #081833 !important;
+      background-image: radial-gradient(circle at top right, rgba(22, 61, 120, 0.42), transparent 52%) !important;
+      color: #0f172a !important;
+      color-scheme: light;
     }
 
     /* Barra superior azul institucional original */
@@ -1692,30 +1693,30 @@ function inyectarEstiloBarraConMunicipio() {
       color: #f1f5f9 !important;
     }
     body.tema-oscuro header.topbar #estadoConexion {
-      background: rgba(255, 255, 255, 0.10) !important;
+      background: rgba(255, 255, 255, 0.12) !important;
       color: #f1f5f9 !important;
-      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      border: 1px solid rgba(255, 255, 255, 0.24) !important;
     }
     body.tema-oscuro header.topbar #btnToggleTemaFVR {
-      background: rgba(255, 255, 255, 0.12) !important;
+      background: rgba(255, 255, 255, 0.14) !important;
       color: #fef08a !important;
-      border: 1px solid rgba(250, 204, 21, 0.48) !important;
+      border: 1px solid rgba(250, 204, 21, 0.52) !important;
     }
     body.tema-oscuro header.topbar #btnToggleTemaFVR:hover {
-      background: rgba(250, 204, 21, 0.22) !important;
+      background: rgba(250, 204, 21, 0.24) !important;
       border-color: #fde047 !important;
       color: #ffffff !important;
     }
 
     /* Botón hamburguesa sobre barra azul */
     body.tema-oscuro #btnToggleMenuHeader.btn-menu-desplegable {
-      background: rgba(255, 255, 255, 0.12) !important;
+      background: rgba(255, 255, 255, 0.14) !important;
       color: #ffffff !important;
-      border: 1px solid rgba(255, 255, 255, 0.25) !important;
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
     }
     body.tema-oscuro #btnToggleMenuHeader.btn-menu-desplegable:hover,
     body.tema-oscuro #btnToggleMenuHeader.btn-menu-desplegable.abierto {
-      background: rgba(212, 160, 23, 0.24) !important;
+      background: rgba(212, 160, 23, 0.26) !important;
       border-color: #d4a017 !important;
       color: #ffffff !important;
     }
@@ -1735,7 +1736,7 @@ function inyectarEstiloBarraConMunicipio() {
     }
     body.tema-oscuro #barraBotonesHeader .menu-cat-titulo-fvr {
       color: #fbbf24 !important;
-      border-top-color: rgba(148, 163, 184, 0.16) !important;
+      border-top-color: rgba(148, 163, 184, 0.18) !important;
     }
     body.tema-oscuro #barraBotonesHeader > button {
       color: #e2e8f0 !important;
@@ -1744,14 +1745,14 @@ function inyectarEstiloBarraConMunicipio() {
       color: #93c5fd;
     }
     body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button:hover {
-      background: rgba(255, 255, 255, 0.08) !important;
+      background: rgba(255, 255, 255, 0.09) !important;
       color: #ffffff !important;
     }
     body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button:hover .fvr-nav-ico {
       color: #fde68a;
     }
     body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button.activo {
-      background: rgba(37, 99, 235, 0.28) !important;
+      background: rgba(37, 99, 235, 0.30) !important;
       color: #ffffff !important;
       box-shadow: inset 3px 0 0 #d4a017 !important;
     }
@@ -1776,7 +1777,7 @@ function inyectarEstiloBarraConMunicipio() {
       border-color: #294b80 !important;
     }
     body.tema-oscuro #barraBotonesHeader #barraControlMultivista .btn-multivista-toggle.activa {
-      background: rgba(212, 160, 23, 0.22) !important;
+      background: rgba(212, 160, 23, 0.24) !important;
       color: #fde68a !important;
       border-color: #d4a017 !important;
     }
@@ -1784,246 +1785,280 @@ function inyectarEstiloBarraConMunicipio() {
       color: #9fb5d1 !important;
     }
 
-    /* Barra de filtros compacta en azul oscuro */
-    body.tema-oscuro .controles-barra.fvr-filtros-compactos {
-      background: #0e2242 !important;
-      border-color: #223f6e !important;
-      box-shadow: 0 4px 16px rgba(2, 10, 24, 0.35) !important;
-    }
-    body.tema-oscuro .fvr-filtros-fila-principal #selectorObra,
-    body.tema-oscuro .fvr-filtros-fila-principal #filtroTexto,
-    body.tema-oscuro .controles-barra select,
-    body.tema-oscuro .controles-barra input,
-    body.tema-oscuro #contenedorModulosExtra select,
-    body.tema-oscuro #contenedorModulosExtra input[type="text"],
-    body.tema-oscuro #contenedorModulosExtra input[type="search"],
-    body.tema-oscuro #contenedorModulosExtra input[type="number"],
-    body.tema-oscuro #contenedorModulosExtra input[type="date"],
-    body.tema-oscuro #contenedorModulosExtra input[type="email"],
-    body.tema-oscuro #contenedorModulosExtra input[type="tel"],
-    body.tema-oscuro #contenedorModulosExtra input[type="password"],
-    body.tema-oscuro #contenedorModulosExtra textarea,
-    body.tema-oscuro main .card select,
-    body.tema-oscuro main .card input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
-    body.tema-oscuro main .card textarea {
-      background-color: #091933 !important;
-      color: #f8fafc !important;
-      border-color: #2a497a !important;
-    }
-    body.tema-oscuro .controles-barra select:focus,
-    body.tema-oscuro .controles-barra input:focus,
-    body.tema-oscuro #contenedorModulosExtra select:focus,
-    body.tema-oscuro #contenedorModulosExtra input:focus,
-    body.tema-oscuro #contenedorModulosExtra textarea:focus {
-      border-color: #60a5fa !important;
-      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.22) !important;
-    }
-    body.tema-oscuro .btn-toggle-filtros-fvr {
-      background: #132c54 !important;
-      color: #f1f5f9 !important;
-      border-color: #2a497a !important;
-    }
-    body.tema-oscuro .btn-toggle-filtros-fvr:hover,
-    body.tema-oscuro .btn-toggle-filtros-fvr.abierto {
-      background: #1a3a6d !important;
-      border-color: #60a5fa !important;
-      color: #ffffff !important;
-    }
-    body.tema-oscuro .fvr-filtros-badge {
-      background: #d4a017 !important;
-      color: #091d3c !important;
-    }
-    body.tema-oscuro .fvr-drawer-filtros {
-      border-top-color: #223f6e !important;
-    }
-    body.tema-oscuro .fvr-filtro-chip {
-      background: rgba(59, 130, 246, 0.20) !important;
-      border-color: rgba(96, 165, 250, 0.45) !important;
-      color: #dbeafe !important;
-    }
-    body.tema-oscuro .fvr-filtro-chip button {
-      color: #fde68a !important;
-    }
-
-    /* Tarjetas, paneles, bandejas y KPIs del sistema */
+    /* Tarjetas, filtros, paneles, formularios, CCO y tablas: SIEMPRE FONDO CLARO Y LEGIBLE */
     body.tema-oscuro main .card,
     body.tema-oscuro #contenedorModulosExtra .card,
     body.tema-oscuro #seccionMapa,
-    body.tema-oscuro #panelResumenMapaInicio {
-      background: #0e2242 !important;
-      color: #f1f5f9 !important;
-      border-color: #223f6e !important;
-      box-shadow: 0 6px 22px rgba(2, 10, 24, 0.36) !important;
-    }
-    body.tema-oscuro #panelResumenMapaInicio .kpi-box,
-    body.tema-oscuro #contenedorModulosExtra .kpi-box,
-    body.tema-oscuro .bandeja-flujo-fvr {
-      background: #122a50 !important;
-      color: #f1f5f9 !important;
-      border-color: #254478 !important;
+    body.tema-oscuro #panelResumenMapaInicio,
+    body.tema-oscuro .controles-barra.fvr-filtros-compactos,
+    body.tema-oscuro .bandeja-flujo-fvr,
+    body.tema-oscuro #panelLogPublicoObra,
+    body.tema-oscuro #avisoAlcanceRol,
+    body.tema-oscuro .sala-shell {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border-color: rgba(203, 213, 225, 0.85) !important;
+      box-shadow: 0 10px 28px rgba(2, 10, 24, 0.34) !important;
     }
     body.tema-oscuro .bandeja-flujo-fvr.modo-sup {
-      background: #0d2b36 !important;
-      border-left-color: #22c55e !important;
+      background: #f0fdf4 !important;
+      color: #0f172a !important;
     }
-    body.tema-oscuro .leyenda-etiquetas-mapa {
-      background: #122a50 !important;
-      border-color: #254478 !important;
-      color: #e2e8f0 !important;
+    body.tema-oscuro .card h2,
+    body.tema-oscuro .card h3 {
+      color: #0f2c59 !important;
     }
-    body.tema-oscuro #panelLogPublicoObra,
-    body.tema-oscuro #avisoAlcanceRol {
-      background: #0e2242 !important;
-      border-color: #223f6e !important;
-      color: #e2e8f0 !important;
-    }
-
-    /* CCO / Sala Situacional en modo azul oscuro */
-    body.tema-oscuro .sala-shell {
-      background: #0e2242 !important;
-      border-color: #223f6e !important;
-    }
-    body.tema-oscuro .sala-controles-bar {
-      background: #0b1c38 !important;
-      border-bottom-color: #223f6e !important;
-    }
-    body.tema-oscuro .sala-kpi-card:not(.destacada) {
-      background: #122a50 !important;
-      border-color: #254478 !important;
-      color: #f1f5f9 !important;
-    }
-    body.tema-oscuro .sala-kpi-card:not(.destacada) .sala-kpi-val {
-      color: #ffffff !important;
-    }
-    body.tema-oscuro .sala-bloque {
-      background: #102649 !important;
-      border-color: #223f6e !important;
-      color: #f1f5f9 !important;
-    }
-    body.tema-oscuro .sala-bloque-hdr h4 {
-      color: #93c5fd !important;
-    }
-    body.tema-oscuro .sala-pill-toggle-wrap {
-      background: #091933 !important;
-      border-color: #254478 !important;
-    }
-    body.tema-oscuro .sala-pill-toggle.activa {
-      background: #2563eb !important;
-      color: #ffffff !important;
-    }
-
-    /* Tablas en azul oscuro (excluyendo tablas dentro de fichas imprimibles) */
-    body.tema-oscuro #panelResumenMapaInicio table th,
-    body.tema-oscuro #contenedorModulosExtra > section:not(#panelFichaEntregaFVR) table th {
-      background: #0b1c38 !important;
-      color: #93c5fd !important;
-      border-bottom-color: #254478 !important;
-    }
-    body.tema-oscuro #panelResumenMapaInicio table td,
-    body.tema-oscuro #contenedorModulosExtra > section:not(#panelFichaEntregaFVR) table td {
-      color: #e2e8f0 !important;
-      border-bottom-color: #1c355e !important;
-    }
-    body.tema-oscuro #panelResumenMapaInicio table tbody tr:hover,
-    body.tema-oscuro #contenedorModulosExtra > section:not(#panelFichaEntregaFVR) table tbody tr:hover {
-      background: #163360 !important;
-    }
-
-    /* Botones secundarios, barras no-print de Fichas y popovers */
-    body.tema-oscuro button.secundario,
-    body.tema-oscuro .fvr-tb-btn-neutro {
-      background: #132c54 !important;
-      color: #f1f5f9 !important;
-      border-color: #2a497a !important;
-    }
-    body.tema-oscuro button.secundario:hover:not(:disabled),
-    body.tema-oscuro .fvr-tb-btn-neutro:hover {
-      background: #1b3c70 !important;
-      border-color: #60a5fa !important;
-      color: #ffffff !important;
-    }
-    body.tema-oscuro .fvr-tb-btn-neutro.activo {
-      background: rgba(59, 130, 246, 0.25) !important;
-      border-color: #60a5fa !important;
-      color: #ffffff !important;
-    }
-    body.tema-oscuro .fvr-tb-btn-primario {
-      background: #1d4ed8 !important;
-      border-color: #3b82f6 !important;
-      color: #ffffff !important;
-    }
-    body.tema-oscuro .fvr-tb-btn-primario:hover {
-      background: #2563eb !important;
-    }
-    body.tema-oscuro .fvr-ficha-seg {
-      background: #091933 !important;
-      border-color: #254478 !important;
-    }
-    body.tema-oscuro .fvr-ficha-seg-btn {
-      color: #cbd5e1 !important;
-    }
-    body.tema-oscuro .fvr-ficha-seg-btn:hover:not(:disabled) {
-      color: #ffffff !important;
-      background: rgba(255, 255, 255, 0.10) !important;
-    }
-    body.tema-oscuro .fvr-ficha-seg-btn.activa {
-      background: #1d4ed8 !important;
-      color: #ffffff !important;
-    }
-    body.tema-oscuro .fvr-popover-panel {
-      background: #0e2242 !important;
-      border-color: #2a497a !important;
-      box-shadow: 0 12px 30px rgba(2, 8, 20, 0.55) !important;
-    }
-    body.tema-oscuro .fvr-popover-panel label {
-      color: #f1f5f9 !important;
-    }
-    body.tema-oscuro .fvr-popover-panel label:hover {
-      background: #163360 !important;
-    }
-
-    /* Entorno de las 3 Fichas: barra y visor oscuros, pero LÁMINAS imprimibles intactas en su identidad clara */
     body.tema-oscuro #fichaEjecutiva.ficha-maestra-activa:not(.oculto) {
-      border-color: #223f6e !important;
-      background: #08162e !important;
-    }
-    body.tema-oscuro .fm-toolbar,
-    body.tema-oscuro .ft-toolbar,
-    body.tema-oscuro .fe-toolbar {
-      background: #0e2242 !important;
-      border-bottom-color: #223f6e !important;
-      color: #f1f5f9 !important;
-    }
-    body.tema-oscuro .fm-toolbar select,
-    body.tema-oscuro .ft-toolbar select,
-    body.tema-oscuro .fe-toolbar select {
-      background: #091933 !important;
-      color: #f8fafc !important;
-      border-color: #2a497a !important;
-    }
-    body.tema-oscuro .fm-zoom-bar {
-      background: #091933 !important;
-      border-color: #254478 !important;
-    }
-    body.tema-oscuro .fm-zoom-btn {
-      color: #dbeafe !important;
-    }
-    body.tema-oscuro .fm-zoom-btn:hover {
-      background: #1a3868 !important;
-    }
-    body.tema-oscuro .fm-zoom-btn.activo {
-      background: #1d4ed8 !important;
-      color: #ffffff !important;
-    }
-    body.tema-oscuro .fm-zoom-pct {
-      color: #e2e8f0 !important;
+      border-color: rgba(148, 163, 184, 0.35) !important;
+      box-shadow: 0 12px 32px rgba(2, 10, 24, 0.42) !important;
     }
     body.tema-oscuro .fm-stage-viewport {
-      background: #08162e !important;
+      background: #0d2245 !important;
     }
-    body.tema-oscuro .fm-lamina,
-    body.tema-oscuro .fe-lamina {
-      color-scheme: light;
+
+    /* =========================================================================
+       BLINDAJE RESPONSIVO MÓVIL — CERO CORTES HORIZONTALES EN TODA LA APP
+       ========================================================================= */
+    html,
+    body {
+      width: 100%;
+      max-width: 100vw !important;
+      overflow-x: clip !important;
+    }
+    #contenedorModulosExtra,
+    #contenedorModulosExtra > section,
+    main.contenedor,
+    section.contenedor {
+      width: 100% !important;
+      max-width: 1380px;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .card,
+    .card > div,
+    .card > form {
+      min-width: 0;
+      max-width: 100%;
+    }
+    div[style*="overflow-x:auto"],
+    div[style*="overflow-x: auto"] {
+      width: 100% !important;
+      max-width: 100% !important;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 900px) {
+      #contenedorModulosExtra,
+      #contenedorModulosExtra > section,
+      main.contenedor,
+      section.contenedor {
+        max-width: 100vw !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+      }
+      .card {
+        padding: 13px 12px !important;
+        overflow-x: clip;
+      }
+      .grid-2 {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+      }
+      .kpis-fila {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+      }
+      .controles-barra.fvr-filtros-compactos {
+        width: calc(100% - 16px) !important;
+        margin: 8px auto 0 !important;
+        padding: 10px !important;
+      }
+      .bandeja-flujo-fvr,
+      .aviso-alcance-rol,
+      .banner-reporte-especial {
+        width: calc(100% - 16px) !important;
+      }
+      .fvr-filtros-fila-principal {
+        flex-wrap: wrap !important;
+        gap: 7px !important;
+      }
+      .fvr-filtros-fila-principal #selectorObra {
+        flex: 1 1 100% !important;
+        min-width: 0 !important;
+        width: 100% !important;
+      }
+      .fvr-filtros-fila-principal #filtroTexto {
+        flex: 1 1 140px !important;
+        min-width: 0 !important;
+        width: 100% !important;
+      }
+      .tabs-dir-fvr,
+      .tabs-gris-fvr {
+        gap: 6px !important;
+      }
+      #dirBuscarTexto,
+      #pendSupBuscarTexto,
+      #contSelectOperativo,
+      #contBuscarTexto,
+      #cronoFiltroPlazo,
+      #cronoBuscarInput,
+      #alertaFiltroDepto,
+      #expFiltroCategoria,
+      #expBuscarTexto,
+      #expFiltroAlertaGlobal,
+      #lnFiltroEstatus,
+      #ccoBuscarListado,
+      #salaSelectObraDestacada,
+      #segBuscarUsuario,
+      #valFiltroAlcance,
+      #valFiltroEstado,
+      #grisFiltroNivel,
+      #grisFiltroEstado,
+      #grisFiltroMunicipio,
+      #grisFiltroParroquia,
+      #grisBuscarTexto,
+      #fmExtraNombreInp {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        flex: 1 1 100% !important;
+        width: 100% !important;
+      }
+      .sala-hero,
+      .sala-dominios-bar,
+      .sala-controles-bar,
+      .sala-cuerpo {
+        padding: 12px !important;
+      }
+      .sala-hero-meta {
+        text-align: left !important;
+        align-items: flex-start !important;
+      }
+      .sala-filtros-grupo select {
+        min-width: 0 !important;
+        width: 100% !important;
+      }
+    }
+
+    @media (max-width: 640px) {
+      header.topbar {
+        min-height: 52px !important;
+        padding: 6px 10px !important;
+        gap: 6px !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        overflow: hidden !important;
+      }
+      header.topbar #btnToggleMenuHeader.btn-menu-desplegable {
+        min-width: 34px !important;
+        width: 34px !important;
+        height: 34px !important;
+        padding: 0 !important;
+      }
+      header.topbar img#topLogo,
+      header.topbar .top-logo-blanco {
+        height: 28px !important;
+        max-width: 74px !important;
+      }
+      header.topbar #estadoConexion {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        max-width: calc(100vw - 164px) !important;
+        padding: 4px 8px !important;
+        font-size: 0.69rem !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+      header.topbar #btnToggleTemaFVR {
+        width: 34px !important;
+        height: 34px !important;
+        padding: 0 !important;
+      }
+      header.topbar #btnToggleTemaFVR .fvr-tema-lbl {
+        display: none !important;
+      }
+      #fvrSidebarBackdrop {
+        top: 52px !important;
+      }
+      #barraBotonesHeader.menu-abierto {
+        top: 52px !important;
+        max-height: calc(100vh - 52px) !important;
+        width: 268px !important;
+        max-width: 86vw !important;
+      }
+      .card h2,
+      .card h3 {
+        font-size: 1.02rem !important;
+        line-height: 1.25 !important;
+      }
+      .kpi-box {
+        padding: 8px 9px !important;
+      }
+      .kpi-box small {
+        font-size: 0.66rem !important;
+      }
+      .kpi-box strong {
+        font-size: 1.04rem !important;
+      }
+      /* Permitir salto de línea en botones largos de formularios/tarjetas para que jamás se corten */
+      .card button:not(#btnToggleMenuHeader):not(#btnToggleTemaFVR):not(.fm-zoom-btn),
+      .fm-toolbar button:not(.fm-zoom-btn),
+      .ft-toolbar button,
+      .fe-toolbar button {
+        white-space: normal !important;
+        word-break: break-word !important;
+        max-width: 100% !important;
+        line-height: 1.2 !important;
+      }
+      .card input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+      .card select,
+      .card textarea {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      .fvr-drawer-filtros {
+        grid-template-columns: 1fr !important;
+      }
+      .fvr-ficha-seg {
+        flex-wrap: wrap !important;
+        width: 100% !important;
+        justify-content: center !important;
+      }
+      .fvr-ficha-seg-btn {
+        flex: 1 1 auto !important;
+        text-align: center !important;
+        padding: 5px 8px !important;
+        font-size: 0.72rem !important;
+      }
+      .fm-toolbar,
+      .ft-toolbar,
+      .fe-toolbar {
+        padding: 8px 10px !important;
+        gap: 6px !important;
+      }
+      .fm-stage-viewport {
+        padding: 6px !important;
+      }
+      .fvr-popover-panel {
+        right: 0 !important;
+        left: auto !important;
+        max-width: calc(100vw - 24px) !important;
+      }
+      .fm-modal-card {
+        padding: 12px !important;
+        max-width: calc(100vw - 14px) !important;
+      }
+      .leyenda-etiquetas-mapa {
+        gap: 5px 10px !important;
+        padding: 7px 9px !important;
+        font-size: 0.71rem !important;
+      }
+    }
+
+    @media (max-width: 370px) {
+      .kpis-fila {
+        grid-template-columns: 1fr !important;
+      }
     }
 
     /* Garantía de impresión limpia siempre en fondo claro */

@@ -17,14 +17,14 @@
 }
 
 body.tema-oscuro {
-  --fondo: #0b1220;
-  --superficie: #111b2e;
-  --superficie-suave: #18253d;
-  --texto: #f1f5f9;
-  --texto-suave: #94a3b8;
-  --borde: #26354f;
-  --sombra-suave: 0 4px 16px rgba(0, 0, 0, 0.35);
-  --sombra-card: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --fondo: #081833;
+  --superficie: #ffffff;
+  --superficie-suave: #f8fafc;
+  --texto: #0f172a;
+  --texto-suave: #475569;
+  --borde: #dbe3ee;
+  --sombra-suave: 0 6px 18px rgba(2, 10, 24, 0.28);
+  --sombra-card: 0 12px 30px rgba(2, 10, 24, 0.38);
 }
 
 *,
@@ -298,7 +298,7 @@ label {
 
 body.tema-oscuro .card h2,
 body.tema-oscuro .card h3 {
-  color: #e2e8f0;
+  color: #0f2c59;
 }
 
 .grid-2 {
@@ -403,7 +403,7 @@ body.tema-oscuro .card h3 {
 }
 
 body.tema-oscuro #ejTituloInst {
-  color: #facc15;
+  color: var(--primario);
 }
 
 #ejNombreObra {
@@ -435,7 +435,7 @@ body.tema-oscuro #ejTituloInst {
 }
 
 body.tema-oscuro .barra-track {
-  background: #24324a;
+  background: #e2e8f0;
 }
 
 .barra-fill {
