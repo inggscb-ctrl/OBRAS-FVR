@@ -1757,34 +1757,43 @@ function inyectarEstiloBarraConMunicipio() {
       color: #091d3c !important;
     }
 
-    /* Menú lateral azul profundo institucional */
+    /* Menú lateral azul profundo institucional (especificidad alineada para vencer al tema claro) */
     body.tema-oscuro #fvrSidebarBackdrop {
-      background: rgba(3, 10, 24, 0.56);
+      background: rgba(3, 10, 24, 0.58) !important;
     }
-    body.tema-oscuro #barraBotonesHeader.menu-abierto {
-      background: linear-gradient(180deg, #0c2246 0%, #081730 100%) !important;
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto {
+      background-color: #091b38 !important;
+      background-image: linear-gradient(180deg, #0c2246 0%, #081730 100%) !important;
       border-right: 1px solid #223f6e !important;
-      box-shadow: 12px 0 36px rgba(2, 8, 20, 0.60) !important;
+      box-shadow: 12px 0 36px rgba(2, 8, 20, 0.62) !important;
+      color-scheme: dark !important;
     }
-    body.tema-oscuro #barraBotonesHeader .menu-cat-titulo-fvr {
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader .menu-cat-titulo-fvr {
       color: #fbbf24 !important;
-      border-top-color: rgba(148, 163, 184, 0.18) !important;
+      border-top-color: rgba(148, 163, 184, 0.20) !important;
+      background: transparent !important;
     }
-    body.tema-oscuro #barraBotonesHeader > button {
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader .menu-cat-titulo-fvr.primera-cat {
+      color: #fbbf24 !important;
+      border-top: none !important;
+    }
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button {
       color: #e2e8f0 !important;
+      background: transparent !important;
+      background-image: none !important;
     }
-    body.tema-oscuro #barraBotonesHeader > button .fvr-nav-ico {
-      color: #93c5fd;
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button .fvr-nav-ico {
+      color: #93c5fd !important;
     }
-    body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button:hover {
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button:hover {
       background: rgba(255, 255, 255, 0.09) !important;
       color: #ffffff !important;
     }
-    body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button:hover .fvr-nav-ico {
-      color: #fde68a;
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button:hover .fvr-nav-ico {
+      color: #fde68a !important;
     }
-    body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button.activo {
-      background: linear-gradient(90deg, rgba(37, 99, 235, 0.34) 0%, rgba(30, 64, 175, 0.14) 100%) !important;
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button.activo {
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.36) 0%, rgba(30, 64, 175, 0.14) 100%) !important;
       color: #ffffff !important;
       border: none !important;
       border-left: 3.5px solid #d4a017 !important;
@@ -1792,32 +1801,32 @@ function inyectarEstiloBarraConMunicipio() {
       padding-left: 9.5px !important;
       box-shadow: none !important;
     }
-    body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button.activo .fvr-nav-ico {
-      color: #fbbf24;
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button.activo .fvr-nav-ico {
+      color: #fbbf24 !important;
     }
-    body.tema-oscuro #barraBotonesHeader > button .asig-badge-cnt,
-    body.tema-oscuro #barraBotonesHeader > button .ln-badge-cnt,
-    body.tema-oscuro #barraBotonesHeader > button span[class*="badge"],
-    body.tema-oscuro #barraBotonesHeader > button span[class*="cnt"] {
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button .asig-badge-cnt,
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button .ln-badge-cnt,
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button span[class*="badge"],
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button span[class*="cnt"] {
       background: #d4a017 !important;
       color: #091d3c !important;
     }
-    body.tema-oscuro #barraBotonesHeader #barraControlMultivista {
-      background: rgba(7, 21, 43, 0.65) !important;
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader #barraControlMultivista {
+      background: rgba(7, 21, 43, 0.68) !important;
       border-color: #223f6e !important;
     }
-    body.tema-oscuro #barraBotonesHeader #barraControlMultivista .btn-multivista-toggle,
-    body.tema-oscuro #barraBotonesHeader #barraControlMultivista .btn-solo-inicio-menu {
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader #barraControlMultivista .btn-multivista-toggle,
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader #barraControlMultivista .btn-solo-inicio-menu {
       background: #132c54 !important;
       color: #e2e8f0 !important;
       border-color: #294b80 !important;
     }
-    body.tema-oscuro #barraBotonesHeader #barraControlMultivista .btn-multivista-toggle.activa {
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader #barraControlMultivista .btn-multivista-toggle.activa {
       background: rgba(212, 160, 23, 0.24) !important;
       color: #fde68a !important;
       border-color: #d4a017 !important;
     }
-    body.tema-oscuro #barraBotonesHeader #barraControlMultivista .mv-estado-txt {
+    body.tema-oscuro:not(.sin-sesion) header.topbar #barraBotonesHeader #barraControlMultivista .mv-estado-txt {
       color: #9fb5d1 !important;
     }
 

@@ -1,5 +1,5 @@
-// sw.js — Service Worker Network-First v47 (Purga caché anterior + actualización inmediata online + respaldo offline)
-const CACHE_NAME = "fvr-pwa-v47";
+// sw.js — Service Worker Network-First v48 (Purga caché anterior + actualización inmediata online + respaldo offline)
+const CACHE_NAME = "fvr-pwa-v48";
 const ASSETS_BASE = [
   "./",
   "./index.html",
