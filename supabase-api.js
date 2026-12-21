@@ -15,13 +15,14 @@ const COLA_CONTRATISTAS_KEY = "fvr_pwa_cola_contratistas_v1";
 const COLA_INSPECTORAS_KEY = "fvr_pwa_cola_inspectoras_v1";
 const COLA_SUPERVISORES_KEY = "fvr_pwa_cola_supervisores_v1";
 const ESTILOS_KEY = "fvr_pwa_estilos_v1";
+const TEMA_UI_PREF_KEY = "fvr_pwa_tema_ui_v2";
 
 export const ESTILOS_DEFECTO = {
   tituloInstitucional: "FUNDACIÓN VENEZUELA RENACE",
   lema: "Seguimiento y control de obras con trazabilidad en tiempo real",
   colorPrimario: "#0f2c59",
   colorAcento: "#d4a017",
-  tema: "claro",
+  tema: "oscuro",
   secciones: {
     componentes: true,
     fotos: true,
@@ -41,9 +42,12 @@ function limpiarTituloInstitucional(titulo) {
 export function obtenerEstilos() {
   try {
     const saved = JSON.parse(localStorage.getItem(ESTILOS_KEY) || "null");
+    const temaPref = localStorage.getItem(TEMA_UI_PREF_KEY);
+    const temaResuelto = temaPref === "claro" || temaPref === "oscuro" ? temaPref : ESTILOS_DEFECTO.tema;
     const combinado = {
       ...ESTILOS_DEFECTO,
       ...(saved || {}),
+      tema: temaResuelto,
       tituloInstitucional: limpiarTituloInstitucional(saved?.tituloInstitucional),
       secciones: { ...ESTILOS_DEFECTO.secciones, ...(saved?.secciones || {}) }
     };
@@ -57,11 +61,18 @@ export function obtenerEstilos() {
 }
 
 export function guardarEstilos(estilos) {
+  const temaVal = estilos?.tema === "claro" ? "claro" : "oscuro";
   const limpio = {
     ...estilos,
+    tema: temaVal,
     tituloInstitucional: limpiarTituloInstitucional(estilos?.tituloInstitucional)
   };
-  localStorage.setItem(ESTILOS_KEY, JSON.stringify(limpio));
+  try {
+    localStorage.setItem(TEMA_UI_PREF_KEY, temaVal);
+    localStorage.setItem(ESTILOS_KEY, JSON.stringify(limpio));
+  } catch {
+    // ignorar error de almacenamiento
+  }
 }
 
 function indexarPorId(lista = [], campo = "id") {

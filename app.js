@@ -1603,6 +1603,441 @@ function inyectarEstiloBarraConMunicipio() {
       margin: 0;
       accent-color: #0f2c59;
     }
+    /* Botón rápido de cambio de tema (Modo Azul Oscuro <-> Modo Claro Blanco) en la barra superior */
+    header.topbar #btnToggleTemaFVR {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      height: 32px !important;
+      padding: 0 11px !important;
+      border-radius: 999px !important;
+      background: #f1f5f9 !important;
+      color: #0f2c59 !important;
+      border: 1px solid #cbd5e1 !important;
+      font-size: 0.75rem !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+      flex-shrink: 0 !important;
+      box-shadow: none !important;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+    }
+    header.topbar #btnToggleTemaFVR:hover {
+      background: #e2e8f0 !important;
+      border-color: #0f2c59 !important;
+      transform: none !important;
+    }
+    header.topbar #btnToggleTemaFVR svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      display: block;
+    }
+    @media (max-width: 560px) {
+      header.topbar #btnToggleTemaFVR {
+        width: 34px !important;
+        padding: 0 !important;
+      }
+      header.topbar #btnToggleTemaFVR .fvr-tema-lbl {
+        display: none !important;
+      }
+    }
+
+    /* =========================================================================
+       MODALIDAD PANTALLA OSCURA — AZUL INSTITUCIONAL FVR (PREDETERMINADO)
+       Respeta intactas las 3 láminas imprimibles (Ejecutiva, Técnica, Entrega)
+       ========================================================================= */
+    body.tema-oscuro {
+      --primario: #0f2c59;
+      --primario-oscuro: #091d3c;
+      --acento: #d4a017;
+      --fondo: #07152b;
+      --superficie: #0e2242;
+      --superficie-suave: #132c54;
+      --texto: #f1f5f9;
+      --texto-suave: #9fb5d1;
+      --borde: #223f6e;
+      --sombra-suave: 0 4px 16px rgba(2, 10, 24, 0.42);
+      --sombra-card: 0 12px 30px rgba(2, 10, 24, 0.52);
+      background-color: #07152b !important;
+      background-image: radial-gradient(circle at top right, rgba(22, 61, 120, 0.28), transparent 48%) !important;
+      color: #f1f5f9 !important;
+      color-scheme: dark;
+    }
+
+    /* Barra superior azul institucional original */
+    body.tema-oscuro header.topbar {
+      background: linear-gradient(135deg, #091d3c 0%, #0f2c59 62%, #163d78 100%) !important;
+      color: #ffffff !important;
+      border-bottom: 2.5px solid #d4a017 !important;
+      box-shadow: 0 4px 18px rgba(3, 12, 28, 0.48) !important;
+    }
+    body.tema-oscuro header.topbar h1,
+    body.tema-oscuro header.topbar #topTitulo,
+    body.tema-oscuro header.topbar .topbar-titulo,
+    body.tema-oscuro header.topbar .brand-text h1 {
+      color: #ffffff !important;
+    }
+    body.tema-oscuro header.topbar p,
+    body.tema-oscuro header.topbar small,
+    body.tema-oscuro header.topbar .topbar-sub,
+    body.tema-oscuro header.topbar .brand-text small,
+    body.tema-oscuro header.topbar .brand-text span {
+      color: #cbd5e1 !important;
+    }
+    body.tema-oscuro header.topbar .fvr-topbar-sep {
+      background: rgba(255, 255, 255, 0.24) !important;
+    }
+    body.tema-oscuro header.topbar .fvr-topbar-seccion {
+      color: #f1f5f9 !important;
+    }
+    body.tema-oscuro header.topbar #estadoConexion {
+      background: rgba(255, 255, 255, 0.10) !important;
+      color: #f1f5f9 !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    }
+    body.tema-oscuro header.topbar #btnToggleTemaFVR {
+      background: rgba(255, 255, 255, 0.12) !important;
+      color: #fef08a !important;
+      border: 1px solid rgba(250, 204, 21, 0.48) !important;
+    }
+    body.tema-oscuro header.topbar #btnToggleTemaFVR:hover {
+      background: rgba(250, 204, 21, 0.22) !important;
+      border-color: #fde047 !important;
+      color: #ffffff !important;
+    }
+
+    /* Botón hamburguesa sobre barra azul */
+    body.tema-oscuro #btnToggleMenuHeader.btn-menu-desplegable {
+      background: rgba(255, 255, 255, 0.12) !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    }
+    body.tema-oscuro #btnToggleMenuHeader.btn-menu-desplegable:hover,
+    body.tema-oscuro #btnToggleMenuHeader.btn-menu-desplegable.abierto {
+      background: rgba(212, 160, 23, 0.24) !important;
+      border-color: #d4a017 !important;
+      color: #ffffff !important;
+    }
+    body.tema-oscuro #btnToggleMenuHeader .menu-contador {
+      background: #d4a017 !important;
+      color: #091d3c !important;
+    }
+
+    /* Menú lateral azul profundo institucional */
+    body.tema-oscuro #fvrSidebarBackdrop {
+      background: rgba(3, 10, 24, 0.56);
+    }
+    body.tema-oscuro #barraBotonesHeader.menu-abierto {
+      background: linear-gradient(180deg, #0c2246 0%, #081730 100%) !important;
+      border-right: 1px solid #223f6e !important;
+      box-shadow: 12px 0 36px rgba(2, 8, 20, 0.60) !important;
+    }
+    body.tema-oscuro #barraBotonesHeader .menu-cat-titulo-fvr {
+      color: #fbbf24 !important;
+      border-top-color: rgba(148, 163, 184, 0.16) !important;
+    }
+    body.tema-oscuro #barraBotonesHeader > button {
+      color: #e2e8f0 !important;
+    }
+    body.tema-oscuro #barraBotonesHeader > button .fvr-nav-ico {
+      color: #93c5fd;
+    }
+    body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button:hover {
+      background: rgba(255, 255, 255, 0.08) !important;
+      color: #ffffff !important;
+    }
+    body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button:hover .fvr-nav-ico {
+      color: #fde68a;
+    }
+    body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button.activo {
+      background: rgba(37, 99, 235, 0.28) !important;
+      color: #ffffff !important;
+      box-shadow: inset 3px 0 0 #d4a017 !important;
+    }
+    body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button.activo .fvr-nav-ico {
+      color: #fbbf24;
+    }
+    body.tema-oscuro #barraBotonesHeader > button .asig-badge-cnt,
+    body.tema-oscuro #barraBotonesHeader > button .ln-badge-cnt,
+    body.tema-oscuro #barraBotonesHeader > button span[class*="badge"],
+    body.tema-oscuro #barraBotonesHeader > button span[class*="cnt"] {
+      background: #d4a017 !important;
+      color: #091d3c !important;
+    }
+    body.tema-oscuro #barraBotonesHeader #barraControlMultivista {
+      background: rgba(7, 21, 43, 0.65) !important;
+      border-color: #223f6e !important;
+    }
+    body.tema-oscuro #barraBotonesHeader #barraControlMultivista .btn-multivista-toggle,
+    body.tema-oscuro #barraBotonesHeader #barraControlMultivista .btn-solo-inicio-menu {
+      background: #132c54 !important;
+      color: #e2e8f0 !important;
+      border-color: #294b80 !important;
+    }
+    body.tema-oscuro #barraBotonesHeader #barraControlMultivista .btn-multivista-toggle.activa {
+      background: rgba(212, 160, 23, 0.22) !important;
+      color: #fde68a !important;
+      border-color: #d4a017 !important;
+    }
+    body.tema-oscuro #barraBotonesHeader #barraControlMultivista .mv-estado-txt {
+      color: #9fb5d1 !important;
+    }
+
+    /* Barra de filtros compacta en azul oscuro */
+    body.tema-oscuro .controles-barra.fvr-filtros-compactos {
+      background: #0e2242 !important;
+      border-color: #223f6e !important;
+      box-shadow: 0 4px 16px rgba(2, 10, 24, 0.35) !important;
+    }
+    body.tema-oscuro .fvr-filtros-fila-principal #selectorObra,
+    body.tema-oscuro .fvr-filtros-fila-principal #filtroTexto,
+    body.tema-oscuro .controles-barra select,
+    body.tema-oscuro .controles-barra input,
+    body.tema-oscuro #contenedorModulosExtra select,
+    body.tema-oscuro #contenedorModulosExtra input[type="text"],
+    body.tema-oscuro #contenedorModulosExtra input[type="search"],
+    body.tema-oscuro #contenedorModulosExtra input[type="number"],
+    body.tema-oscuro #contenedorModulosExtra input[type="date"],
+    body.tema-oscuro #contenedorModulosExtra input[type="email"],
+    body.tema-oscuro #contenedorModulosExtra input[type="tel"],
+    body.tema-oscuro #contenedorModulosExtra input[type="password"],
+    body.tema-oscuro #contenedorModulosExtra textarea,
+    body.tema-oscuro main .card select,
+    body.tema-oscuro main .card input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+    body.tema-oscuro main .card textarea {
+      background-color: #091933 !important;
+      color: #f8fafc !important;
+      border-color: #2a497a !important;
+    }
+    body.tema-oscuro .controles-barra select:focus,
+    body.tema-oscuro .controles-barra input:focus,
+    body.tema-oscuro #contenedorModulosExtra select:focus,
+    body.tema-oscuro #contenedorModulosExtra input:focus,
+    body.tema-oscuro #contenedorModulosExtra textarea:focus {
+      border-color: #60a5fa !important;
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.22) !important;
+    }
+    body.tema-oscuro .btn-toggle-filtros-fvr {
+      background: #132c54 !important;
+      color: #f1f5f9 !important;
+      border-color: #2a497a !important;
+    }
+    body.tema-oscuro .btn-toggle-filtros-fvr:hover,
+    body.tema-oscuro .btn-toggle-filtros-fvr.abierto {
+      background: #1a3a6d !important;
+      border-color: #60a5fa !important;
+      color: #ffffff !important;
+    }
+    body.tema-oscuro .fvr-filtros-badge {
+      background: #d4a017 !important;
+      color: #091d3c !important;
+    }
+    body.tema-oscuro .fvr-drawer-filtros {
+      border-top-color: #223f6e !important;
+    }
+    body.tema-oscuro .fvr-filtro-chip {
+      background: rgba(59, 130, 246, 0.20) !important;
+      border-color: rgba(96, 165, 250, 0.45) !important;
+      color: #dbeafe !important;
+    }
+    body.tema-oscuro .fvr-filtro-chip button {
+      color: #fde68a !important;
+    }
+
+    /* Tarjetas, paneles, bandejas y KPIs del sistema */
+    body.tema-oscuro main .card,
+    body.tema-oscuro #contenedorModulosExtra .card,
+    body.tema-oscuro #seccionMapa,
+    body.tema-oscuro #panelResumenMapaInicio {
+      background: #0e2242 !important;
+      color: #f1f5f9 !important;
+      border-color: #223f6e !important;
+      box-shadow: 0 6px 22px rgba(2, 10, 24, 0.36) !important;
+    }
+    body.tema-oscuro #panelResumenMapaInicio .kpi-box,
+    body.tema-oscuro #contenedorModulosExtra .kpi-box,
+    body.tema-oscuro .bandeja-flujo-fvr {
+      background: #122a50 !important;
+      color: #f1f5f9 !important;
+      border-color: #254478 !important;
+    }
+    body.tema-oscuro .bandeja-flujo-fvr.modo-sup {
+      background: #0d2b36 !important;
+      border-left-color: #22c55e !important;
+    }
+    body.tema-oscuro .leyenda-etiquetas-mapa {
+      background: #122a50 !important;
+      border-color: #254478 !important;
+      color: #e2e8f0 !important;
+    }
+    body.tema-oscuro #panelLogPublicoObra,
+    body.tema-oscuro #avisoAlcanceRol {
+      background: #0e2242 !important;
+      border-color: #223f6e !important;
+      color: #e2e8f0 !important;
+    }
+
+    /* CCO / Sala Situacional en modo azul oscuro */
+    body.tema-oscuro .sala-shell {
+      background: #0e2242 !important;
+      border-color: #223f6e !important;
+    }
+    body.tema-oscuro .sala-controles-bar {
+      background: #0b1c38 !important;
+      border-bottom-color: #223f6e !important;
+    }
+    body.tema-oscuro .sala-kpi-card:not(.destacada) {
+      background: #122a50 !important;
+      border-color: #254478 !important;
+      color: #f1f5f9 !important;
+    }
+    body.tema-oscuro .sala-kpi-card:not(.destacada) .sala-kpi-val {
+      color: #ffffff !important;
+    }
+    body.tema-oscuro .sala-bloque {
+      background: #102649 !important;
+      border-color: #223f6e !important;
+      color: #f1f5f9 !important;
+    }
+    body.tema-oscuro .sala-bloque-hdr h4 {
+      color: #93c5fd !important;
+    }
+    body.tema-oscuro .sala-pill-toggle-wrap {
+      background: #091933 !important;
+      border-color: #254478 !important;
+    }
+    body.tema-oscuro .sala-pill-toggle.activa {
+      background: #2563eb !important;
+      color: #ffffff !important;
+    }
+
+    /* Tablas en azul oscuro (excluyendo tablas dentro de fichas imprimibles) */
+    body.tema-oscuro #panelResumenMapaInicio table th,
+    body.tema-oscuro #contenedorModulosExtra > section:not(#panelFichaEntregaFVR) table th {
+      background: #0b1c38 !important;
+      color: #93c5fd !important;
+      border-bottom-color: #254478 !important;
+    }
+    body.tema-oscuro #panelResumenMapaInicio table td,
+    body.tema-oscuro #contenedorModulosExtra > section:not(#panelFichaEntregaFVR) table td {
+      color: #e2e8f0 !important;
+      border-bottom-color: #1c355e !important;
+    }
+    body.tema-oscuro #panelResumenMapaInicio table tbody tr:hover,
+    body.tema-oscuro #contenedorModulosExtra > section:not(#panelFichaEntregaFVR) table tbody tr:hover {
+      background: #163360 !important;
+    }
+
+    /* Botones secundarios, barras no-print de Fichas y popovers */
+    body.tema-oscuro button.secundario,
+    body.tema-oscuro .fvr-tb-btn-neutro {
+      background: #132c54 !important;
+      color: #f1f5f9 !important;
+      border-color: #2a497a !important;
+    }
+    body.tema-oscuro button.secundario:hover:not(:disabled),
+    body.tema-oscuro .fvr-tb-btn-neutro:hover {
+      background: #1b3c70 !important;
+      border-color: #60a5fa !important;
+      color: #ffffff !important;
+    }
+    body.tema-oscuro .fvr-tb-btn-neutro.activo {
+      background: rgba(59, 130, 246, 0.25) !important;
+      border-color: #60a5fa !important;
+      color: #ffffff !important;
+    }
+    body.tema-oscuro .fvr-tb-btn-primario {
+      background: #1d4ed8 !important;
+      border-color: #3b82f6 !important;
+      color: #ffffff !important;
+    }
+    body.tema-oscuro .fvr-tb-btn-primario:hover {
+      background: #2563eb !important;
+    }
+    body.tema-oscuro .fvr-ficha-seg {
+      background: #091933 !important;
+      border-color: #254478 !important;
+    }
+    body.tema-oscuro .fvr-ficha-seg-btn {
+      color: #cbd5e1 !important;
+    }
+    body.tema-oscuro .fvr-ficha-seg-btn:hover:not(:disabled) {
+      color: #ffffff !important;
+      background: rgba(255, 255, 255, 0.10) !important;
+    }
+    body.tema-oscuro .fvr-ficha-seg-btn.activa {
+      background: #1d4ed8 !important;
+      color: #ffffff !important;
+    }
+    body.tema-oscuro .fvr-popover-panel {
+      background: #0e2242 !important;
+      border-color: #2a497a !important;
+      box-shadow: 0 12px 30px rgba(2, 8, 20, 0.55) !important;
+    }
+    body.tema-oscuro .fvr-popover-panel label {
+      color: #f1f5f9 !important;
+    }
+    body.tema-oscuro .fvr-popover-panel label:hover {
+      background: #163360 !important;
+    }
+
+    /* Entorno de las 3 Fichas: barra y visor oscuros, pero LÁMINAS imprimibles intactas en su identidad clara */
+    body.tema-oscuro #fichaEjecutiva.ficha-maestra-activa:not(.oculto) {
+      border-color: #223f6e !important;
+      background: #08162e !important;
+    }
+    body.tema-oscuro .fm-toolbar,
+    body.tema-oscuro .ft-toolbar,
+    body.tema-oscuro .fe-toolbar {
+      background: #0e2242 !important;
+      border-bottom-color: #223f6e !important;
+      color: #f1f5f9 !important;
+    }
+    body.tema-oscuro .fm-toolbar select,
+    body.tema-oscuro .ft-toolbar select,
+    body.tema-oscuro .fe-toolbar select {
+      background: #091933 !important;
+      color: #f8fafc !important;
+      border-color: #2a497a !important;
+    }
+    body.tema-oscuro .fm-zoom-bar {
+      background: #091933 !important;
+      border-color: #254478 !important;
+    }
+    body.tema-oscuro .fm-zoom-btn {
+      color: #dbeafe !important;
+    }
+    body.tema-oscuro .fm-zoom-btn:hover {
+      background: #1a3868 !important;
+    }
+    body.tema-oscuro .fm-zoom-btn.activo {
+      background: #1d4ed8 !important;
+      color: #ffffff !important;
+    }
+    body.tema-oscuro .fm-zoom-pct {
+      color: #e2e8f0 !important;
+    }
+    body.tema-oscuro .fm-stage-viewport {
+      background: #08162e !important;
+    }
+    body.tema-oscuro .fm-lamina,
+    body.tema-oscuro .fe-lamina {
+      color-scheme: light;
+    }
+
+    /* Garantía de impresión limpia siempre en fondo claro */
+    @media print {
+      body.tema-oscuro {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #0f172a !important;
+        color-scheme: light;
+      }
+      body.tema-oscuro header.topbar #btnToggleTemaFVR {
+        display: none !important;
+      }
+    }
   `;
   document.head.appendChild(st);
 
@@ -1660,18 +2095,61 @@ function inyectarIconosMenuSidebar() {
   });
 }
 
+function sincronizarAparienciaTemaTopbar() {
+  const esOscuro = estilos?.tema !== "claro";
+  const topbar = document.querySelector("header.topbar");
+  if (topbar) {
+    const logoImg = document.getElementById("topLogo") || Array.from(topbar.querySelectorAll("img")).find((img) => {
+      const s = String(img.getAttribute("src") || "").toLowerCase();
+      return s.includes("logo-fvr-") || s.includes("logo%20vzla");
+    });
+    if (logoImg) {
+      const targetSrc = esOscuro ? "./logo-fvr-blanco.png" : "./logo-fvr-color.png";
+      if (logoImg.getAttribute("src") !== targetSrc) {
+        logoImg.setAttribute("src", targetSrc);
+      }
+      logoImg.style.height = "34px";
+      logoImg.style.width = "auto";
+      logoImg.style.filter = "none";
+    }
+  }
+
+  const btnTema = document.getElementById("btnToggleTemaFVR");
+  if (btnTema) {
+    const icoSol = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>`;
+    const icoLuna = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+    btnTema.innerHTML = esOscuro
+      ? `${icoSol}<span class="fvr-tema-lbl">Modo Claro</span>`
+      : `${icoLuna}<span class="fvr-tema-lbl">Modo Azul</span>`;
+    btnTema.title = esOscuro
+      ? "Cambiar a pantalla blanca (Modo Claro)"
+      : "Volver a pantalla azul oscura institucional";
+    btnTema.setAttribute("aria-pressed", esOscuro ? "true" : "false");
+  }
+
+  const selCfgTema = document.getElementById("cfgTema");
+  if (selCfgTema) {
+    const optOsc = selCfgTema.querySelector('option[value="oscuro"]');
+    const optCla = selCfgTema.querySelector('option[value="claro"]');
+    if (optOsc) optOsc.textContent = "Azul Oscuro (Predeterminado)";
+    if (optCla) optCla.textContent = "Blanco (Claro)";
+  }
+}
+
+function alternarTemaSistemaFVR() {
+  const nuevoTema = estilos?.tema === "claro" ? "oscuro" : "claro";
+  estilos = { ...estilos, tema: nuevoTema };
+  guardarEstilos(estilos);
+  aplicarEstilos();
+}
+
 function adaptarTopbarLimpia() {
   const topbar = document.querySelector("header.topbar");
   if (!topbar) return;
-  // Cambiar logo blanco a logo a color en la barra superior blanca y ocultar el de Presidencia en topbar
+  // Ocultar el logo de Presidencia en la barra superior compacta
   topbar.querySelectorAll("img").forEach((img) => {
     const src = String(img.getAttribute("src") || "").toLowerCase();
-    if (src.includes("logo-fvr-blanco")) {
-      img.setAttribute("src", "./logo-fvr-color.png");
-      img.style.height = "34px";
-      img.style.width = "auto";
-      img.style.filter = "none";
-    } else if (src.includes("logo-presidencia")) {
+    if (src.includes("logo-presidencia")) {
       img.style.display = "none";
       const sep = img.nextElementSibling;
       if (sep && sep.tagName === "SPAN" && !sep.textContent.trim()) {
@@ -1700,6 +2178,15 @@ function adaptarTopbarLimpia() {
   if (estConn && estConn.parentElement !== topbar) {
     topbar.appendChild(estConn);
   }
+  if (!document.getElementById("btnToggleTemaFVR")) {
+    const btnTema = document.createElement("button");
+    btnTema.type = "button";
+    btnTema.id = "btnToggleTemaFVR";
+    btnTema.className = "no-print-ficha";
+    btnTema.addEventListener("click", alternarTemaSistemaFVR);
+    topbar.appendChild(btnTema);
+  }
+  sincronizarAparienciaTemaTopbar();
 }
 
 const GRUPOS_MENU_FVR = [
@@ -3553,7 +4040,9 @@ function aplicarEstilos() {
 
   document.documentElement.style.setProperty("--primario", estilos.colorPrimario);
   document.documentElement.style.setProperty("--acento", estilos.colorAcento);
-  document.body.classList.toggle("tema-oscuro", estilos.tema === "oscuro");
+  const esTemaOscuro = estilos.tema !== "claro";
+  document.body.classList.toggle("tema-oscuro", esTemaOscuro);
+  sincronizarAparienciaTemaTopbar();
 
   document.getElementById("topTitulo").textContent = estilos.tituloInstitucional;
   document.getElementById("ejTituloInst").textContent = estilos.tituloInstitucional;
