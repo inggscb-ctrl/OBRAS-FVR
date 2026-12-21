@@ -298,6 +298,8 @@ let configObraCache = new Map();
 let avancesBloquesObraCache = new Map();
 let extrasFichaObraCache = new Map();
 let zoomModoFM = "FIT"; // "FIT" (autoajustado a pantalla) o número (ej. 1, 1.25, 1.5)
+const PRINT_MODE_KEY_FM = "fvr_fm_print_mode_v1";
+let modoImpresionFM = (() => { try { return localStorage.getItem(PRINT_MODE_KEY_FM) === "slide169" ? "slide169" : "papel"; } catch { return "papel"; } })();
 let fmStageResizeObs = null;
 let bloqueVistaFicha = "CONSOLIDADO";
 let configVistaAbiertoFM = false;
@@ -792,7 +794,7 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       flex-direction: column;
       background-color: #f4f7fa;
-      background-image: url("./fondo-ficha-ejecutiva.jpg?v=42");
+      background-image: url("./fondo-ficha-ejecutiva.jpg?v=44");
       background-size: 1344px 756px;
       background-position: top left;
       background-repeat: no-repeat;
@@ -1361,11 +1363,13 @@ function inyectarEstilosFichaMaestra() {
       border-bottom: 1px solid #e2e8f0;
     }
     .fm-ex-title {
+      flex: 1 1 auto;
+      min-width: 0;
       font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
       font-size: 9.5px;
       font-weight: 800;
       color: #042D5D;
-      letter-spacing: 0.25px;
+      letter-spacing: 0.2px;
       text-transform: uppercase;
       white-space: nowrap;
       overflow: hidden;
@@ -1374,14 +1378,15 @@ function inyectarEstilosFichaMaestra() {
     .fm-ex-pill {
       display: inline-flex;
       align-items: center;
-      padding: 1.5px 6px;
+      padding: 2px 7px;
       border-radius: 999px;
       font-size: 8.8px;
       font-weight: 800;
-      letter-spacing: 0.2px;
+      letter-spacing: 0.15px;
       text-transform: uppercase;
       white-space: nowrap;
       flex-shrink: 0;
+      line-height: 1.18;
     }
     .fm-ex-pill.ejecucion { background: #dbeafe; color: #1e40af; }
     .fm-ex-pill.culminada { background: #dcfce7; color: #166534; }
@@ -1714,12 +1719,12 @@ function inyectarEstilosFichaMaestra() {
     .fm-etq-stack .fm-etq-oficial-img:nth-child(2) { margin-left: 3px; z-index: 2; }
     .fm-etq-stack .fm-etq-oficial-img:nth-child(3) { margin-left: 6px; z-index: 3; }
     .fm-hab-fecha {
-      font-size: 9.8px;
+      font-size: 10px;
       font-weight: 700;
-      color: #EDFFFF;
+      color: #FFFFFF;
       letter-spacing: 0.2px;
       text-align: center;
-      line-height: 1.15;
+      line-height: 1.18;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
@@ -1825,8 +1830,27 @@ function inyectarEstilosFichaMaestra() {
       outline: 2px solid #024282;
     }
 
+    /* Ocultos en pantalla — activos solo en modo impresión Papel Carta/A4 */
+    .fm-print-wave-svg,
+    .fm-solo-print {
+      display: none;
+    }
+    .fm-sel-print-mode {
+      padding: 5px 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #042D5D;
+      cursor: pointer;
+    }
+
     /* =========================================================================
-       IMPRESIÓN HOJA COMPLETA 100% BORDE A BORDE (16:9 PDF Y CARTA/A4 HORIZONTAL)
+       IMPRESIÓN DUAL:
+       1) Papel Carta / A4 Horizontal (fm-print-papel) — SIN bandas blancas,
+          onda/marca de agua vectoriales sin distorsión, tipografía más grande y nítida.
+       2) Diapositiva 16:9 PDF (fm-print-slide169) — 355.6 x 200.025 mm borde a borde.
        ========================================================================= */
     @media print {
       body.imprimiendo-ficha-maestra * {
@@ -1850,6 +1874,17 @@ function inyectarEstilosFichaMaestra() {
       body.imprimiendo-ficha-maestra .no-print-ficha {
         display: none !important;
       }
+      body.imprimiendo-ficha-maestra .fm-solo-print {
+        display: inline !important;
+      }
+      /* Contraste reforzado en cabecera ámbar/naranja INSTALACIONES para papel y B/N */
+      body.imprimiendo-ficha-maestra .fm-comp-hdr-inst {
+        background: #C26A00 !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-act-fill-inst {
+        background: #C26A00 !important;
+      }
+
       html:has(body.imprimiendo-ficha-maestra),
       body.imprimiendo-ficha-maestra {
         width: 100% !important;
@@ -1907,41 +1942,276 @@ function inyectarEstilosFichaMaestra() {
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
-      body.imprimiendo-ficha-maestra .fm-lamina {
+
+      /* ---------------- MODO 1: DIAPOSITIVA 16:9 PDF ---------------- */
+      body.imprimiendo-ficha-maestra.fm-print-slide169 .fm-lamina {
         position: relative !important;
         left: 0 !important;
         top: 0 !important;
         width: 100vw !important;
         height: 100vh !important;
         transform: none !important;
-        background-image: url("./fondo-ficha-ejecutiva.jpg?v=42") !important;
+        background-image: url("./fondo-ficha-ejecutiva.jpg?v=44") !important;
         background-size: 100% 100% !important;
         background-position: top left !important;
         background-repeat: no-repeat !important;
       }
-      body.imprimiendo-ficha-maestra header.fm-top-masthead {
+      body.imprimiendo-ficha-maestra.fm-print-slide169 header.fm-top-masthead {
         width: 100% !important;
         height: 14.81% !important;
         flex: 0 0 14.81% !important;
       }
-      body.imprimiendo-ficha-maestra .fm-body-row {
+      body.imprimiendo-ficha-maestra.fm-print-slide169 .fm-body-row {
         width: 100% !important;
         height: 85.19% !important;
         flex: 1 1 85.19% !important;
       }
-      body.imprimiendo-ficha-maestra .fm-main {
+      body.imprimiendo-ficha-maestra.fm-print-slide169 .fm-main {
         flex: 0 0 75.15% !important;
         width: 75.15% !important;
         max-width: 75.15% !important;
         height: 100% !important;
         padding: 8.7vh 1.2vw 1.6vh 1.35vw !important;
       }
-      body.imprimiendo-ficha-maestra .fm-sidebar {
+      body.imprimiendo-ficha-maestra.fm-print-slide169 .fm-sidebar {
         flex: 0 0 24.85% !important;
         width: 24.85% !important;
         max-width: 24.85% !important;
         height: 100% !important;
         padding: 7.4vh 1.35vw 1.6vh 1.35vw !important;
+      }
+
+      /* ---------------- MODO 2: PAPEL CARTA / A4 HORIZONTAL (PREDETERMINADO) ---------------- */
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-lamina {
+        position: relative !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        transform: none !important;
+        background-color: #f4f7fa !important;
+        background-image: none !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel header.fm-top-masthead {
+        width: 100% !important;
+        height: auto !important;
+        flex: 0 0 auto !important;
+        background: #ffffff !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-mast-inner {
+        padding: 4.5mm 6mm 3mm !important;
+        gap: 14px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-mast-logo {
+        height: 54px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-mast-ident h1 {
+        font-size: 20px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-estado-pill {
+        font-size: 10px !important;
+        padding: 2px 8px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-mast-estado {
+        font-size: 10.5px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-obra-ubi-line {
+        font-size: 10px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-actores-strip {
+        font-size: 9.8px !important;
+        min-width: 195px !important;
+        max-width: 310px !important;
+        padding: 2px 11px !important;
+        gap: 2.5px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-fechas-strip {
+        gap: 10px !important;
+        padding-left: 11px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-fecha-item svg {
+        width: 22px !important;
+        height: 22px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-fecha-item small {
+        font-size: 9px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-fecha-item strong {
+        font-size: 14px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-print-wave-svg {
+        display: block !important;
+        width: 100% !important;
+        height: 15px !important;
+        flex: 0 0 15px !important;
+        margin: 0 !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-body-row {
+        width: 100% !important;
+        height: auto !important;
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: stretch !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-main {
+        flex: 0 0 73% !important;
+        width: 73% !important;
+        max-width: 73% !important;
+        height: 100% !important;
+        padding: 4mm 4mm 5mm 5.5mm !important;
+        gap: 8px !important;
+        background: #f4f7fa !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-main-top {
+        gap: 8px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-meta-card {
+        padding: 8px 9px !important;
+        gap: 7px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-meta-ico,
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-meta-ico svg {
+        width: 34px !important;
+        height: 34px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-meta-txt small {
+        font-size: 9.5px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-meta-txt strong {
+        font-size: 21px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-meta-txt span {
+        font-size: 9.2px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-comp-banner {
+        padding: 5px 10px !important;
+        font-size: 10.6px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-comp-banner-r {
+        font-size: 9.3px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-comp-hdr {
+        padding: 6px 6px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-comp-hdr-ico,
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-comp-hdr-ico svg {
+        width: 15px !important;
+        height: 15px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-comp-hdr-nom {
+        font-size: 9.3px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-comp-hdr-pct {
+        font-size: 10.4px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-comp-body {
+        padding: 7px 6px !important;
+        gap: 5px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-act-row {
+        font-size: 9.7px !important;
+        gap: 3px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-act-track {
+        width: 30px !important;
+        height: 6.5px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-act-pct {
+        width: 24px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-comp-aporte {
+        font-size: 8.8px !important;
+        padding: 4px 6px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-fotos-grid {
+        flex: 1 1 0 !important;
+        min-height: 44mm !important;
+        height: 100% !important;
+        gap: 6px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-extra-3 {
+        gap: 7px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-ex-card {
+        padding: 7px 8px !important;
+        gap: 4.5px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-ex-title {
+        font-size: 9px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-ex-pill {
+        font-size: 8.4px !important;
+        padding: 2px 5.5px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-ex-body {
+        font-size: 9.6px !important;
+        gap: 3.5px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-ex-dot-chip {
+        font-size: 8.8px !important;
+        padding: 1.5px 5px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-ex-foot-note {
+        font-size: 8.8px !important;
+        padding-top: 3px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-imp-kpis {
+        padding: 9px 10px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-imp-ico svg {
+        width: 34px !important;
+        height: 34px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-imp-txt small {
+        font-size: 9.8px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-imp-txt strong {
+        font-size: 24px !important;
+      }
+
+      /* Panel azul derecho en papel: degradado limpio + marca de agua isotipo vectorial nítida */
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-sidebar {
+        flex: 0 0 27% !important;
+        width: 27% !important;
+        max-width: 27% !important;
+        height: 100% !important;
+        background-color: #024282 !important;
+        background-image:
+          url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNjAgMTU1IiBmaWxsPSJub25lIj48ZyBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDk1Ij48cGF0aCBkPSJNMTMwIDEwNSBBIDM4IDM4IDAgMCAxIDIwNiAxMDUgTCAxOTQgMTA1IEEgMjYgMjYgMCAwIDAgMTQyIDEwNSBaIi8+PHBhdGggZD0iTTYyIDEyNiBRMTY4IDc4IDI2MCAxMjAgTDI2MCAxMzQgUTE2OCA5MiA2MiAxNDAgWiIvPjxwb2x5Z29uIHBvaW50cz0iMTY0LDU4IDE1OCwxMiAxNzYsMTIgMTcyLDU4Ii8+PHBvbHlnb24gcG9pbnRzPSIxNDYsNjQgMTE0LDIyIDEzMiwxNiAxNTQsNTkiLz48cG9seWdvbiBwb2ludHM9IjEzMSw3NSA4NCw0OCA5NiwzNSAxMzksNjgiLz48cG9seWdvbiBwb2ludHM9IjEyMiw5MCA2Niw4MCA3MSw2NSAxMjcsODIiLz48cG9seWdvbiBwb2ludHM9IjE4NCw2MCAyMDIsMTYgMjE4LDI0IDE5MSw2NSIvPjxwb2x5Z29uIHBvaW50cz0iMTk5LDcwIDIzOCwzNiAyNDgsNTAgMjA1LDc4Ii8+PHBvbHlnb24gcG9pbnRzPSIyMDksODUgMjYwLDY4IDI2MCw4NCAyMTIsOTIiLz48L2c+PC9zdmc+"),
+          linear-gradient(180deg, #024282 0%, #02366D 55%, #012752 100%) !important;
+        background-size: 84% auto, 100% 100% !important;
+        background-position: right 2px top 0px, center !important;
+        background-repeat: no-repeat !important;
+        padding: 5mm 5.5mm 5mm 4.5mm !important;
+        gap: 8px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-avance-num {
+        font-size: 36px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-fachada-box {
+        height: 44mm !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-hab-hdr {
+        font-size: 10.5px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-etq-oficial-img,
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-cert-img {
+        max-width: 112px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-hab-fecha {
+        font-size: 9.8px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-gps-hdr,
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-gps-coord {
+        font-size: 10px !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel #fmMiniMapa {
+        height: 29mm !important;
+      }
+      body.imprimiendo-ficha-maestra.fm-print-papel .fm-side-foot-svg {
+        width: 184px !important;
       }
     }
   `;
@@ -2110,14 +2380,20 @@ function actualizarEscalaLaminaFM() {
 }
 
 function imprimirFichaMaestra16x9() {
+  const esSlide169 = modoImpresionFM === "slide169";
   let st = document.getElementById("estiloPaginaFichaMaestra");
-  if (!st) {
-    st = document.createElement("style");
-    st.id = "estiloPaginaFichaMaestra";
-    st.textContent = "@media print { @page { size: 355.6mm 200.025mm; margin: 0 !important; } }";
-    document.head.appendChild(st);
-  }
+  if (st) st.remove();
+  st = document.createElement("style");
+  st.id = "estiloPaginaFichaMaestra";
+  st.textContent = esSlide169
+    ? "@media print { @page { size: 355.6mm 200.025mm; margin: 0 !important; } }"
+    : "@media print { @page { size: letter landscape; margin: 0 !important; } }";
+  document.head.appendChild(st);
+
   document.body.classList.add("imprimiendo-ficha-maestra");
+  document.body.classList.toggle("fm-print-slide169", esSlide169);
+  document.body.classList.toggle("fm-print-papel", !esSlide169);
+
   const scaler = document.getElementById("fmStageScaler");
   const lamina = document.getElementById("fmLaminaCanvas");
   if (scaler && lamina) {
@@ -2127,7 +2403,7 @@ function imprimirFichaMaestra16x9() {
   }
   if (miniMapaInst) miniMapaInst.invalidateSize();
   const limpiar = () => {
-    document.body.classList.remove("imprimiendo-ficha-maestra");
+    document.body.classList.remove("imprimiendo-ficha-maestra", "fm-print-slide169", "fm-print-papel");
     document.getElementById("estiloPaginaFichaMaestra")?.remove();
     actualizarEscalaLaminaFM();
     if (miniMapaInst) setTimeout(() => miniMapaInst?.invalidateSize?.(), 60);
@@ -2135,9 +2411,10 @@ function imprimirFichaMaestra16x9() {
   };
   window.addEventListener("afterprint", limpiar);
   setTimeout(() => {
+    if (miniMapaInst) miniMapaInst.invalidateSize();
     window.print();
     setTimeout(limpiar, 1500);
-  }, 120);
+  }, 150);
 }
 
 export async function renderizarFichaMaestra(obra = null, { forzarRecarga = false } = {}) {
@@ -2447,6 +2724,10 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             <button type="button" class="fm-zoom-btn ${zoomModoFM === "FIT" ? "activo" : ""}" data-fm-zoom="FIT" title="Ajustar toda la ficha a tu pantalla">Ajustar</button>
             <button type="button" class="fm-zoom-btn ${zoomModoFM === 1 ? "activo" : ""}" data-fm-zoom="1" title="Tamaño real 100%">100%</button>
           </div>
+          <select id="fmSelModoImpresion" class="fm-sel-print-mode" title="Formato al imprimir o guardar PDF">
+            <option value="papel" ${modoImpresionFM === "papel" ? "selected" : ""}>Papel Carta / A4</option>
+            <option value="slide169" ${modoImpresionFM === "slide169" ? "selected" : ""}>Diapositiva 16:9</option>
+          </select>
           <button type="button" id="btnFmImprimir" class="fvr-tb-btn-primario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimir / PDF</span></button>
         </div>
       </div>
@@ -2496,6 +2777,13 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
           </div>
         </div>
       </header>
+      <svg class="fm-print-wave-svg" viewBox="0 0 1280 22" preserveAspectRatio="none" aria-hidden="true">
+        <rect x="0" y="0" width="1280" height="22" fill="#f4f7fa"/>
+        <path d="M 0 0 L 1280 0 L 1280 6 C 980 2, 680 6, 390 12 C 210 16, 85 11, 0 5 Z" fill="#ffffff"/>
+        <path d="M 0 5 C 85 11, 210 16, 390 12 C 680 6, 980 2, 1280 6 L 1280 12 C 980 7, 680 11, 390 17 C 210 21, 85 16, 0 10 Z" fill="#FFB41D"/>
+        <path d="M 0 10 C 85 16, 210 21, 390 17 C 680 11, 980 7, 1280 12 L 1280 22 L 934 22 C 720 16, 540 19, 390 21 C 210 23, 85 19, 0 14 Z" fill="#0078C9"/>
+        <path d="M 934 11 C 1060 11, 1180 13, 1280 16 L 1280 22 L 934 22 Z" fill="#024282"/>
+      </svg>
 
       <!-- CUERPO: ÁREA OPERATIVA IZQUIERDA (73%) + PANEL EJECUTIVO DERECHO AZUL (27%) -->
       <div class="fm-body-row">
@@ -2523,7 +2811,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             <!-- 5 COMPONENTES: CABECERAS EN 1 LÍNEA (PORCENTAJE AL LADO DEL NOMBRE) + BARRAS Y COLORES ORIGINALES -->
             <div class="fm-sec-block">
             <div class="fm-comp-banner">
-              <span class="fm-comp-banner-l">${FM_SVG_ICONS.barras}<span>AVANCE POR COMPONENTE / FRENTES DE TRABAJO ${tieneDesglose ? "" : "(SIN DESGLOSE CARGADO AÚN)"}</span></span>
+              <span class="fm-comp-banner-l">${FM_SVG_ICONS.barras}<span>AVANCE POR COMPONENTE / FRENTES DE TRABAJO${tieneDesglose ? "" : ` <span class="no-print-ficha">(SIN DESGLOSE CARGADO AÚN)</span>`}</span></span>
               <span class="fm-comp-banner-r">CONSTRUYENDO COMUNIDADES MÁS FUERTES</span>
             </div>
 
@@ -2533,7 +2821,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                   const actsVis = togglesFicha.mostrarNA ? c.actividades : c.actividades.filter((a) => a.aplica);
                   return `
                     <div class="fm-comp-col ${c.activo ? "" : "inactivo"}">
-                      <div class="fm-comp-hdr" style="background:${c.color};">
+                      <div class="fm-comp-hdr ${c.clave === "INSTALACIONES" ? "fm-comp-hdr-inst" : ""}" style="background:${c.color};">
                         <span class="fm-comp-hdr-l">
                           <span class="fm-comp-hdr-ico">${iconoComponenteFM(c.clave)}</span>
                           <span class="fm-comp-hdr-nom" title="${escaparHtml(c.nombre)}">${escaparHtml(c.nombre)}</span>
@@ -2549,7 +2837,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                                   <div class="fm-act-row ${a.aplica ? "" : "na"}">
                                     <span class="fm-act-nom" title="${escaparHtml(a.nombre)}">${escaparHtml(a.nombre)}</span>
                                     <div class="fm-act-track">
-                                      <div class="fm-act-fill" style="width:${a.aplica ? Math.min(100, Math.max(0, a.pct)) : 0}%; background:${c.color};"></div>
+                                      <div class="fm-act-fill ${c.clave === "INSTALACIONES" ? "fm-act-fill-inst" : ""}" style="width:${a.aplica ? Math.min(100, Math.max(0, a.pct)) : 0}%; background:${c.color};"></div>
                                     </div>
                                     <span class="fm-act-pct">${pctStr}</span>
                                   </div>
@@ -2592,7 +2880,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                       )
                       .join("")
                   : `<div id="btnFmGaleriaVacia" style="flex:1; width:100%; height:100%; display:flex; align-items:center; justify-content:center; text-align:center; padding:14px; color:#64748b; font-size:12px; background:#ffffff; border-radius:8px; border:1px dashed #cbd5e1; cursor:pointer;">
-                       Haz clic aquí o pulsa <strong style="margin:0 4px;">Fotos del Banco</strong> para seleccionar hasta 6 fotografías del avance.
+                       <span class="no-print-ficha">Haz clic aquí o pulsa <strong>Fotos del Banco</strong> para seleccionar hasta 6 fotografías del avance.</span><span class="fm-solo-print">Sin registro fotográfico cargado</span>
                      </div>`}
               </div>
               </div>`
@@ -2727,7 +3015,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                  <span class="fm-fachada-tag">FACHADA</span>`
               : `<div id="btnFmFachadaVacia" style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px; text-align:center; color:#cbd5e1; font-size:0.74rem; cursor:pointer;" title="Haz clic para elegir del Banco de Imágenes">
                    <strong style="color:#FFB41D; margin-bottom:4px;">FOTOGRAFÍA DE FACHADA</strong>
-                   <span>Haz clic para elegir del <strong>Banco</strong></span>
+                   <span class="no-print-ficha">Haz clic para elegir del <strong>Banco</strong></span><span class="fm-solo-print">Sin fotografía asignada</span>
                  </div>`}
           </div>
 
@@ -2834,6 +3122,10 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   document.getElementById("btnFmFachadaVacia")?.addEventListener("click", () => abrirSelectorEjecutiva("fachada"));
   document.getElementById("btnFmGaleriaVacia")?.addEventListener("click", () => abrirSelectorEjecutiva("ejecutiva"));
 
+  document.getElementById("fmSelModoImpresion")?.addEventListener("change", (ev) => {
+    modoImpresionFM = ev.target.value === "slide169" ? "slide169" : "papel";
+    try { localStorage.setItem(PRINT_MODE_KEY_FM, modoImpresionFM); } catch {}
+  });
   document.getElementById("btnFmImprimir")?.addEventListener("click", imprimirFichaMaestra16x9);
   document.getElementById("btnFmEditarObra")?.addEventListener("click", () => window.FVR_APP?.abrirEditarObra?.("edificios"));
   document.getElementById("btnFmIrTecnica")?.addEventListener("click", () => window.FVR_APP?.mostrarVista?.("tecnica"));
