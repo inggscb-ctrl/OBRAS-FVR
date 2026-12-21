@@ -17,6 +17,14 @@ let mostrarDescFotosEntrega = true;
 let mostrarCertificadoEntrega = true;
 let opcionesEntregaAbiertas = false;
 let mapaEntregaInst = null;
+const PRINT_MODE_KEY_FE = "fvr_fe_print_mode_v2";
+let modoImpresionFE = (() => {
+  try {
+    return localStorage.getItem(PRINT_MODE_KEY_FE) === "papel" ? "papel" : "slide169";
+  } catch {
+    return "slide169";
+  }
+})();
 
 function escaparHtml(valor) {
   return String(valor ?? "")
@@ -1115,8 +1123,38 @@ function inyectarEstilosFichaEntrega() {
       .fe-fotos-mosaic, .fe-fotos-mosaic.cols-4 { grid-template-columns: repeat(2, 1fr); }
     }
 
+    /* Ocultos en pantalla — activos solo en modo impresión Papel Carta/A4 */
+    .fe-print-wave-footer,
+    .fe-solo-print {
+      display: none;
+    }
+    .fe-fecha-flujo {
+      font-size: 0.62rem;
+    }
+    .fe-fecha-flujo strong {
+      font-size: 0.74rem;
+    }
+    .fe-sel-print-mode {
+      padding: 6px 9px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #042D5D;
+      cursor: pointer;
+    }
+    .fe-sel-print-mode:focus {
+      outline: none;
+      border-color: #0f2c59;
+      box-shadow: 0 0 0 2px rgba(15, 44, 89, 0.14);
+    }
+
     /* =========================================================================
-       IMPRESIÓN HOJA COMPLETA 16:9 BORDE A BORDE (SIN MÁRGENES NI SOMBRAS)
+       IMPRESIÓN DUAL — FICHA DE ENTREGA PRESIDENCIAL:
+       1) Papel Carta / A4 Horizontal (fe-print-papel) — SIN franjas blancas,
+          onda vectorial nítida (sin deformación), mayor tipografía y contraste.
+       2) Diapositiva 16:9 PDF (fe-print-slide169) — 355.6 x 200.025 mm borde a borde.
        ========================================================================= */
     @media print {
       body.imprimiendo-ficha-entrega * {
@@ -1144,6 +1182,9 @@ function inyectarEstilosFichaEntrega() {
       body.imprimiendo-ficha-entrega #contenedorModulosExtra > :not(#panelFichaEntregaFVR),
       body.imprimiendo-ficha-entrega .no-print-entrega {
         display: none !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-solo-print {
+        display: inline !important;
       }
       html:has(body.imprimiendo-ficha-entrega),
       body.imprimiendo-ficha-entrega {
@@ -1185,6 +1226,7 @@ function inyectarEstilosFichaEntrega() {
       }
       body.imprimiendo-ficha-entrega .fe-slide {
         box-sizing: border-box !important;
+        position: relative !important;
         width: 100vw !important;
         height: 100vh !important;
         min-height: 100vh !important;
@@ -1197,11 +1239,6 @@ function inyectarEstilosFichaEntrega() {
         border-radius: 0 !important;
         overflow: hidden !important;
         background-color: #ffffff !important;
-        background-image: url("./fondo-ficha-presidencial.jpg") !important;
-        background-repeat: no-repeat !important;
-        background-position: center bottom !important;
-        background-size: 100% 100% !important;
-        padding: 15px 24px 48px !important;
         page-break-after: always !important;
         break-after: page !important;
         page-break-inside: avoid !important;
@@ -1284,6 +1321,227 @@ function inyectarEstilosFichaEntrega() {
       body.imprimiendo-ficha-entrega .leaflet-control-zoom,
       body.imprimiendo-ficha-entrega .leaflet-control-attribution {
         display: none !important;
+      }
+
+      /* ---------------- MODO 1: PANORÁMICA 16:9 PDF (PREDETERMINADO) ---------------- */
+      body.imprimiendo-ficha-entrega.fe-print-slide169 .fe-slide {
+        background-image: url("./fondo-ficha-presidencial.jpg") !important;
+        background-repeat: no-repeat !important;
+        background-position: center bottom !important;
+        background-size: 100% 100% !important;
+        padding: 15px 24px 48px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-slide169 .fe-header-sub {
+        color: #925805 !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-slide169 .fe-etq-flecha {
+        color: #925805 !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-slide169 .fe-header-title {
+        color: #042D5D !important;
+      }
+
+      /* ---------------- MODO 2: PAPEL CARTA / A4 HORIZONTAL (PREDETERMINADO) ---------------- */
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-slide {
+        background-color: #ffffff !important;
+        background-image: none !important;
+        padding: 7mm 8.5mm 14.5mm !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-print-wave-footer {
+        display: block !important;
+        position: absolute !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        height: 10.5mm !important;
+        pointer-events: none !important;
+        z-index: 2 !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-header {
+        margin-bottom: 10px !important;
+        gap: 12px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-header-title {
+        font-size: 1.56rem !important;
+        color: #042D5D !important;
+        line-height: 1.08 !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-header-sub {
+        font-size: 0.94rem !important;
+        color: #925805 !important;
+        font-weight: 800 !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-logo-fvr-color {
+        height: 66px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-logo-fvr-color.fotos {
+        height: 58px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-grid-main {
+        gap: 15px !important;
+        grid-template-columns: 1.03fr 1fr !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-col-izq {
+        gap: 11px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-col-der {
+        gap: 10px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-media-card {
+        flex: 1.10 1 0 !important;
+        min-height: 270px !important;
+        border: 1.5px solid #64748b !important;
+        padding: 7px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-eval-card {
+        flex: 0.90 1 0 !important;
+        min-height: 210px !important;
+        border: 2px solid #b47b00 !important;
+        padding: 11px 13px !important;
+        grid-template-columns: 180px 1fr !important;
+        gap: 12px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-eval-card.con-cert {
+        grid-template-columns: 280px 1fr !important;
+        gap: 11px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-eval-lbl {
+        font-size: 0.72rem !important;
+        color: #042D5D !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-etq-flecha {
+        color: #925805 !important;
+        font-size: 1.15rem !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-cert-pill-ok {
+        font-size: 0.62rem !important;
+        padding: 1.5px 6px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-fecha-insp {
+        font-size: 0.72rem !important;
+        color: #0f172a !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-fecha-insp strong {
+        font-size: 0.88rem !important;
+        color: #000000 !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-fecha-flujo {
+        font-size: 0.68rem !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-fecha-flujo strong {
+        font-size: 0.80rem !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-resguardo-list {
+        gap: 9px !important;
+        font-size: 0.86rem !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-resguardo-item strong {
+        font-size: 0.92rem !important;
+        color: #042D5D !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-resguardo-item span {
+        font-size: 0.82rem !important;
+        color: #1e293b !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-sec-box {
+        border-left-color: #042D5D !important;
+        padding-left: 10px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-sec-titulo {
+        font-size: 0.76rem !important;
+        color: #042D5D !important;
+        margin-bottom: 5px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-ubi-grid {
+        font-size: 0.81rem !important;
+        gap: 4px 12px !important;
+        color: #0f172a !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-ubi-grid strong {
+        color: #042D5D !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-infra-table {
+        font-size: 0.82rem !important;
+        border-color: #64748b !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-infra-table th {
+        background: #042D5D !important;
+        color: #ffffff !important;
+        font-size: 0.70rem !important;
+        padding: 5px 6px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-infra-table td {
+        font-size: 0.96rem !important;
+        padding: 6px 6px !important;
+        color: #000000 !important;
+        border-color: #cbd5e1 !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-infra-table td:first-child {
+        font-size: 0.76rem !important;
+        color: #042D5D !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-doble-bloque {
+        gap: 10px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-mini-card {
+        border: 1.25px solid #94a3b8 !important;
+        padding: 8px 10px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-mini-card-tit {
+        font-size: 0.71rem !important;
+        color: #042D5D !important;
+        margin-bottom: 5px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-mini-card-tit.ejecutor {
+        font-size: 0.76rem !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-kpi-3 strong {
+        font-size: 1.20rem !important;
+        color: #000000 !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-kpi-3.fechas strong {
+        font-size: 0.85rem !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-kpi-3 small {
+        font-size: 0.63rem !important;
+        color: #1e293b !important;
+        font-weight: 700 !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-org-com {
+        font-size: 0.78rem !important;
+        line-height: 1.40 !important;
+        color: #0f172a !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-actividades-box {
+        border: 1.25px solid #94a3b8 !important;
+        padding: 8px 11px !important;
+        flex: 1 1 auto !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-actividades-grid {
+        font-size: 0.76rem !important;
+        line-height: 1.34 !important;
+        gap: 3.5px 14px !important;
+        color: #0f172a !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-fotos-etapa-tag {
+        font-size: 0.90rem !important;
+        padding: 3.5px 13px !important;
+        background: #042D5D !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-fotos-mosaic {
+        gap: 10px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-fotos-mosaic.cols-4 {
+        gap: 8px !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-foto-tile {
+        border-color: #64748b !important;
+      }
+      body.imprimiendo-ficha-entrega.fe-print-papel .fe-foto-caption {
+        font-size: 0.73rem !important;
+        padding: 4.5px 8px !important;
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.92) 45%) !important;
       }
     }
   `;
@@ -1374,17 +1632,23 @@ function pintarMapaSatelitalEntrega(obra, seleccionados) {
 }
 
 function imprimirFichaEntregaPDF() {
+  const esSlide169 = modoImpresionFE === "slide169";
   let st = document.getElementById("estiloPaginaFichaEntrega");
-  if (!st) {
-    st = document.createElement("style");
-    st.id = "estiloPaginaFichaEntrega";
-    st.textContent = "@media print { @page { size: 355.6mm 200.025mm; margin: 0 !important; } }";
-    document.head.appendChild(st);
-  }
+  if (st) st.remove();
+  st = document.createElement("style");
+  st.id = "estiloPaginaFichaEntrega";
+  st.textContent = esSlide169
+    ? "@media print { @page { size: 355.6mm 200.025mm; margin: 0 !important; } }"
+    : "@media print { @page { size: letter landscape; margin: 0 !important; } }";
+  document.head.appendChild(st);
+
   document.body.classList.add("imprimiendo-ficha-entrega");
+  document.body.classList.toggle("fe-print-slide169", esSlide169);
+  document.body.classList.toggle("fe-print-papel", !esSlide169);
+
   if (mapaEntregaInst) mapaEntregaInst.invalidateSize();
   const limpiar = () => {
-    document.body.classList.remove("imprimiendo-ficha-entrega");
+    document.body.classList.remove("imprimiendo-ficha-entrega", "fe-print-slide169", "fe-print-papel");
     document.getElementById("estiloPaginaFichaEntrega")?.remove();
     if (mapaEntregaInst) setTimeout(() => mapaEntregaInst?.invalidateSize?.(), 80);
     window.removeEventListener("afterprint", limpiar);
@@ -1394,7 +1658,7 @@ function imprimirFichaEntregaPDF() {
     if (mapaEntregaInst) mapaEntregaInst.invalidateSize();
     window.print();
     setTimeout(limpiar, 1500);
-  }, 160);
+  }, 180);
 }
 
 function renderLaminaFotosHtml(tituloEtapa, slotClave, obra, subUbicacion, fotosLista) {
@@ -1430,9 +1694,11 @@ function renderLaminaFotosHtml(tituloEtapa, slotClave, obra, subUbicacion, fotos
               )
               .join("")
           : `<div class="btn-fe-elegir-slot" data-fe-slot="${escaparHtml(slotClave)}" style="grid-column:1/-1; text-align:center; padding:34px; color:#64748b; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1; font-size:0.84rem; cursor:pointer;">
-               Sin fotografías elegidas para <strong>${escaparHtml(tituloEtapa)}</strong>. Haz clic aquí para seleccionarlas del <strong>Banco de Imágenes</strong>.
+               <span class="no-print-entrega">Sin fotografías elegidas para <strong>${escaparHtml(tituloEtapa)}</strong>. Haz clic aquí para seleccionarlas del <strong>Banco de Imágenes</strong>.</span>
+               <span class="fe-solo-print">Sin registro fotográfico cargado para esta etapa</span>
              </div>`}
       </div>
+      <svg class="fe-print-wave-footer" viewBox="0 0 1024 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0,4 L270,4 C300,4 308,33 342,33 L1024,33 L1024,44 L0,44 Z" fill="#1F4C87"/><path d="M540,29 L1024,29 L1024,33 L540,33 Z" fill="#D4A017"/><path d="M0,4 L270,4 C300,4 308,33 342,33 L540,33 L540,30 L345,30 C313,30 305,0 270,0 L0,0 Z" fill="#59B8E2"/></svg>
     </article>
   `;
 }
@@ -1668,6 +1934,10 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
           <button type="button" id="btnFeIrEditarBlq" class="fvr-tb-btn-neutro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Editar Obra / Edificios</span></button>
           <button type="button" id="btnFeAbrirBancoFotos" class="fvr-tb-btn-neutro">Fotos del Banco</button>
           <button type="button" id="btnFeToggleOpciones" class="fvr-tb-btn-neutro ${opcionesEntregaAbiertas ? "activo" : ""}" aria-expanded="${opcionesEntregaAbiertas ? "true" : "false"}">⚙ Opciones de entrega${calc.esParcial ? ` (Parcial ${calc.seleccionados.length}/${bloques.length})` : ""}</button>
+          <select id="feSelModoImpresion" class="fe-sel-print-mode" title="Formato al imprimir o guardar PDF">
+            <option value="slide169" ${modoImpresionFE === "slide169" ? "selected" : ""}>Panorámica 16:9</option>
+            <option value="papel" ${modoImpresionFE === "papel" ? "selected" : ""}>Papel Carta / A4</option>
+          </select>
           <button type="button" id="btnFeImprimirPDF" class="fvr-tb-btn-primario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimir / PDF</span></button>
         </div>
       </div>
@@ -1771,7 +2041,7 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
                 ${fotoFachadaElegidaUrl
                   ? `<img src="${escaparHtml(fotoFachadaElegidaUrl)}" alt="${escaparHtml(fachadaObj?.leyenda || `Foto de ${tipoFachadaCtx} — ${o.nombre}`)}" class="fe-img-zoom" />
                      <button type="button" class="fe-fachada-btn-quick no-print-entrega btn-fe-elegir-slot" data-fe-slot="fachada" title="Elegir foto de ${escaparHtml(tipoFachadaCtx)}">🖼 Cambiar Fachada</button>`
-                  : `<div class="btn-fe-elegir-slot" data-fe-slot="fachada" style="height:100%; display:flex; align-items:center; justify-content:center; padding:12px; text-align:center; color:#64748b; font-size:0.78rem; cursor:pointer;">Haz clic para elegir la foto de <strong>${escaparHtml(tipoFachadaCtx)}</strong> del <strong>Banco de Imágenes</strong></div>`}
+                  : `<div class="btn-fe-elegir-slot" data-fe-slot="fachada" style="height:100%; display:flex; align-items:center; justify-content:center; padding:12px; text-align:center; color:#64748b; font-size:0.78rem; cursor:pointer;"><span class="no-print-entrega">Haz clic para elegir la foto de <strong>${escaparHtml(tipoFachadaCtx)}</strong> del <strong>Banco de Imágenes</strong></span><span class="fe-solo-print">Sin fotografía asignada</span></div>`}
               </div>
             </div>
 
@@ -1805,17 +2075,17 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
 
                         <!-- Fila 3: Píldora y fechas debajo sin desplazar las etiquetas -->
                         <div class="fe-flujo-pie">
-                          <div class="fe-fecha-insp" style="font-size:0.62rem;">
+                          <div class="fe-fecha-insp fe-fecha-flujo">
                             INSPECCIÓN:
-                            <strong style="font-size:0.74rem;">${escaparHtml(fmtFechaDMY(calc.fechas.inspeccion))}</strong>
+                            <strong>${escaparHtml(fmtFechaDMY(calc.fechas.inspeccion))}</strong>
                           </div>
                         </div>
                         <div></div>
                         <div class="fe-flujo-pie">
                           <span class="fe-cert-pill-ok">✓ 100% HABITABLE</span>
-                          <div class="fe-fecha-insp" style="font-size:0.62rem;">
+                          <div class="fe-fecha-insp fe-fecha-flujo">
                             ENTREGA:
-                            <strong style="font-size:0.74rem;">${escaparHtml(fmtFechaDMY(calc.fechas.culminacion))}</strong>
+                            <strong>${escaparHtml(fmtFechaDMY(calc.fechas.culminacion))}</strong>
                           </div>
                         </div>
                       </div>
@@ -1944,10 +2214,11 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
                 ? `<ul class="fe-actividades-grid">
                     ${calc.actividades.slice(0, 18).map((a) => `<li>${escaparHtml(a)}</li>`).join("")}
                   </ul>`
-                : `<div style="text-align:center; padding:8px; color:#64748b; font-size:0.74rem;">Sin actividades validadas registradas aún (la Empresa las carga en <strong>Avances y Validación</strong> y las valida Inspección).</div>`}
+                : `<div style="text-align:center; padding:8px; color:#64748b; font-size:0.74rem;"><span class="no-print-entrega">Sin actividades validadas registradas aún (la Empresa las carga en <strong>Avances y Validación</strong> y las valida Inspección).</span><span class="fe-solo-print">Sin actividades validadas registradas</span></div>`}
             </div>
           </div>
         </div>
+        <svg class="fe-print-wave-footer" viewBox="0 0 1024 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0,4 L270,4 C300,4 308,33 342,33 L1024,33 L1024,44 L0,44 Z" fill="#1F4C87"/><path d="M540,29 L1024,29 L1024,33 L540,33 Z" fill="#D4A017"/><path d="M0,4 L270,4 C300,4 308,33 342,33 L540,33 L540,30 L345,30 C313,30 305,0 270,0 L0,0 Z" fill="#59B8E2"/></svg>
       </article>
 
       ${incluirLaminaAntes ? renderLaminaFotosHtml("FOTOS ANTES:", "antes", o, subUbicacion, fotosAntes) : ""}
@@ -2062,6 +2333,10 @@ export async function renderizarFichaEntrega(obra = null, { forzarRecarga = fals
     }
   });
 
+  document.getElementById("feSelModoImpresion")?.addEventListener("change", (ev) => {
+    modoImpresionFE = ev.target.value === "papel" ? "papel" : "slide169";
+    try { localStorage.setItem(PRINT_MODE_KEY_FE, modoImpresionFE); } catch {}
+  });
   document.getElementById("btnFeImprimirPDF")?.addEventListener("click", imprimirFichaEntregaPDF);
 
   root.querySelectorAll(".fe-img-zoom").forEach((img) => {

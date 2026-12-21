@@ -298,8 +298,8 @@ let configObraCache = new Map();
 let avancesBloquesObraCache = new Map();
 let extrasFichaObraCache = new Map();
 let zoomModoFM = "FIT"; // "FIT" (autoajustado a pantalla) o número (ej. 1, 1.25, 1.5)
-const PRINT_MODE_KEY_FM = "fvr_fm_print_mode_v1";
-let modoImpresionFM = (() => { try { return localStorage.getItem(PRINT_MODE_KEY_FM) === "slide169" ? "slide169" : "papel"; } catch { return "papel"; } })();
+const PRINT_MODE_KEY_FM = "fvr_fm_print_mode_v2";
+let modoImpresionFM = (() => { try { return localStorage.getItem(PRINT_MODE_KEY_FM) === "papel" ? "papel" : "slide169"; } catch { return "slide169"; } })();
 let fmStageResizeObs = null;
 let bloqueVistaFicha = "CONSOLIDADO";
 let configVistaAbiertoFM = false;
@@ -794,7 +794,7 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       flex-direction: column;
       background-color: #f4f7fa;
-      background-image: url("./fondo-ficha-ejecutiva.jpg?v=44");
+      background-image: url("./fondo-ficha-ejecutiva.jpg?v=46");
       background-size: 1344px 756px;
       background-position: top left;
       background-repeat: no-repeat;
@@ -833,8 +833,8 @@ function inyectarEstilosFichaMaestra() {
     .fm-mast-left {
       display: flex;
       align-items: center;
-      gap: 15px;
-      flex: 1.42;
+      gap: 14px;
+      flex: 1.56;
       min-width: 0;
     }
     .fm-mast-logo {
@@ -898,7 +898,7 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       align-items: center;
       gap: 5px;
-      font-size: 11px;
+      font-size: 10.2px;
       font-weight: 600;
       color: #000000;
       text-transform: uppercase;
@@ -921,15 +921,15 @@ function inyectarEstilosFichaMaestra() {
 
     /* Actores en el cabezal blanco */
     .fm-actores-strip {
-      flex: 0.96;
-      min-width: 245px;
-      max-width: 390px;
-      padding: 2px 14px;
+      flex: 0.88;
+      min-width: 225px;
+      max-width: 355px;
+      padding: 2px 12px;
       border-left: 1.5px solid #cbd5e1;
       display: flex;
       flex-direction: column;
       gap: 3px;
-      font-size: 10.8px;
+      font-size: 10.2px;
       font-weight: 500;
       line-height: 1.22;
       color: #111827;
@@ -1951,7 +1951,7 @@ function inyectarEstilosFichaMaestra() {
         width: 100vw !important;
         height: 100vh !important;
         transform: none !important;
-        background-image: url("./fondo-ficha-ejecutiva.jpg?v=44") !important;
+        background-image: url("./fondo-ficha-ejecutiva.jpg?v=46") !important;
         background-size: 100% 100% !important;
         background-position: top left !important;
         background-repeat: no-repeat !important;
@@ -2725,8 +2725,8 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
             <button type="button" class="fm-zoom-btn ${zoomModoFM === 1 ? "activo" : ""}" data-fm-zoom="1" title="Tamaño real 100%">100%</button>
           </div>
           <select id="fmSelModoImpresion" class="fm-sel-print-mode" title="Formato al imprimir o guardar PDF">
+            <option value="slide169" ${modoImpresionFM === "slide169" ? "selected" : ""}>Panorámica 16:9</option>
             <option value="papel" ${modoImpresionFM === "papel" ? "selected" : ""}>Papel Carta / A4</option>
-            <option value="slide169" ${modoImpresionFM === "slide169" ? "selected" : ""}>Diapositiva 16:9</option>
           </select>
           <button type="button" id="btnFmImprimir" class="fvr-tb-btn-primario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimir / PDF</span></button>
         </div>
@@ -3123,7 +3123,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   document.getElementById("btnFmGaleriaVacia")?.addEventListener("click", () => abrirSelectorEjecutiva("ejecutiva"));
 
   document.getElementById("fmSelModoImpresion")?.addEventListener("change", (ev) => {
-    modoImpresionFM = ev.target.value === "slide169" ? "slide169" : "papel";
+    modoImpresionFM = ev.target.value === "papel" ? "papel" : "slide169";
     try { localStorage.setItem(PRINT_MODE_KEY_FM, modoImpresionFM); } catch {}
   });
   document.getElementById("btnFmImprimir")?.addEventListener("click", imprimirFichaMaestra16x9);
