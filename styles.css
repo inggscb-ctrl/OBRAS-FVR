@@ -965,31 +965,39 @@ body:not(.sin-sesion) #barraBotonesHeader:not(.menu-abierto) {
 }
 
 body:not(.sin-sesion) #barraBotonesHeader.menu-abierto {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-  gap: 8px !important;
-  position: absolute;
-  top: 100%;
+  display: flex !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 3px !important;
+  position: fixed;
+  top: 58px;
   left: 0;
-  right: 0;
-  z-index: 260;
-  padding: 14px 18px 16px;
+  right: auto;
+  bottom: 0;
+  width: min(304px, 85vw);
+  z-index: 1190;
+  padding: 12px 10px calc(32px + env(safe-area-inset-bottom, 22px));
   background: linear-gradient(180deg, #0d2752 0%, #091d3c 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  border-bottom: 3px solid var(--acento);
-  box-shadow: 0 18px 40px rgba(5, 16, 36, 0.52);
-  max-height: calc(100vh - 76px);
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 12px 0 36px rgba(5, 16, 36, 0.52);
+  height: calc(100dvh - 58px);
+  max-height: calc(100vh - 58px);
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   animation: fvrMenuDesplegar 0.16s ease-out both;
 }
 
-body:not(.sin-sesion) #barraBotonesHeader.menu-abierto button {
+body:not(.sin-sesion) #barraBotonesHeader.menu-abierto > button {
+  flex: 0 0 auto;
   width: 100%;
-  min-height: 38px;
-  padding: 8px 10px !important;
+  min-height: 42px;
+  padding: 9px 12px;
   white-space: normal;
-  text-align: center;
-  line-height: 1.22;
+  text-align: left;
+  line-height: 1.24;
 }
 
 @keyframes fvrMenuDesplegar {
@@ -1019,13 +1027,15 @@ body:not(.sin-sesion) #barraBotonesHeader.menu-abierto button {
     font-size: 0.8rem !important;
   }
   body:not(.sin-sesion) #barraBotonesHeader.menu-abierto {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 11px 12px 14px;
-    gap: 7px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: min(304px, 85vw);
+    padding: 10px 10px calc(36px + env(safe-area-inset-bottom, 24px));
+    gap: 3px !important;
   }
-  body:not(.sin-sesion) #barraBotonesHeader.menu-abierto button {
-    font-size: 0.77rem !important;
-    padding: 8px 7px !important;
+  body:not(.sin-sesion) #barraBotonesHeader.menu-abierto > button {
+    font-size: 0.86rem;
+    padding: 9px 12px;
   }
   .barra-simulador-fvr {
     padding: 6px 12px !important;
@@ -1160,17 +1170,13 @@ body.sin-sesion #barraControlMultivista {
   background: rgba(250, 204, 21, 0.28) !important;
 }
 
-/* Indicador nítido de módulo/vista activa en el menú */
+/* Indicador nítido de módulo/vista activa en el menú (controlado por el tema activo en app.js) */
 body:not(.sin-sesion) #barraBotonesHeader > button.activo,
 body:not(.sin-sesion) #barraBotonesHeader > button.activo:hover {
-  background: #ffffff !important;
-  color: var(--primario) !important;
-  border: 2px solid var(--acento) !important;
-  font-weight: 800 !important;
-  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.32), 0 4px 12px rgba(0, 0, 0, 0.24) !important;
+  font-weight: 700 !important;
 }
 
-body:not(.sin-sesion) #barraBotonesHeader > button.activo::before {
+body:not(.sin-sesion) #barraBotonesHeader > button.activo.fvr-legacy-check::before {
   content: "✓";
   display: inline-flex;
   align-items: center;

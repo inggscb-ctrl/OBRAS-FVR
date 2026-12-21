@@ -1084,13 +1084,14 @@ function inyectarEstiloBarraConMunicipio() {
       pointer-events: auto;
     }
 
-    /* Menú lateral blanco izquierdo (estilo maqueta con íconos lineales) */
-    #barraBotonesHeader {
+    /* Menú lateral izquierdo de 1 columna (móvil y escritorio, sin recortes) */
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader:not(.menu-abierto) {
       display: none !important;
     }
-    #barraBotonesHeader.menu-abierto {
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto {
       display: flex !important;
       flex-direction: column !important;
+      flex-wrap: nowrap !important;
       align-items: stretch !important;
       justify-content: flex-start !important;
       position: fixed !important;
@@ -1098,86 +1099,102 @@ function inyectarEstiloBarraConMunicipio() {
       left: 0 !important;
       right: auto !important;
       bottom: 0 !important;
-      width: 274px !important;
-      max-width: 86vw !important;
-      max-height: calc(100vh - 58px) !important;
+      width: min(296px, 84vw) !important;
+      max-width: 84vw !important;
+      height: calc(100vh - 58px) !important;
+      height: calc(100dvh - 58px) !important;
+      max-height: calc(100dvh - 58px) !important;
       background: #ffffff !important;
       background-image: none !important;
       border: none !important;
       border-right: 1px solid #e2e8f0 !important;
       border-radius: 0 !important;
-      box-shadow: 10px 0 32px rgba(15, 23, 42, 0.13) !important;
-      padding: 12px 10px 28px !important;
-      gap: 2px !important;
+      box-shadow: 10px 0 32px rgba(15, 23, 42, 0.14) !important;
+      padding: 10px 10px calc(36px + env(safe-area-inset-bottom, 22px)) !important;
+      gap: 3px !important;
+      overflow-x: hidden !important;
       overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior: contain !important;
       z-index: 1190 !important;
       margin: 0 !important;
+      box-sizing: border-box !important;
     }
-    #barraBotonesHeader .menu-cat-titulo-fvr {
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader .menu-cat-titulo-fvr {
       display: block !important;
+      flex: 0 0 auto !important;
       width: 100% !important;
-      font-size: 0.68rem !important;
+      font-size: 0.67rem !important;
       font-weight: 800 !important;
       text-transform: uppercase !important;
       letter-spacing: 0.85px !important;
-      color: #94a3b8 !important;
-      padding: 14px 12px 5px !important;
-      margin: 4px 0 2px !important;
-      border-top: 1px solid #f1f5f9 !important;
+      color: #64748b !important;
+      padding: 13px 12px 5px !important;
+      margin: 6px 0 2px !important;
+      border-top: 1px solid #e2e8f0 !important;
       background: transparent !important;
+      box-sizing: border-box !important;
     }
-    #barraBotonesHeader .menu-cat-titulo-fvr.primera-cat {
-      display: none !important;
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader .menu-cat-titulo-fvr.primera-cat {
+      display: block !important;
+      border-top: none !important;
+      padding: 6px 12px 4px !important;
+      margin-top: 0 !important;
     }
-    #barraBotonesHeader > button {
-      display: flex;
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button {
+      display: flex !important;
+      flex: 0 0 auto !important;
       align-items: center !important;
       justify-content: flex-start !important;
       gap: 11px !important;
       width: 100% !important;
-      min-height: 38px !important;
-      padding: 8px 12px !important;
+      min-height: 41px !important;
+      padding: 9px 12px !important;
       margin: 0 !important;
       border: none !important;
-      border-bottom: none !important;
       outline: none !important;
       border-radius: 9px !important;
       background: transparent !important;
       background-image: none !important;
       color: #1e293b !important;
-      font-size: 0.86rem !important;
+      font-size: 0.87rem !important;
       font-weight: 500 !important;
       text-align: left !important;
       box-shadow: none !important;
-      white-space: nowrap !important;
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
+      white-space: normal !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+      line-height: 1.24 !important;
       cursor: pointer !important;
+      box-sizing: border-box !important;
       transition: background 0.13s ease, color 0.13s ease !important;
     }
     /* Respetar estrictamente permisos de usuario/rol y elementos ocultos */
-    header.topbar #barraBotonesHeader > button.oculto,
-    header.topbar #barraBotonesHeader > button.fvr-perm-oculto,
-    header.topbar #barraBotonesHeader > button[style*="display: none"],
-    header.topbar #barraBotonesHeader > button[style*="display:none"] {
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader > button.oculto,
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader > button.fvr-perm-oculto,
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader > button[style*="display: none"],
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader > button[style*="display:none"] {
       display: none !important;
     }
-    #barraBotonesHeader > button::before,
-    #barraBotonesHeader > button::after {
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader > button::before,
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader > button::after {
       content: none !important;
       display: none !important;
     }
-    header.topbar #barraBotonesHeader.menu-abierto > button:hover {
-      background: #f8fafc !important;
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button:hover {
+      background: #f1f5f9 !important;
       color: #0f2c59 !important;
       border: none !important;
       box-shadow: none !important;
     }
-    header.topbar #barraBotonesHeader.menu-abierto > button.activo {
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto > button.activo {
       background: #eff6ff !important;
       color: #0f2c59 !important;
       font-weight: 700 !important;
       border: none !important;
+      border-left: 3.5px solid #0f2c59 !important;
+      border-radius: 4px 10px 10px 4px !important;
+      padding-left: 9.5px !important;
       outline: none !important;
       box-shadow: none !important;
     }
@@ -1214,7 +1231,9 @@ function inyectarEstiloBarraConMunicipio() {
     /* Control Multivista limpio al pie del sidebar */
     #barraBotonesHeader #barraControlMultivista {
       order: 999 !important;
+      flex: 0 0 auto !important;
       margin-top: 14px !important;
+      margin-bottom: 12px !important;
       padding: 10px !important;
       border-radius: 10px !important;
       background: #f8fafc !important;
@@ -1253,8 +1272,11 @@ function inyectarEstiloBarraConMunicipio() {
       padding: 5px 8px !important;
     }
     /* Ocultar Imprimir global, Personalizar (suspendido temporalmente) y botones legados del menú */
-    #barraBotonesHeader #btnImprimir,
-    #barraBotonesHeader #btnTogglePersonalizar,
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader #btnImprimir,
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader #btnTogglePersonalizar,
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader #btnVistaEjecutiva,
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader #btnVistaTecnica,
+    body:not(.sin-sesion) header.topbar #barraBotonesHeader #btnVistaEntregaPresidencial,
     #btnTogglePersonalizar,
     #panelPersonalizar {
       display: none !important;
@@ -1762,9 +1784,13 @@ function inyectarEstiloBarraConMunicipio() {
       color: #fde68a;
     }
     body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button.activo {
-      background: rgba(37, 99, 235, 0.30) !important;
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.34) 0%, rgba(30, 64, 175, 0.14) 100%) !important;
       color: #ffffff !important;
-      box-shadow: inset 3px 0 0 #d4a017 !important;
+      border: none !important;
+      border-left: 3.5px solid #d4a017 !important;
+      border-radius: 4px 10px 10px 4px !important;
+      padding-left: 9.5px !important;
+      box-shadow: none !important;
     }
     body.tema-oscuro header.topbar #barraBotonesHeader.menu-abierto > button.activo .fvr-nav-ico {
       color: #fbbf24;
@@ -1989,11 +2015,18 @@ function inyectarEstiloBarraConMunicipio() {
       #fvrSidebarBackdrop {
         top: 52px !important;
       }
-      #barraBotonesHeader.menu-abierto {
+      body:not(.sin-sesion) header.topbar #barraBotonesHeader.menu-abierto {
+        display: flex !important;
+        flex-direction: column !important;
+        flex-wrap: nowrap !important;
         top: 52px !important;
-        max-height: calc(100vh - 52px) !important;
-        width: 268px !important;
-        max-width: 86vw !important;
+        height: calc(100vh - 52px) !important;
+        height: calc(100dvh - 52px) !important;
+        max-height: calc(100dvh - 52px) !important;
+        width: min(304px, 85vw) !important;
+        max-width: 85vw !important;
+        padding: 10px 10px calc(44px + env(safe-area-inset-bottom, 26px)) !important;
+        gap: 3px !important;
       }
       .card h2,
       .card h3 {
