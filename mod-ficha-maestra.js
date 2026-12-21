@@ -581,7 +581,7 @@ function inyectarEstilosFichaMaestra() {
     const lnkG = document.createElement("link");
     lnkG.id = "fvrFuenteGeoramaLink";
     lnkG.rel = "stylesheet";
-    lnkG.href = "https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Georama:wght@400;500;600;700;800;900&display=swap";
+    lnkG.href = "https://fonts.googleapis.com/css2?family=Georama:wght@400;500;600;700;800;900&display=swap";
     document.head.appendChild(lnkG);
   }
 
@@ -629,164 +629,601 @@ function inyectarEstilosFichaMaestra() {
     .fm-lamina {
       display: flex;
       flex-direction: column;
-      background: #edf3f8;
+      background: #f4f7fa;
       color: #0f172a;
       font-family: "Georama", "Inter", system-ui, -apple-system, sans-serif;
       width: 100%;
-      line-height: 1.25;
+      line-height: 1.24;
     }
 
-    /* FILA 1: ESTADO (BLANCO) + PLAN VENEZUELA RENACE + FECHAS */
-    .fm-top-row {
-      display: flex;
-      align-items: stretch;
-      border-bottom: 3.5px solid #FFB41D;
-      width: 100%;
-    }
-    .fm-top-estado {
-      width: 262px;
-      flex-shrink: 0;
-      background: #ffffff;
-      padding: 13px 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      border-right: 1px solid #e2e8f0;
-    }
-    .fm-side-estado {
-      font-family: "Georama", sans-serif;
-      font-size: 1.56rem;
-      font-weight: 900;
-      letter-spacing: 0.3px;
-      color: #024282;
-      line-height: 1.04;
-      text-transform: uppercase;
-    }
-    .fm-side-sub {
-      font-family: "Georama", sans-serif;
-      font-size: 0.90rem;
-      font-weight: 600;
-      color: #024282;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      margin-top: 2px;
-    }
-
-    header.fm-top-brand {
-      flex: 1;
-      min-width: 0;
-      position: static;
+    /* =========================================================================
+       OPCIÓN 2: CABEZAL BLANCO INSTITUCIONAL + ONDA CURVA + PANEL DERECHO AZUL
+       ========================================================================= */
+    header.fm-top-masthead {
+      position: relative;
       margin: 0;
       border: none;
       box-shadow: none;
-      background-color: #024282;
-      background-image:
-        url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgMjIwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIj48ZyBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDY1Ij48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgMjYwLDAgMzU1LDAiLz48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgNDMwLDAgNTE1LDAiLz48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgNTg1LDAgNjY1LDAiLz48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgNzM1LDAgODI1LDAiLz48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgODcwLDAgOTAwLDAgOTAwLDY1Ii8+PC9nPjwvc3ZnPg=="),
-        linear-gradient(96deg, #024282 0%, #035EA8 48%, #0C83CE 78%, #2BA9E0 100%);
-      background-size: 100% 100%, 100% 100%;
-      color: #ffffff;
-      padding: 12px 20px;
+      background: #ffffff;
+      color: #0f172a;
+      width: 100%;
       display: flex;
+      flex-direction: column;
+    }
+    .fm-mast-inner {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
+      gap: 16px;
+      padding: 11px 20px 8px;
+    }
+    .fm-mast-left {
+      display: flex;
       align-items: center;
       gap: 16px;
+      flex: 1.35;
+      min-width: 0;
     }
-    .fm-top-brand-titles h1 {
-      margin: 0 !important;
+    .fm-mast-logo {
+      height: 60px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .fm-mast-ident {
+      min-width: 0;
+      flex: 1;
+    }
+    .fm-mast-estado {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.65px;
+      color: #0078C9;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .fm-mast-ident h1 {
+      margin: 2px 0 3px !important;
       padding: 0 !important;
       font-family: "Georama", sans-serif !important;
-      font-size: 1.88rem !important;
-      font-weight: 800 !important;
-      letter-spacing: 0.6px;
-      color: #ffffff !important;
-      line-height: 1.04 !important;
+      font-size: 1.56rem !important;
+      font-weight: 900 !important;
+      letter-spacing: 0.3px;
+      color: #024282 !important;
+      line-height: 1.06 !important;
+      text-transform: uppercase;
       text-shadow: none !important;
     }
-    .fm-top-brand-titles small {
-      display: block;
-      font-family: "Georama", sans-serif;
-      font-size: 0.88rem;
-      font-weight: 500;
-      letter-spacing: 0.55px;
-      color: #c9ecfc !important;
-      margin-top: 2px;
+    .fm-obra-ubi-line {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #334155;
       text-transform: uppercase;
+      line-height: 1.2;
+    }
+    .fm-obra-ubi-line svg {
+      width: 14px;
+      height: 14px;
+      color: #024282;
+      flex-shrink: 0;
+      display: block;
     }
 
+    /* Actores en el cabezal blanco */
+    .fm-actores-strip {
+      flex: 0.85;
+      min-width: 210px;
+      max-width: 315px;
+      padding: 2px 16px;
+      border-left: 1.5px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.72rem;
+      line-height: 1.25;
+      color: #1e293b;
+      text-transform: uppercase;
+    }
+    .fm-actor-row {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fm-actor-row strong {
+      font-weight: 800;
+      color: #024282;
+      margin-right: 4px;
+    }
+
+    /* Fechas lado a lado en el extremo derecho del cabezal blanco */
     .fm-fechas-strip {
       display: flex;
       align-items: center;
       gap: 14px;
+      padding-left: 16px;
+      border-left: 1.5px solid #cbd5e1;
       flex-shrink: 0;
     }
     .fm-fecha-sep {
       width: 1px;
-      height: 34px;
-      background: rgba(255, 255, 255, 0.45);
+      height: 30px;
+      background: #cbd5e1;
       flex-shrink: 0;
     }
     .fm-fecha-item {
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #ffffff;
+      color: #024282;
     }
     .fm-fecha-item svg {
-      width: 30px;
-      height: 30px;
-      color: #ffffff;
+      width: 27px;
+      height: 27px;
+      color: #024282;
       flex-shrink: 0;
       display: block;
     }
     .fm-fecha-item small {
       display: block;
-      font-size: 0.64rem;
-      font-weight: 600;
-      letter-spacing: 0.4px;
-      color: #e0f2fe !important;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.35px;
+      color: #475569 !important;
       text-transform: uppercase;
       line-height: 1.1;
     }
     .fm-fecha-item strong {
       display: block;
       font-family: "Georama", sans-serif;
-      font-size: 1.12rem;
-      font-weight: 800;
-      color: #ffffff !important;
+      font-size: 1.06rem;
+      font-weight: 900;
+      color: #024282 !important;
       letter-spacing: 0.3px;
       line-height: 1.15;
     }
 
-    /* FILA 2: CUERPO (SIDEBAR IZQUIERDA + CONTENIDO PRINCIPAL DERECHA) */
+    /* Onda curva fina dorado + azul debajo del cabezal blanco */
+    .fm-mast-wave-wrap {
+      width: 100%;
+      height: 18px;
+      line-height: 0;
+      background: #f4f7fa;
+      position: relative;
+      overflow: hidden;
+    }
+    .fm-mast-wave-svg {
+      display: block;
+      width: 100%;
+      height: 18px;
+    }
+
+    /* ================= CUERPO: ÁREA IZQUIERDA (73%) + PANEL DERECHO AZUL (27%) ================= */
     .fm-body-row {
       display: flex;
       align-items: stretch;
       width: 100%;
       flex: 1;
+      background: #f4f7fa;
     }
 
-    /* SIDEBAR IZQUIERDA AZUL OFICIAL */
+    /* COLUMNA PRINCIPAL IZQUIERDA */
+    .fm-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 14px 12px 16px;
+      gap: 9px;
+      background: #f4f7fa;
+    }
+    .fm-main-top {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    /* 4 TARJETAS KPI: ÍCONOS EXACTOS SIN RECUADRO + NÚMEROS CENTRADOS */
+    .fm-metas-4 {
+      display: flex;
+      gap: 10px;
+    }
+    .fm-meta-card {
+      flex: 1;
+      min-width: 0;
+      background: #ffffff;
+      border: 1px solid #dce6f0;
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 2px 6px rgba(2, 66, 130, 0.05);
+    }
+    .fm-meta-ico {
+      width: 42px;
+      height: 42px;
+      color: #024282;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .fm-meta-ico svg {
+      width: 42px;
+      height: 42px;
+      display: block;
+    }
+    .fm-meta-txt {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+    }
+    .fm-meta-txt small {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #0f172a !important;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    .fm-meta-txt strong {
+      display: block;
+      font-family: "Georama", sans-serif;
+      font-size: 1.62rem;
+      font-weight: 900;
+      color: #024282 !important;
+      line-height: 1.06;
+      margin: 2px 0 1px;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+    .fm-meta-txt span {
+      display: block;
+      font-size: 0.63rem;
+      color: #475569;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* FRANJAS DIVISORIAS DE SECCIÓN EN #024282 */
+    .fm-comp-banner {
+      background: linear-gradient(95deg, #024282 0%, #055A9E 100%);
+      color: #ffffff;
+      padding: 5px 12px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .fm-comp-banner-l {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .fm-comp-banner-l svg {
+      width: 17px;
+      height: 17px;
+      color: #ffffff;
+      flex-shrink: 0;
+      display: block;
+    }
+    .fm-comp-banner-r {
+      font-size: 0.68rem;
+      color: #c9ecfc;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    /* 5 COMPONENTES: CABECERA EN 1 LÍNEA (PORCENTAJE AL LADO DEL NOMBRE) + BARRAS Y COLORES ORIGINALES */
+    .fm-comp-grid {
+      display: flex;
+      gap: 8px;
+    }
+    .fm-comp-col {
+      flex: 1;
+      min-width: 0;
+      background: #ffffff;
+      border: 1px solid #d7e2ed;
+      border-radius: 9px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
+    }
+    .fm-comp-col.inactivo {
+      opacity: 0.45;
+    }
+    .fm-comp-hdr {
+      color: #ffffff;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    .fm-comp-hdr-l {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 1;
+    }
+    .fm-comp-hdr-ico {
+      width: 19px;
+      height: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .fm-comp-hdr-ico svg {
+      width: 19px;
+      height: 19px;
+      color: #ffffff;
+      display: block;
+    }
+    .fm-comp-hdr-nom {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.1;
+    }
+    .fm-comp-hdr-pct {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 900;
+      line-height: 1.1;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .fm-comp-body {
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+    }
+    .fm-act-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.67rem;
+    }
+    .fm-act-row.na {
+      opacity: 0.42;
+    }
+    .fm-act-nom {
+      flex: 1;
+      min-width: 0;
+      font-weight: 600;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fm-act-track {
+      width: 44px;
+      flex-shrink: 0;
+      height: 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .fm-act-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+    .fm-act-pct {
+      font-weight: 800;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      width: 29px;
+      flex-shrink: 0;
+    }
+    .fm-comp-aporte {
+      font-size: 0.61rem;
+      color: #475569;
+      padding: 4px 8px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* REGISTRO FOTOGRÁFICO (HASTA 6 FOTOS EN 1 FILA) */
+    .fm-fotos-grid {
+      display: flex;
+      gap: 8px;
+    }
+    .fm-foto-item {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+      height: 112px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #dbe4ee;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.07);
+    }
+    .fm-foto-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+    .fm-foto-etapa {
+      position: absolute;
+      left: 5px;
+      top: 5px;
+      padding: 1.5px 7px;
+      border-radius: 4px;
+      font-size: 0.57rem;
+      font-weight: 800;
+      color: #ffffff;
+      background: rgba(2, 66, 130, 0.90);
+    }
+    .fm-foto-pie {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 3px 6px;
+      font-size: 0.59rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(180deg, rgba(2, 66, 130, 0) 0%, rgba(2, 66, 130, 0.88) 45%);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* TARJETA BLANCA DE IMPACTO SOCIAL AL PIE DEL ÁREA IZQUIERDA */
+    footer.fm-impacto-bar {
+      margin: 0;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+    .fm-imp-kpis {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #dce6f0;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(2, 66, 130, 0.05);
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
+    }
+    .fm-imp-dato {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 11px;
+      padding: 0 12px;
+      border-right: 1px solid #cbd5e1;
+    }
+    .fm-imp-dato:last-child {
+      border-right: none;
+    }
+    .fm-imp-ico {
+      color: #024282;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .fm-imp-ico svg {
+      width: 40px;
+      height: 40px;
+      display: block;
+    }
+    .fm-imp-txt {
+      text-align: center;
+    }
+    .fm-imp-txt small {
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: #0f172a !important;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      line-height: 1.1;
+    }
+    .fm-imp-txt strong {
+      display: block;
+      font-family: "Georama", sans-serif;
+      font-size: 1.64rem;
+      font-weight: 900;
+      color: #024282 !important;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= PANEL EJECUTIVO DERECHO AZUL PROFUNDO ================= */
     .fm-sidebar {
-      width: 262px;
+      width: 268px;
       flex-shrink: 0;
       background-color: #024282;
       background-image:
-        url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgMjIwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIj48ZyBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDY1Ij48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgMjYwLDAgMzU1LDAiLz48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgNDMwLDAgNTE1LDAiLz48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgNTg1LDAgNjY1LDAiLz48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgNzM1LDAgODI1LDAiLz48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgODcwLDAgOTAwLDAgOTAwLDY1Ii8+PC9nPjwvc3ZnPg=="),
-        linear-gradient(180deg, #065091 0%, #024282 48%, #02356B 100%);
-      background-size: 260% 42%, 100% 100%;
-      background-position: center bottom, center;
+        url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyODAgMjAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIj48ZyBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDc1Ij48cG9seWdvbiBwb2ludHM9IjIyNSwxMzUgODAsMCAxMzIsMCIvPjxwb2x5Z29uIHBvaW50cz0iMjI1LDEzNSAxNjIsMCAyMDIsMCIvPjxwb2x5Z29uIHBvaW50cz0iMjI1LDEzNSAyMzAsMCAyNjgsMCIvPjxwb2x5Z29uIHBvaW50cz0iMjI1LDEzNSAyODAsMTggMjgwLDYyIi8+PHBvbHlnb24gcG9pbnRzPSIyMjUsMTM1IDI4MCw4OCAyODAsMTI4Ii8+PC9nPjwvc3ZnPg=="),
+        linear-gradient(180deg, #024282 0%, #023B75 55%, #012E5E 100%);
+      background-size: 100% 210px, 100% 100%;
+      background-position: right top, center;
       background-repeat: no-repeat;
       color: #ffffff;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 13px 14px 10px;
+      padding: 13px 14px 11px;
       gap: 10px;
+      border-left: 1px solid rgba(2, 66, 130, 0.12);
+    }
+
+    .fm-avance-box {
+      padding: 0 2px 2px;
+    }
+    .fm-avance-lbl {
+      font-size: 0.80rem;
+      font-weight: 700;
+      letter-spacing: 0.55px;
+      color: #c9ecfc;
+      text-transform: uppercase;
+    }
+    .fm-avance-num {
+      font-family: "Georama", sans-serif;
+      font-size: 2.75rem;
+      font-weight: 900;
+      line-height: 1.03;
+      color: #ffffff;
+      margin: 2px 0 7px;
+      font-variant-numeric: tabular-nums;
+    }
+    .fm-avance-bar {
+      height: 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      border: 1.5px solid rgba(255, 255, 255, 0.60);
+      overflow: hidden;
+      padding: 1px;
+    }
+    .fm-avance-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #59B8E2 0%, #8BD1EA 50%, #FFB41D 100%);
+    }
+    .fm-avance-sub {
+      margin-top: 5px;
+      font-size: 0.70rem;
+      letter-spacing: 0.45px;
+      color: #dbeafe;
+      font-weight: 600;
+      text-transform: uppercase;
     }
 
     .fm-fachada-box {
       position: relative;
-      height: 158px;
+      height: 152px;
       border-radius: 8px;
       background: #0f172a;
       overflow: hidden;
@@ -813,54 +1250,13 @@ function inyectarEstilosFichaMaestra() {
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
     }
 
-    .fm-avance-box {
-      padding: 2px 0 4px;
-    }
-    .fm-avance-lbl {
-      font-size: 0.82rem;
-      font-weight: 700;
-      letter-spacing: 0.55px;
-      color: #ffffff;
-      text-transform: uppercase;
-    }
-    .fm-avance-num {
-      font-family: "Georama", sans-serif;
-      font-size: 2.75rem;
-      font-weight: 900;
-      line-height: 1.04;
-      color: #ffffff;
-      margin: 1px 0 7px;
-      font-variant-numeric: tabular-nums;
-    }
-    .fm-avance-bar {
-      height: 13px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.26);
-      border: 1.5px solid rgba(255, 255, 255, 0.65);
-      overflow: hidden;
-      padding: 1px;
-    }
-    .fm-avance-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #59B8E2 0%, #8BD1EA 52%, #FFB41D 100%);
-    }
-    .fm-avance-sub {
-      margin-top: 6px;
-      font-size: 0.72rem;
-      letter-spacing: 0.45px;
-      color: #dbeafe;
-      font-weight: 500;
-      text-transform: uppercase;
-    }
-
     /* HABITABILIDAD Y CERTIFICACIÓN — ETIQUETAS REALES SIN BORDES, ESQUINAS RECTAS */
     .fm-hab-box {
       padding-top: 9px;
-      border-top: 1px solid rgba(255, 255, 255, 0.34);
+      border-top: 1px solid rgba(255, 255, 255, 0.30);
     }
     .fm-hab-hdr {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       font-weight: 800;
       letter-spacing: 0.45px;
       color: #ffffff;
@@ -891,7 +1287,7 @@ function inyectarEstilosFichaMaestra() {
     .fm-cert-img {
       display: block;
       width: 100%;
-      max-width: 112px;
+      max-width: 114px;
       aspect-ratio: 960 / 710;
       height: auto;
       object-fit: cover;
@@ -904,18 +1300,18 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-hab-single .fm-etq-oficial-img,
     .fm-hab-single .fm-cert-img {
-      max-width: 134px;
+      max-width: 136px;
     }
     .fm-etq-stack {
       display: block;
       box-sizing: border-box;
       width: 100%;
-      max-width: 112px;
+      max-width: 114px;
       margin: 0 auto;
       padding-right: 6px;
     }
     .fm-hab-single .fm-etq-stack {
-      max-width: 134px;
+      max-width: 136px;
       padding-right: 8px;
     }
     .fm-etq-stack .fm-etq-oficial-img {
@@ -944,10 +1340,10 @@ function inyectarEstilosFichaMaestra() {
       color: #86efac;
     }
 
-    /* UBICACIÓN GPS */
+    /* UBICACIÓN GPS EN PANEL DERECHO */
     .fm-gps-box {
       padding-top: 9px;
-      border-top: 1px solid rgba(255, 255, 255, 0.34);
+      border-top: 1px solid rgba(255, 255, 255, 0.30);
       display: flex;
       gap: 9px;
       align-items: center;
@@ -968,7 +1364,7 @@ function inyectarEstilosFichaMaestra() {
       line-height: 1.15;
     }
     .fm-gps-coord {
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 600;
       color: #c9ecfc;
       line-height: 1.25;
@@ -1007,485 +1403,9 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-side-foot-svg {
       display: block;
-      width: 212px;
+      width: 214px;
       max-width: 96%;
       height: auto;
-    }
-
-    /* ================= COLUMNA PRINCIPAL DERECHA ================= */
-    .fm-main {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      background: linear-gradient(180deg, #edf3f8 0%, #f5f8fb 72%, #e8f1f8 100%);
-    }
-
-    /* SUB-ENCABEZADO: URBANISMO + UBICACIÓN | EMPRESA / INSPECCIÓN / SUPERVISOR */
-    .fm-sub-strip {
-      background-color: #024282;
-      background-image:
-        url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgMjIwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIj48ZyBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDY1Ij48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgMjYwLDAgMzU1LDAiLz48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgNDMwLDAgNTE1LDAiLz48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgNTg1LDAgNjY1LDAiLz48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgNzM1LDAgODI1LDAiLz48cG9seWdvbiBwb2ludHM9IjYyMCwyMjAgODcwLDAgOTAwLDAgOTAwLDY1Ii8+PC9nPjwvc3ZnPg=="),
-        linear-gradient(98deg, #023F7D 0%, #06579E 60%, #0E6FB5 100%);
-      background-size: 100% 100%, 100% 100%;
-      color: #ffffff;
-      padding: 10px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-    }
-    .fm-obra-ident {
-      flex: 1.25;
-      min-width: 0;
-    }
-    .fm-obra-ident strong {
-      display: block;
-      font-family: "Georama", sans-serif;
-      font-size: 1.38rem;
-      font-weight: 800;
-      color: #ffffff !important;
-      letter-spacing: 0.25px;
-      line-height: 1.12;
-      text-transform: uppercase;
-    }
-    .fm-obra-ubi-line {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 5px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #e0f2fe;
-      text-transform: uppercase;
-      line-height: 1.22;
-    }
-    .fm-obra-ubi-line svg {
-      width: 16px;
-      height: 16px;
-      color: #ffffff;
-      flex-shrink: 0;
-      display: block;
-    }
-
-    .fm-actores-strip {
-      flex: 0.88;
-      min-width: 230px;
-      max-width: 370px;
-      padding-left: 16px;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      font-size: 0.76rem;
-      line-height: 1.22;
-      color: #ffffff;
-      text-transform: uppercase;
-    }
-    .fm-actores-strip::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 8%;
-      bottom: 8%;
-      width: 1px;
-      background: rgba(255, 255, 255, 0.48);
-    }
-    .fm-actor-row {
-      padding-bottom: 5px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.30);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .fm-actor-row:last-child {
-      padding-bottom: 0;
-      border-bottom: none;
-    }
-    .fm-actor-row strong {
-      font-weight: 800;
-      color: #e0f2fe;
-      margin-right: 4px;
-    }
-
-    /* 4 TARJETAS KPI: ÍCONOS SÓLIDOS SIN RECUADRO + NÚMEROS CENTRADOS */
-    .fm-metas-4 {
-      display: flex;
-      gap: 10px;
-      padding: 11px 16px 9px;
-    }
-    .fm-meta-card {
-      flex: 1;
-      min-width: 0;
-      background: #ffffff;
-      border: 1px solid #dce6f0;
-      border-radius: 10px;
-      padding: 9px 11px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      box-shadow: 0 2px 7px rgba(2, 66, 130, 0.06);
-    }
-    .fm-meta-ico {
-      width: 44px;
-      height: 44px;
-      color: #024282;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .fm-meta-ico svg {
-      width: 44px;
-      height: 44px;
-      display: block;
-    }
-    .fm-meta-txt {
-      flex: 1;
-      min-width: 0;
-      text-align: center;
-    }
-    .fm-meta-txt small {
-      display: block;
-      font-size: 0.67rem;
-      font-weight: 800;
-      color: #0f172a !important;
-      text-transform: uppercase;
-      line-height: 1.15;
-    }
-    .fm-meta-txt strong {
-      display: block;
-      font-family: "Georama", sans-serif;
-      font-size: 1.66rem;
-      font-weight: 900;
-      color: #024282 !important;
-      line-height: 1.06;
-      margin: 2px 0 1px;
-      font-variant-numeric: tabular-nums;
-      text-align: center;
-    }
-    .fm-meta-txt span {
-      display: block;
-      font-size: 0.64rem;
-      color: #475569;
-      line-height: 1.15;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* FRANJAS DIVISORIAS DE SECCIÓN */
-    .fm-comp-banner {
-      margin: 0 16px;
-      background: linear-gradient(95deg, #024282 0%, #055A9E 100%);
-      color: #ffffff;
-      padding: 5px 12px;
-      border-radius: 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.78rem;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-    .fm-comp-banner-l {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-    }
-    .fm-comp-banner-l svg {
-      width: 18px;
-      height: 18px;
-      color: #ffffff;
-      flex-shrink: 0;
-      display: block;
-    }
-    .fm-comp-banner-r {
-      font-size: 0.70rem;
-      color: #c9ecfc;
-      font-weight: 700;
-      letter-spacing: 0.45px;
-    }
-
-    /* 5 COMPONENTES: CABECERAS DE 2 LÍNEAS CON ÍCONO EXACTO + BARRAS Y COLORES ORIGINALES */
-    .fm-comp-grid {
-      display: flex;
-      gap: 8px;
-      padding: 8px 16px 9px;
-    }
-    .fm-comp-col {
-      flex: 1;
-      min-width: 0;
-      background: #ffffff;
-      border: 1px solid #d7e2ed;
-      border-radius: 9px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
-    }
-    .fm-comp-col.inactivo {
-      opacity: 0.45;
-    }
-    .fm-comp-hdr {
-      color: #ffffff;
-      padding: 6px 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 5px;
-    }
-    .fm-comp-hdr-l {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      min-width: 0;
-      flex: 1;
-    }
-    .fm-comp-hdr-ico {
-      width: 19px;
-      height: 19px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .fm-comp-hdr-ico svg {
-      width: 19px;
-      height: 19px;
-      color: #ffffff;
-      display: block;
-    }
-    .fm-comp-hdr-nom {
-      display: block;
-      font-size: 0.69rem;
-      font-weight: 800;
-      letter-spacing: 0.2px;
-      text-transform: uppercase;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      line-height: 1.1;
-    }
-    .fm-comp-hdr-pct {
-      display: block;
-      font-size: 0.78rem;
-      font-weight: 900;
-      line-height: 1.1;
-      white-space: nowrap;
-      flex-shrink: 0;
-      font-variant-numeric: tabular-nums;
-    }
-    .fm-comp-body {
-      padding: 7px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      flex: 1;
-    }
-    .fm-act-row {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 0.68rem;
-    }
-    .fm-act-row.na {
-      opacity: 0.42;
-    }
-    .fm-act-nom {
-      flex: 1;
-      min-width: 0;
-      font-weight: 600;
-      color: #1e293b;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .fm-act-track {
-      width: 46px;
-      flex-shrink: 0;
-      height: 7px;
-      border-radius: 999px;
-      background: #e2e8f0;
-      overflow: hidden;
-    }
-    .fm-act-fill {
-      height: 100%;
-      border-radius: 999px;
-    }
-    .fm-act-pct {
-      font-weight: 800;
-      color: #0f172a;
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-      width: 30px;
-      flex-shrink: 0;
-    }
-    .fm-comp-aporte {
-      font-size: 0.62rem;
-      color: #475569;
-      padding: 4px 8px;
-      background: #f8fafc;
-      border-top: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: space-between;
-    }
-
-    /* REGISTRO FOTOGRÁFICO (HASTA 6 FOTOS) */
-    .fm-fotos-grid {
-      display: flex;
-      gap: 8px;
-      padding: 8px 16px 8px;
-    }
-    .fm-foto-item {
-      flex: 1;
-      min-width: 0;
-      position: relative;
-      height: 108px;
-      border-radius: 8px;
-      overflow: hidden;
-      background: #dbe4ee;
-      border: 1px solid #cbd5e1;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
-    }
-    .fm-foto-item img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      cursor: zoom-in;
-    }
-    .fm-foto-etapa {
-      position: absolute;
-      left: 5px;
-      top: 5px;
-      padding: 1.5px 7px;
-      border-radius: 4px;
-      font-size: 0.58rem;
-      font-weight: 800;
-      color: #ffffff;
-      background: rgba(2, 66, 130, 0.90);
-    }
-    .fm-foto-pie {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      padding: 3px 6px;
-      font-size: 0.60rem;
-      font-weight: 700;
-      color: #ffffff;
-      background: linear-gradient(180deg, rgba(2, 66, 130, 0) 0%, rgba(2, 66, 130, 0.88) 45%);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* PIE DE IMPACTO + ONDA CURVA DORADA/AZUL CON LOGO ORIGINAL PLAN VENEZUELA RENACE */
-    footer.fm-impacto-bar {
-      margin: 0;
-      border: none;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      padding: 4px 0 0 16px;
-      min-height: 82px;
-      gap: 14px;
-      position: relative;
-      overflow: hidden;
-      background: linear-gradient(90deg, #edf3f8 0%, #e4eff8 68%, #cfe5f5 100%);
-    }
-    footer.fm-impacto-bar.solo-logo {
-      justify-content: flex-end;
-    }
-    .fm-imp-kpis {
-      flex: 1;
-      max-width: 630px;
-      margin-bottom: 11px;
-      background: #ffffff;
-      border: 1px solid #dce6f0;
-      border-radius: 10px;
-      box-shadow: 0 2px 7px rgba(2, 66, 130, 0.06);
-      display: flex;
-      align-items: center;
-      padding: 9px 10px;
-    }
-    .fm-imp-dato {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 0 10px;
-      border-right: 1px solid #cbd5e1;
-    }
-    .fm-imp-dato:last-child {
-      border-right: none;
-    }
-    .fm-imp-ico {
-      color: #024282;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .fm-imp-ico svg {
-      width: 40px;
-      height: 40px;
-      display: block;
-    }
-    .fm-imp-txt {
-      text-align: center;
-    }
-    .fm-imp-txt small {
-      display: block;
-      font-size: 0.66rem;
-      font-weight: 800;
-      color: #0f172a !important;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-      line-height: 1.1;
-    }
-    .fm-imp-txt strong {
-      display: block;
-      font-family: "Georama", sans-serif;
-      font-size: 1.60rem;
-      font-weight: 900;
-      color: #024282 !important;
-      line-height: 1.05;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* ESQUINA INFERIOR DERECHA CON ONDA CURVA OFICIAL #FFB41D + #0078C9 + #024282 */
-    .fm-wave-logo-corner {
-      position: relative;
-      width: 286px;
-      height: 92px;
-      flex-shrink: 0;
-      display: flex;
-      align-items: flex-end;
-      justify-content: flex-end;
-      padding: 0 22px 8px 0;
-    }
-    .fm-wave-bg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
-      display: block;
-    }
-    .fm-logo-fvr-png {
-      position: relative;
-      z-index: 2;
-      height: 66px;
-      width: auto;
-      display: block;
-      object-fit: contain;
-      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.30));
     }
 
     .fm-modal-overlay {
@@ -1517,23 +1437,17 @@ function inyectarEstilosFichaMaestra() {
     }
 
     @media (max-width: 1080px) {
-      .fm-top-row { flex-direction: column; }
-      .fm-top-estado { width: 100%; border-right: none; border-bottom: 1px solid #e2e8f0; padding: 9px 14px; }
-      header.fm-top-brand { flex-wrap: wrap; }
+      .fm-mast-inner { flex-wrap: wrap; gap: 10px; }
+      .fm-actores-strip { max-width: none; border-left: none; padding: 6px 0 0; border-top: 1px solid #e2e8f0; flex: 1 1 100%; }
+      .fm-fechas-strip { border-left: none; padding-left: 0; }
       .fm-body-row { flex-direction: column; }
       .fm-sidebar { width: 100%; }
-      .fm-sub-strip { flex-direction: column; align-items: stretch; }
-      .fm-actores-strip { max-width: none; padding-left: 0; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.28); }
-      .fm-actores-strip::before { display: none; }
       .fm-metas-4 { flex-wrap: wrap; }
       .fm-meta-card { flex: 1 1 45%; }
       .fm-comp-grid { flex-wrap: wrap; }
       .fm-comp-col { flex: 1 1 46%; }
       .fm-fotos-grid { flex-wrap: wrap; }
       .fm-foto-item { flex: 1 1 30%; }
-      footer.fm-impacto-bar { flex-direction: column; align-items: stretch; padding: 8px 14px 0; }
-      .fm-imp-kpis { max-width: none; margin-bottom: 4px; }
-      .fm-wave-logo-corner { align-self: flex-end; }
     }
     @media (max-width: 640px) {
       .fm-meta-card { flex: 1 1 100%; }
@@ -1598,123 +1512,84 @@ function inyectarEstilosFichaMaestra() {
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
-      body.imprimiendo-ficha-maestra .fm-top-row {
-        flex-direction: row !important;
+      body.imprimiendo-ficha-maestra .fm-mast-inner {
+        flex-wrap: nowrap !important;
+        padding: 7px 14px 5px !important;
+        gap: 12px !important;
       }
-      body.imprimiendo-ficha-maestra .fm-top-estado {
-        width: 226px !important;
-        padding: 8px 14px !important;
+      body.imprimiendo-ficha-maestra .fm-mast-logo {
+        height: 48px !important;
       }
-      body.imprimiendo-ficha-maestra .fm-side-estado {
-        font-size: 1.32rem !important;
+      body.imprimiendo-ficha-maestra .fm-mast-estado {
+        font-size: 0.68rem !important;
       }
-      body.imprimiendo-ficha-maestra .fm-side-sub {
-        font-size: 0.76rem !important;
+      body.imprimiendo-ficha-maestra .fm-mast-ident h1 {
+        font-size: 1.24rem !important;
       }
-      body.imprimiendo-ficha-maestra header.fm-top-brand {
-        padding: 8px 15px !important;
+      body.imprimiendo-ficha-maestra .fm-obra-ubi-line {
+        font-size: 0.64rem !important;
       }
-      body.imprimiendo-ficha-maestra .fm-top-brand-titles h1 {
-        font-size: 1.52rem !important;
+      body.imprimiendo-ficha-maestra .fm-actores-strip {
+        border-left: 1px solid #cbd5e1 !important;
+        border-top: none !important;
+        padding: 0 12px !important;
+        font-size: 0.62rem !important;
+        min-width: 175px !important;
+        max-width: 245px !important;
+        flex: 0.78 !important;
       }
-      body.imprimiendo-ficha-maestra .fm-top-brand-titles small {
-        font-size: 0.74rem !important;
+      body.imprimiendo-ficha-maestra .fm-fechas-strip {
+        border-left: 1px solid #cbd5e1 !important;
+        padding-left: 12px !important;
+        gap: 10px !important;
       }
       body.imprimiendo-ficha-maestra .fm-fecha-item svg {
-        width: 24px !important;
-        height: 24px !important;
+        width: 22px !important;
+        height: 22px !important;
       }
       body.imprimiendo-ficha-maestra .fm-fecha-item strong {
-        font-size: 0.92rem !important;
+        font-size: 0.90rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-mast-wave-wrap,
+      body.imprimiendo-ficha-maestra .fm-mast-wave-svg {
+        height: 14px !important;
       }
       body.imprimiendo-ficha-maestra .fm-body-row {
         flex-direction: row !important;
       }
-      body.imprimiendo-ficha-maestra .fm-sidebar {
-        width: 226px !important;
-        padding: 9px 10px 7px !important;
+      body.imprimiendo-ficha-maestra .fm-main {
+        padding: 8px 11px 9px 12px !important;
         gap: 6px !important;
       }
-      body.imprimiendo-ficha-maestra .fm-fachada-box {
-        height: 124px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-avance-num {
-        font-size: 2.2rem !important;
-        margin: 1px 0 5px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-avance-bar {
-        height: 10px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-hab-box {
-        padding-top: 6px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-hab-hdr {
-        font-size: 0.64rem !important;
-        margin-bottom: 5px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-etq-oficial-img,
-      body.imprimiendo-ficha-maestra .fm-cert-img {
-        max-width: 96px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-gps-box {
-        padding-top: 6px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-gps-info {
-        width: 80px !important;
-      }
-      body.imprimiendo-ficha-maestra #fmMiniMapa {
-        height: 58px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-side-foot-svg {
-        width: 184px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-sub-strip {
-        flex-direction: row !important;
-        padding: 7px 14px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-obra-ident strong {
-        font-size: 1.12rem !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-obra-ubi-line {
-        font-size: 0.68rem !important;
-        margin-top: 2px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-actores-strip {
-        font-size: 0.64rem !important;
-        gap: 3px !important;
-      }
-      body.imprimiendo-ficha-maestra .fm-actor-row {
-        padding-bottom: 3px !important;
+      body.imprimiendo-ficha-maestra .fm-main-top {
+        gap: 6px !important;
       }
       body.imprimiendo-ficha-maestra .fm-metas-4 {
         flex-wrap: nowrap !important;
         gap: 7px !important;
-        padding: 7px 12px 6px !important;
       }
       body.imprimiendo-ficha-maestra .fm-meta-card {
         padding: 6px 8px !important;
         gap: 7px !important;
       }
       body.imprimiendo-ficha-maestra .fm-meta-ico {
-        width: 34px !important;
-        height: 34px !important;
+        width: 32px !important;
+        height: 32px !important;
       }
       body.imprimiendo-ficha-maestra .fm-meta-ico svg {
-        width: 34px !important;
-        height: 34px !important;
+        width: 32px !important;
+        height: 32px !important;
       }
       body.imprimiendo-ficha-maestra .fm-meta-txt strong {
         font-size: 1.32rem !important;
       }
       body.imprimiendo-ficha-maestra .fm-comp-banner {
-        margin: 0 12px !important;
         padding: 4px 10px !important;
-        font-size: 0.68rem !important;
+        font-size: 0.67rem !important;
       }
       body.imprimiendo-ficha-maestra .fm-comp-grid {
         flex-wrap: nowrap !important;
         gap: 6px !important;
-        padding: 6px 12px 6px !important;
       }
       body.imprimiendo-ficha-maestra .fm-comp-hdr {
         padding: 4.5px 6px !important;
@@ -1743,7 +1618,7 @@ function inyectarEstilosFichaMaestra() {
         gap: 3px !important;
       }
       body.imprimiendo-ficha-maestra .fm-act-track {
-        width: 36px !important;
+        width: 34px !important;
         height: 5.5px !important;
       }
       body.imprimiendo-ficha-maestra .fm-comp-aporte {
@@ -1752,35 +1627,58 @@ function inyectarEstilosFichaMaestra() {
       }
       body.imprimiendo-ficha-maestra .fm-fotos-grid {
         flex-wrap: nowrap !important;
-        padding: 6px 12px 6px !important;
         gap: 6px !important;
       }
       body.imprimiendo-ficha-maestra .fm-foto-item {
-        height: 86px !important;
-      }
-      body.imprimiendo-ficha-maestra footer.fm-impacto-bar {
-        flex-direction: row !important;
-        min-height: 66px !important;
-        padding: 2px 0 0 12px !important;
+        height: 96px !important;
       }
       body.imprimiendo-ficha-maestra .fm-imp-kpis {
-        margin-bottom: 7px !important;
-        padding: 6px 8px !important;
+        padding: 7px 10px !important;
       }
       body.imprimiendo-ficha-maestra .fm-imp-ico svg {
         width: 30px !important;
         height: 30px !important;
       }
       body.imprimiendo-ficha-maestra .fm-imp-txt strong {
-        font-size: 1.28rem !important;
+        font-size: 1.32rem !important;
       }
-      body.imprimiendo-ficha-maestra .fm-wave-logo-corner {
-        width: 234px !important;
-        height: 74px !important;
-        padding: 0 18px 6px 0 !important;
+      body.imprimiendo-ficha-maestra .fm-sidebar {
+        width: 228px !important;
+        padding: 9px 11px 8px !important;
+        gap: 6px !important;
       }
-      body.imprimiendo-ficha-maestra .fm-logo-fvr-png {
-        height: 54px !important;
+      body.imprimiendo-ficha-maestra .fm-avance-num {
+        font-size: 2.25rem !important;
+        margin: 1px 0 5px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-avance-bar {
+        height: 10px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-fachada-box {
+        height: 122px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-hab-box {
+        padding-top: 6px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-hab-hdr {
+        font-size: 0.63rem !important;
+        margin-bottom: 5px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-etq-oficial-img,
+      body.imprimiendo-ficha-maestra .fm-cert-img {
+        max-width: 96px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-gps-box {
+        padding-top: 6px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-gps-info {
+        width: 80px !important;
+      }
+      body.imprimiendo-ficha-maestra #fmMiniMapa {
+        height: 58px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-side-foot-svg {
+        width: 184px !important;
       }
     }
   `;
@@ -2157,17 +2055,25 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
     </div>
 
     <div class="fm-lamina">
-      <!-- FILA SUPERIOR: ESTADO + PLAN VENEZUELA RENACE + FECHAS LADO A LADO -->
-      <div class="fm-top-row">
-        <div class="fm-top-estado">
-          <div class="fm-side-estado">${escaparHtml(estadoNombre)}</div>
-          <div class="fm-side-sub">SE CONSTRUYE HOY</div>
-        </div>
-        <header class="fm-top-brand">
-          <div class="fm-top-brand-titles">
-            <h1>PLAN VENEZUELA RENACE</h1>
-            <small>RECONSTRUCCIÓN Y DESARROLLO DE ${escaparHtml(estadoNombre)}</small>
+      <!-- CABEZAL BLANCO INSTITUCIONAL + ONDA CURVA DORADA Y AZUL -->
+      <header class="fm-top-masthead">
+        <div class="fm-mast-inner">
+          <div class="fm-mast-left">
+            <img src="./logo-fvr-color.png" alt="Plan Venezuela Renace" class="fm-mast-logo" onerror="this.onerror=null; this.src='./Logo%20Vzla%20Renace.png';" />
+            <div class="fm-mast-ident">
+              <div class="fm-mast-estado">${escaparHtml(estadoNombre)} · SE CONSTRUYE HOY</div>
+              <h1>${escaparHtml(tituloUrbanismoFM)}</h1>
+              <div class="fm-obra-ubi-line">
+                ${FM_SVG_ICONS.pin}
+                <span>${escaparHtml(ubicacionSectorFM)}</span>
+              </div>
+            </div>
           </div>
+
+          ${actoresLineas.length
+            ? `<div class="fm-actores-strip">${actoresLineas.join("")}</div>`
+            : ""}
+
           <div class="fm-fechas-strip">
             <div class="fm-fecha-item">
               ${FM_SVG_ICONS.calendario}
@@ -2185,91 +2091,24 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
               </div>
             </div>
           </div>
-        </header>
-      </div>
+        </div>
 
-      <!-- CUERPO: SIDEBAR IZQUIERDA + CONTENIDO PRINCIPAL -->
+        <div class="fm-mast-wave-wrap" aria-hidden="true">
+          <svg class="fm-mast-wave-svg" viewBox="0 0 1280 22" preserveAspectRatio="none">
+            <rect x="0" y="0" width="1280" height="22" fill="#f4f7fa"/>
+            <path d="M 0 0 L 1280 0 L 1280 6 C 980 2, 680 6, 390 12 C 210 16, 85 11, 0 5 Z" fill="#ffffff"/>
+            <path d="M 0 5 C 85 11, 210 16, 390 12 C 680 6, 980 2, 1280 6 L 1280 12 C 980 7, 680 11, 390 17 C 210 21, 85 16, 0 10 Z" fill="#FFB41D"/>
+            <path d="M 0 10 C 85 16, 210 21, 390 17 C 680 11, 980 7, 1280 12 L 1280 22 L 960 22 C 740 16, 540 19, 390 21 C 210 23, 85 19, 0 14 Z" fill="#0078C9"/>
+            <path d="M 960 11 C 1075 11, 1185 13, 1280 16 L 1280 22 L 960 22 Z" fill="#024282"/>
+          </svg>
+        </div>
+      </header>
+
+      <!-- CUERPO: ÁREA OPERATIVA IZQUIERDA (73%) + PANEL EJECUTIVO DERECHO AZUL (27%) -->
       <div class="fm-body-row">
-        <aside class="fm-sidebar">
-          <div class="fm-fachada-box">
-            ${urlFachada
-              ? `<img src="${escaparHtml(urlFachada)}" alt="${escaparHtml(leyendaFachada)}" class="fm-img-zoom" />
-                 <span class="fm-fachada-tag">FACHADA</span>`
-              : `<div id="btnFmFachadaVacia" style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px; text-align:center; color:#cbd5e1; font-size:0.74rem; cursor:pointer;" title="Haz clic para elegir del Banco de Imágenes">
-                   <strong style="color:#FFB41D; margin-bottom:4px;">FOTOGRAFÍA DE FACHADA</strong>
-                   <span>Haz clic para elegir del <strong>Banco</strong></span>
-                 </div>`}
-          </div>
-
-          <div class="fm-avance-box">
-            <div class="fm-avance-lbl">${bloqueSelObj ? `AVANCE · ${escaparHtml(bloqueSelObj.bloque.toUpperCase())}` : "AVANCE GENERAL"}</div>
-            <div class="fm-avance-num">${fmtPct(avanceMostrado)}</div>
-            <div class="fm-avance-bar">
-              <div class="fm-avance-fill" style="width:${Math.min(100, Math.max(0, avanceMostrado)).toFixed(2)}%;"></div>
-            </div>
-            <div class="fm-avance-sub">DE EJECUCIÓN${tieneDesglose ? " · PONDERADO" : ""}</div>
-            ${deltaHtml}
-          </div>
-
-          ${mostrarBloqueHab
-            ? `<div class="fm-hab-box">
-                 <div class="fm-hab-hdr">${habEsDual ? "HABITABILIDAD Y CERTIFICACIÓN" : mostrarCertFM ? "CERTIFICADO HABITABLE" : "EVALUACIÓN DE HABITABILIDAD"}</div>
-                 <div class="${habEsDual ? "fm-hab-dual" : "fm-hab-single"}">
-                   ${togglesFicha.etiqueta
-                     ? `<div class="fm-hab-col">
-                          ${imgsCphFM.length === 1
-                            ? `<img src="${imgsCphFM[0].src}" alt="Etiqueta Oficial ${escaparHtml(etiquetaTexto)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`
-                            : imgsCphFM.length > 1
-                            ? `<div class="fm-etq-stack">${imgsCphFM
-                                .map((x) => `<img src="${x.src}" alt="Etiqueta Oficial ${escaparHtml(x.cls)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`)
-                                .join("")}</div>`
-                            : `<span class="badge badge-${escaparHtml(etiquetaClase)}" style="font-size:0.66rem;">${escaparHtml(etiquetaTexto)}</span>`}
-                          <span class="fm-hab-cap">${escaparHtml(etiquetasListaFM.length > 1 ? etiquetasListaFM.join(" / ") : etiquetaTexto)}</span>
-                        </div>`
-                     : ""}
-                   ${mostrarCertFM
-                     ? `<div class="fm-hab-col">
-                          <img src="${CERT_HABITABILIDAD_IMG_FM}" alt="Certificado de Habitabilidad — ${escaparHtml(o.nombre)}" class="fm-cert-img fm-img-zoom" onerror="this.parentElement.style.display='none'" />
-                          <span class="fm-hab-cap cert">✓ ${escaparHtml(certInfoFM.estado)}</span>
-                        </div>`
-                     : ""}
-                 </div>
-               </div>`
-            : ""}
-
-          ${togglesFicha.gps
-            ? `<div class="fm-gps-box">
-                 <div class="fm-gps-info">
-                   <span class="fm-gps-hdr">UBICACIÓN GPS</span>
-                   <span id="fmGpsCoordLabel" class="fm-gps-coord">${esGpsExacto ? `${Number(latMapa).toFixed(4)}, ${Number(lngMapa).toFixed(4)}` : "Ref. Estadal"}</span>
-                 </div>
-                 <div class="fm-gps-map-wrap">
-                   <div id="fmMiniMapa"></div>
-                 </div>
-               </div>`
-            : ""}
-
-          <div class="fm-side-foot">
-            <svg class="fm-side-foot-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 682 258" fill="none" aria-label="Obras que Transforman Vidas"><path fill="#FFFFFF" fill-rule="evenodd" d="M67.0,128.1L59.0,128.0L54.0,124.8L51.0,121.0L48.6,113.0L52.1,95.0L64.4,68.0L83.8,40.0L102.7,21.0L122.0,9.3L132.0,9.3L139.4,17.0L140.1,33.0L134.5,50.0L123.0,73.8L110.4,93.0L97.0,108.5L83.9,120.0L67.0,128.1Z M131.0,94.4L128.0,93.6L127.5,89.0L136.7,67.0L160.5,16.0L164.0,10.7L167.0,9.9L167.7,16.0L145.5,62.0L147.0,63.0L158.0,56.5L162.0,55.9L165.6,59.0L167.6,69.0L149.6,88.0L144.0,89.3L138.0,84.8L131.0,94.4Z M66.6,123.0L81.0,115.0L94.2,103.0L106.0,89.0L118.2,70.0L130.5,46.0L134.6,33.0L135.0,19.0L130.0,14.2L126.0,14.0L118.0,17.1L105.8,26.0L103.0,31.0L103.7,35.0L84.6,56.0L74.0,74.5L65.6,80.0L56.4,103.0L55.5,113.0L57.0,119.8L62.0,123.6L66.6,123.0Z M351.0,48.2L347.0,47.6L341.7,42.0L354.0,27.0L357.5,28.0L355.9,35.0L357.0,36.7L369.0,24.2L374.0,22.3L374.7,27.0L369.7,38.0L375.0,40.6L392.6,21.0L401.0,15.1L405.0,14.4L407.8,18.0L406.6,22.0L390.4,34.0L390.8,38.0L394.0,40.0L422.5,22.0L409.0,35.3L394.0,43.6L389.0,43.9L381.0,39.3L368.0,46.7L360.0,40.6L351.0,48.2Z M309.0,97.3L304.1,95.0L304.0,87.7L318.9,52.0L317.0,50.6L309.0,54.9L305.3,52.0L305.3,48.0L312.0,36.9L320.0,29.6L325.0,28.0L330.0,29.0L337.8,26.0L338.5,29.0L332.2,40.0L331.4,46.0L324.6,57.0L322.9,77.0L309.0,97.3Z M244.0,71.2L240.6,70.0L239.7,66.0L248.3,58.0L245.0,52.0L245.7,49.0L254.0,38.3L260.0,34.6L263.0,34.6L265.6,39.0L257.0,42.5L253.6,46.0L252.9,50.0L258.0,52.2L263.0,49.7L267.3,50.0L261.7,53.0L254.0,66.0L244.0,71.2Z M315.6,47.0L322.9,39.0L323.0,35.6L321.0,35.8L315.3,42.0L313.4,46.0L314.0,47.6L315.6,47.0Z M208.0,72.2L203.0,72.2L200.8,69.0L208.0,55.9L220.0,45.4L232.6,45.0L227.1,60.0L230.0,62.2L237.9,57.0L239.3,57.0L238.9,59.0L225.0,68.2L222.0,68.5L216.0,65.1L208.0,72.2Z M174.0,82.0L171.0,82.9L168.8,81.0L171.5,74.0L171.0,67.0L180.0,54.9L182.0,53.4L189.0,53.9L196.0,48.7L199.0,49.1L198.9,56.0L190.0,60.4L174.0,82.0Z M481.0,163.0L477.0,162.6L474.9,159.0L476.2,149.0L502.4,78.0L500.0,76.4L490.0,84.2L488.0,83.0L488.6,81.0L504.0,69.1L508.0,67.9L511.0,69.7L510.6,76.0L484.6,144.0L485.0,149.6L494.0,141.1L555.9,64.0L561.0,58.6L564.0,58.5L565.1,61.0L563.9,64.0L495.0,149.2L481.0,163.0Z M575.0,144.5L572.0,143.8L571.4,140.0L579.0,122.0L579.5,117.0L577.0,116.8L564.0,128.3L560.0,128.1L556.0,123.0L553.0,122.1L546.1,128.0L538.0,131.5L533.1,126.0L536.3,116.0L544.0,104.9L547.0,104.7L547.4,109.0L539.8,122.0L542.0,125.5L546.0,124.3L577.0,97.5L586.0,98.2L608.1,63.0L614.0,59.9L614.7,64.0L592.2,104.0L584.8,120.0L577.6,142.0L575.0,144.5Z M145.3,80.0L158.9,68.0L159.9,64.0L158.0,61.0L151.9,65.0L144.7,74.0L141.7,80.0L145.3,80.0Z M314.0,84.0L318.6,75.0L318.0,69.7L312.0,78.6L311.7,83.0L314.0,84.0Z M642.0,119.3L637.0,119.4L635.0,115.0L646.0,103.9L645.5,101.0L641.1,100.0L641.7,98.0L652.0,85.9L658.0,81.5L661.0,81.6L663.2,84.0L663.0,87.2L655.1,90.0L650.7,96.0L654.0,100.0L658.0,97.8L662.1,98.0L657.0,102.0L654.3,110.0L650.7,114.0L642.0,119.3Z M606.0,118.4L600.2,117.0L600.0,111.3L608.0,99.6L617.0,91.6L630.1,92.0L624.4,105.0L626.0,108.5L630.0,108.7L637.0,101.8L640.0,101.7L635.0,108.1L624.0,115.5L621.0,115.5L616.0,111.4L606.0,118.4Z M551.0,98.0L548.5,94.0L554.0,91.3L554.8,96.0L551.0,98.0Z M569.6,118.0L578.8,108.0L578.0,103.6L573.3,106.0L568.0,113.0L566.2,118.0L569.6,118.0Z M200.0,235.1L196.0,232.9L195.8,223.0L203.8,199.0L213.4,178.0L213.0,174.3L205.4,177.0L201.1,182.0L198.1,190.0L189.0,196.0L184.0,195.4L182.5,192.0L185.0,187.4L191.0,183.0L191.1,179.0L189.0,177.4L169.0,191.9L164.2,190.0L163.9,182.0L161.0,180.8L144.0,200.2L141.0,199.7L136.7,194.0L155.0,171.6L161.0,174.2L169.0,169.4L171.5,170.0L173.5,174.0L170.4,183.0L174.0,185.4L187.0,176.5L192.0,166.8L202.0,159.1L206.0,159.4L207.4,163.0L196.9,169.0L196.0,175.0L202.0,176.2L211.7,172.0L218.9,166.0L240.4,125.0L248.0,115.9L252.0,115.5L255.0,119.0L254.3,124.0L233.0,153.0L228.1,163.0L230.0,165.0L236.0,164.3L239.0,161.8L246.0,160.5L255.0,152.9L259.0,152.3L263.5,155.0L266.0,166.0L261.0,169.3L254.0,178.8L247.0,183.5L243.0,182.8L240.0,179.0L244.7,167.0L244.0,164.9L239.0,164.2L226.7,171.0L224.6,175.0L223.1,197.0L218.7,209.0L207.1,229.0L200.0,235.1Z M306.0,171.3L303.3,167.0L307.3,155.0L318.0,140.1L324.0,143.3L332.0,139.7L338.0,142.6L344.3,137.0L349.0,136.2L351.0,140.1L346.6,153.0L350.0,154.8L378.0,129.4L389.0,128.0L391.0,129.8L385.1,143.0L386.0,146.7L392.0,144.3L403.0,135.0L414.0,121.6L421.0,123.8L425.0,120.0L430.0,119.1L432.0,123.0L429.0,131.0L430.0,134.2L443.1,129.0L431.0,140.0L427.0,141.1L423.0,138.8L423.7,130.0L421.0,127.6L402.0,150.0L396.0,145.8L383.0,153.7L375.0,150.5L365.0,157.5L357.0,153.3L351.0,156.3L348.0,160.0L342.0,160.3L339.9,158.0L340.2,151.0L338.0,150.0L325.0,162.8L323.0,159.0L325.0,150.6L306.0,171.3Z M31.0,249.3L27.6,248.0L27.5,244.0L69.0,156.6L67.0,155.1L58.0,157.6L13.0,176.5L8.9,176.0L9.2,172.0L14.0,168.6L21.0,167.6L72.0,148.1L78.0,142.4L88.0,144.1L107.0,137.6L126.0,134.3L126.6,137.0L125.0,139.2L95.0,145.7L79.5,152.0L53.0,204.1L34.8,246.0L31.0,249.3Z M275.0,179.4L272.3,179.0L271.6,176.0L275.3,166.0L273.0,163.5L269.0,164.5L268.2,163.0L277.0,159.5L285.0,147.4L290.0,151.5L297.0,146.1L300.0,146.0L302.4,155.0L297.0,153.2L292.0,155.8L275.0,179.4Z M250.7,176.0L253.9,171.0L253.0,168.7L247.7,173.0L248.0,176.0L250.7,176.0Z M108.0,208.2L104.0,208.4L101.0,205.0L104.0,195.6L119.0,181.0L133.0,179.1L133.2,183.0L127.2,194.0L132.0,199.0L126.0,204.1L116.0,200.5L108.0,208.2Z M206.4,223.0L219.0,194.0L219.6,187.0L218.0,182.6L204.0,216.0L203.0,222.1L206.4,223.0Z M74.0,217.3L70.0,217.4L68.8,214.0L80.9,188.0L84.0,187.0L89.0,189.3L94.0,185.5L98.0,185.7L99.6,192.0L91.0,193.8L74.0,217.3Z"/><path fill="#FFB41D" fill-rule="evenodd" d="M265.0,244.2L257.0,243.8L255.9,238.0L262.0,233.7L299.0,222.9L414.0,195.5L467.0,185.8L526.0,177.7L583.0,173.8L593.6,175.0L581.0,179.1L510.0,188.4L422.0,204.3L265.0,244.2Z"/></svg>
-          </div>
-        </aside>
-
+        <!-- COLUMNA PRINCIPAL IZQUIERDA -->
         <div class="fm-main">
-          <div>
-            <!-- SUB-ENCABEZADO: NOMBRE URBANISMO + UBICACIÓN CON SECTOR | EMPRESA / INSPECCIÓN / SUPERVISOR -->
-            <div class="fm-sub-strip">
-              <div class="fm-obra-ident">
-                <strong>${escaparHtml(tituloUrbanismoFM)}</strong>
-                <div class="fm-obra-ubi-line">
-                  ${FM_SVG_ICONS.pin}
-                  <span>${escaparHtml(ubicacionSectorFM)}</span>
-                </div>
-              </div>
-              ${actoresLineas.length
-                ? `<div class="fm-actores-strip">${actoresLineas.join("")}</div>`
-                : ""}
-            </div>
-
+          <div class="fm-main-top">
             <!-- 4 TARJETAS KPI: ÍCONOS EXACTOS SIN RECUADRO + NÚMEROS CENTRADOS -->
             <div class="fm-metas-4">
               ${tarjetasMetas
@@ -2288,7 +2127,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                 .join("")}
             </div>
 
-            <!-- 5 COMPONENTES CON CABECERAS DE 2 LÍNEAS, ÍCONOS EXACTOS Y BARRAS DE PROGRESO -->
+            <!-- 5 COMPONENTES: CABECERAS EN 1 LÍNEA (PORCENTAJE AL LADO DEL NOMBRE) + BARRAS Y COLORES ORIGINALES -->
             <div class="fm-comp-banner">
               <span class="fm-comp-banner-l">${FM_SVG_ICONS.barras}<span>AVANCE POR COMPONENTE / FRENTES DE TRABAJO ${tieneDesglose ? "" : "(SIN DESGLOSE CARGADO AÚN)"}</span></span>
               <span class="fm-comp-banner-r">CONSTRUYENDO COMUNIDADES MÁS FUERTES</span>
@@ -2362,10 +2201,10 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
               : ""}
           </div>
 
-          <!-- PIE DE IMPACTO + ONDA CURVA DORADA/AZUL CON LOGO ORIGINAL PLAN VENEZUELA RENACE -->
-          <footer class="fm-impacto-bar ${togglesFicha.impacto ? "" : "solo-logo"}">
-            ${togglesFicha.impacto
-              ? `
+          <!-- IMPACTO SOCIAL AL PIE DEL ÁREA IZQUIERDA -->
+          ${togglesFicha.impacto
+            ? `
+            <footer class="fm-impacto-bar">
               <div class="fm-imp-kpis">
                 <div class="fm-imp-dato">
                   <span class="fm-imp-ico">${FM_SVG_ICONS.familias}</span>
@@ -2388,18 +2227,75 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                     <strong>${fmtNum(o.metricas?.personal || 0)}</strong>
                   </div>
                 </div>
-              </div>`
-              : ""}
-            <div class="fm-wave-logo-corner">
-              <svg class="fm-wave-bg" viewBox="0 0 280 88" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M 4 88 C 72 84, 130 26, 198 10 C 228 3, 256 1, 280 3 L 280 88 Z" fill="#FFB41D"/>
-                <path d="M 24 88 C 88 84, 144 33, 206 17 C 234 10, 258 8, 280 10 L 280 88 Z" fill="#0078C9"/>
-                <path d="M 42 88 C 102 84, 155 38, 214 23 C 240 16, 260 14, 280 16 L 280 88 Z" fill="#024282"/>
-              </svg>
-              <img src="./logo-fvr-ejecutiva.png?v=30" alt="Plan Venezuela Renace" class="fm-logo-fvr-png" onerror="this.onerror=null; this.src='./logo-fvr-blanco.png';" />
-            </div>
-          </footer>
+              </div>
+            </footer>`
+            : ""}
         </div>
+
+        <!-- PANEL EJECUTIVO DERECHO AZUL PROFUNDO -->
+        <aside class="fm-sidebar">
+          <div class="fm-avance-box">
+            <div class="fm-avance-lbl">${bloqueSelObj ? `AVANCE · ${escaparHtml(bloqueSelObj.bloque.toUpperCase())}` : "AVANCE GENERAL"}</div>
+            <div class="fm-avance-num">${fmtPct(avanceMostrado)}</div>
+            <div class="fm-avance-bar">
+              <div class="fm-avance-fill" style="width:${Math.min(100, Math.max(0, avanceMostrado)).toFixed(2)}%;"></div>
+            </div>
+            <div class="fm-avance-sub">DE EJECUCIÓN${tieneDesglose ? " · PONDERADO" : ""}</div>
+            ${deltaHtml}
+          </div>
+
+          <div class="fm-fachada-box">
+            ${urlFachada
+              ? `<img src="${escaparHtml(urlFachada)}" alt="${escaparHtml(leyendaFachada)}" class="fm-img-zoom" />
+                 <span class="fm-fachada-tag">FACHADA</span>`
+              : `<div id="btnFmFachadaVacia" style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px; text-align:center; color:#cbd5e1; font-size:0.74rem; cursor:pointer;" title="Haz clic para elegir del Banco de Imágenes">
+                   <strong style="color:#FFB41D; margin-bottom:4px;">FOTOGRAFÍA DE FACHADA</strong>
+                   <span>Haz clic para elegir del <strong>Banco</strong></span>
+                 </div>`}
+          </div>
+
+          ${mostrarBloqueHab
+            ? `<div class="fm-hab-box">
+                 <div class="fm-hab-hdr">${habEsDual ? "HABITABILIDAD Y CERTIFICACIÓN" : mostrarCertFM ? "CERTIFICADO HABITABLE" : "EVALUACIÓN DE HABITABILIDAD"}</div>
+                 <div class="${habEsDual ? "fm-hab-dual" : "fm-hab-single"}">
+                   ${togglesFicha.etiqueta
+                     ? `<div class="fm-hab-col">
+                          ${imgsCphFM.length === 1
+                            ? `<img src="${imgsCphFM[0].src}" alt="Etiqueta Oficial ${escaparHtml(etiquetaTexto)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`
+                            : imgsCphFM.length > 1
+                            ? `<div class="fm-etq-stack">${imgsCphFM
+                                .map((x) => `<img src="${x.src}" alt="Etiqueta Oficial ${escaparHtml(x.cls)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`)
+                                .join("")}</div>`
+                            : `<span class="badge badge-${escaparHtml(etiquetaClase)}" style="font-size:0.66rem;">${escaparHtml(etiquetaTexto)}</span>`}
+                          <span class="fm-hab-cap">${escaparHtml(etiquetasListaFM.length > 1 ? etiquetasListaFM.join(" / ") : etiquetaTexto)}</span>
+                        </div>`
+                     : ""}
+                   ${mostrarCertFM
+                     ? `<div class="fm-hab-col">
+                          <img src="${CERT_HABITABILIDAD_IMG_FM}" alt="Certificado de Habitabilidad — ${escaparHtml(o.nombre)}" class="fm-cert-img fm-img-zoom" onerror="this.parentElement.style.display='none'" />
+                          <span class="fm-hab-cap cert">✓ ${escaparHtml(certInfoFM.estado)}</span>
+                        </div>`
+                     : ""}
+                 </div>
+               </div>`
+            : ""}
+
+          ${togglesFicha.gps
+            ? `<div class="fm-gps-box">
+                 <div class="fm-gps-info">
+                   <span class="fm-gps-hdr">UBICACIÓN GPS</span>
+                   <span id="fmGpsCoordLabel" class="fm-gps-coord">${esGpsExacto ? `${Number(latMapa).toFixed(4)}, ${Number(lngMapa).toFixed(4)}` : "Ref. Estadal"}</span>
+                 </div>
+                 <div class="fm-gps-map-wrap">
+                   <div id="fmMiniMapa"></div>
+                 </div>
+               </div>`
+            : ""}
+
+          <div class="fm-side-foot">
+            <svg class="fm-side-foot-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 682 258" fill="none" aria-label="Obras que Transforman Vidas"><path fill="#FFFFFF" fill-rule="evenodd" d="M67.0,128.1L59.0,128.0L54.0,124.8L51.0,121.0L48.6,113.0L52.1,95.0L64.4,68.0L83.8,40.0L102.7,21.0L122.0,9.3L132.0,9.3L139.4,17.0L140.1,33.0L134.5,50.0L123.0,73.8L110.4,93.0L97.0,108.5L83.9,120.0L67.0,128.1Z M131.0,94.4L128.0,93.6L127.5,89.0L136.7,67.0L160.5,16.0L164.0,10.7L167.0,9.9L167.7,16.0L145.5,62.0L147.0,63.0L158.0,56.5L162.0,55.9L165.6,59.0L167.6,69.0L149.6,88.0L144.0,89.3L138.0,84.8L131.0,94.4Z M66.6,123.0L81.0,115.0L94.2,103.0L106.0,89.0L118.2,70.0L130.5,46.0L134.6,33.0L135.0,19.0L130.0,14.2L126.0,14.0L118.0,17.1L105.8,26.0L103.0,31.0L103.7,35.0L84.6,56.0L74.0,74.5L65.6,80.0L56.4,103.0L55.5,113.0L57.0,119.8L62.0,123.6L66.6,123.0Z M351.0,48.2L347.0,47.6L341.7,42.0L354.0,27.0L357.5,28.0L355.9,35.0L357.0,36.7L369.0,24.2L374.0,22.3L374.7,27.0L369.7,38.0L375.0,40.6L392.6,21.0L401.0,15.1L405.0,14.4L407.8,18.0L406.6,22.0L390.4,34.0L390.8,38.0L394.0,40.0L422.5,22.0L409.0,35.3L394.0,43.6L389.0,43.9L381.0,39.3L368.0,46.7L360.0,40.6L351.0,48.2Z M309.0,97.3L304.1,95.0L304.0,87.7L318.9,52.0L317.0,50.6L309.0,54.9L305.3,52.0L305.3,48.0L312.0,36.9L320.0,29.6L325.0,28.0L330.0,29.0L337.8,26.0L338.5,29.0L332.2,40.0L331.4,46.0L324.6,57.0L322.9,77.0L309.0,97.3Z M244.0,71.2L240.6,70.0L239.7,66.0L248.3,58.0L245.0,52.0L245.7,49.0L254.0,38.3L260.0,34.6L263.0,34.6L265.6,39.0L257.0,42.5L253.6,46.0L252.9,50.0L258.0,52.2L263.0,49.7L267.3,50.0L261.7,53.0L254.0,66.0L244.0,71.2Z M315.6,47.0L322.9,39.0L323.0,35.6L321.0,35.8L315.3,42.0L313.4,46.0L314.0,47.6L315.6,47.0Z M208.0,72.2L203.0,72.2L200.8,69.0L208.0,55.9L220.0,45.4L232.6,45.0L227.1,60.0L230.0,62.2L237.9,57.0L239.3,57.0L238.9,59.0L225.0,68.2L222.0,68.5L216.0,65.1L208.0,72.2Z M174.0,82.0L171.0,82.9L168.8,81.0L171.5,74.0L171.0,67.0L180.0,54.9L182.0,53.4L189.0,53.9L196.0,48.7L199.0,49.1L198.9,56.0L190.0,60.4L174.0,82.0Z M481.0,163.0L477.0,162.6L474.9,159.0L476.2,149.0L502.4,78.0L500.0,76.4L490.0,84.2L488.0,83.0L488.6,81.0L504.0,69.1L508.0,67.9L511.0,69.7L510.6,76.0L484.6,144.0L485.0,149.6L494.0,141.1L555.9,64.0L561.0,58.6L564.0,58.5L565.1,61.0L563.9,64.0L495.0,149.2L481.0,163.0Z M575.0,144.5L572.0,143.8L571.4,140.0L579.0,122.0L579.5,117.0L577.0,116.8L564.0,128.3L560.0,128.1L556.0,123.0L553.0,122.1L546.1,128.0L538.0,131.5L533.1,126.0L536.3,116.0L544.0,104.9L547.0,104.7L547.4,109.0L539.8,122.0L542.0,125.5L546.0,124.3L577.0,97.5L586.0,98.2L608.1,63.0L614.0,59.9L614.7,64.0L592.2,104.0L584.8,120.0L577.6,142.0L575.0,144.5Z M145.3,80.0L158.9,68.0L159.9,64.0L158.0,61.0L151.9,65.0L144.7,74.0L141.7,80.0L145.3,80.0Z M314.0,84.0L318.6,75.0L318.0,69.7L312.0,78.6L311.7,83.0L314.0,84.0Z M642.0,119.3L637.0,119.4L635.0,115.0L646.0,103.9L645.5,101.0L641.1,100.0L641.7,98.0L652.0,85.9L658.0,81.5L661.0,81.6L663.2,84.0L663.0,87.2L655.1,90.0L650.7,96.0L654.0,100.0L658.0,97.8L662.1,98.0L657.0,102.0L654.3,110.0L650.7,114.0L642.0,119.3Z M606.0,118.4L600.2,117.0L600.0,111.3L608.0,99.6L617.0,91.6L630.1,92.0L624.4,105.0L626.0,108.5L630.0,108.7L637.0,101.8L640.0,101.7L635.0,108.1L624.0,115.5L621.0,115.5L616.0,111.4L606.0,118.4Z M551.0,98.0L548.5,94.0L554.0,91.3L554.8,96.0L551.0,98.0Z M569.6,118.0L578.8,108.0L578.0,103.6L573.3,106.0L568.0,113.0L566.2,118.0L569.6,118.0Z M200.0,235.1L196.0,232.9L195.8,223.0L203.8,199.0L213.4,178.0L213.0,174.3L205.4,177.0L201.1,182.0L198.1,190.0L189.0,196.0L184.0,195.4L182.5,192.0L185.0,187.4L191.0,183.0L191.1,179.0L189.0,177.4L169.0,191.9L164.2,190.0L163.9,182.0L161.0,180.8L144.0,200.2L141.0,199.7L136.7,194.0L155.0,171.6L161.0,174.2L169.0,169.4L171.5,170.0L173.5,174.0L170.4,183.0L174.0,185.4L187.0,176.5L192.0,166.8L202.0,159.1L206.0,159.4L207.4,163.0L196.9,169.0L196.0,175.0L202.0,176.2L211.7,172.0L218.9,166.0L240.4,125.0L248.0,115.9L252.0,115.5L255.0,119.0L254.3,124.0L233.0,153.0L228.1,163.0L230.0,165.0L236.0,164.3L239.0,161.8L246.0,160.5L255.0,152.9L259.0,152.3L263.5,155.0L266.0,166.0L261.0,169.3L254.0,178.8L247.0,183.5L243.0,182.8L240.0,179.0L244.7,167.0L244.0,164.9L239.0,164.2L226.7,171.0L224.6,175.0L223.1,197.0L218.7,209.0L207.1,229.0L200.0,235.1Z M306.0,171.3L303.3,167.0L307.3,155.0L318.0,140.1L324.0,143.3L332.0,139.7L338.0,142.6L344.3,137.0L349.0,136.2L351.0,140.1L346.6,153.0L350.0,154.8L378.0,129.4L389.0,128.0L391.0,129.8L385.1,143.0L386.0,146.7L392.0,144.3L403.0,135.0L414.0,121.6L421.0,123.8L425.0,120.0L430.0,119.1L432.0,123.0L429.0,131.0L430.0,134.2L443.1,129.0L431.0,140.0L427.0,141.1L423.0,138.8L423.7,130.0L421.0,127.6L402.0,150.0L396.0,145.8L383.0,153.7L375.0,150.5L365.0,157.5L357.0,153.3L351.0,156.3L348.0,160.0L342.0,160.3L339.9,158.0L340.2,151.0L338.0,150.0L325.0,162.8L323.0,159.0L325.0,150.6L306.0,171.3Z M31.0,249.3L27.6,248.0L27.5,244.0L69.0,156.6L67.0,155.1L58.0,157.6L13.0,176.5L8.9,176.0L9.2,172.0L14.0,168.6L21.0,167.6L72.0,148.1L78.0,142.4L88.0,144.1L107.0,137.6L126.0,134.3L126.6,137.0L125.0,139.2L95.0,145.7L79.5,152.0L53.0,204.1L34.8,246.0L31.0,249.3Z M275.0,179.4L272.3,179.0L271.6,176.0L275.3,166.0L273.0,163.5L269.0,164.5L268.2,163.0L277.0,159.5L285.0,147.4L290.0,151.5L297.0,146.1L300.0,146.0L302.4,155.0L297.0,153.2L292.0,155.8L275.0,179.4Z M250.7,176.0L253.9,171.0L253.0,168.7L247.7,173.0L248.0,176.0L250.7,176.0Z M108.0,208.2L104.0,208.4L101.0,205.0L104.0,195.6L119.0,181.0L133.0,179.1L133.2,183.0L127.2,194.0L132.0,199.0L126.0,204.1L116.0,200.5L108.0,208.2Z M206.4,223.0L219.0,194.0L219.6,187.0L218.0,182.6L204.0,216.0L203.0,222.1L206.4,223.0Z M74.0,217.3L70.0,217.4L68.8,214.0L80.9,188.0L84.0,187.0L89.0,189.3L94.0,185.5L98.0,185.7L99.6,192.0L91.0,193.8L74.0,217.3Z"/><path fill="#FFB41D" fill-rule="evenodd" d="M265.0,244.2L257.0,243.8L255.9,238.0L262.0,233.7L299.0,222.9L414.0,195.5L467.0,185.8L526.0,177.7L583.0,173.8L593.6,175.0L581.0,179.1L510.0,188.4L422.0,204.3L265.0,244.2Z"/></svg>
+          </div>
+        </aside>
       </div>
     </div>
   `;
