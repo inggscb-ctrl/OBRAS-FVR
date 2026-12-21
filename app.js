@@ -2071,7 +2071,7 @@ function inyectarEstiloBarraConMunicipio() {
       }
     }
 
-    /* Garantía de impresión limpia siempre en fondo claro */
+    /* Garantía de impresión limpia siempre en fondo claro y sin sombras residuales */
     @media print {
       body.tema-oscuro {
         background: #ffffff !important;
@@ -2081,6 +2081,17 @@ function inyectarEstiloBarraConMunicipio() {
       }
       body.tema-oscuro header.topbar #btnToggleTemaFVR {
         display: none !important;
+      }
+      body.tema-oscuro #fichaEjecutiva.ficha-maestra-activa:not(.oculto),
+      body.imprimiendo-ficha-maestra #fichaEjecutiva.ficha-maestra-activa:not(.oculto) {
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+      }
+      body.tema-oscuro .fm-stage-viewport {
+        background: #ffffff !important;
+        padding: 0 !important;
       }
     }
   `;

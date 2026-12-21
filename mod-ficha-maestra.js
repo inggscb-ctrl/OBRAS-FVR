@@ -792,7 +792,7 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       flex-direction: column;
       background-color: #f4f7fa;
-      background-image: url("./fondo-ficha-ejecutiva.jpg?v=37");
+      background-image: url("./fondo-ficha-ejecutiva.jpg?v=42");
       background-size: 1344px 756px;
       background-position: top left;
       background-repeat: no-repeat;
@@ -1826,7 +1826,7 @@ function inyectarEstilosFichaMaestra() {
     }
 
     /* =========================================================================
-       IMPRESIÓN 100% WYSIWYG EN 1 SOLA HOJA HORIZONTAL (IDÉNTICA A LA PANTALLA)
+       IMPRESIÓN HOJA COMPLETA 100% BORDE A BORDE (16:9 PDF Y CARTA/A4 HORIZONTAL)
        ========================================================================= */
     @media print {
       body.imprimiendo-ficha-maestra * {
@@ -1850,55 +1850,98 @@ function inyectarEstilosFichaMaestra() {
       body.imprimiendo-ficha-maestra .no-print-ficha {
         display: none !important;
       }
-      body.imprimiendo-ficha-maestra,
-      body.imprimiendo-ficha-maestra html {
+      html:has(body.imprimiendo-ficha-maestra),
+      body.imprimiendo-ficha-maestra {
+        width: 100% !important;
+        height: 100% !important;
         background: #ffffff !important;
+        background-image: none !important;
         margin: 0 !important;
         padding: 0 !important;
+        overflow: hidden !important;
       }
       body.imprimiendo-ficha-maestra main.contenedor {
-        max-width: 100% !important;
-        width: 100% !important;
+        max-width: none !important;
+        width: 100vw !important;
+        height: 100vh !important;
         margin: 0 !important;
         padding: 0 !important;
+        overflow: hidden !important;
       }
-      body.imprimiendo-ficha-maestra #fichaEjecutiva {
+      body.imprimiendo-ficha-maestra #fichaEjecutiva,
+      body.imprimiendo-ficha-maestra #fichaEjecutiva.ficha-maestra-activa:not(.oculto),
+      body.tema-oscuro.imprimiendo-ficha-maestra #fichaEjecutiva.ficha-maestra-activa:not(.oculto) {
         display: block !important;
+        width: 100vw !important;
+        height: 100vh !important;
         border: none !important;
         border-radius: 0 !important;
         box-shadow: none !important;
         background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
+        overflow: hidden !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
-      body.imprimiendo-ficha-maestra .fm-stage-viewport {
+      body.imprimiendo-ficha-maestra .fm-stage-viewport,
+      body.tema-oscuro.imprimiendo-ficha-maestra .fm-stage-viewport {
+        width: 100vw !important;
+        height: 100vh !important;
         padding: 0 !important;
+        margin: 0 !important;
         background: #ffffff !important;
-        overflow: visible !important;
+        overflow: hidden !important;
         border-radius: 0 !important;
-        display: flex !important;
-        justify-content: center !important;
-        align-items: flex-start !important;
+        display: block !important;
       }
       body.imprimiendo-ficha-maestra .fm-stage-scaler {
-        width: 268mm !important;
-        height: 150.75mm !important;
+        width: 100vw !important;
+        height: 100vh !important;
         box-shadow: none !important;
+        border: none !important;
         border-radius: 0 !important;
         overflow: hidden !important;
-        margin: 0 auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
       body.imprimiendo-ficha-maestra .fm-lamina {
-        width: 1344px !important;
-        height: 756px !important;
-        transform: scale(0.7536) !important;
-        transform-origin: top left !important;
-        background-image: url("./fondo-ficha-ejecutiva.jpg?v=37") !important;
-        background-size: 1344px 756px !important;
+        position: relative !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        transform: none !important;
+        background-image: url("./fondo-ficha-ejecutiva.jpg?v=42") !important;
+        background-size: 100% 100% !important;
+        background-position: top left !important;
+        background-repeat: no-repeat !important;
+      }
+      body.imprimiendo-ficha-maestra header.fm-top-masthead {
+        width: 100% !important;
+        height: 14.81% !important;
+        flex: 0 0 14.81% !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-body-row {
+        width: 100% !important;
+        height: 85.19% !important;
+        flex: 1 1 85.19% !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-main {
+        flex: 0 0 75.15% !important;
+        width: 75.15% !important;
+        max-width: 75.15% !important;
+        height: 100% !important;
+        padding: 8.7vh 1.2vw 1.6vh 1.35vw !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-sidebar {
+        flex: 0 0 24.85% !important;
+        width: 24.85% !important;
+        max-width: 24.85% !important;
+        height: 100% !important;
+        padding: 7.4vh 1.35vw 1.6vh 1.35vw !important;
       }
     }
   `;
@@ -2071,16 +2114,16 @@ function imprimirFichaMaestra16x9() {
   if (!st) {
     st = document.createElement("style");
     st.id = "estiloPaginaFichaMaestra";
-    st.textContent = "@media print { @page { size: landscape; margin: 5mm; } }";
+    st.textContent = "@media print { @page { size: 355.6mm 200.025mm; margin: 0 !important; } }";
     document.head.appendChild(st);
   }
   document.body.classList.add("imprimiendo-ficha-maestra");
   const scaler = document.getElementById("fmStageScaler");
   const lamina = document.getElementById("fmLaminaCanvas");
   if (scaler && lamina) {
-    scaler.style.width = "268mm";
-    scaler.style.height = "150.75mm";
-    lamina.style.transform = "scale(0.7536)";
+    scaler.style.width = "";
+    scaler.style.height = "";
+    lamina.style.transform = "none";
   }
   if (miniMapaInst) miniMapaInst.invalidateSize();
   const limpiar = () => {
@@ -2094,7 +2137,7 @@ function imprimirFichaMaestra16x9() {
   setTimeout(() => {
     window.print();
     setTimeout(limpiar, 1500);
-  }, 100);
+  }, 120);
 }
 
 export async function renderizarFichaMaestra(obra = null, { forzarRecarga = false } = {}) {
