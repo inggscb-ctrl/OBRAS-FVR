@@ -106,6 +106,7 @@ const TOGGLES_DEFECTO = {
   certificado: true,
   gps: true,
   fotos: true,
+  tarjetasGestion: true,
   impacto: true,
   mostrarNA: false
 };
@@ -200,9 +201,50 @@ function extraerUrbanismoYUbicacionFM(obra, bloqueSelObj = null) {
 function formatearEstadoObraFM(estadoNombre) {
   const raw = String(estadoNombre || "VENEZUELA").trim().toUpperCase();
   if (!raw || raw === "VENEZUELA") return "VENEZUELA";
-  if (/^(ESTADO|EDO\.?|DISTRITO|DEPENDENCIAS)/.test(raw)) return raw;
-  if (raw === "CARACAS" || raw === "DISTRITO CAPITAL" || raw === "DTTO. CAPITAL") return "DISTRITO CAPITAL";
+  if (raw.includes("DISTRITO CAPITAL") || raw.includes("DTTO") || raw === "CARACAS") {
+    return "DISTRITO CAPITAL";
+  }
+  if (raw.includes("DEPENDENCIAS FEDERALES")) {
+    return "DEPENDENCIAS FEDERALES";
+  }
+  if (/^(ESTADO|EDO\.?)\s+/.test(raw)) {
+    return raw.replace(/^EDO\.?\s+/, "ESTADO ");
+  }
   return `ESTADO ${raw}`;
+}
+
+function formatearEstatusObraFM(rawStatus) {
+  const s = String(rawStatus || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (!s) return { label: "EN EJECUCIÓN", cls: "ejecucion" };
+  if (s.includes("entregad")) return { label: "ENTREGADA", cls: "entregada" };
+  if (s.includes("culminad") || s.includes("terminad")) return { label: "CULMINADA", cls: "culminada" };
+  if (s.includes("paraliz") || s.includes("suspend") || s.includes("detenid")) return { label: "PARALIZADA", cls: "paralizada" };
+  if (s.includes("planific") || s.includes("por iniciar") || s.includes("pendiente")) return { label: "PLANIFICADA", cls: "planificada" };
+  return { label: "EN EJECUCIÓN", cls: "ejecucion" };
+}
+
+function calcularPlazoObraFM(fechaISO, estatusCls, avanceNum) {
+  if (estatusCls === "entregada") return { texto: "Obra entregada", cls: "ok" };
+  if (estatusCls === "culminada" || Number(avanceNum) >= 100) return { texto: "100% culminada", cls: "ok" };
+  const s = String(fechaISO || "").trim();
+  if (!s || s === "Por definir" || s === "—") return { texto: "Plazo por definir", cls: "neutro" };
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  let target = null;
+  if (m) {
+    target = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  } else {
+    const parsed = new Date(s);
+    if (!Number.isNaN(parsed.getTime())) target = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  }
+  if (!target) return { texto: "Plazo por definir", cls: "neutro" };
+  const hoy = new Date();
+  const hoySinHora = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const diffDias = Math.round((target.getTime() - hoySinHora.getTime()) / 86400000);
+  if (diffDias > 15) return { texto: `Faltan ${diffDias} días`, cls: "ok" };
+  if (diffDias > 0) return { texto: `Faltan ${diffDias} día${diffDias === 1 ? "" : "s"}`, cls: "alerta" };
+  if (diffDias === 0) return { texto: "Vence hoy", cls: "alerta" };
+  const venc = Math.abs(diffDias);
+  return { texto: `Vencido hace ${venc} d`, cls: "vencido" };
 }
 
 function evaluarEstadoCertificadoFM(obra, bloqueSelObj, avanceMostrado) {
@@ -246,6 +288,7 @@ function evaluarEstadoCertificadoFM(obra, bloqueSelObj, avanceMostrado) {
 let togglesFicha = leerTogglesGuardados();
 let configObraCache = new Map();
 let avancesBloquesObraCache = new Map();
+let extrasFichaObraCache = new Map();
 let bloqueVistaFicha = "CONSOLIDADO";
 let configVistaAbiertoFM = false;
 let bloqueSeleccionadoCargador = null;
@@ -561,6 +604,36 @@ async function cargarDatosFichaMaestraParaObra(obraId, forzar = false) {
   }
 }
 
+async function cargarExtrasFichaEjecutiva(obraId, forzar = false) {
+  const oid = Number(obraId);
+  if (!oid) return { obraDb: null, bloquesDb: [] };
+  if (!forzar && extrasFichaObraCache.has(oid)) {
+    return extrasFichaObraCache.get(oid);
+  }
+  try {
+    const [rObra, rBloques] = await Promise.all([
+      supabase
+        .from("obras")
+        .select("estado_obra, fecha_culminacion, fecha_culminacion_proyectada, fecha_entrega, cantidad_personal, cantidad_frentes_trabajo, trabajadores_comunidad, comuna, consejo_comunal, condominio, vocera_comunal, situacion_familias")
+        .eq("id", oid)
+        .maybeSingle(),
+      supabase
+        .from("seguimiento_edificaciones_bloques")
+        .select("id, bloque, tipo_unidad, etiqueta_habitabilidad, n_modulos, unidades_total, unidades_culminadas, unidades_entregadas, familias_carpas, personas_carpas, familias_refugio_solidario, personas_refugio_solidario, familias_campamento, personas_campamento, situacion_familias, comuna, consejo_comunal, condominio")
+        .eq("id_obra", oid)
+        .order("id", { ascending: true })
+    ]);
+    const res = {
+      obraDb: rObra?.error ? null : (rObra?.data || null),
+      bloquesDb: rBloques?.error ? [] : (rBloques?.data || [])
+    };
+    extrasFichaObraCache.set(oid, res);
+    return res;
+  } catch {
+    return { obraDb: null, bloquesDb: [] };
+  }
+}
+
 async function guardarConfigObraEnDb(obraId, cfgObj) {
   const auth = obtenerAuth();
   const payload = {
@@ -638,7 +711,7 @@ function inyectarEstilosFichaMaestra() {
       display: flex;
       flex-direction: column;
       background-color: #f4f7fa;
-      background-image: url("./fondo-ficha-ejecutiva.jpg?v=34");
+      background-image: url("./fondo-ficha-ejecutiva.jpg?v=35");
       background-size: 100% 100%;
       background-position: top left;
       background-repeat: no-repeat;
@@ -1159,6 +1232,146 @@ function inyectarEstilosFichaMaestra() {
       text-overflow: ellipsis;
     }
 
+    /* FRANJA DE 3 TARJETAS DE GESTIÓN EJECUTIVA (ENTRE FOTOS E IMPACTO SOCIAL) */
+    .fm-extra-3 {
+      display: flex;
+      gap: 9px;
+      align-items: stretch;
+    }
+    .fm-ex-card {
+      flex: 1;
+      min-width: 0;
+      background: #ffffff;
+      border: 1px solid #dce6f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      box-shadow: 0 2px 6px rgba(2, 66, 130, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    .fm-ex-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .fm-ex-title {
+      font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
+      font-size: 0.63rem;
+      font-weight: 800;
+      color: #042D5D;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fm-ex-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.25px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .fm-ex-pill.ejecucion { background: #dbeafe; color: #1e40af; }
+    .fm-ex-pill.culminada { background: #dcfce7; color: #166534; }
+    .fm-ex-pill.entregada { background: #d1fae5; color: #065f46; }
+    .fm-ex-pill.paralizada { background: #fee2e2; color: #991b1b; }
+    .fm-ex-pill.planificada { background: #f1f5f9; color: #334155; }
+    .fm-ex-pill.ok { background: #dcfce7; color: #166534; }
+    .fm-ex-pill.alerta { background: #fef3c7; color: #92400e; }
+    .fm-ex-pill.vencido { background: #fee2e2; color: #991b1b; }
+    .fm-ex-pill.neutro { background: #f1f5f9; color: #475569; }
+    .fm-ex-body {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.66rem;
+      color: #111827;
+      line-height: 1.22;
+    }
+    .fm-ex-kv {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .fm-ex-kv span {
+      color: #475569;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .fm-ex-kv strong {
+      color: #000000;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: right;
+    }
+    .fm-ex-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+    .fm-ex-dot-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1.5px 6px;
+      border-radius: 5px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 0.61rem;
+      font-weight: 700;
+      color: #000000;
+      white-space: nowrap;
+    }
+    .fm-ex-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .fm-ex-dot.ROJO { background: #dc2626; }
+    .fm-ex-dot.AMARILLO { background: #eab308; }
+    .fm-ex-dot.VERDE { background: #16a34a; }
+    .fm-ex-dot.BLANCA { background: #ffffff; border: 1.5px solid #042D5D; }
+    .fm-ex-dot.GRIS { background: #94a3b8; }
+    .fm-ex-dot.NEGRO { background: #0f172a; }
+    .fm-ex-foot-note {
+      font-size: 0.61rem;
+      color: #334155;
+      padding-top: 3px;
+      border-top: 1px dashed #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fm-ex-foot-note.alerta-resg {
+      color: #92400e;
+      font-weight: 700;
+    }
+    .fm-ex-foot-note strong {
+      color: #000000;
+      font-weight: 800;
+    }
+
     /* TARJETA BLANCA DE IMPACTO SOCIAL AL PIE DEL ÁREA IZQUIERDA */
     footer.fm-impacto-bar {
       margin: 0;
@@ -1508,6 +1721,8 @@ function inyectarEstilosFichaMaestra() {
       .fm-comp-grid { flex-wrap: wrap; }
       .fm-comp-col { flex: 1 1 46%; }
       .fm-fotos-grid { flex-wrap: wrap; }
+      .fm-extra-3 { flex-wrap: wrap; }
+      .fm-ex-card { flex: 1 1 100%; }
       .fm-foto-item { flex: 1 1 30%; }
     }
     @media (max-width: 640px) {
@@ -1572,7 +1787,7 @@ function inyectarEstilosFichaMaestra() {
         height: 194mm !important;
         min-height: 194mm !important;
         max-height: 196mm !important;
-        background-image: url("./fondo-ficha-ejecutiva.jpg?v=34") !important;
+        background-image: url("./fondo-ficha-ejecutiva.jpg?v=35") !important;
         background-size: 100% 100% !important;
         background-position: top left !important;
         background-repeat: no-repeat !important;
@@ -1717,11 +1932,39 @@ function inyectarEstilosFichaMaestra() {
         flex: 1 !important;
         flex-wrap: nowrap !important;
         gap: 6px !important;
-        min-height: 28mm !important;
+        min-height: 21mm !important;
       }
       body.imprimiendo-ficha-maestra .fm-foto-item {
         height: 100% !important;
-        min-height: 28mm !important;
+        min-height: 21mm !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-extra-3 {
+        flex-wrap: nowrap !important;
+        gap: 6px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-ex-card {
+        flex: 1 !important;
+        padding: 5px 7px !important;
+        gap: 3px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-ex-title {
+        font-size: 0.54rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-ex-pill {
+        font-size: 0.50rem !important;
+        padding: 1px 5px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-ex-body {
+        font-size: 0.57rem !important;
+        gap: 2.5px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-ex-dot-chip {
+        font-size: 0.53rem !important;
+        padding: 1px 4px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-ex-foot-note {
+        font-size: 0.53rem !important;
+        padding-top: 2px !important;
       }
       body.imprimiendo-ficha-maestra .fm-imp-kpis {
         padding: 7px 10px !important;
@@ -1796,7 +2039,7 @@ function determinarTarjetasMetas(obra, bloqueSelObj = null, rowBloque = null) {
       { titulo: esCasa ? "TOTAL CASAS" : "EDIF. / APARTAMENTOS", valor: esCasa ? fmtNum(total) : `01 / ${fmtNum(total)}`, sub: sinInt > 0 ? `A intervenir: ${fmtNum(aIntervenir)}` : bloqueSelObj.bloque, color: "#0f2c59" },
       { titulo: `${plural} POR INTERVENIR`, valor: fmtNum(porInt), sub: "Pendientes de inicio", color: "#0284c7" },
       { titulo: `${plural} EN EJECUCIÓN`, valor: fmtNum(enEjec), sub: "Trabajos en curso", color: "#eab308" },
-      { titulo: `${plural} CULMINADOS`, valor: fmtNum(culm), sub: entr > 0 ? `Entregados: ${fmtNum(entr)}` : "100% terminados", color: "#16a34a" }
+      { titulo: `${plural} CULMINADOS`, valor: fmtNum(culm), sub: culm > 0 ? (entr > 0 ? (culm > entr ? `Entreg.: ${fmtNum(entr)} · Pend.: ${fmtNum(culm - entr)}` : `Entregados: ${fmtNum(entr)} (100%)`) : `Por entregar: ${fmtNum(culm)}`) : "Sin culminar", color: "#16a34a" }
     ];
   }
 
@@ -1828,7 +2071,7 @@ function determinarTarjetasMetas(obra, bloqueSelObj = null, rowBloque = null) {
       { titulo: "TOTAL EDIF. / APARTAMENTOS", valor: `${pad2(edifs)} / ${fmtNum(aptos)}`, sub: sinInt > 0 ? `A intervenir: ${fmtNum(aIntervenir)}` : "Meta total de obra", color: "#0f2c59" },
       { titulo: "APARTAMENTOS POR INTERVENIR", valor: fmtNum(porInt), sub: "Pendientes de inicio", color: "#0284c7" },
       { titulo: "APARTAMENTOS EN EJECUCIÓN", valor: fmtNum(enEjec), sub: "Frentes activos", color: "#eab308" },
-      { titulo: "APARTAMENTOS CULMINADOS", valor: fmtNum(culm), sub: entr > 0 ? `Entregados: ${fmtNum(entr)}` : "Terminados", color: "#16a34a" }
+      { titulo: "APARTAMENTOS CULMINADOS", valor: fmtNum(culm), sub: culm > 0 ? (entr > 0 ? (culm > entr ? `Entreg.: ${fmtNum(entr)} · Pend.: ${fmtNum(culm - entr)}` : `Entregados: ${fmtNum(entr)} (100%)`) : `Por entregar: ${fmtNum(culm)}`) : "Sin culminar", color: "#16a34a" }
     ];
   }
 
@@ -1837,7 +2080,7 @@ function determinarTarjetasMetas(obra, bloqueSelObj = null, rowBloque = null) {
       { titulo: "TOTAL CASAS", valor: fmtNum(casas), sub: sinInt > 0 ? `A intervenir: ${fmtNum(aIntervenir)}` : "Meta total de casas", color: "#0f2c59" },
       { titulo: "CASAS POR INTERVENIR", valor: fmtNum(porInt), sub: "Pendientes de inicio", color: "#0284c7" },
       { titulo: "CASAS EN EJECUCIÓN", valor: fmtNum(enEjec), sub: "Frentes activos", color: "#eab308" },
-      { titulo: "CASAS CULMINADAS", valor: fmtNum(culm), sub: entr > 0 ? `Entregadas: ${fmtNum(entr)}` : "Terminadas", color: "#16a34a" }
+      { titulo: "CASAS CULMINADAS", valor: fmtNum(culm), sub: culm > 0 ? (entr > 0 ? (culm > entr ? `Entreg.: ${fmtNum(entr)} · Pend.: ${fmtNum(culm - entr)}` : `Entregadas: ${fmtNum(entr)} (100%)`) : `Por entregar: ${fmtNum(culm)}`) : "Sin culminar", color: "#16a34a" }
     ];
   }
 
@@ -1845,7 +2088,7 @@ function determinarTarjetasMetas(obra, bloqueSelObj = null, rowBloque = null) {
     { titulo: "TOTAL VIVIENDAS", valor: fmtNum(totalUnid), sub: `${pad2(edifs)} Edif. · ${fmtNum(aptos)} Aptos + ${fmtNum(casas)} Casas`, color: "#0f2c59" },
     { titulo: "VIVIENDAS POR INTERVENIR", valor: fmtNum(porInt), sub: "Pendientes de inicio", color: "#0284c7" },
     { titulo: "VIVIENDAS EN EJECUCIÓN", valor: fmtNum(enEjec), sub: "Frentes activos", color: "#eab308" },
-    { titulo: "VIVIENDAS CULMINADAS", valor: fmtNum(culm), sub: entr > 0 ? `Entregadas: ${fmtNum(entr)}` : "Terminadas", color: "#16a34a" }
+    { titulo: "VIVIENDAS CULMINADAS", valor: fmtNum(culm), sub: culm > 0 ? (entr > 0 ? (culm > entr ? `Entreg.: ${fmtNum(entr)} · Pend.: ${fmtNum(culm - entr)}` : `Entregadas: ${fmtNum(entr)} (100%)`) : `Por entregar: ${fmtNum(culm)}`) : "Sin culminar", color: "#16a34a" }
   ];
 }
 
@@ -1976,9 +2219,12 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   }
 
   const esEnteAdscrito = Boolean(o.esEnteAdscrito);
-  const { config, rows } = esEnteAdscrito
-    ? { config: construirConfigDefecto(), rows: [] }
-    : await cargarDatosFichaMaestraParaObra(o.id, forzarRecarga);
+  const [{ config, rows }, { obraDb, bloquesDb }] = esEnteAdscrito
+    ? [{ config: construirConfigDefecto(), rows: [] }, { obraDb: null, bloquesDb: [] }]
+    : await Promise.all([
+        cargarDatosFichaMaestraParaObra(o.id, forzarRecarga),
+        cargarExtrasFichaEjecutiva(o.id, forzarRecarga)
+      ]);
   const bloquesObra = o.bloques || [];
   const bloqueSelObj =
     bloqueVistaFicha !== "CONSOLIDADO"
@@ -2091,12 +2337,73 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
   const estadoEtiquetaFM = formatearEstadoObraFM(estadoNombre);
   const ubicacionSectorFM = (() => {
     const base = String(ubicacionSectorBase || "").trim();
-    const estUp = String(estadoNombre || "").trim().toUpperCase();
-    if (!estUp || estUp === "VENEZUELA") return base || "—";
+    if (!estadoEtiquetaFM || estadoEtiquetaFM === "VENEZUELA") return base || "—";
     if (!base || base === "—") return estadoEtiquetaFM;
-    if (base.toUpperCase().includes(estUp)) return base;
+    const baseUp = base.toUpperCase();
+    if (estadoEtiquetaFM === "DISTRITO CAPITAL") {
+      if (baseUp.includes("DISTRITO CAPITAL") || baseUp.includes("DTTO. CAPITAL")) return base;
+      return `${base}, DISTRITO CAPITAL`;
+    }
+    const soloEst = estadoEtiquetaFM.replace(/^ESTADO\s+/, "").trim();
+    if (baseUp.includes(estadoEtiquetaFM) || (soloEst && baseUp.includes(soloEst))) return base;
     return `${base}, ${estadoEtiquetaFM}`;
   })();
+
+  // === DATOS PARA LAS 3 TARJETAS DE GESTIÓN EJECUTIVA ===
+  const bloqueDbSel = bloqueSelObj ? bloquesDb.find((b) => Number(b.id) === Number(bloqueSelObj.id)) || null : null;
+
+  // Tarjeta 1: Estatus, Ritmo semanal (Δ) y Plazo
+  const estatusInfoFM = formatearEstatusObraFM(obraDb?.estado_obra || o.estatus);
+  const fechaProyRaw = obraDb?.fecha_culminacion_proyectada || o.cronograma?.proyectada || "";
+  const fechaProyTxt = fmtFechaLamina(fechaProyRaw);
+  const plazoInfoFM = calcularPlazoObraFM(fechaLimiteRaw, estatusInfoFM.cls, avanceMostrado);
+  const deltaTextoFM =
+    deltaSem !== null && deltaSem !== undefined && !bloqueSelObj
+      ? `${deltaSem > 0 ? "+" : ""}${fmtPct(deltaSem)}`
+      : "Sin corte previo";
+  const deltaClsFM =
+    deltaSem !== null && deltaSem !== undefined && !bloqueSelObj
+      ? (deltaSem > 0 ? "ok" : deltaSem === 0 ? "alerta" : "vencido")
+      : "neutro";
+
+  // Tarjeta 2: Resumen de Edificaciones por Etiqueta CPH + Familias en Resguardo
+  const fuenteBloquesFM = bloquesDb.length > 0 ? bloquesDb : bloquesObra;
+  const conteoEtiqFM = { ROJO: 0, AMARILLO: 0, VERDE: 0, BLANCA: 0, GRIS: 0, NEGRO: 0 };
+  const etiquetasOrdFM = ["ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS", "NEGRO"];
+  const etiquetasNomCorto = { ROJO: "Rojas", AMARILLO: "Amar.", VERDE: "Verdes", BLANCA: "Blancas", GRIS: "Gris", NEGRO: "Negras" };
+  fuenteBloquesFM.forEach((b) => {
+    const rawC = String(b.etiqueta_habitabilidad || b.etiquetaClase || "GRIS").trim().toUpperCase();
+    const k = rawC.includes("ROJ") ? "ROJO" : rawC.includes("AMAR") ? "AMARILLO" : rawC.includes("VERD") ? "VERDE" : rawC.includes("BLANC") ? "BLANCA" : rawC.includes("NEGR") ? "NEGRO" : "GRIS";
+    conteoEtiqFM[k] += 1;
+  });
+  const chipsEtiqHtmlFM = etiquetasOrdFM
+    .filter((k) => conteoEtiqFM[k] > 0)
+    .map((k) => `<span class="fm-ex-dot-chip"><span class="fm-ex-dot ${k}"></span>${conteoEtiqFM[k]} ${etiquetasNomCorto[k]}</span>`)
+    .join("");
+
+  const bloquesParaResguardo = bloqueDbSel ? [bloqueDbSel] : bloquesDb;
+  const famCarpasFM = bloquesParaResguardo.reduce((s, b) => s + (Number(b.familias_carpas) || 0), 0);
+  const famRefugioFM = bloquesParaResguardo.reduce((s, b) => s + (Number(b.familias_refugio_solidario) || 0), 0);
+  const famCampFM = bloquesParaResguardo.reduce((s, b) => s + (Number(b.familias_campamento) || 0), 0);
+  const totalResguardoFM = famCarpasFM + famRefugioFM + famCampFM;
+  const situacionFamTxt = String(bloqueDbSel?.situacion_familias || obraDb?.situacion_familias || "").trim();
+  const desgloseResgPartes = [];
+  if (famCarpasFM > 0) desgloseResgPartes.push(`${famCarpasFM} carpas`);
+  if (famRefugioFM > 0) desgloseResgPartes.push(`${famRefugioFM} refugio`);
+  if (famCampFM > 0) desgloseResgPartes.push(`${famCampFM} camp.`);
+
+  // Tarjeta 3: Organización Comunal y Mano de Obra Local
+  const comunaTxtFM = String(bloqueDbSel?.comuna || obraDb?.comuna || "").trim() || "Por registrar";
+  const consejoVocTxtFM = String(
+    bloqueDbSel?.consejo_comunal ||
+    obraDb?.consejo_comunal ||
+    obraDb?.vocera_comunal ||
+    bloqueDbSel?.condominio ||
+    obraDb?.condominio ||
+    ""
+  ).trim() || "Por registrar";
+  const trabComunidadFM = Number(obraDb?.trabajadores_comunidad ?? o.metricas?.trabajadoresComunidad ?? 0) || 0;
+  const frentesActivosFM = Number(obraDb?.cantidad_frentes_trabajo ?? o.metricas?.frentesTrabajo ?? 0) || 0;
 
   const imgsCphFM = togglesFicha.etiqueta
     ? etiquetasListaFM
@@ -2148,6 +2455,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
               <label title="Muestra el Certificado de Habitabilidad (Etiqueta Blanca) sin sustituir la etiqueta CPH"><input type="checkbox" data-fm-tog="certificado" ${togglesFicha.certificado ? "checked" : ""} />Certificado Habitable</label>
               <label><input type="checkbox" data-fm-tog="gps" ${togglesFicha.gps ? "checked" : ""} />Mapa GPS</label>
               <label><input type="checkbox" data-fm-tog="fotos" ${togglesFicha.fotos ? "checked" : ""} />Registro Fotográfico</label>
+              <label><input type="checkbox" data-fm-tog="tarjetasGestion" ${togglesFicha.tarjetasGestion ? "checked" : ""} />Tarjetas de Gestión (3)</label>
               <label><input type="checkbox" data-fm-tog="impacto" ${togglesFicha.impacto ? "checked" : ""} />Barra de Impacto</label>
               <label><input type="checkbox" data-fm-tog="mostrarNA" ${togglesFicha.mostrarNA ? "checked" : ""} />Mostrar N/A</label>
             </div>
@@ -2301,6 +2609,83 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
               </div>`
               : ""}
           </div>
+
+          <!-- 3 TARJETAS DE GESTIÓN EJECUTIVA (ESTATUS/PLAZO · ETIQUETAS/RESGUARDO · COMUNA/M.O.) -->
+          ${togglesFicha.tarjetasGestion
+            ? `
+            <div class="fm-extra-3">
+              <!-- Tarjeta 1: Estatus, Ritmo y Plazo -->
+              <div class="fm-ex-card">
+                <div class="fm-ex-hdr">
+                  <span class="fm-ex-title">Estatus y Plazo</span>
+                  <span class="fm-ex-pill ${estatusInfoFM.cls}">${escaparHtml(estatusInfoFM.label)}</span>
+                </div>
+                <div class="fm-ex-body">
+                  <div class="fm-ex-kv">
+                    <span>Ritmo semanal (Δ):</span>
+                    <span class="fm-ex-pill ${deltaClsFM}">${escaparHtml(deltaTextoFM)}</span>
+                  </div>
+                  <div class="fm-ex-kv">
+                    <span>Control de plazo:</span>
+                    <span class="fm-ex-pill ${plazoInfoFM.cls}">${escaparHtml(plazoInfoFM.texto)}</span>
+                  </div>
+                </div>
+                <div class="fm-ex-foot-note">
+                  <span>Proyectada: <strong>${escaparHtml(fechaProyTxt !== "—" ? fechaProyTxt : fechaCulmTxt)}</strong></span>
+                  <span>Código: <strong>${escaparHtml(o.codigo || "—")}</strong></span>
+                </div>
+              </div>
+
+              <!-- Tarjeta 2: Edificaciones por Etiqueta CPH y Resguardo Familiar -->
+              <div class="fm-ex-card">
+                <div class="fm-ex-hdr">
+                  <span class="fm-ex-title">${bloqueSelObj ? "Detalle del Bloque" : "Bloques por Etiqueta"}</span>
+                  <span class="fm-ex-pill neutro">${bloqueSelObj ? escaparHtml(bloqueSelObj.tipoUnidad || "Edificio") : `${fuenteBloquesFM.length} Edif./Casas`}</span>
+                </div>
+                <div class="fm-ex-body">
+                  ${bloqueSelObj
+                    ? `<div class="fm-ex-kv">
+                         <span>Entregadas / Culm.:</span>
+                         <strong>${fmtNum(bloqueSelObj.entregadas || 0)} / ${fmtNum(bloqueSelObj.culminadas || 0)}</strong>
+                       </div>
+                       <div class="fm-ex-kv">
+                         <span>Por entregar:</span>
+                         <strong>${fmtNum(Math.max(0, (Number(bloqueSelObj.culminadas) || 0) - (Number(bloqueSelObj.entregadas) || 0)))}</strong>
+                       </div>`
+                    : chipsEtiqHtmlFM
+                    ? `<div class="fm-ex-dots">${chipsEtiqHtmlFM}</div>`
+                    : `<div class="fm-ex-kv"><span>Clasificación CPH:</span><strong>${escaparHtml(etiquetaTexto || "Sin etiqueta")}</strong></div>`}
+                </div>
+                <div class="fm-ex-foot-note ${totalResguardoFM > 0 ? "alerta-resg" : ""}" title="${escaparHtml(totalResguardoFM > 0 ? `Resguardo: ${totalResguardoFM} familias (${desgloseResgPartes.join(" · ")})` : (situacionFamTxt || "Sin familias en resguardo temporal"))}">
+                  ${totalResguardoFM > 0
+                    ? `<span>Resguardo: <strong>${fmtNum(totalResguardoFM)} fam.</strong> (${escaparHtml(desgloseResgPartes.join(" · "))})</span>`
+                    : `<span>${escaparHtml(situacionFamTxt || "Sin familias en carpa / refugio")}</span>`}
+                </div>
+              </div>
+
+              <!-- Tarjeta 3: Organización Comunal y Mano de Obra Local -->
+              <div class="fm-ex-card">
+                <div class="fm-ex-hdr">
+                  <span class="fm-ex-title">Organización y M.O.</span>
+                  <span class="fm-ex-pill ejecucion">${frentesActivosFM > 0 ? `${fmtNum(frentesActivosFM)} frentes` : "Comunidad"}</span>
+                </div>
+                <div class="fm-ex-body">
+                  <div class="fm-ex-kv">
+                    <span>Comuna:</span>
+                    <strong title="${escaparHtml(comunaTxtFM)}">${escaparHtml(comunaTxtFM)}</strong>
+                  </div>
+                  <div class="fm-ex-kv">
+                    <span>Consejo / Voc.:</span>
+                    <strong title="${escaparHtml(consejoVocTxtFM)}">${escaparHtml(consejoVocTxtFM)}</strong>
+                  </div>
+                </div>
+                <div class="fm-ex-foot-note">
+                  <span>M.O. Comunidad: <strong>${fmtNum(trabComunidadFM)}</strong></span>
+                  <span>Frentes: <strong>${fmtNum(frentesActivosFM)}</strong></span>
+                </div>
+              </div>
+            </div>`
+            : ""}
 
           <!-- IMPACTO SOCIAL AL PIE DEL ÁREA IZQUIERDA -->
           ${togglesFicha.impacto
