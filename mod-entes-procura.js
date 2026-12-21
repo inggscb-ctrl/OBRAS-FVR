@@ -370,10 +370,10 @@ function crearInterfazEntesProcura() {
                 <label for="oeSemaforoSel">Etiqueta de Habitabilidad *</label>
                 <select id="oeSemaforoSel" required style="width:100%;">
                   <option value="">— Selecciona etiqueta —</option>
-                  <option value="GRIS">GRIS — Pendiente CPH</option>
-                  <option value="ROJO">ROJA — Crítico (CPH)</option>
-                  <option value="AMARILLO">AMARILLA — Alerta (CPH)</option>
-                  <option value="VERDE">VERDE — Habitable (CPH)</option>
+                  <option value="GRIS">GRIS — Pendiente evaluación</option>
+                  <option value="ROJO">ROJA — Crítico</option>
+                  <option value="AMARILLO">AMARILLA — Alerta</option>
+                  <option value="VERDE">VERDE — Habitable</option>
                   <option value="BLANCA">BLANCA — Cert. Habitabilidad FVR</option>
                 </select>
               </div>

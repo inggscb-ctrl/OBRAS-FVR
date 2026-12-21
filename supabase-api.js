@@ -471,6 +471,7 @@ export async function crearNuevaObra(datos) {
     etiquetas_semaforo: etiquetasArr,
     numero_certificado_etiqueta: certVal,
     emisor_etiqueta: calcularEmisorEtiqueta(semaforoVal, certVal),
+    fecha_inspeccion_habitabilidad: datos.fecha_inspeccion_habitabilidad || null,
     evaluacion_texto: datos.evaluacion_texto?.trim() || null,
     estado_obra: datos.estado_obra || "planificada",
     contratista_id: limpiarIdRelacional(datos.contratista_id),

@@ -6,7 +6,7 @@ export const DEFINICION_ETIQUETAS = {
   AMARILLO: { nombre: "AMARILLA", desc: "Alerta / Daño moderado", emisor: "Comisión Presidencial de Habitabilidad", color: "#eab308" },
   VERDE: { nombre: "VERDE", desc: "Habitable / Daño leve", emisor: "Comisión Presidencial de Habitabilidad", color: "#16a34a" },
   BLANCA: { nombre: "BLANCA", desc: "Certificado de Habitabilidad FVR (Obra culminada y entregada)", emisor: "Fundación Venezuela Renace", color: "#ffffff" },
-  GRIS: { nombre: "GRIS", desc: "Sin etiqueta (Pendiente evaluación Comisión Presidencial de Habitabilidad)", emisor: "Pendiente CPH", color: "#64748b" },
+  GRIS: { nombre: "GRIS", desc: "Sin etiqueta (Pendiente evaluación de habitabilidad)", emisor: "Pendiente evaluación", color: "#64748b" },
   NEGRO: { nombre: "NEGRO", desc: "Colapso / Demolición (histórico)", emisor: "Comisión Presidencial de Habitabilidad", color: "#0f172a" }
 };
 
@@ -32,13 +32,13 @@ export function detectarEtiqueta(textoRaw, certificadoRaw = "") {
     textoBase = "SIN ETIQUETA (GRIS)";
   } else if (txt.includes("ROJ")) {
     clase = "ROJO";
-    textoBase = "ROJA (CPH)";
+    textoBase = "ROJA";
   } else if (txt.includes("AMARILL")) {
     clase = "AMARILLO";
-    textoBase = "AMARILLA (CPH)";
+    textoBase = "AMARILLA";
   } else if (txt.includes("VERD")) {
     clase = "VERDE";
-    textoBase = "VERDE (CPH)";
+    textoBase = "VERDE";
   } else if (txt.includes("BLANC")) {
     clase = "BLANCA";
     textoBase = "BLANCA (Cert. FVR)";
@@ -48,7 +48,7 @@ export function detectarEtiqueta(textoRaw, certificadoRaw = "") {
   }
 
   const texto = cert && clase !== "GRIS" ? `${textoBase} · N° ${cert}` : textoBase;
-  const emisor = DEFINICION_ETIQUETAS[clase]?.emisor || "Pendiente CPH";
+  const emisor = DEFINICION_ETIQUETAS[clase]?.emisor || "Pendiente evaluación";
   return { texto, clase, emisor };
 }
 
@@ -90,7 +90,7 @@ export function formatearEtiquetasTexto(etiquetasClase = [], certRaw = "") {
     return detectarEtiqueta(lista[0], cert).texto;
   }
   const nombres = lista.map((k) => DEFINICION_ETIQUETAS[k]?.nombre || k);
-  const base = `${nombres.join(" / ")} (CPH)`;
+  const base = nombres.join(" / ");
   return cert ? `${base} · N° ${cert}` : base;
 }
 

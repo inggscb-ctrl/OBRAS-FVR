@@ -101,7 +101,7 @@ function crearInterfazSinEtiqueta() {
       <div class="card" style="border-top: 5px solid #64748b;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
-            <h3 style="margin:0;">Obras, Edificios y Casas Sin Etiqueta (Gris) — Inspección CPH</h3>
+            <h3 style="margin:0;">Obras, Edificios y Casas Sin Etiqueta (Gris) — Inspección de Habitabilidad</h3>
             <small style="color:var(--texto-suave);">Listado de registros pendientes de evaluación por la Comisión Presidencial de Habitabilidad para asignar instrucción a un Ingeniero Supervisor.</small>
           </div>
           <button type="button" id="btnCerrarSinEtiqueta" class="secundario">Cerrar</button>
@@ -134,7 +134,7 @@ function crearInterfazSinEtiqueta() {
                   <th>Tipo / Obra</th>
                   <th>Elemento Sin Etiqueta</th>
                   <th>Estado / Municipio</th>
-                  <th>Asignar Instrucción a Supervisor (CPH)</th>
+                  <th>Asignar Instrucción a Supervisor</th>
                 </tr>
               </thead>
               <tbody id="tbodyListadoGris">
@@ -365,7 +365,7 @@ function renderizarListadoGris() {
                 ? `
                   <div style="display:flex; flex-direction:column; gap:5px;">
                     <select class="sel-sup-gris" data-key="${claveFila}" style="width:100%; padding:5px 8px; font-size:0.8rem;">${opcionesSup}</select>
-                    <input type="text" class="inp-nota-gris" data-key="${claveFila}" value="Realizar inspección técnica para categorización en el semáforo de habitabilidad (CPH)." style="width:100%; padding:5px 8px; font-size:0.78rem;" />
+                    <input type="text" class="inp-nota-gris" data-key="${claveFila}" value="Realizar inspección técnica para categorización en el semáforo de habitabilidad." style="width:100%; padding:5px 8px; font-size:0.78rem;" />
                     <button type="button" class="btn-asignar-inst-gris"
                       data-key="${claveFila}"
                       data-obra="${it.obraId}"
@@ -434,7 +434,7 @@ function renderizarListadoGris() {
         return;
       }
 
-      alert(`Instrucción de inspección CPH asignada a ${supNombre}.`);
+      alert(`Instrucción de inspección de habitabilidad asignada a ${supNombre}.`);
       await cargarDatosSinEtiqueta();
     });
   });

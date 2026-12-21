@@ -45,9 +45,9 @@ const ROLES_ASIGNAR_SUPERVISOR_NUEVA = new Set([
 ]);
 
 const COLORES_ETIQUETA = {
-  ROJO: { fill: "#dc2626", stroke: "#7f1d1d", nombre: "Roja (CPH)" },
-  AMARILLO: { fill: "#eab308", stroke: "#854d0e", nombre: "Amarilla (CPH)" },
-  VERDE: { fill: "#16a34a", stroke: "#14532d", nombre: "Verde (CPH)" },
+  ROJO: { fill: "#dc2626", stroke: "#7f1d1d", nombre: "Roja" },
+  AMARILLO: { fill: "#eab308", stroke: "#854d0e", nombre: "Amarilla" },
+  VERDE: { fill: "#16a34a", stroke: "#14532d", nombre: "Verde" },
   BLANCA: { fill: "#ffffff", stroke: "#0f172a", nombre: "Blanca (Cert. FVR)" },
   GRIS: { fill: "#64748b", stroke: "#334155", nombre: "Gris (Sin etiqueta)" },
   NEGRO: { fill: "#0f172a", stroke: "#475569", nombre: "Negro" }
@@ -510,10 +510,10 @@ function urlImagenSegura(url) {
 
 function textoEmisorPorColor(color) {
   const c = String(color || "").toUpperCase().trim();
-  if (!c) return "Selecciona un color de etiqueta si ya posee evaluación (si queda vacío se registrará como GRIS · Pendiente CPH).";
+  if (!c) return "Selecciona un color de etiqueta si ya posee evaluación (si queda vacío se registrará como GRIS · Pendiente evaluación).";
   if (c === "BLANCA") return "Emisor: Fundación Venezuela Renace (Certificado de Habitabilidad — Viviendas Intervenidas)";
-  if (["ROJO", "AMARILLO", "VERDE"].includes(c)) return "Emisor: Comisión Presidencial de Habitabilidad (CPH)";
-  return "Sin etiqueta asignada — Pendiente evaluación por la Comisión Presidencial de Habitabilidad";
+  if (["ROJO", "AMARILLO", "VERDE"].includes(c)) return "Emisor: Comisión Presidencial de Habitabilidad";
+  return "Sin etiqueta asignada — Pendiente evaluación de habitabilidad";
 }
 
 function tienePermiso(clave) {
@@ -751,10 +751,10 @@ function actualizarSelectEtiquetas(selectId, incluirTodos = false) {
     incluirTodos
       ? `<option value="">Todos los Semáforos / Etiquetas</option>`
       : `<option value="">— Selecciona una etiqueta —</option>`,
-    `<option value="GRIS">GRIS — Sin etiqueta (Pendiente evaluación CPH)</option>`,
-    `<option value="ROJO">ROJA — Crítico / Daño severo (CPH)</option>`,
-    `<option value="AMARILLO">AMARILLA — Alerta / Daño moderado (CPH)</option>`,
-    `<option value="VERDE">VERDE — Habitable / Daño leve (CPH)</option>`,
+    `<option value="GRIS">GRIS — Sin etiqueta (Pendiente evaluación)</option>`,
+    `<option value="ROJO">ROJA — Crítico / Daño severo</option>`,
+    `<option value="AMARILLO">AMARILLA — Alerta / Daño moderado</option>`,
+    `<option value="VERDE">VERDE — Habitable / Daño leve</option>`,
     `<option value="BLANCA">BLANCA — Certificado de Habitabilidad FVR (Culminada y entregada)</option>`
   ];
   sel.innerHTML = opciones.join("");
@@ -2342,15 +2342,32 @@ function adaptarInterfazAjustesIntegrales() {
     const divCert = document.createElement("div");
     divCert.innerHTML = `
       <label for="newObraCertificado">N° de Certificado de Etiqueta (opcional)</label>
-      <input id="newObraCertificado" type="text" placeholder="Ej. CPH-2026-014 o FVR-HAB-009" style="width:100%;" />
+      <input id="newObraCertificado" type="text" placeholder="Ej. HAB-2026-014 o FVR-HAB-009" style="width:100%;" />
       <small id="newObraEmisorHint" style="display:block; margin-top:3px; color:var(--texto-suave);">${textoEmisorPorColor("")}</small>
     `;
+    const divFechaInsp = document.createElement("div");
+    divFechaInsp.innerHTML = `
+      <label for="newObraFechaInspeccion">Fecha de Inspección de Habitabilidad <span id="newObraFechaInspReq" style="color:#dc2626; display:none;">*</span></label>
+      <input id="newObraFechaInspeccion" type="date" style="width:100%;" />
+      <small style="display:block; margin-top:3px; color:var(--texto-suave);">Obligatoria al registrar un N° de Certificado.</small>
+    `;
     selNewSem.closest("div")?.insertAdjacentElement("afterend", divCert);
+    divCert.insertAdjacentElement("afterend", divFechaInsp);
 
     selNewSem.addEventListener("change", () => {
       const hint = document.getElementById("newObraEmisorHint");
       if (hint) hint.textContent = textoEmisorPorColor(selNewSem.value);
     });
+    const inpNewCert = document.getElementById("newObraCertificado");
+    const syncNewCertReq = () => {
+      const tiene = Boolean(inpNewCert?.value.trim());
+      const reqStar = document.getElementById("newObraFechaInspReq");
+      const inpF = document.getElementById("newObraFechaInspeccion");
+      if (reqStar) reqStar.style.display = tiene ? "inline" : "none";
+      if (inpF) inpF.required = tiene;
+    };
+    inpNewCert?.addEventListener("input", syncNewCertReq);
+    syncNewCertReq();
   }
 
   // 4. Tipo de Obra y Uso de Edificación en + Nueva Obra
@@ -2618,11 +2635,11 @@ function adaptarInterfazAjustesIntegrales() {
     ley.id = "leyendaEtiquetasMapa";
     ley.className = "leyenda-etiquetas-mapa";
     ley.innerHTML = `
-      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#dc2626;border-color:#7f1d1d;"></span><strong>Roja (CPH):</strong> Crítico</span>
-      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#eab308;border-color:#854d0e;"></span><strong>Amarilla (CPH):</strong> Alerta</span>
-      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#16a34a;border-color:#14532d;"></span><strong>Verde (CPH):</strong> Habitable</span>
+      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#dc2626;border-color:#7f1d1d;"></span><strong>Roja:</strong> Crítico</span>
+      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#eab308;border-color:#854d0e;"></span><strong>Amarilla:</strong> Alerta</span>
+      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#16a34a;border-color:#14532d;"></span><strong>Verde:</strong> Habitable</span>
       <span class="leyenda-etq-item"><span class="punto-etq" style="background:#ffffff;border-color:#0f172a;"></span><strong>Blanca (Cert. FVR):</strong> Culminada y entregada</span>
-      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#64748b;border-color:#334155;"></span><strong>Gris:</strong> Pendiente evaluación CPH</span>
+      <span class="leyenda-etq-item"><span class="punto-etq" style="background:#64748b;border-color:#334155;"></span><strong>Gris:</strong> Pendiente evaluación</span>
     `;
     const mapaDiv = document.getElementById("mapa");
     if (mapaDiv) {
@@ -2737,14 +2754,21 @@ function adaptarInterfazAjustesIntegrales() {
               <label for="editObraRef">Ubicación de Referencia</label>
               <input id="editObraRef" type="text" style="width:100%;" />
             </div>
-            <div>
-              <label for="editObraSemaforo">Etiqueta Principal de Habitabilidad</label>
-              <select id="editObraSemaforo" style="width:100%;"></select>
-            </div>
-            <div>
-              <label for="editObraCertificado">N° de Certificado de Etiqueta</label>
-              <input id="editObraCertificado" type="text" placeholder="Ej. CPH-2026-014 o FVR-HAB-009" style="width:100%;" />
-              <small id="editObraEmisorHint" style="display:block; margin-top:3px; color:var(--texto-suave);"></small>
+            <div style="grid-column: 1 / -1; display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; align-items:start;">
+              <div>
+                <label for="editObraSemaforo">Etiqueta Principal de Habitabilidad</label>
+                <select id="editObraSemaforo" style="width:100%;"></select>
+              </div>
+              <div>
+                <label for="editObraCertificado">N° de Certificado de Etiqueta</label>
+                <input id="editObraCertificado" type="text" placeholder="Ej. HAB-2026-014 o FVR-HAB-009" style="width:100%;" />
+                <small id="editObraEmisorHint" style="display:block; margin-top:3px; color:var(--texto-suave);"></small>
+              </div>
+              <div>
+                <label for="editObraFechaInspeccion">Fecha de Inspección de Habitabilidad <span id="editObraFechaInspReq" style="color:#dc2626; display:none;">*</span></label>
+                <input id="editObraFechaInspeccion" type="date" style="width:100%;" />
+                <small style="display:block; margin-top:3px; color:var(--texto-suave);">Obligatoria al registrar un N° de Certificado (base para edificios/casas).</small>
+              </div>
             </div>
             <div style="grid-column: 1 / -1; padding:9px 11px; border:1px dashed var(--borde); border-radius:8px; background:var(--superficie-suave);">
               <strong style="display:block; font-size:0.8rem; color:var(--primario); margin-bottom:5px;">Etiquetas Aplicables en Ficha (marca varias si la obra es mixta; Sin Inspección = GRIS)</strong>
@@ -2903,10 +2927,6 @@ function adaptarInterfazAjustesIntegrales() {
               <div>
                 <label for="editObraCondominio">Condominio / Junta de Condominio (si aplica)</label>
                 <input id="editObraCondominio" type="text" placeholder="Ej. Condominio Res. Terrazas del Aeropuerto" style="width:100%;" />
-              </div>
-              <div>
-                <label for="editObraFechaInspeccion">Fecha de Inspección de Habitabilidad (Base)</label>
-                <input id="editObraFechaInspeccion" type="date" style="width:100%;" />
               </div>
               <div>
                 <label for="editObraFamiliasEnViviendas">Familias en sus Viviendas (durante la intervención)</label>
@@ -3212,9 +3232,15 @@ function adaptarInterfazAjustesIntegrales() {
         ? (["NEGRO", "ROJO", "AMARILLO", "VERDE", "BLANCA", "GRIS"].find((k) => etqsMarcadas.includes(k)) || "GRIS")
         : (document.getElementById("editObraSemaforo").value || "GRIS");
       const certVal = document.getElementById("editObraCertificado").value.trim();
+      const fechaInspEditVal = document.getElementById("editObraFechaInspeccion")?.value.trim() || "";
       if (certVal && semVal === "GRIS") {
         alert("Ingresaste un N° de Certificado de Etiqueta. Selecciona el color correspondiente (Roja, Amarilla, Verde o Blanca) para actualizar el registro y el mapa automáticamente.");
         document.getElementById("editObraSemaforo")?.focus();
+        return;
+      }
+      if (certVal && !fechaInspEditVal) {
+        alert("Ingresaste un N° de Certificado de Etiqueta. Debes indicar también la Fecha de Inspección de Habitabilidad correspondiente.");
+        document.getElementById("editObraFechaInspeccion")?.focus();
         return;
       }
 
@@ -3399,7 +3425,20 @@ function poblarFormularioEditarObra(o) {
   document.querySelectorAll("#editObraEtiquetasChecks .chk-edit-etq").forEach((c) => {
     c.checked = etqsLista.includes(c.value);
   });
-  document.getElementById("editObraCertificado").value = o.numeroCertificadoEtiqueta || "";
+  const inpEditCertEl = document.getElementById("editObraCertificado");
+  inpEditCertEl.value = o.numeroCertificadoEtiqueta || "";
+  const syncEditCertReq = () => {
+    const tiene = Boolean(inpEditCertEl?.value.trim());
+    const reqStar = document.getElementById("editObraFechaInspReq");
+    const inpF = document.getElementById("editObraFechaInspeccion");
+    if (reqStar) reqStar.style.display = tiene ? "inline" : "none";
+    if (inpF) inpF.required = tiene;
+  };
+  if (!inpEditCertEl.dataset.boundFechaReq) {
+    inpEditCertEl.dataset.boundFechaReq = "1";
+    inpEditCertEl.addEventListener("input", syncEditCertReq);
+  }
+  syncEditCertReq();
   document.getElementById("editObraEmisorHint").textContent = textoEmisorPorColor(clsSem);
 
   const rolEd = String(window.FVR_AUTH?.rolEfectivo || "").toUpperCase();
@@ -4306,7 +4345,7 @@ function renderizarResumenMapaInicio() {
   if (tienePermiso("sin_etiqueta")) {
     tarjetasRol.push(`
       <div class="kpi-box" style="border-top-color:#64748b;">
-        <small>Sin Etiqueta (Gris · CPH)</small>
+        <small>Sin Etiqueta (Gris)</small>
         <div><strong>${sinEtiquetaGris}</strong><small style="text-transform:none;">Pendientes de evaluación</small></div>
       </div>
     `);
@@ -5215,9 +5254,15 @@ function inicializarEventos() {
 
     const semVal = document.getElementById("newObraSemaforo").value || "GRIS";
     const certVal = document.getElementById("newObraCertificado")?.value.trim() || "";
+    const fechaInspNuevaVal = document.getElementById("newObraFechaInspeccion")?.value.trim() || "";
     if (certVal && semVal === "GRIS") {
       alert("Ingresaste un N° de Certificado de Etiqueta. Selecciona el color correspondiente (Roja, Amarilla, Verde o Blanca).");
       document.getElementById("newObraSemaforo")?.focus();
+      return;
+    }
+    if (certVal && !fechaInspNuevaVal) {
+      alert("Ingresaste un N° de Certificado de Etiqueta. Debes indicar también la Fecha de Inspección de Habitabilidad correspondiente.");
+      document.getElementById("newObraFechaInspeccion")?.focus();
       return;
     }
 
@@ -5237,6 +5282,7 @@ function inicializarEventos() {
       estado_obra: document.getElementById("newObraEstadoObra")?.value || null,
       semaforo: semVal,
       numero_certificado_etiqueta: certVal || null,
+      fecha_inspeccion_habitabilidad: fechaInspNuevaVal || null,
       evaluacion_texto: document.getElementById("newObraEvaluacion").value,
       fecha_inicio: document.getElementById("newObraInicio").value || null,
       fecha_culminacion: document.getElementById("newObraCulminacion").value || null,

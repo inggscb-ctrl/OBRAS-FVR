@@ -394,7 +394,7 @@ function renderTarjetaEtiquetaHabitabilidad(clave) {
     return `
       <div class="fe-etq-item">
         <div class="fe-etq-img-wrap">
-          <img src="${imgSrc}" alt="Etiqueta CPH ${escaparHtml(cfg.titulo)} — ${escaparHtml(cfg.sub)}" class="fe-etq-img fe-img-zoom" onerror="this.parentElement.style.display='none'; if(this.parentElement.nextElementSibling) this.parentElement.nextElementSibling.style.display='block';" />
+          <img src="${imgSrc}" alt="Etiqueta de Habitabilidad ${escaparHtml(cfg.titulo)} — ${escaparHtml(cfg.sub)}" class="fe-etq-img fe-img-zoom" onerror="this.parentElement.style.display='none'; if(this.parentElement.nextElementSibling) this.parentElement.nextElementSibling.style.display='block';" />
         </div>
         <div class="fe-etq-card" style="display:none; background:${cfg.bg}; color:${cfg.fg}; border-color:${cfg.border};">
           <div class="fe-etq-tit">${escaparHtml(cfg.titulo)}</div>

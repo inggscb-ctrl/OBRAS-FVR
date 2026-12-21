@@ -5,10 +5,10 @@ import { VE_ESTADOS_ETIQUETAS, normalizarEstadoVE } from "./ve-geo.js";
 
 const COLORES_ETQ_SALA = {
   BLANCA: { label: "Blanca · Cert. FVR", fill: "#e2e8f0", stroke: "#0f2c59", pillBg: "#f8fafc", pillText: "#0f2c59" },
-  VERDE: { label: "Verde · Habitable (CPH)", fill: "#16a34a", stroke: "#14532d", pillBg: "#dcfce7", pillText: "#166534" },
-  AMARILLO: { label: "Amarilla · Alerta (CPH)", fill: "#eab308", stroke: "#854d0e", pillBg: "#fef9c3", pillText: "#854d0e" },
-  ROJO: { label: "Roja · Crítico (CPH)", fill: "#dc2626", stroke: "#7f1d1d", pillBg: "#fee2e2", pillText: "#991b1b" },
-  GRIS: { label: "Gris · Pendiente CPH", fill: "#64748b", stroke: "#334155", pillBg: "#f1f5f9", pillText: "#475569" }
+  VERDE: { label: "Verde · Habitable", fill: "#16a34a", stroke: "#14532d", pillBg: "#dcfce7", pillText: "#166534" },
+  AMARILLO: { label: "Amarilla · Alerta", fill: "#eab308", stroke: "#854d0e", pillBg: "#fef9c3", pillText: "#854d0e" },
+  ROJO: { label: "Roja · Crítico", fill: "#dc2626", stroke: "#7f1d1d", pillBg: "#fee2e2", pillText: "#991b1b" },
+  GRIS: { label: "Gris · Pendiente", fill: "#64748b", stroke: "#334155", pillBg: "#f1f5f9", pillText: "#475569" }
 };
 
 let dominioSalaActivo = "contratadas"; // "contratadas" | "entes" | "consolidado"
@@ -768,10 +768,10 @@ function crearInterfazSalaSituacional() {
             <select id="salaFiltroEtiqueta" aria-label="Filtrar Sala Situacional por Etiqueta">
               <option value="">Todas las Etiquetas</option>
               <option value="BLANCA">Blanca — Cert. Habitabilidad FVR</option>
-              <option value="VERDE">Verde — Habitable (CPH)</option>
-              <option value="AMARILLO">Amarilla — Alerta (CPH)</option>
-              <option value="ROJO">Roja — Crítico (CPH)</option>
-              <option value="GRIS">Gris — Pendiente CPH</option>
+              <option value="VERDE">Verde — Habitable</option>
+              <option value="AMARILLO">Amarilla — Alerta</option>
+              <option value="ROJO">Roja — Crítico</option>
+              <option value="GRIS">Gris — Pendiente</option>
             </select>
             <button type="button" id="btnSalaLimpiarFiltros" class="secundario oculto" style="padding:5px 10px; font-size:0.78rem;">Ver Todo el País</button>
           </div>
@@ -811,7 +811,7 @@ function crearInterfazSalaSituacional() {
             <div class="sala-bloque">
               <div class="sala-bloque-hdr">
                 <div>
-                  <h4>Semáforo de Habitabilidad (CPH / FVR)</h4>
+                  <h4>Semáforo de Habitabilidad</h4>
                   <small style="color:var(--texto-suave); font-size:0.75rem;">Haz clic en cualquier color para filtrar toda la sala</small>
                 </div>
                 <div class="sala-pill-toggle-wrap no-print-sala">

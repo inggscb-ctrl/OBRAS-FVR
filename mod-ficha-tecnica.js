@@ -7,12 +7,12 @@ let filtroColorEtq = "TODAS"; // "TODAS" | "ROJO" | "AMARILLO" | "VERDE" | "BLAN
 let extrasTecnicaCache = new Map();
 
 const ETIQ_META = {
-  ROJO: { nombre: "ROJA", desc: "Crítico / Daño severo", emisor: "CPH", bg: "#fee2e2", fg: "#991b1b", dot: "#dc2626", border: "#dc2626", img: "./etiq-cph-roja.png?v=cph2" },
-  AMARILLO: { nombre: "AMARILLA", desc: "Alerta / Daño moderado", emisor: "CPH", bg: "#fef9c3", fg: "#854d0e", dot: "#eab308", border: "#eab308", img: "./etiq-cph-amarilla.png?v=cph2" },
-  VERDE: { nombre: "VERDE", desc: "Habitable / Acceso permitido", emisor: "CPH", bg: "#dcfce7", fg: "#166534", dot: "#16a34a", border: "#16a34a", img: "./etiq-cph-verde.png?v=cph2" },
+  ROJO: { nombre: "ROJA", desc: "Crítico / Daño severo", emisor: "", bg: "#fee2e2", fg: "#991b1b", dot: "#dc2626", border: "#dc2626", img: "./etiq-cph-roja.png?v=cph2" },
+  AMARILLO: { nombre: "AMARILLA", desc: "Alerta / Daño moderado", emisor: "", bg: "#fef9c3", fg: "#854d0e", dot: "#eab308", border: "#eab308", img: "./etiq-cph-amarilla.png?v=cph2" },
+  VERDE: { nombre: "VERDE", desc: "Habitable / Acceso permitido", emisor: "", bg: "#dcfce7", fg: "#166534", dot: "#16a34a", border: "#16a34a", img: "./etiq-cph-verde.png?v=cph2" },
   BLANCA: { nombre: "CERT. BLANCA", desc: "Cert. Habitabilidad FVR", emisor: "FVR", bg: "#ffffff", fg: "#0f2c59", dot: "#ffffff", border: "#0f2c59", img: "./cert-habitabilidad-blanca.jpg?v=cph3" },
-  GRIS: { nombre: "GRIS", desc: "Pendiente evaluación CPH", emisor: "Pend. CPH", bg: "#f1f5f9", fg: "#334155", dot: "#64748b", border: "#64748b", img: "" },
-  NEGRO: { nombre: "NEGRO", desc: "Colapso / Demolición", emisor: "CPH", bg: "#1e293b", fg: "#f8fafc", dot: "#0f172a", border: "#0f172a", img: "" }
+  GRIS: { nombre: "GRIS", desc: "Pendiente evaluación", emisor: "", bg: "#f1f5f9", fg: "#334155", dot: "#64748b", border: "#64748b", img: "" },
+  NEGRO: { nombre: "NEGRO", desc: "Colapso / Demolición", emisor: "", bg: "#1e293b", fg: "#f8fafc", dot: "#0f172a", border: "#0f172a", img: "" }
 };
 
 const ESTATUS_MAP = {
@@ -918,7 +918,7 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
                 : [normEtqClave(o.etiquetaClase)];
               const imgsCph = listaEtqFt
                 .filter((k) => k !== "BLANCA" && ETIQ_META[k]?.img)
-                .map((k) => `<img src="${ETIQ_META[k].img}" alt="Diagnóstico CPH ${escaparHtml(ETIQ_META[k].nombre)}" class="ft-banner-etq-img ft-img-zoom" onerror="this.style.display='none'" />`);
+                .map((k) => `<img src="${ETIQ_META[k].img}" alt="Etiqueta de Habitabilidad ${escaparHtml(ETIQ_META[k].nombre)}" class="ft-banner-etq-img ft-img-zoom" onerror="this.style.display='none'" />`);
               const certHtml = obraConCertificado
                 ? `${imgsCph.length ? `<span class="ft-cert-flecha" aria-hidden="true">→</span>` : ""}<img src="./cert-habitabilidad-blanca.jpg?v=cph3" alt="Certificado de Habitabilidad — ${escaparHtml(o.nombre)}" class="ft-banner-etq-img ft-img-zoom" onerror="this.style.display='none'" />`
                 : "";
@@ -1031,10 +1031,10 @@ export async function renderizarFichaTecnicaIntegral(obra = null, { forzarRecarg
                 <div class="ft-etq-stat ${activa ? "activa" : ""}" data-ft-color="${k}" style="background:${em.bg}; color:${em.fg}; border-color:${em.border};" title="Haz clic para filtrar el desglose por etiqueta ${em.nombre}">
                   <div class="ft-etq-stat-top">
                     <div>
-                      <small><span class="ft-etq-dot" style="display:inline-block; background:${em.dot}; border-color:${em.border}; margin-right:4px; vertical-align:middle;"></span>${em.nombre} (${em.emisor})</small>
+                      <small><span class="ft-etq-dot" style="display:inline-block; background:${em.dot}; border-color:${em.border}; margin-right:4px; vertical-align:middle;"></span>${em.nombre}${em.emisor ? ` (${em.emisor})` : ""}</small>
                       <strong style="display:block; margin-top:2px;">${fmtNum(totStruct)} <span style="font-size:0.72rem; font-weight:700;">edif./casas</span></strong>
                     </div>
-                    ${em.img ? `<img src="${em.img}" alt="Etiqueta CPH ${em.nombre}" class="ft-etq-mini-img" onerror="this.style.display='none'" />` : ""}
+                    ${em.img ? `<img src="${em.img}" alt="Etiqueta ${em.nombre}" class="ft-etq-mini-img" onerror="this.style.display='none'" />` : ""}
                   </div>
                   <span>${fmtNum(cnt.vivs)} viviendas · ${em.desc}</span>
                 </div>

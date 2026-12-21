@@ -37,7 +37,7 @@ function textoEmisorBloque(color) {
   const c = String(color || "").toUpperCase().trim();
   if (!c) return "Selecciona una etiqueta de habitabilidad para ver su emisor correspondiente.";
   if (c === "BLANCA") return "Emisor: Fundación Venezuela Renace (Certificado de Habitabilidad — Viviendas Intervenidas)";
-  if (["ROJO", "AMARILLO", "VERDE"].includes(c)) return "Emisor: Comisión Presidencial de Habitabilidad (CPH)";
+  if (["ROJO", "AMARILLO", "VERDE"].includes(c)) return "Emisor: Comisión Presidencial de Habitabilidad";
   return "Sin etiqueta — Pendiente evaluación por la Comisión Presidencial de Habitabilidad";
 }
 
@@ -519,21 +519,22 @@ function crearInterfazBloques() {
               <label for="blqEtiqueta">Etiqueta de Habitabilidad *</label>
               <select id="blqEtiqueta" required style="width:100%;">
                 <option value="">— Selecciona etiqueta de habitabilidad —</option>
-                <option value="GRIS">GRIS — Sin etiqueta (Pendiente evaluación CPH)</option>
-                <option value="ROJO">ROJA — Crítico / Daño severo (CPH)</option>
-                <option value="AMARILLO">AMARILLA — Alerta / Daño moderado (CPH)</option>
-                <option value="VERDE">VERDE — Habitable / Daño leve (CPH)</option>
+                <option value="GRIS">GRIS — Sin etiqueta (Pendiente evaluación)</option>
+                <option value="ROJO">ROJA — Crítico / Daño severo</option>
+                <option value="AMARILLO">AMARILLA — Alerta / Daño moderado</option>
+                <option value="VERDE">VERDE — Habitable / Daño leve</option>
                 <option value="BLANCA">BLANCA — Certificado de Habitabilidad FVR (Culminada y entregada)</option>
               </select>
             </div>
             <div>
               <label for="blqCertificado">N° de Certificado de Etiqueta</label>
-              <input id="blqCertificado" type="text" placeholder="Ej. CPH-2026-014 o FVR-HAB-009" style="width:100%;" />
+              <input id="blqCertificado" type="text" placeholder="Ej. HAB-2026-014 o FVR-HAB-009" style="width:100%;" />
               <small id="blqEmisorHint" style="display:block; margin-top:3px; color:var(--texto-suave);">${textoEmisorBloque("")}</small>
             </div>
             <div>
-              <label for="blqFechaInspeccion">Fecha de Inspección de Habitabilidad</label>
+              <label for="blqFechaInspeccion">Fecha de Inspección de Habitabilidad <span id="blqFechaInspReq" style="color:#dc2626; display:none;">*</span></label>
               <input id="blqFechaInspeccion" type="date" style="width:100%;" />
+              <small style="display:block; margin-top:3px; color:var(--texto-suave);">Obligatoria al registrar un N° de Certificado.</small>
             </div>
             <div id="wrapBlqModulos">
               <label for="blqModulos">Cantidad de Módulos del Edificio (opcional)</label>
@@ -757,6 +758,13 @@ function crearInterfazBloques() {
 
     document.getElementById("btnCancelarEdicionBloque").addEventListener("click", () => limpiarFormularioBloque());
     document.getElementById("blqTipoUnidad").addEventListener("change", actualizarEtiquetasTipoUnidad);
+    document.getElementById("blqCertificado")?.addEventListener("input", (ev) => {
+      const tiene = Boolean(ev.target.value.trim());
+      const reqStar = document.getElementById("blqFechaInspReq");
+      const inpF = document.getElementById("blqFechaInspeccion");
+      if (reqStar) reqStar.style.display = tiene ? "inline" : "none";
+      if (inpF) inpF.required = tiene;
+    });
     document.getElementById("blqEtiqueta").addEventListener("change", (ev) => {
       const hint = document.getElementById("blqEmisorHint");
       if (hint) hint.textContent = textoEmisorBloque(ev.target.value);
@@ -821,6 +829,10 @@ function limpiarFormularioBloque() {
   if (selEtq) selEtq.value = "";
   const hint = document.getElementById("blqEmisorHint");
   if (hint) hint.textContent = textoEmisorBloque("");
+  const reqStarBlq = document.getElementById("blqFechaInspReq");
+  const inpFBlq = document.getElementById("blqFechaInspeccion");
+  if (reqStarBlq) reqStarBlq.style.display = "none";
+  if (inpFBlq) inpFBlq.required = false;
   document.getElementById("wrapMapaBloque")?.classList.add("oculto");
   actualizarEtiquetasTipoUnidad();
   recalcularCamposUnidades();
@@ -1033,7 +1045,7 @@ async function cargarBloquesDeObraActual() {
       const etq = claseEtiqueta(b.etiqueta_habitabilidad);
       const tipo = escaparHtml(b.tipo_unidad || "Edificio");
       const cert = String(b.numero_certificado || "").trim();
-      const emisor = etq === "BLANCA" ? "FVR" : etq === "GRIS" ? "Pend. CPH" : "CPH";
+      const emisor = etq === "BLANCA" ? "FVR" : etq === "GRIS" ? "Pendiente" : "Habitabilidad";
       const nMod = enteroPositivo(b.n_modulos);
       const tot = enteroPositivo(b.unidades_total);
       const ejec = enteroPositivo(b.unidades_en_ejecucion);
@@ -1158,7 +1170,13 @@ function cargarItemBloqueEnFormulario(id, { hacerScroll = true } = {}) {
   document.getElementById("blqNombre").value = item.bloque || "";
   const clsEtq = claseEtiqueta(item.etiqueta_habitabilidad);
   document.getElementById("blqEtiqueta").value = clsEtq;
-  document.getElementById("blqCertificado").value = item.numero_certificado || "";
+  const inpBlqCertEl = document.getElementById("blqCertificado");
+  inpBlqCertEl.value = item.numero_certificado || "";
+  const tieneCertBlq = Boolean(inpBlqCertEl.value.trim());
+  const reqStarEdBlq = document.getElementById("blqFechaInspReq");
+  const inpFEdBlq = document.getElementById("blqFechaInspeccion");
+  if (reqStarEdBlq) reqStarEdBlq.style.display = tieneCertBlq ? "inline" : "none";
+  if (inpFEdBlq) inpFEdBlq.required = tieneCertBlq;
   document.getElementById("blqEmisorHint").textContent = textoEmisorBloque(clsEtq);
   document.getElementById("blqModulos").value = enteroPositivo(item.n_modulos);
   document.getElementById("blqAvance").value = item.avance_fisico_bloque || "";
@@ -1395,9 +1413,15 @@ async function guardarBloqueFormulario(e) {
     return;
   }
   const certVal = document.getElementById("blqCertificado").value.trim();
+  const fechaInspBlqVal = document.getElementById("blqFechaInspeccion")?.value.trim() || "";
   if (certVal && etqVal === "GRIS") {
     alert("Ingresaste un N° de Certificado de Etiqueta. Selecciona el color correspondiente (Roja, Amarilla, Verde o Blanca) para actualizar automáticamente el registro y el mapa.");
     document.getElementById("blqEtiqueta")?.focus();
+    return;
+  }
+  if (certVal && !fechaInspBlqVal) {
+    alert("Ingresaste un N° de Certificado de Etiqueta. Debes indicar también la Fecha de Inspección de Habitabilidad correspondiente.");
+    document.getElementById("blqFechaInspeccion")?.focus();
     return;
   }
 
