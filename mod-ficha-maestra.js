@@ -119,6 +119,89 @@ const ETIQUETAS_CPH_IMG_FM = {
 };
 const CERT_HABITABILIDAD_IMG_FM = "./cert-habitabilidad-blanca.jpg?v=cph3";
 
+// Íconos SVG minimalistas sin fondo (estilo Plan Venezuela Renace)
+const FM_SVG_ICONS = {
+  calendario: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><rect x="7" y="13" width="2" height="2" fill="currentColor" stroke="none"/><rect x="11" y="13" width="2" height="2" fill="currentColor" stroke="none"/><rect x="15" y="13" width="2" height="2" fill="currentColor" stroke="none"/><rect x="7" y="17" width="2" height="2" fill="currentColor" stroke="none"/><rect x="11" y="17" width="2" height="2" fill="currentColor" stroke="none"/></svg>`,
+  pin: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>`,
+  meta_total: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3L2 11.2l1.4 1.7L5 11.6V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1v-8.4l1.6 1.3L22 11.2 12 3z"/></svg>`,
+  meta_intervenir: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M9 21V4"/><path d="M4 21h7"/><path d="M3 7h18"/><path d="M6 4l13 3"/><path d="M17 7v5"/><path d="M15 12h4v3h-4z"/><line x1="6" y1="11" x2="9" y2="11"/><line x1="6" y1="15" x2="9" y2="15"/></svg>`,
+  meta_ejecucion: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/><path d="M4 4l5 5"/><path d="M15 15l5 5"/></svg>`,
+  meta_culminadas: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm-1.1 14.2L6.7 12l1.4-1.4 2.8 2.8 5.6-5.6L17.9 9.2z"/></svg>`,
+  barras: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="13" width="4" height="8" rx="1"/><rect x="10" y="8" width="4" height="13" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>`,
+  camara: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3L7.17 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.17L15 3H9zm3 14a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/><circle cx="12" cy="12.5" r="2.4"/></svg>`,
+  ESTUDIOS: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>`,
+  ARQUITECTURA: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><line x1="9" y1="7" x2="9.01" y2="7"/><line x1="15" y1="7" x2="15.01" y2="7"/><line x1="9" y1="11" x2="9.01" y2="11"/><line x1="15" y1="11" x2="15.01" y2="11"/><path d="M9 21v-5h6v5"/></svg>`,
+  ESTRUCTURA: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 20V5"/><path d="M18 20V5"/><path d="M4 8h16"/><path d="M4 14h16"/><path d="M12 8v12"/></svg>`,
+  INSTALACIONES: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+  EXTERIORES: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-8"/><path d="M12 14a5 5 0 0 0 5-5c0-2.8-2.2-5-5-5S7 6.2 7 9a5 5 0 0 0 5 5z"/><path d="M3 22h18"/></svg>`,
+  EXTRA: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+  familias: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7" cy="6.5" r="2.2"/><path d="M3.5 14c0-2 1.6-3.5 3.5-3.5s3.5 1.5 3.5 3.5v4.5h-2V14h-3v4.5h-2V14z"/><circle cx="17" cy="6.5" r="2.2"/><path d="M13.5 14c0-2 1.6-3.5 3.5-3.5s3.5 1.5 3.5 3.5v4.5h-2V14h-3v4.5h-2V14z"/><circle cx="12" cy="10.2" r="1.7"/><path d="M9.6 15.5c0-1.4 1.1-2.5 2.4-2.5s2.4 1.1 2.4 2.5v3h-4.8v-3z"/></svg>`,
+  habitantes: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6.5 18.5c0-3 2.5-5.2 5.5-5.2s5.5 2.2 5.5 5.2V20h-11v-1.5z"/><circle cx="5.5" cy="9.5" r="2.1"/><path d="M1.5 18.5c0-2 1.6-3.5 3.6-3.5.7 0 1.4.2 1.9.5-.8 1-1.3 2.2-1.3 3.5V20H1.5v-1.5z"/><circle cx="18.5" cy="9.5" r="2.1"/><path d="M22.5 18.5c0-2-1.6-3.5-3.6-3.5-.7 0-1.4.2-1.9.5.8 1 1.3 2.2 1.3 3.5V20h4.2v-1.5z"/></svg>`,
+  trabajadores: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v1h12V9a6 6 0 0 0-6-6zm-1-1h2v3h-2V2z"/><rect x="4" y="10" width="16" height="2" rx="1"/><path d="M8.5 13.2a3.5 3.5 0 0 0 7 0h-7z"/><path d="M5 20.5c0-2.6 3.1-4.5 7-4.5s7 1.9 7 4.5V21H5v-.5z"/></svg>`
+};
+
+function iconoMetaPorIndice(idx) {
+  return [FM_SVG_ICONS.meta_total, FM_SVG_ICONS.meta_intervenir, FM_SVG_ICONS.meta_ejecucion, FM_SVG_ICONS.meta_culminadas][idx] || FM_SVG_ICONS.meta_total;
+}
+
+function iconoComponenteFM(clave) {
+  const k = String(clave || "").toUpperCase();
+  return FM_SVG_ICONS[k] || FM_SVG_ICONS.EXTRA;
+}
+
+function extraerUrbanismoYUbicacionFM(obra, bloqueSelObj = null) {
+  const nomCompleto = String(obra?.nombre || "").trim();
+  const muniPar = String(obra?.ubicacion?.municipioParroquia || "").trim();
+  const ref = String(obra?.ubicacion?.referencia || "").trim();
+
+  // Separar el nombre puro del urbanismo/obra cuando el nombre incluye ", SECTOR ...", ", PARROQUIA ...", ", MUNICIPIO ...", etc.
+  let tituloUrbanismo = nomCompleto;
+  let ubicacionExtraida = "";
+  const partes = nomCompleto.split(/\s*,\s*/).filter(Boolean);
+  if (partes.length > 1) {
+    const idxUbi = partes.findIndex((p, i) =>
+      i > 0 && /^(sector|parroquia|municipio|edo\.?|estado|av\.?|avenida|calle|caracas|frente|detr[aá]s|al lado|zona|v[ií]a)\b/i.test(p)
+    );
+    if (idxUbi > 0) {
+      tituloUrbanismo = partes.slice(0, idxUbi).join(", ");
+      ubicacionExtraida = partes.slice(idxUbi).join(", ");
+    }
+  }
+  if (bloqueSelObj?.bloque) {
+    tituloUrbanismo = `${tituloUrbanismo} — ${bloqueSelObj.bloque}`;
+  }
+
+  // Construir línea de ubicación con sector + parroquia/municipio sin duplicar fragmentos
+  const segmentosUbi = [];
+  const agregarSeg = (txt) => {
+    const s = String(txt || "").replace(/^\s*[-·—]+\s*|\s*[-·—]+\s*$/g, "").trim();
+    if (!s || s === "—") return;
+    const low = s.toLowerCase();
+    const lowTit = tituloUrbanismo.toLowerCase();
+    if (low === lowTit) return;
+    // Evitar repetir texto ya incluido
+    if (segmentosUbi.some((prev) => prev.toLowerCase().includes(low))) return;
+    segmentosUbi.push(s);
+  };
+
+  agregarSeg(ubicacionExtraida);
+  if (ref && ref.toLowerCase() !== nomCompleto.toLowerCase()) {
+    // Si la referencia empieza con el mismo nombre del urbanismo, tomar solo lo que sigue (ej. sector)
+    const refLimpia = ref.replace(new RegExp(`^${tituloUrbanismo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[,·-]*\\s*`, "i"), "").trim();
+    agregarSeg(refLimpia);
+  }
+  if (muniPar && muniPar !== "—") {
+    const subMuni = muniPar.split(/\s*[\/,]\s*/).filter(Boolean);
+    const faltantes = subMuni.filter((p) => !segmentosUbi.join(" ").toLowerCase().includes(p.toLowerCase()));
+    if (faltantes.length) agregarSeg(faltantes.join(", "));
+  }
+
+  return {
+    titulo: tituloUrbanismo || nomCompleto || "OBRA",
+    ubicacion: segmentosUbi.join(" · ") || muniPar || "—"
+  };
+}
+
 function evaluarEstadoCertificadoFM(obra, bloqueSelObj, avanceMostrado) {
   const est = String(obra?.estatus || "").toLowerCase();
   const tieneFechaEntrega = Boolean(
@@ -498,20 +581,46 @@ async function guardarConfigObraEnDb(obraId, cfgObj) {
 
 function inyectarEstilosFichaMaestra() {
   if (document.getElementById("estilosFichaMaestraFVR")) return;
+
+  // Cargar Georama desde Google Fonts como respaldo adicional a la fuente local incluida
+  if (!document.getElementById("fvrFuenteGeoramaLink")) {
+    const lnkG = document.createElement("link");
+    lnkG.id = "fvrFuenteGeoramaLink";
+    lnkG.rel = "stylesheet";
+    lnkG.href = "https://fonts.googleapis.com/css2?family=Georama:wght@400;500;600;700;800;900&display=swap";
+    document.head.appendChild(lnkG);
+  }
+
   const st = document.createElement("style");
   st.id = "estilosFichaMaestraFVR";
   st.textContent = `
+    @font-face {
+      font-family: "Karvest";
+      src: url("./Karvest-Black.otf") format("opentype");
+      font-weight: 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Georama";
+      src: url("./Georama-VariableFont_wdth,wght.ttf") format("truetype");
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
     #fichaEjecutiva.ficha-maestra-activa:not(.oculto) {
       display: block !important;
       padding: 0 !important;
       overflow: hidden;
       border: 1px solid #cbd5e1;
+      border-radius: 12px;
       background: #ffffff;
     }
     .fm-toolbar {
       padding: 10px 14px;
-      background: #f1f5f9;
-      border-bottom: 1px solid #cbd5e1;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -519,70 +628,155 @@ function inyectarEstilosFichaMaestra() {
       gap: 10px;
       font-size: 0.78rem;
     }
-    .fm-toggles-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .fm-toggle-pill {
-      display: inline-flex !important;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 8px;
-      border-radius: 999px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      font-size: 0.74rem !important;
-      font-weight: 700 !important;
-      color: #0f2c59 !important;
-      cursor: pointer;
-      margin: 0 !important;
-    }
-    .fm-toggle-pill input { width: 14px; height: 14px; margin: 0; }
 
+    /* =========================================================================
+       FICHA EJECUTIVA 16:9 — IDENTIDAD OFICIAL PLAN VENEZUELA RENACE
+       Paleta oficial: #024282 · #0078C9 · #59B8E2 · #FFB41D · #FFFFFF
+       Tipografías oficiales: Karvest Black + Georama
+       ========================================================================= */
     .fm-lamina {
       display: grid;
-      grid-template-columns: 270px 1fr;
-      min-height: 580px;
-      background: #f8fafc;
+      grid-template-columns: 256px 1fr;
+      grid-template-rows: auto 1fr;
+      background: #f4f7fa;
       color: #0f172a;
-      font-family: inherit;
+      font-family: "Georama", "Inter", system-ui, -apple-system, sans-serif;
     }
 
+    /* FILA SUPERIOR ALINEADA: ESTADO (BLANCO) + PLAN VENEZUELA RENACE + FECHAS */
+    .fm-top-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 256px 1fr;
+      border-bottom: 3.5px solid #FFB41D;
+    }
+    .fm-top-estado {
+      background: #ffffff;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-right: 1px solid #e2e8f0;
+    }
+    .fm-side-estado {
+      font-family: "Karvest", "Georama", sans-serif;
+      font-size: 1.48rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: #024282;
+      line-height: 1.05;
+      text-transform: uppercase;
+    }
+    .fm-side-sub {
+      font-family: "Georama", sans-serif;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #024282;
+      letter-spacing: 0.55px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .fm-top-brand {
+      background-color: #024282;
+      background-image:
+        url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgMzAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIj48ZyBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDYiPjxwb2x5Z29uIHBvaW50cz0iNDAwLDMwMCAwLDAgMTEwLDAiLz48cG9seWdvbiBwb2ludHM9IjQwMCwzMDAgMTg1LDAgMjc1LDAiLz48cG9seWdvbiBwb2ludHM9IjQwMCwzMDAgMzU1LDAgNDQ1LDAiLz48cG9seWdvbiBwb2ludHM9IjQwMCwzMDAgNTI1LDAgNjE1LDAiLz48cG9seWdvbiBwb2ludHM9IjQwMCwzMDAgNjkwLDAgODAwLDAiLz48L2c+PC9zdmc+"),
+        linear-gradient(100deg, #024282 0%, #0066B3 52%, #0078C9 82%, #1E9AD6 100%);
+      background-size: 100% 100%, 100% 100%;
+      color: #ffffff;
+      padding: 11px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .fm-top-brand-titles h1 {
+      margin: 0;
+      font-family: "Karvest", "Georama", sans-serif;
+      font-size: 1.72rem;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #ffffff;
+      line-height: 1.02;
+    }
+    .fm-top-brand-titles small {
+      display: block;
+      font-family: "Georama", sans-serif;
+      font-size: 0.84rem;
+      font-weight: 500;
+      letter-spacing: 0.65px;
+      color: #c5e8fa;
+      margin-top: 3px;
+      text-transform: uppercase;
+    }
+
+    .fm-fechas-strip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .fm-fecha-sep {
+      width: 1px;
+      height: 30px;
+      background: rgba(255, 255, 255, 0.45);
+      flex-shrink: 0;
+    }
+    .fm-fecha-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #ffffff;
+    }
+    .fm-fecha-item svg {
+      width: 24px;
+      height: 24px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .fm-fecha-item small {
+      display: block;
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.45px;
+      color: #dbeafe;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .fm-fecha-item strong {
+      display: block;
+      font-family: "Georama", sans-serif;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.35px;
+      line-height: 1.15;
+    }
+
+    /* COLUMNA IZQUIERDA (SIDEBAR OFICIAL AZUL CON RAYOS SUTILES) */
     .fm-sidebar {
-      background: linear-gradient(180deg, #0b2247 0%, #102d5c 62%, #071731 100%);
+      background-color: #024282;
+      background-image:
+        url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgMzAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIj48ZyBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDYiPjxwb2x5Z29uIHBvaW50cz0iNDAwLDMwMCAwLDAgMTEwLDAiLz48cG9seWdvbiBwb2ludHM9IjQwMCwzMDAgMTg1LDAgMjc1LDAiLz48cG9seWdvbiBwb2ludHM9IjQwMCwzMDAgMzU1LDAgNDQ1LDAiLz48cG9seWdvbiBwb2ludHM9IjQwMCwzMDAgNTI1LDAgNjE1LDAiLz48cG9seWdvbiBwb2ludHM9IjQwMCwzMDAgNjkwLDAgODAwLDAiLz48L2c+PC9zdmc+"),
+        linear-gradient(180deg, #024282 0%, #015593 52%, #023E78 100%);
+      background-size: 240% 45%, 100% 100%;
+      background-position: center bottom, center;
+      background-repeat: no-repeat;
       color: #ffffff;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      border-right: 3px solid #d4a017;
-    }
-
-    .fm-side-top {
-      padding: 12px 14px 10px;
-      border-bottom: 2px solid #eab308;
-    }
-    .fm-side-estado {
-      font-size: 0.92rem;
-      font-weight: 900;
-      letter-spacing: 0.5px;
-      color: #ffffff;
-      text-transform: uppercase;
-    }
-    .fm-side-sub {
-      font-size: 0.72rem;
-      color: #fde68a;
-      font-weight: 700;
-      letter-spacing: 0.6px;
+      padding: 12px 13px 10px;
+      gap: 10px;
     }
 
     .fm-fachada-box {
       position: relative;
-      height: 225px;
+      height: 158px;
+      border-radius: 8px;
       background: #0f172a;
       overflow: hidden;
-      border-bottom: 2px solid rgba(255,255,255,0.18);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
     }
     .fm-fachada-box img {
       width: 100%;
@@ -593,72 +787,116 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-fachada-tag {
       position: absolute;
-      left: 8px;
-      bottom: 8px;
-      padding: 2px 8px;
-      border-radius: 999px;
+      left: 7px;
+      top: 7px;
+      padding: 2px 9px;
+      border-radius: 4px;
       font-size: 0.66rem;
       font-weight: 800;
-      background: rgba(9, 29, 60, 0.85);
-      color: #fde68a;
-      border: 1px solid rgba(250, 204, 21, 0.5);
+      letter-spacing: 0.4px;
+      background: #FFB41D;
+      color: #024282;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
     }
 
     .fm-avance-box {
-      padding: 14px 14px 10px;
-      text-align: center;
+      padding: 2px 2px 4px;
     }
     .fm-avance-lbl {
       font-size: 0.78rem;
-      font-weight: 800;
-      letter-spacing: 0.8px;
-      color: #e2e8f0;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #dbeafe;
+      text-transform: uppercase;
     }
     .fm-avance-num {
-      font-size: 2.65rem;
+      font-family: "Karvest", "Georama", sans-serif;
+      font-size: 2.55rem;
       font-weight: 900;
-      line-height: 1.05;
+      line-height: 1.04;
       color: #ffffff;
-      margin: 4px 0 6px;
+      margin: 2px 0 6px;
       font-variant-numeric: tabular-nums;
     }
     .fm-avance-bar {
-      height: 12px;
+      height: 11px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.24);
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.35);
     }
     .fm-avance-fill {
       height: 100%;
-      background: linear-gradient(90deg, #38bdf8 0%, #22d3ee 100%);
+      border-radius: 999px;
+      background: linear-gradient(90deg, #59B8E2 0%, #FFB41D 100%);
     }
     .fm-avance-sub {
       margin-top: 5px;
-      font-size: 0.73rem;
-      letter-spacing: 0.8px;
-      color: #cbd5e1;
-      font-weight: 700;
+      font-size: 0.71rem;
+      letter-spacing: 0.5px;
+      color: #dbeafe;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    /* HABITABILIDAD Y CERTIFICACIÓN — ETIQUETAS ORIGINALES LADO A LADO, SIN BORDES, ESQUINAS RECTAS */
+    .fm-hab-box {
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.28);
+    }
+    .fm-hab-hdr {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.45px;
+      color: #ffffff;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+      text-align: center;
+    }
+    .fm-hab-dual {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      align-items: start;
+    }
+    .fm-hab-single {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .fm-hab-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
     }
     .fm-etq-oficial-img {
       display: block;
-      width: 126px;
-      max-width: 82%;
+      width: 100%;
+      max-width: 114px;
       aspect-ratio: 960 / 710;
       height: auto;
       object-fit: cover;
-      margin: 7px auto 0;
+      margin: 0 auto;
       border-radius: 0;
       border: none;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
+      box-shadow: 0 3px 9px rgba(0, 0, 0, 0.34);
       cursor: zoom-in;
       position: relative;
+    }
+    .fm-hab-single .fm-etq-oficial-img,
+    .fm-hab-single .fm-cert-img {
+      max-width: 132px;
     }
     .fm-etq-stack {
       display: block;
       box-sizing: border-box;
-      width: 124px;
-      margin: 7px auto 0;
+      width: 100%;
+      max-width: 114px;
+      margin: 0 auto;
+      padding-right: 6px;
+    }
+    .fm-hab-single .fm-etq-stack {
+      max-width: 132px;
       padding-right: 8px;
     }
     .fm-etq-stack .fm-etq-oficial-img {
@@ -670,261 +908,354 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-etq-stack .fm-etq-oficial-img + .fm-etq-oficial-img {
       margin-top: -50%;
-      box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.36), 0 3px 10px rgba(0, 0, 0, 0.38);
+      box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.36), 0 3px 9px rgba(0, 0, 0, 0.38);
     }
-    .fm-etq-stack .fm-etq-oficial-img:nth-child(2) { margin-left: 4px; z-index: 2; }
-    .fm-etq-stack .fm-etq-oficial-img:nth-child(3) { margin-left: 8px; z-index: 3; }
+    .fm-etq-stack .fm-etq-oficial-img:nth-child(2) { margin-left: 3px; z-index: 2; }
+    .fm-etq-stack .fm-etq-oficial-img:nth-child(3) { margin-left: 6px; z-index: 3; }
 
-    .fm-cert-box {
-      margin: 8px auto 0;
-      padding: 6px 8px 7px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(250, 204, 21, 0.55);
-      max-width: 92%;
-    }
-    .fm-cert-lbl {
-      font-size: 0.59rem;
-      font-weight: 900;
-      color: #fde68a;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      margin-bottom: 4px;
-    }
     .fm-cert-img {
       display: block;
-      width: 126px;
-      max-width: 100%;
+      width: 100%;
+      max-width: 114px;
       aspect-ratio: 960 / 710;
       height: auto;
       object-fit: cover;
       margin: 0 auto;
       border-radius: 0;
       border: none;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
+      box-shadow: 0 3px 9px rgba(0, 0, 0, 0.34);
       cursor: zoom-in;
     }
+    .fm-hab-cap {
+      font-size: 0.56rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .fm-hab-cap.cert {
+      color: #86efac;
+    }
 
+    /* UBICACIÓN GPS COMPACTA EN 2 COLUMNAS */
     .fm-gps-box {
-      margin: 0 12px 10px;
-      border-radius: 9px;
-      overflow: hidden;
-      border: 1.5px solid rgba(250, 204, 21, 0.55);
-      background: #0f172a;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.28);
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+    .fm-gps-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
     .fm-gps-hdr {
-      padding: 4px 8px;
-      font-size: 0.67rem;
+      font-size: 0.68rem;
       font-weight: 800;
-      color: #fde68a;
-      background: rgba(7, 23, 49, 0.92);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      color: #ffffff;
+      letter-spacing: 0.35px;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    .fm-gps-coord {
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: #c5e8fa;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+    .fm-gps-map-wrap {
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: #0f172a;
     }
     #fmMiniMapa {
       width: 100%;
-      height: 118px;
+      height: 68px;
       z-index: 1;
     }
     #fmMiniMapa .leaflet-control-zoom a {
-      width: 20px;
-      height: 20px;
-      line-height: 18px;
-      font-size: 12px;
+      width: 18px;
+      height: 18px;
+      line-height: 16px;
+      font-size: 11px;
     }
     @media print {
-      #fmMiniMapa .leaflet-control-zoom { display: none !important; }
+      #fmMiniMapa .leaflet-control-zoom,
+      #fmMiniMapa .leaflet-control-attribution { display: none !important; }
     }
 
+    /* LEMA CURSIVO CON SUBRAYADO DORADO CURVO */
     .fm-side-foot {
-      padding: 8px 14px 12px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
       text-align: center;
+    }
+    .fm-side-foot-txt {
+      font-family: "Brush Script MT", "Segoe Script", "Georgia", serif;
       font-style: italic;
-      font-size: 0.88rem;
-      color: #fde68a;
+      font-size: 1.12rem;
       font-weight: 700;
-      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      line-height: 1.1;
+      letter-spacing: 0.2px;
+    }
+    .fm-side-foot-swoosh {
+      display: block;
+      width: 138px;
+      height: 10px;
+      margin: 2px auto 0;
     }
 
+    /* ================= COLUMNA PRINCIPAL DERECHA ================= */
     .fm-main {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      background: #ffffff;
+      background: #f4f7fa;
+      min-width: 0;
     }
 
-    .fm-header-top {
-      background: linear-gradient(120deg, #0b2247 0%, #153c78 72%, #1d4e96 100%);
+    /* SUB-ENCABEZADO AZUL: URBANISMO + UBICACIÓN | EMPRESA / INSPECCIÓN / SUPERVISOR */
+    .fm-sub-strip {
+      background-color: #024282;
+      background-image:
+        url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgMzAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIj48ZyBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDYiPjxwb2x5Z29uIHBvaW50cz0iNDAwLDMwMCAwLDAgMTEwLDAiLz48cG9seWdvbiBwb2ludHM9IjQwMCwzMDAgMTg1LDAgMjc1LDAiLz48cG9seWdvbiBwb2ludHM9IjQwMCwzMDAgMzU1LDAgNDQ1LDAiLz48cG9seWdvbiBwb2ludHM9IjQwMCwzMDAgNTI1LDAgNjE1LDAiLz48cG9seWdvbiBwb2ludHM9IjQwMCwzMDAgNjkwLDAgODAwLDAiLz48L2c+PC9zdmc+"),
+        linear-gradient(105deg, #024282 0%, #01589C 65%, #0072BE 100%);
+      background-size: 100% 100%, 100% 100%;
       color: #ffffff;
-      padding: 12px 16px 10px;
-      border-bottom: 3px solid #d4a017;
-    }
-    .fm-header-brand {
+      padding: 9px 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 14px;
     }
-    .fm-header-brand h1 {
-      margin: 0;
-      font-size: 1.48rem;
-      font-weight: 900;
-      letter-spacing: 1px;
-      color: #ffffff;
-      line-height: 1.1;
-    }
-    .fm-header-brand small {
-      display: block;
-      font-size: 0.74rem;
-      letter-spacing: 0.8px;
-      color: #dbeafe;
-      margin-top: 2px;
-      text-transform: uppercase;
-    }
-    .fm-logo-fvr-png {
-      height: 74px;
-      width: auto;
-      display: block;
-      object-fit: contain;
-      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.34));
-    }
-
-    .fm-meta-strip {
-      margin-top: 9px;
-      padding-top: 8px;
-      border-top: 1px solid rgba(255, 255, 255, 0.2);
-      display: grid;
-      grid-template-columns: 1.45fr 1fr auto;
-      gap: 10px;
-      align-items: center;
-    }
-
     .fm-obra-ident {
-      font-size: 0.8rem;
-      line-height: 1.3;
+      flex: 1.25;
+      min-width: 0;
     }
     .fm-obra-ident strong {
       display: block;
-      font-size: 0.94rem;
+      font-family: "Georama", sans-serif;
+      font-size: 1.24rem;
+      font-weight: 900;
       color: #ffffff;
-    }
-    .fm-actores-strip {
-      font-size: 0.75rem;
-      line-height: 1.38;
-      color: #e2e8f0;
-      border-left: 1px solid rgba(255, 255, 255, 0.25);
-      padding-left: 10px;
-    }
-    .fm-fechas-strip {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      border-left: 1px solid rgba(255, 255, 255, 0.25);
-      padding-left: 10px;
-    }
-    .fm-fecha-box {
-      text-align: center;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      border-radius: 7px;
-      padding: 4px 9px;
-      min-width: 88px;
-    }
-    .fm-fecha-box small {
-      display: block;
-      font-size: 0.62rem;
-      color: #fde68a;
+      letter-spacing: 0.25px;
+      line-height: 1.15;
       text-transform: uppercase;
-      font-weight: 700;
     }
-    .fm-fecha-box strong {
-      font-size: 0.86rem;
+    .fm-obra-ubi-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #dbeafe;
+      text-transform: uppercase;
+      line-height: 1.22;
+    }
+    .fm-obra-ubi-line svg {
+      width: 14px;
+      height: 14px;
       color: #ffffff;
-      letter-spacing: 0.4px;
+      flex-shrink: 0;
     }
 
+    .fm-actores-strip {
+      flex: 0.92;
+      min-width: 220px;
+      max-width: 360px;
+      padding-left: 14px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.74rem;
+      line-height: 1.25;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+    .fm-actores-strip::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10%;
+      bottom: 10%;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.45);
+    }
+    .fm-actor-row {
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fm-actor-row:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+    .fm-actor-row strong {
+      font-weight: 800;
+      color: #dbeafe;
+      margin-right: 4px;
+    }
+
+    /* 4 TARJETAS KPI CON ÍCONOS DIRECTOS SIN RECUADRO Y NÚMEROS CENTRADOS */
     .fm-metas-4 {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
-      padding: 10px 14px 8px;
-      background: #ffffff;
+      padding: 10px 16px 8px;
+      background: #f4f7fa;
     }
     .fm-meta-card {
-      background: #f8fafc;
+      background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-bottom: 4px solid #0f2c59;
-      border-radius: 9px;
-      padding: 7px 10px;
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(2, 66, 130, 0.05);
+    }
+    .fm-meta-ico {
+      width: 36px;
+      height: 36px;
+      color: #024282;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .fm-meta-ico svg {
+      width: 34px;
+      height: 34px;
+      display: block;
+    }
+    .fm-meta-txt {
+      flex: 1;
+      min-width: 0;
       text-align: center;
     }
-    .fm-meta-card small {
+    .fm-meta-txt small {
       display: block;
       font-size: 0.65rem;
       font-weight: 800;
-      color: #334155;
+      color: #0f172a;
       text-transform: uppercase;
       line-height: 1.15;
     }
-    .fm-meta-card strong {
+    .fm-meta-txt strong {
       display: block;
-      font-size: 1.48rem;
+      font-family: "Karvest", "Georama", sans-serif;
+      font-size: 1.56rem;
       font-weight: 900;
-      color: #0f172a;
-      line-height: 1.15;
-      margin-top: 2px;
+      color: #024282;
+      line-height: 1.08;
+      margin: 2px 0 1px;
       font-variant-numeric: tabular-nums;
+      text-align: center;
     }
-    .fm-meta-card span {
+    .fm-meta-txt span {
       display: block;
       font-size: 0.64rem;
-      color: #64748b;
-      margin-top: 1px;
+      color: #475569;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
+    /* FRANJAS DIVISORIAS DE SECCIÓN EN #024282 */
     .fm-comp-banner {
-      background: #0f2c59;
+      margin: 0 16px;
+      background: linear-gradient(95deg, #024282 0%, #01589C 100%);
       color: #ffffff;
-      padding: 5px 14px;
+      padding: 5px 12px;
+      border-radius: 6px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       font-weight: 800;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.55px;
+      text-transform: uppercase;
     }
+    .fm-comp-banner-l {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .fm-comp-banner-l svg {
+      width: 15px;
+      height: 15px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .fm-comp-banner-r {
+      font-size: 0.68rem;
+      color: #c5e8fa;
+      font-weight: 700;
+      letter-spacing: 0.45px;
+    }
+
+    /* 5 COMPONENTES CONSERVANDO COLORES ORIGINALES Y BARRAS DE PROGRESO */
     .fm-comp-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 6px;
-      padding: 8px 14px 10px;
-      background: #f1f5f9;
+      gap: 8px;
+      padding: 8px 16px 9px;
+      background: #f4f7fa;
     }
     .fm-comp-col {
       background: #ffffff;
       border: 1px solid #dbe3ee;
-      border-radius: 7px;
+      border-radius: 9px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
     }
     .fm-comp-col.inactivo {
       opacity: 0.45;
     }
     .fm-comp-hdr {
       color: #ffffff;
-      padding: 5px 7px;
-      font-size: 0.68rem;
+      padding: 6px 8px;
+      font-size: 0.69rem;
       font-weight: 900;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 4px;
     }
+    .fm-comp-hdr-l {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .fm-comp-hdr-l svg {
+      width: 14px;
+      height: 14px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .fm-comp-hdr-l span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .fm-comp-body {
-      padding: 6px 7px;
+      padding: 7px 8px;
       display: flex;
       flex-direction: column;
       gap: 5px;
@@ -932,29 +1263,23 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-act-row {
       display: grid;
-      grid-template-columns: 1fr auto 42px;
-      gap: 4px;
+      grid-template-columns: 1fr 44px auto;
+      gap: 5px;
       align-items: center;
-      font-size: 0.67rem;
+      font-size: 0.68rem;
     }
     .fm-act-row.na {
       opacity: 0.42;
     }
     .fm-act-nom {
-      font-weight: 700;
+      font-weight: 600;
       color: #1e293b;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .fm-act-pct {
-      font-weight: 800;
-      color: #0f172a;
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-    }
     .fm-act-track {
-      height: 7px;
+      height: 6.5px;
       border-radius: 999px;
       background: #e2e8f0;
       overflow: hidden;
@@ -963,22 +1288,30 @@ function inyectarEstilosFichaMaestra() {
       height: 100%;
       border-radius: 999px;
     }
+    .fm-act-pct {
+      font-weight: 800;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      min-width: 28px;
+    }
     .fm-comp-aporte {
-      font-size: 0.61rem;
+      font-size: 0.62rem;
       color: #475569;
-      padding: 3px 7px;
+      padding: 4px 8px;
       background: #f8fafc;
       border-top: 1px solid #e2e8f0;
       display: flex;
       justify-content: space-between;
     }
 
+    /* REGISTRO FOTOGRÁFICO (HASTA 6 FOTOS) */
     .fm-fotos-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
-      padding: 8px 14px;
-      background: #ffffff;
+      padding: 8px 16px 10px;
+      background: #f4f7fa;
     }
     .fm-fotos-grid.cols-5 {
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -986,15 +1319,16 @@ function inyectarEstilosFichaMaestra() {
     }
     .fm-fotos-grid.cols-6 {
       grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 6px;
+      gap: 7px;
     }
     .fm-foto-item {
       position: relative;
-      height: 122px;
-      border-radius: 7px;
+      height: 112px;
+      border-radius: 8px;
       overflow: hidden;
       background: #e2e8f0;
       border: 1px solid #cbd5e1;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.06);
     }
     .fm-foto-item img {
       width: 100%;
@@ -1007,12 +1341,12 @@ function inyectarEstilosFichaMaestra() {
       position: absolute;
       left: 5px;
       top: 5px;
-      padding: 1px 6px;
-      border-radius: 999px;
+      padding: 1.5px 7px;
+      border-radius: 4px;
       font-size: 0.58rem;
       font-weight: 800;
-      color: #fff;
-      background: rgba(15, 44, 89, 0.85);
+      color: #ffffff;
+      background: rgba(2, 66, 130, 0.88);
     }
     .fm-foto-pie {
       position: absolute;
@@ -1023,59 +1357,113 @@ function inyectarEstilosFichaMaestra() {
       font-size: 0.6rem;
       font-weight: 700;
       color: #ffffff;
-      background: linear-gradient(180deg, rgba(9, 29, 60, 0) 0%, rgba(9, 29, 60, 0.88) 45%);
+      background: linear-gradient(180deg, rgba(2, 66, 130, 0) 0%, rgba(2, 66, 130, 0.88) 45%);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
+    /* PIE INFERIOR: TARJETA BLANCA DE IMPACTO + ONDA CURVA DORADA/AZUL CON LOGO ORIGINAL */
     .fm-impacto-bar {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: stretch;
-      background: #f1f5f9;
-      border-top: 2px solid #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 4px 0 0 16px;
+      background: #f4f7fa;
+      min-height: 78px;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
     }
     .fm-impacto-bar.solo-logo {
-      display: flex;
       justify-content: flex-end;
-      background: transparent;
-      border-top: none;
     }
     .fm-imp-kpis {
+      flex: 1;
+      max-width: 610px;
+      margin-bottom: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(2, 66, 130, 0.05);
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
       align-items: center;
-      padding: 10px 16px;
-      background: linear-gradient(90deg, #e2e8f0 0%, #f1f5f9 100%);
+      padding: 9px 10px;
     }
     .fm-imp-dato {
-      text-align: center;
-    }
-    .fm-imp-dato small {
-      display: block;
-      font-size: 0.64rem;
-      font-weight: 800;
-      color: #334155;
-      text-transform: uppercase;
-    }
-    .fm-imp-dato strong {
-      font-size: 1.42rem;
-      font-weight: 900;
-      color: #0f2c59;
-      font-variant-numeric: tabular-nums;
-    }
-    .fm-brand-logo-box {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 10px 28px;
-      background: linear-gradient(120deg, #0b2247 0%, #143870 100%);
-      border-left: 3px solid #d4a017;
-      color: #ffffff;
+      gap: 9px;
+      padding: 0 8px;
+      border-right: 1px solid #cbd5e1;
+    }
+    .fm-imp-dato:last-child {
+      border-right: none;
+    }
+    .fm-imp-ico {
+      color: #024282;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .fm-imp-ico svg {
+      width: 30px;
+      height: 30px;
+      display: block;
+    }
+    .fm-imp-txt {
+      text-align: center;
+    }
+    .fm-imp-txt small {
+      display: block;
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      line-height: 1.1;
+    }
+    .fm-imp-txt strong {
+      display: block;
+      font-family: "Karvest", "Georama", sans-serif;
+      font-size: 1.48rem;
+      font-weight: 900;
+      color: #024282;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
     }
 
+    /* ESQUINA INFERIOR DERECHA CON ONDA CURVA OFICIAL #FFB41D + #0078C9 + #024282 Y LOGO ORIGINAL */
+    .fm-wave-logo-corner {
+      position: relative;
+      width: 245px;
+      height: 82px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 0 22px 9px 0;
+    }
+    .fm-wave-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .fm-logo-fvr-png {
+      position: relative;
+      z-index: 2;
+      height: 58px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+    }
 
     .fm-modal-overlay {
       position: fixed;
@@ -1095,31 +1483,42 @@ function inyectarEstilosFichaMaestra() {
       background: var(--superficie, #ffffff);
       color: var(--texto, #0f172a);
       border-radius: 14px;
-      border-top: 5px solid #d4a017;
+      border-top: 5px solid #FFB41D;
       padding: 18px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
 
     .fm-blq-row-activa {
-      background: rgba(15, 44, 89, 0.08) !important;
-      outline: 2px solid #0f2c59;
+      background: rgba(2, 66, 130, 0.08) !important;
+      outline: 2px solid #024282;
     }
 
     @media (max-width: 1080px) {
       .fm-lamina { grid-template-columns: 1fr; }
+      .fm-top-row { grid-template-columns: 1fr; }
+      .fm-top-estado { border-right: none; border-bottom: 1px solid #e2e8f0; padding: 8px 14px; }
+      .fm-top-brand { flex-wrap: wrap; }
+      .fm-sub-strip { flex-direction: column; align-items: stretch; }
+      .fm-actores-strip { max-width: none; padding-left: 0; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.25); }
+      .fm-actores-strip::before { display: none; }
       .fm-comp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .fm-fotos-grid.cols-5, .fm-fotos-grid.cols-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .fm-meta-strip { grid-template-columns: 1fr; }
-      .fm-actores-strip, .fm-fechas-strip { border-left: none; padding-left: 0; }
-      .fm-impacto-bar { grid-template-columns: 1fr; background: #f1f5f9; }
-      .fm-brand-logo-box { border-left: none; border-top: 3px solid #d4a017; padding: 10px 18px; }
+      .fm-impacto-bar { flex-direction: column; align-items: stretch; padding: 8px 14px 0; }
+      .fm-imp-kpis { max-width: none; margin-bottom: 4px; }
+      .fm-wave-logo-corner { align-self: flex-end; }
     }
     @media (max-width: 640px) {
       .fm-metas-4 { grid-template-columns: repeat(2, 1fr); }
       .fm-comp-grid { grid-template-columns: 1fr; }
       .fm-fotos-grid, .fm-fotos-grid.cols-5, .fm-fotos-grid.cols-6 { grid-template-columns: repeat(2, 1fr); }
+      .fm-imp-kpis { grid-template-columns: 1fr; gap: 8px; }
+      .fm-imp-dato { border-right: none; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+      .fm-imp-dato:last-child { border-bottom: none; padding-bottom: 0; }
     }
 
+    /* =========================================================================
+       BLOQUEO ESTRICTO DE IMPRESIÓN EN 1 SOLA HOJA HORIZONTAL (CARTA / A4)
+       ========================================================================= */
     @media print {
       body.imprimiendo-ficha-maestra * {
         -webkit-print-color-adjust: exact !important;
@@ -1128,56 +1527,218 @@ function inyectarEstilosFichaMaestra() {
       body.imprimiendo-ficha-maestra .topbar,
       body.imprimiendo-ficha-maestra .barra-simulador-fvr,
       body.imprimiendo-ficha-maestra .controles-barra,
+      body.imprimiendo-ficha-maestra #fvrSidebarBackdrop,
       body.imprimiendo-ficha-maestra #seccionMapa,
       body.imprimiendo-ficha-maestra #panelResumenMapaInicio,
       body.imprimiendo-ficha-maestra #fichaTecnica,
       body.imprimiendo-ficha-maestra #contenedorModulosExtra,
       body.imprimiendo-ficha-maestra #panelLogPublicoObra,
       body.imprimiendo-ficha-maestra #bannerReporteEspecialObra,
+      body.imprimiendo-ficha-maestra #bandejaFlujoObrasFVR,
       body.imprimiendo-ficha-maestra #avisoAlcanceRol,
       body.imprimiendo-ficha-maestra #btnSoporteFlotanteFVR,
       body.imprimiendo-ficha-maestra #modalSoporteFVR,
       body.imprimiendo-ficha-maestra .no-print-ficha {
         display: none !important;
       }
+      body.imprimiendo-ficha-maestra,
+      body.imprimiendo-ficha-maestra html {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
       body.imprimiendo-ficha-maestra main.contenedor {
         max-width: 100% !important;
+        width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
       }
       body.imprimiendo-ficha-maestra #fichaEjecutiva {
         display: block !important;
         border: none !important;
+        border-radius: 0 !important;
         box-shadow: none !important;
         margin: 0 !important;
+        padding: 0 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
       body.imprimiendo-ficha-maestra .fm-lamina {
-        grid-template-columns: 250px 1fr !important;
+        grid-template-columns: 222px 1fr !important;
+        grid-template-rows: auto 1fr !important;
+        height: 194mm !important;
+        max-height: 196mm !important;
+        overflow: hidden !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
-      body.imprimiendo-ficha-maestra .fm-comp-grid {
-        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      body.imprimiendo-ficha-maestra .fm-top-row {
+        grid-template-columns: 222px 1fr !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-top-estado {
+        padding: 7px 12px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-side-estado {
+        font-size: 1.24rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-side-sub {
+        font-size: 0.72rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-top-brand {
+        padding: 7px 14px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-top-brand-titles h1 {
+        font-size: 1.42rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-top-brand-titles small {
+        font-size: 0.72rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-fecha-item svg {
+        width: 20px !important;
+        height: 20px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-fecha-item strong {
+        font-size: 0.88rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-sidebar {
+        padding: 9px 10px 7px !important;
+        gap: 6px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-fachada-box {
+        height: 122px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-avance-num {
+        font-size: 2.08rem !important;
+        margin: 1px 0 4px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-avance-bar {
+        height: 9px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-hab-box {
+        padding-top: 6px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-hab-hdr {
+        font-size: 0.62rem !important;
+        margin-bottom: 5px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-etq-oficial-img,
+      body.imprimiendo-ficha-maestra .fm-cert-img {
+        max-width: 96px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-gps-box {
+        padding-top: 6px !important;
+        grid-template-columns: 78px 1fr !important;
+      }
+      body.imprimiendo-ficha-maestra #fmMiniMapa {
+        height: 58px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-side-foot-txt {
+        font-size: 0.96rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-sub-strip {
+        padding: 7px 14px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-obra-ident strong {
+        font-size: 1.02rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-obra-ubi-line {
+        font-size: 0.68rem !important;
+        margin-top: 2px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-actores-strip {
+        font-size: 0.64rem !important;
+        gap: 2px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-actor-row {
+        padding-bottom: 2px !important;
       }
       body.imprimiendo-ficha-maestra .fm-metas-4 {
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 7px !important;
+        padding: 7px 12px 6px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-meta-card {
+        padding: 6px 8px !important;
+        gap: 6px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-meta-ico {
+        width: 28px !important;
+        height: 28px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-meta-ico svg {
+        width: 26px !important;
+        height: 26px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-meta-txt strong {
+        font-size: 1.24rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-comp-banner {
+        margin: 0 12px !important;
+        padding: 4px 10px !important;
+        font-size: 0.68rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-comp-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        padding: 6px 12px 6px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-comp-hdr {
+        padding: 4px 6px !important;
+        font-size: 0.6rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-comp-body {
+        padding: 5px 6px !important;
+        gap: 3px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-act-row {
+        grid-template-columns: 1fr 34px auto !important;
+        font-size: 0.59rem !important;
+        gap: 3px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-act-track {
+        height: 5px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-comp-aporte {
+        padding: 3px 6px !important;
+        font-size: 0.54rem !important;
       }
       body.imprimiendo-ficha-maestra .fm-fotos-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        padding: 6px 12px 6px !important;
+        gap: 6px !important;
       }
       body.imprimiendo-ficha-maestra .fm-fotos-grid.cols-5 {
         grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
       }
       body.imprimiendo-ficha-maestra .fm-fotos-grid.cols-6 {
         grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-        gap: 6px !important;
+        gap: 5px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-foto-item {
+        height: 88px !important;
       }
       body.imprimiendo-ficha-maestra .fm-impacto-bar {
-        grid-template-columns: 1fr auto !important;
+        min-height: 64px !important;
+        padding: 2px 0 0 12px !important;
       }
-      body.imprimiendo-ficha-maestra .fm-brand-logo-box {
-        padding: 8px 24px !important;
+      body.imprimiendo-ficha-maestra .fm-imp-kpis {
+        margin-bottom: 6px !important;
+        padding: 6px 8px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-imp-ico svg {
+        width: 24px !important;
+        height: 24px !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-imp-txt strong {
+        font-size: 1.2rem !important;
+      }
+      body.imprimiendo-ficha-maestra .fm-wave-logo-corner {
+        width: 210px !important;
+        height: 68px !important;
+        padding: 0 18px 6px 0 !important;
       }
       body.imprimiendo-ficha-maestra .fm-logo-fvr-png {
-        height: 66px !important;
+        height: 49px !important;
       }
     }
   `;
@@ -1323,7 +1884,7 @@ function imprimirFichaMaestra16x9() {
   if (!st) {
     st = document.createElement("style");
     st.id = "estiloPaginaFichaMaestra";
-    st.textContent = "@media print { @page { size: landscape; margin: 6mm; } }";
+    st.textContent = "@media print { @page { size: landscape; margin: 5mm; } }";
     document.head.appendChild(st);
   }
   document.body.classList.add("imprimiendo-ficha-maestra");
@@ -1482,15 +2043,26 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
 
   const actoresLineas = [];
   if (togglesFicha.contratista) {
-    const lblEjec = esEnteAdscrito ? "Ente Ejecutor:" : "Contratista:";
-    actoresLineas.push(`<div><strong>${lblEjec}</strong> ${escaparHtml(o.actores?.contratista || "Por asignar")}</div>`);
+    const lblEjec = esEnteAdscrito ? "ENTE EJECUTOR:" : "EMPRESA:";
+    actoresLineas.push(`<div class="fm-actor-row" title="${escaparHtml(o.actores?.contratista || "Por asignar")}"><strong>${lblEjec}</strong> ${escaparHtml(o.actores?.contratista || "Por asignar")}</div>`);
   }
   if (togglesFicha.inspeccion) {
-    actoresLineas.push(`<div><strong>Inspección:</strong> ${escaparHtml(o.actores?.inspectora || "Sin asignar")}</div>`);
+    actoresLineas.push(`<div class="fm-actor-row" title="${escaparHtml(o.actores?.inspectora || "Sin asignar")}"><strong>INSPECCIÓN:</strong> ${escaparHtml(o.actores?.inspectora || "Sin asignar")}</div>`);
   }
   if (togglesFicha.supervisor) {
-    actoresLineas.push(`<div><strong>Ing. Supervisor:</strong> ${escaparHtml(o.actores?.ingenieroSupervisor || "Por asignar")}</div>`);
+    actoresLineas.push(`<div class="fm-actor-row" title="${escaparHtml(o.actores?.ingenieroSupervisor || "Por asignar")}"><strong>SUPERVISOR:</strong> ${escaparHtml(o.actores?.ingenieroSupervisor || "Por asignar")}</div>`);
   }
+
+  const { titulo: tituloUrbanismoFM, ubicacion: ubicacionSectorFM } = extraerUrbanismoYUbicacionFM(o, bloqueSelObj);
+
+  const imgsCphFM = togglesFicha.etiqueta
+    ? etiquetasListaFM
+        .map((cls) => ({ cls, src: ETIQUETAS_CPH_IMG_FM[String(cls || "").toUpperCase()] }))
+        .filter((x) => Boolean(x.src))
+    : [];
+  const mostrarCertFM = Boolean(togglesFicha.certificado && certInfoFM.aplica);
+  const mostrarBloqueHab = Boolean(togglesFicha.etiqueta || mostrarCertFM);
+  const habEsDual = Boolean(togglesFicha.etiqueta && mostrarCertFM);
 
   const compsParaMostrar = togglesFicha.mostrarNA
     ? calcData.componentes
@@ -1543,127 +2115,144 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
     </div>
 
     <div class="fm-lamina">
-      <aside class="fm-sidebar">
-        <div>
-          <div class="fm-side-top">
-            <div class="fm-side-estado">${escaparHtml(estadoNombre)}</div>
-            <div class="fm-side-sub">SE CONSTRUYE HOY · ${escaparHtml(o.codigo)}${bloqueSelObj ? ` · ${escaparHtml(bloqueSelObj.bloque)}` : ""}</div>
+      <!-- FILA SUPERIOR ALINEADA: ESTADO (SIN ÍCONO NI CÓDIGO) + PLAN VENEZUELA RENACE + FECHAS -->
+      <div class="fm-top-row">
+        <div class="fm-top-estado">
+          <div class="fm-side-estado">${escaparHtml(estadoNombre)}</div>
+          <div class="fm-side-sub">SE CONSTRUYE HOY</div>
+        </div>
+        <header class="fm-top-brand">
+          <div class="fm-top-brand-titles">
+            <h1>PLAN VENEZUELA RENACE</h1>
+            <small>RECONSTRUCCIÓN Y DESARROLLO DE ${escaparHtml(estadoNombre)}</small>
           </div>
-
-          <div class="fm-fachada-box">
-            ${urlFachada
-              ? `<img src="${escaparHtml(urlFachada)}" alt="${escaparHtml(leyendaFachada)}" class="fm-img-zoom" />
-                 <span class="fm-fachada-tag">FACHADA</span>`
-              : `<div id="btnFmFachadaVacia" style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px; text-align:center; color:#94a3b8; font-size:0.76rem; cursor:pointer;" title="Haz clic para elegir del Banco de Imágenes">
-                   <strong style="color:#fde68a; margin-bottom:4px;">FOTOGRAFÍA DE FACHADA</strong>
-                   <span>Haz clic aquí o pulsa <strong>Elegir Fotos del Banco</strong></span>
-                 </div>`}
-          </div>
-
-          <div class="fm-avance-box">
-            <div class="fm-avance-lbl">${bloqueSelObj ? `AVANCE · ${escaparHtml(bloqueSelObj.bloque.toUpperCase())}` : "AVANCE GENERAL"}</div>
-            <div class="fm-avance-num">${fmtPct(avanceMostrado)}</div>
-            <div class="fm-avance-bar">
-              <div class="fm-avance-fill" style="width:${Math.min(100, Math.max(0, avanceMostrado)).toFixed(2)}%;"></div>
+          <div class="fm-fechas-strip">
+            <div class="fm-fecha-item">
+              ${FM_SVG_ICONS.calendario}
+              <div>
+                <small>FECHA DE INICIO:</small>
+                <strong>${escaparHtml(fechaInicioTxt)}</strong>
+              </div>
             </div>
-            <div class="fm-avance-sub">DE EJECUCIÓN${tieneDesglose ? " · PONDERADO" : ""}</div>
-            ${deltaHtml}
-            ${togglesFicha.etiqueta
-              ? `<div style="margin-top:8px;">
-                   <div style="display:flex; flex-wrap:wrap; gap:4px; justify-content:center;">
-                     ${etiquetasListaFM.length > 1
-                       ? etiquetasListaFM
-                           .map((cls) => `<span class="badge badge-${escaparHtml(cls)}" style="font-size:0.66rem;">${escaparHtml(cls === "GRIS" ? "SIN ETIQUETA (GRIS)" : cls)}</span>`)
-                           .join("")
-                       : `<span class="badge badge-${escaparHtml(etiquetaClase)}" style="font-size:0.68rem;">${escaparHtml(etiquetaTexto)}</span>`}
-                   </div>
-                   ${(() => {
-                     const imgs = etiquetasListaFM
-                       .map((cls) => ({ cls, src: ETIQUETAS_CPH_IMG_FM[String(cls || "").toUpperCase()] }))
-                       .filter((x) => Boolean(x.src));
-                     if (!imgs.length) return "";
-                     if (imgs.length === 1) {
-                       return `<img src="${imgs[0].src}" alt="Etiqueta Oficial ${escaparHtml(etiquetaTexto)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`;
-                     }
-                     return `<div class="fm-etq-stack">${imgs
-                       .map((x) => `<img src="${x.src}" alt="Etiqueta Oficial ${escaparHtml(x.cls)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`)
-                       .join("")}</div>`;
-                   })()}
-                 </div>`
-              : ""}
-            ${togglesFicha.certificado && certInfoFM.aplica
-              ? `<div class="fm-cert-box">
-                   <div class="fm-cert-lbl">✓ ${escaparHtml(certInfoFM.estado)}</div>
-                   <img src="${CERT_HABITABILIDAD_IMG_FM}" alt="Certificado de Habitabilidad — ${escaparHtml(o.nombre)}" class="fm-cert-img fm-img-zoom" onerror="this.parentElement.style.display='none'" />
-                 </div>`
-              : ""}
+            <span class="fm-fecha-sep" aria-hidden="true"></span>
+            <div class="fm-fecha-item">
+              ${FM_SVG_ICONS.calendario}
+              <div>
+                <small>FECHA DE ENTREGA:</small>
+                <strong>${escaparHtml(fechaCulmTxt)}</strong>
+              </div>
+            </div>
           </div>
+        </header>
+      </div>
+
+      <!-- COLUMNA IZQUIERDA (AZUL OFICIAL PLAN VENEZUELA RENACE) -->
+      <aside class="fm-sidebar">
+        <div class="fm-fachada-box">
+          ${urlFachada
+            ? `<img src="${escaparHtml(urlFachada)}" alt="${escaparHtml(leyendaFachada)}" class="fm-img-zoom" />
+               <span class="fm-fachada-tag">FACHADA</span>`
+            : `<div id="btnFmFachadaVacia" style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px; text-align:center; color:#cbd5e1; font-size:0.74rem; cursor:pointer;" title="Haz clic para elegir del Banco de Imágenes">
+                 <strong style="color:#FFB41D; margin-bottom:4px;">FOTOGRAFÍA DE FACHADA</strong>
+                 <span>Haz clic para elegir del <strong>Banco</strong></span>
+               </div>`}
         </div>
 
-        <div>
-          ${togglesFicha.gps
-            ? `<div class="fm-gps-box">
-                <div class="fm-gps-hdr">
-                  <span>📍 UBICACIÓN GPS</span>
-                  <span id="fmGpsCoordLabel">${esGpsExacto ? `${Number(latMapa).toFixed(4)}, ${Number(lngMapa).toFixed(4)}` : "Ref. Estadal"}</span>
-                </div>
-                <div id="fmMiniMapa"></div>
-              </div>`
-            : ""}
-          <div class="fm-side-foot">Obras que Transforman Vidas</div>
+        <div class="fm-avance-box">
+          <div class="fm-avance-lbl">${bloqueSelObj ? `AVANCE · ${escaparHtml(bloqueSelObj.bloque.toUpperCase())}` : "AVANCE GENERAL"}</div>
+          <div class="fm-avance-num">${fmtPct(avanceMostrado)}</div>
+          <div class="fm-avance-bar">
+            <div class="fm-avance-fill" style="width:${Math.min(100, Math.max(0, avanceMostrado)).toFixed(2)}%;"></div>
+          </div>
+          <div class="fm-avance-sub">DE EJECUCIÓN${tieneDesglose ? " · PONDERADO" : ""}</div>
+          ${deltaHtml}
+        </div>
+
+        ${mostrarBloqueHab
+          ? `<div class="fm-hab-box">
+               <div class="fm-hab-hdr">${habEsDual ? "HABITABILIDAD Y CERTIFICACIÓN" : mostrarCertFM ? "CERTIFICADO HABITABLE" : "EVALUACIÓN DE HABITABILIDAD"}</div>
+               <div class="${habEsDual ? "fm-hab-dual" : "fm-hab-single"}">
+                 ${togglesFicha.etiqueta
+                   ? `<div class="fm-hab-col">
+                        ${imgsCphFM.length === 1
+                          ? `<img src="${imgsCphFM[0].src}" alt="Etiqueta Oficial ${escaparHtml(etiquetaTexto)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`
+                          : imgsCphFM.length > 1
+                          ? `<div class="fm-etq-stack">${imgsCphFM
+                              .map((x) => `<img src="${x.src}" alt="Etiqueta Oficial ${escaparHtml(x.cls)}" class="fm-etq-oficial-img fm-img-zoom" onerror="this.style.display='none'" />`)
+                              .join("")}</div>`
+                          : `<span class="badge badge-${escaparHtml(etiquetaClase)}" style="font-size:0.66rem;">${escaparHtml(etiquetaTexto)}</span>`}
+                        <span class="fm-hab-cap">${escaparHtml(etiquetasListaFM.length > 1 ? etiquetasListaFM.join(" / ") : etiquetaTexto)}</span>
+                      </div>`
+                   : ""}
+                 ${mostrarCertFM
+                   ? `<div class="fm-hab-col">
+                        <img src="${CERT_HABITABILIDAD_IMG_FM}" alt="Certificado de Habitabilidad — ${escaparHtml(o.nombre)}" class="fm-cert-img fm-img-zoom" onerror="this.parentElement.style.display='none'" />
+                        <span class="fm-hab-cap cert">✓ ${escaparHtml(certInfoFM.estado)}</span>
+                      </div>`
+                   : ""}
+               </div>
+             </div>`
+          : ""}
+
+        ${togglesFicha.gps
+          ? `<div class="fm-gps-box">
+               <div class="fm-gps-info">
+                 <span class="fm-gps-hdr">UBICACIÓN GPS</span>
+                 <span id="fmGpsCoordLabel" class="fm-gps-coord">${esGpsExacto ? `${Number(latMapa).toFixed(4)}, ${Number(lngMapa).toFixed(4)}` : "Ref. Estadal"}</span>
+               </div>
+               <div class="fm-gps-map-wrap">
+                 <div id="fmMiniMapa"></div>
+               </div>
+             </div>`
+          : ""}
+
+        <div class="fm-side-foot">
+          <div class="fm-side-foot-txt">Obras que<br/>Transforman Vidas</div>
+          <svg class="fm-side-foot-swoosh" viewBox="0 0 160 12" fill="none" aria-hidden="true">
+            <path d="M8 9.5 C 52 2.5, 110 2.0, 152 6.5" stroke="#FFB41D" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
         </div>
       </aside>
 
+      <!-- COLUMNA PRINCIPAL DERECHA -->
       <div class="fm-main">
         <div>
-          <header class="fm-header-top">
-            <div class="fm-header-brand">
-              <div>
-                <h1>PLAN VENEZUELA RENACE</h1>
-                <small>RECONSTRUCCIÓN Y DESARROLLO DE ${escaparHtml(estadoNombre)}</small>
+          <!-- SUB-ENCABEZADO: NOMBRE DEL URBANISMO + UBICACIÓN CON SECTOR | EMPRESA / INSPECCIÓN / SUPERVISOR -->
+          <div class="fm-sub-strip">
+            <div class="fm-obra-ident">
+              <strong>${escaparHtml(tituloUrbanismoFM)}</strong>
+              <div class="fm-obra-ubi-line">
+                ${FM_SVG_ICONS.pin}
+                <span>${escaparHtml(ubicacionSectorFM)}</span>
               </div>
             </div>
+            ${actoresLineas.length
+              ? `<div class="fm-actores-strip">${actoresLineas.join("")}</div>`
+              : ""}
+          </div>
 
-            <div class="fm-meta-strip">
-              <div class="fm-obra-ident">
-                <strong>${escaparHtml(o.nombre)}${bloqueSelObj ? ` — ${escaparHtml(bloqueSelObj.bloque)}` : ""}</strong>
-                <span style="color:#dbeafe;">${escaparHtml(o.ubicacion?.municipioParroquia || "—")}${o.ubicacion?.referencia && o.ubicacion.referencia !== "—" ? ` · ${escaparHtml(o.ubicacion.referencia)}` : ""}</span>
-              </div>
-
-              ${actoresLineas.length
-                ? `<div class="fm-actores-strip">${actoresLineas.join("")}</div>`
-                : `<div></div>`}
-
-              <div class="fm-fechas-strip">
-                <div class="fm-fecha-box">
-                  <small>Fecha de inicio</small>
-                  <strong>${escaparHtml(fechaInicioTxt)}</strong>
-                </div>
-                <div class="fm-fecha-box">
-                  <small>Fecha de culminación</small>
-                  <strong>${escaparHtml(fechaCulmTxt)}</strong>
-                </div>
-              </div>
-            </div>
-          </header>
-
+          <!-- 4 TARJETAS KPI: ÍCONOS SIN RECUADRO + NÚMEROS CENTRADOS -->
           <div class="fm-metas-4">
             ${tarjetasMetas
               .map(
-                (t) => `
-                <div class="fm-meta-card" style="border-bottom-color:${t.color};">
-                  <small>${escaparHtml(t.titulo)}</small>
-                  <strong>${escaparHtml(t.valor)}</strong>
-                  <span>${escaparHtml(t.sub)}</span>
+                (t, idx) => `
+                <div class="fm-meta-card">
+                  <div class="fm-meta-ico">${iconoMetaPorIndice(idx)}</div>
+                  <div class="fm-meta-txt">
+                    <small>${escaparHtml(t.titulo)}</small>
+                    <strong>${escaparHtml(t.valor)}</strong>
+                    <span>${escaparHtml(t.sub)}</span>
+                  </div>
                 </div>
               `
               )
               .join("")}
           </div>
 
+          <!-- AVANCE POR COMPONENTE (CONSERVANDO COLORES ORIGINALES Y BARRAS DE PROGRESO) -->
           <div class="fm-comp-banner">
-            <span>AVANCE POR COMPONENTE / FRENTES DE TRABAJO ${tieneDesglose ? "" : "(SIN DESGLOSE CARGADO AÚN)"}</span>
-            <span style="font-size:0.7rem; color:#fde68a;">CONSTRUYENDO COMUNIDADES MÁS FUERTES</span>
+            <span class="fm-comp-banner-l">${FM_SVG_ICONS.barras}<span>AVANCE POR COMPONENTE / FRENTES DE TRABAJO ${tieneDesglose ? "" : "(SIN DESGLOSE CARGADO AÚN)"}</span></span>
+            <span class="fm-comp-banner-r">CONSTRUYENDO COMUNIDADES MÁS FUERTES</span>
           </div>
 
           <div class="fm-comp-grid" style="grid-template-columns:${colsCss};">
@@ -1673,7 +2262,7 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                 return `
                   <div class="fm-comp-col ${c.activo ? "" : "inactivo"}">
                     <div class="fm-comp-hdr" style="background:${c.color};">
-                      <span>${escaparHtml(c.nombre)}</span>
+                      <span class="fm-comp-hdr-l">${iconoComponenteFM(c.clave)}<span>${escaparHtml(c.nombre)}</span></span>
                       <span>${c.activo ? fmtPct(c.avancePct, 1) : "N/A"}</span>
                     </div>
                     <div class="fm-comp-body">
@@ -1684,10 +2273,10 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                               return `
                                 <div class="fm-act-row ${a.aplica ? "" : "na"}">
                                   <span class="fm-act-nom" title="${escaparHtml(a.nombre)}">${escaparHtml(a.nombre)}</span>
-                                  <span class="fm-act-pct">${pctStr}</span>
                                   <div class="fm-act-track">
                                     <div class="fm-act-fill" style="width:${a.aplica ? Math.min(100, Math.max(0, a.pct)) : 0}%; background:${c.color};"></div>
                                   </div>
+                                  <span class="fm-act-pct">${pctStr}</span>
                                 </div>
                               `;
                             })
@@ -1704,11 +2293,12 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
               .join("")}
           </div>
 
+          <!-- REGISTRO FOTOGRÁFICO DEL AVANCE (HASTA 6 FOTOS) -->
           ${togglesFicha.fotos
             ? `
-            <div class="fm-comp-banner" style="background:#102d5c;">
-              <span>REGISTRO FOTOGRÁFICO DEL AVANCE</span>
-              <span style="font-size:0.7rem; color:#fde68a;">INFRAESTRUCTURA PARA UN MEJOR MAÑANA</span>
+            <div class="fm-comp-banner">
+              <span class="fm-comp-banner-l">${FM_SVG_ICONS.camara}<span>REGISTRO FOTOGRÁFICO DEL AVANCE</span></span>
+              <span class="fm-comp-banner-r">INFRAESTRUCTURA PARA UN MEJOR MAÑANA</span>
             </div>
             <div class="${claseFotosEj}">
               ${fotosAvance.length
@@ -1723,40 +2313,50 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
                     `
                     )
                     .join("")
-                : `<div id="btnFmGaleriaVacia" style="grid-column:1/-1; text-align:center; padding:18px; color:#64748b; font-size:0.78rem; background:#f8fafc; border-radius:8px; border:1px dashed #cbd5e1; cursor:pointer;">
-                     Haz clic aquí o pulsa <strong>Elegir Fotos del Banco</strong> para seleccionar hasta 6 fotografías del avance.
+                : `<div id="btnFmGaleriaVacia" style="grid-column:1/-1; text-align:center; padding:18px; color:#64748b; font-size:0.78rem; background:#ffffff; border-radius:8px; border:1px dashed #cbd5e1; cursor:pointer;">
+                     Haz clic aquí o pulsa <strong>Fotos del Banco</strong> para seleccionar hasta 6 fotografías del avance.
                    </div>`}
             </div>`
             : ""}
         </div>
 
-        ${togglesFicha.impacto
-          ? `
-          <footer class="fm-impacto-bar">
+        <!-- BARRA INFERIOR DE IMPACTO + ONDA CURVA OFICIAL CON LOGO ORIGINAL PLAN VENEZUELA RENACE -->
+        <footer class="fm-impacto-bar ${togglesFicha.impacto ? "" : "solo-logo"}">
+          ${togglesFicha.impacto
+            ? `
             <div class="fm-imp-kpis">
               <div class="fm-imp-dato">
-                <small>FAMILIAS</small>
-                <strong>${fmtNum(famMostradas)}</strong>
+                <span class="fm-imp-ico">${FM_SVG_ICONS.familias}</span>
+                <div class="fm-imp-txt">
+                  <small>FAMILIAS</small>
+                  <strong>${fmtNum(famMostradas)}</strong>
+                </div>
               </div>
               <div class="fm-imp-dato">
-                <small>HABITANTES</small>
-                <strong>${fmtNum(habMostrados)}</strong>
+                <span class="fm-imp-ico">${FM_SVG_ICONS.habitantes}</span>
+                <div class="fm-imp-txt">
+                  <small>HABITANTES</small>
+                  <strong>${fmtNum(habMostrados)}</strong>
+                </div>
               </div>
               <div class="fm-imp-dato">
-                <small>TRABAJADORES</small>
-                <strong>${fmtNum(o.metricas?.personal || 0)}</strong>
+                <span class="fm-imp-ico">${FM_SVG_ICONS.trabajadores}</span>
+                <div class="fm-imp-txt">
+                  <small>TRABAJADORES</small>
+                  <strong>${fmtNum(o.metricas?.personal || 0)}</strong>
+                </div>
               </div>
-            </div>
-            <div class="fm-brand-logo-box">
-              <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fm-logo-fvr-png" onerror="this.style.display='none'" />
-            </div>
-          </footer>`
-          : `
-          <footer class="fm-impacto-bar solo-logo">
-            <div class="fm-brand-logo-box">
-              <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fm-logo-fvr-png" onerror="this.style.display='none'" />
-            </div>
-          </footer>`}
+            </div>`
+            : ""}
+          <div class="fm-wave-logo-corner">
+            <svg class="fm-wave-bg" viewBox="0 0 260 88" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M 8 88 C 68 82, 118 28, 178 12 C 208 4, 236 2, 260 4 L 260 88 Z" fill="#FFB41D"/>
+              <path d="M 28 88 C 84 82, 130 34, 186 19 C 214 11, 238 9, 260 11 L 260 88 Z" fill="#0078C9"/>
+              <path d="M 46 88 C 98 83, 140 39, 194 24 C 220 17, 241 15, 260 17 L 260 88 Z" fill="#024282"/>
+            </svg>
+            <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" class="fm-logo-fvr-png" onerror="this.style.display='none'" />
+          </div>
+        </footer>
       </div>
     </div>
   `;
