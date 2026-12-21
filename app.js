@@ -2083,11 +2083,14 @@ function inyectarEstiloBarraConMunicipio() {
         display: none !important;
       }
       body.tema-oscuro #fichaEjecutiva.ficha-maestra-activa:not(.oculto),
-      body.imprimiendo-ficha-maestra #fichaEjecutiva.ficha-maestra-activa:not(.oculto) {
+      body.imprimiendo-ficha-maestra #fichaEjecutiva.ficha-maestra-activa:not(.oculto),
+      body.tema-oscuro #panelFichaEntregaFVR,
+      body.imprimiendo-ficha-entrega #panelFichaEntregaFVR,
+      body.imprimiendo-ficha-entrega #panelFichaEntregaFVR .fe-slide {
         border: none !important;
         border-radius: 0 !important;
         box-shadow: none !important;
-        background: #ffffff !important;
+        background-color: #ffffff !important;
       }
       body.tema-oscuro .fm-stage-viewport {
         background: #ffffff !important;

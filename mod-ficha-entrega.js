@@ -1115,6 +1115,9 @@ function inyectarEstilosFichaEntrega() {
       .fe-fotos-mosaic, .fe-fotos-mosaic.cols-4 { grid-template-columns: repeat(2, 1fr); }
     }
 
+    /* =========================================================================
+       IMPRESIÓN HOJA COMPLETA 16:9 BORDE A BORDE (SIN MÁRGENES NI SOMBRAS)
+       ========================================================================= */
     @media print {
       body.imprimiendo-ficha-entrega * {
         -webkit-print-color-adjust: exact !important;
@@ -1123,10 +1126,15 @@ function inyectarEstilosFichaEntrega() {
       body.imprimiendo-ficha-entrega .topbar,
       body.imprimiendo-ficha-entrega .barra-simulador-fvr,
       body.imprimiendo-ficha-entrega .controles-barra,
+      body.imprimiendo-ficha-entrega #fvrSidebarBackdrop,
+      body.imprimiendo-ficha-entrega main.contenedor,
       body.imprimiendo-ficha-entrega #seccionMapa,
       body.imprimiendo-ficha-entrega #panelResumenMapaInicio,
       body.imprimiendo-ficha-entrega #fichaEjecutiva,
       body.imprimiendo-ficha-entrega #fichaTecnica,
+      body.imprimiendo-ficha-entrega #panelReporteCampo,
+      body.imprimiendo-ficha-entrega #panelNuevaObra,
+      body.imprimiendo-ficha-entrega #panelPersonalizar,
       body.imprimiendo-ficha-entrega #panelLogPublicoObra,
       body.imprimiendo-ficha-entrega #bannerReporteEspecialObra,
       body.imprimiendo-ficha-entrega #bandejaFlujoObrasFVR,
@@ -1137,39 +1145,109 @@ function inyectarEstilosFichaEntrega() {
       body.imprimiendo-ficha-entrega .no-print-entrega {
         display: none !important;
       }
-      body.imprimiendo-ficha-entrega #panelFichaEntregaFVR {
-        display: block !important;
-        max-width: 100% !important;
+      html:has(body.imprimiendo-ficha-entrega),
+      body.imprimiendo-ficha-entrega {
         width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
+        background: #ffffff !important;
+        background-image: none !important;
+      }
+      body.imprimiendo-ficha-entrega #contenedorModulosExtra {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body.imprimiendo-ficha-entrega #panelFichaEntregaFVR,
+      body.tema-oscuro.imprimiendo-ficha-entrega #panelFichaEntregaFVR {
+        display: block !important;
+        max-width: none !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+      }
+      body.imprimiendo-ficha-entrega #feRootPanel,
+      body.imprimiendo-ficha-entrega .fe-slides-stack {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
       }
       body.imprimiendo-ficha-entrega .fe-slide {
+        box-sizing: border-box !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        min-height: 100vh !important;
+        max-height: 100vh !important;
+        display: flex !important;
+        flex-direction: column !important;
+        margin: 0 !important;
         border: none !important;
         box-shadow: none !important;
         border-radius: 0 !important;
+        overflow: hidden !important;
         background-color: #ffffff !important;
         background-image: url("./fondo-ficha-presidencial.jpg") !important;
         background-repeat: no-repeat !important;
         background-position: center bottom !important;
         background-size: 100% 100% !important;
-        padding: 12px 18px 46px !important;
-        min-height: 188mm !important;
-        page-break-after: always;
-        break-after: page;
+        padding: 15px 24px 48px !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
       body.imprimiendo-ficha-entrega .fe-slide:last-child {
-        page-break-after: auto;
-        break-after: auto;
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-header {
+        flex: 0 0 auto !important;
+        margin-bottom: 10px !important;
       }
       body.imprimiendo-ficha-entrega .fe-grid-main {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
         grid-template-columns: 1.04fr 1fr !important;
+        align-items: stretch !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-col-izq,
+      body.imprimiendo-ficha-entrega .fe-col-der {
+        height: 100% !important;
+        min-height: 0 !important;
+        justify-content: space-between !important;
       }
       body.imprimiendo-ficha-entrega .fe-media-card {
+        flex: 1.08 1 0 !important;
+        min-height: 245px !important;
+        height: auto !important;
         grid-template-columns: 1fr 1fr !important;
-        height: 255px !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-map-slot,
+      body.imprimiendo-ficha-entrega .fe-photo-slot {
+        position: relative !important;
+        height: 100% !important;
+        min-height: 0 !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-photo-slot img {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
       }
       body.imprimiendo-ficha-entrega .fe-eval-card {
+        flex: 0.92 1 0 !important;
         grid-template-columns: 170px 1fr !important;
       }
       body.imprimiendo-ficha-entrega .fe-eval-card.con-cert {
@@ -1179,14 +1257,29 @@ function inyectarEstilosFichaEntrega() {
         grid-template-columns: 1fr 1fr !important;
       }
       body.imprimiendo-ficha-entrega .fe-fotos-mosaic {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        grid-auto-rows: 1fr !important;
+        align-content: stretch !important;
+        gap: 10px !important;
       }
       body.imprimiendo-ficha-entrega .fe-fotos-mosaic.cols-4 {
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        gap: 7px !important;
+        gap: 8px !important;
       }
+      body.imprimiendo-ficha-entrega .fe-foto-tile,
       body.imprimiendo-ficha-entrega .fe-fotos-mosaic.cols-4 .fe-foto-tile {
-        height: 175px !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        position: relative !important;
+      }
+      body.imprimiendo-ficha-entrega .fe-foto-tile img {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
       }
       body.imprimiendo-ficha-entrega .leaflet-control-zoom,
       body.imprimiendo-ficha-entrega .leaflet-control-attribution {
@@ -1285,7 +1378,7 @@ function imprimirFichaEntregaPDF() {
   if (!st) {
     st = document.createElement("style");
     st.id = "estiloPaginaFichaEntrega";
-    st.textContent = "@media print { @page { size: landscape; margin: 5mm; } }";
+    st.textContent = "@media print { @page { size: 355.6mm 200.025mm; margin: 0 !important; } }";
     document.head.appendChild(st);
   }
   document.body.classList.add("imprimiendo-ficha-entrega");
@@ -1293,13 +1386,15 @@ function imprimirFichaEntregaPDF() {
   const limpiar = () => {
     document.body.classList.remove("imprimiendo-ficha-entrega");
     document.getElementById("estiloPaginaFichaEntrega")?.remove();
+    if (mapaEntregaInst) setTimeout(() => mapaEntregaInst?.invalidateSize?.(), 80);
     window.removeEventListener("afterprint", limpiar);
   };
   window.addEventListener("afterprint", limpiar);
   setTimeout(() => {
+    if (mapaEntregaInst) mapaEntregaInst.invalidateSize();
     window.print();
     setTimeout(limpiar, 1500);
-  }, 120);
+  }, 160);
 }
 
 function renderLaminaFotosHtml(tituloEtapa, slotClave, obra, subUbicacion, fotosLista) {
