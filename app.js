@@ -1986,6 +1986,380 @@ function inyectarEstiloBarraConMunicipio() {
       text-transform: uppercase;
       letter-spacing: 0.4px;
     }
+
+    /* =========================================================================
+       SELECTORES DELICADOS UNIVERSALES (FILTROS, BLOQUES Y MODOS)
+       Misma línea visual fina que #fvrSelectorObraBtn, con portal body sin cortes.
+       ========================================================================= */
+    body select.fvr-sel-obra-nativo,
+    body .card select.fvr-sel-obra-nativo,
+    body .controles-barra select.fvr-sel-obra-nativo,
+    body .fm-toolbar select.fvr-sel-obra-nativo,
+    body .fe-builder-bar select.fvr-sel-obra-nativo,
+    body #contenedorModulosExtra select.fvr-sel-obra-nativo,
+    body .fm-modal-card select.fvr-sel-obra-nativo {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      min-width: 0 !important;
+      max-width: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    .fvr-sel-del-wrap {
+      position: relative;
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+    }
+    .fvr-sel-del-wrap.inline {
+      display: inline-block;
+      width: auto;
+      flex: 0 1 auto;
+      min-width: 132px;
+      max-width: 265px;
+    }
+    .fvr-sel-del-wrap.compact {
+      min-width: 120px;
+      max-width: 250px;
+    }
+    .fvr-sel-del-wrap.oculto {
+      display: none !important;
+    }
+
+    button.fvr-sel-del-btn {
+      width: 100% !important;
+      min-height: 36px !important;
+      padding: 6.5px 10px !important;
+      border-radius: 9px !important;
+      border: 1px solid #cbd5e1 !important;
+      background: #f8fafc !important;
+      color: #1e293b !important;
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif !important;
+      font-size: 0.78rem !important;
+      font-weight: 400 !important;
+      line-height: 1.24 !important;
+      text-align: left !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 7px !important;
+      cursor: pointer !important;
+      box-shadow: none !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease !important;
+    }
+    .fvr-sel-del-wrap.compact button.fvr-sel-del-btn {
+      min-height: 32px !important;
+      padding: 5px 9px !important;
+      font-size: 0.75rem !important;
+      border-radius: 8px !important;
+    }
+    button.fvr-sel-del-btn:hover:not(:disabled) {
+      background: #ffffff !important;
+      border-color: #94a3b8 !important;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    button.fvr-sel-del-btn.abierto,
+    button.fvr-sel-del-btn:focus {
+      outline: none !important;
+      background: #ffffff !important;
+      border-color: #0f2c59 !important;
+      box-shadow: 0 0 0 2.5px rgba(15, 44, 89, 0.10) !important;
+    }
+    button.fvr-sel-del-btn:disabled {
+      opacity: 0.62 !important;
+      cursor: not-allowed !important;
+      background: #f1f5f9 !important;
+    }
+    .fvr-sel-del-btn-txt {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+    }
+    .fvr-sel-del-btn-lbl {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+      color: #0f172a;
+    }
+    .fvr-sel-del-btn-lbl.placeholder {
+      font-weight: 400;
+      color: #64748b;
+    }
+    .fvr-sel-del-btn-sub {
+      flex-shrink: 0;
+      font-size: 0.68rem;
+      font-weight: 400;
+      color: #64748b;
+      white-space: nowrap;
+    }
+    .fvr-sel-del-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+      box-sizing: border-box;
+    }
+    .fvr-sel-del-chev {
+      flex-shrink: 0;
+      width: 14px;
+      height: 14px;
+      color: #64748b;
+      transition: transform 0.15s ease;
+    }
+    button.fvr-sel-del-btn.abierto .fvr-sel-del-chev {
+      transform: rotate(180deg);
+      color: #0f2c59;
+    }
+
+    /* Portal flotante compartido (adjunto a body, jamás recortado por overflow:hidden) */
+    .fvr-sel-del-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 21, 43, 0.44);
+      backdrop-filter: blur(1.5px);
+      z-index: 2660;
+    }
+    .fvr-sel-del-backdrop.oculto {
+      display: none !important;
+    }
+    .fvr-sel-del-panel {
+      position: fixed;
+      z-index: 2665;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+      display: flex;
+      flex-direction: column;
+      min-width: 215px;
+      max-width: min(350px, calc(100vw - 20px));
+      max-height: 330px;
+      overflow: hidden;
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+      color-scheme: light;
+    }
+    .fvr-sel-del-panel.oculto {
+      display: none !important;
+    }
+    .fvr-sel-del-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px 6px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+    .fvr-sel-del-hdr strong {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #0f2c59;
+      letter-spacing: 0.1px;
+    }
+    .fvr-sel-del-hdr small {
+      font-size: 0.67rem;
+      font-weight: 400;
+      color: #64748b;
+      margin-left: 5px;
+    }
+    .fvr-sel-del-search-wrap {
+      padding: 6px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #f8fafc;
+      flex-shrink: 0;
+    }
+    .fvr-sel-del-search-wrap.oculto {
+      display: none !important;
+    }
+    .fvr-sel-del-list {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 4px 0;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    button.fvr-sel-del-opt {
+      width: 100% !important;
+      background: transparent !important;
+      color: #1e293b !important;
+      border: none !important;
+      border-bottom: 1px solid #f1f5f9 !important;
+      border-radius: 0 !important;
+      padding: 8px 12px !important;
+      text-align: left !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      cursor: pointer !important;
+      box-shadow: none !important;
+      white-space: normal !important;
+      font-family: inherit !important;
+      transition: background 0.12s ease !important;
+    }
+    button.fvr-sel-del-opt:last-child {
+      border-bottom: none !important;
+    }
+    button.fvr-sel-del-opt:hover:not(:disabled) {
+      background: #f8fafc !important;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    button.fvr-sel-del-opt.activa {
+      background: #f0f6ff !important;
+    }
+    button.fvr-sel-del-opt:disabled {
+      opacity: 0.48 !important;
+      cursor: not-allowed !important;
+    }
+    .fvr-sel-del-opt-left {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .fvr-sel-del-opt-body {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5px;
+    }
+    .fvr-sel-del-opt-tit {
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: #1e293b;
+      line-height: 1.28;
+      word-break: break-word;
+    }
+    button.fvr-sel-del-opt.activa .fvr-sel-del-opt-tit {
+      font-weight: 600;
+      color: #0f2c59;
+    }
+    .fvr-sel-del-opt-sub {
+      font-size: 0.67rem;
+      font-weight: 400;
+      color: #64748b;
+      line-height: 1.2;
+    }
+    .fvr-sel-del-opt-check {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 0.62rem;
+      font-weight: 700;
+      background: #ffffff;
+    }
+    button.fvr-sel-del-opt.activa .fvr-sel-del-opt-check {
+      background: #0f2c59;
+      border-color: #0f2c59;
+    }
+    .fvr-sel-del-badge-etq {
+      flex-shrink: 0;
+      font-size: 0.64rem;
+      font-weight: 500;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .fvr-sel-del-vacio {
+      padding: 16px 12px;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: #64748b;
+    }
+
+    @media (max-width: 900px) {
+      .fvr-sel-del-wrap.inline.fvr-sel-mobile-full {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 1 1 100% !important;
+      }
+      .sala-filtros-grupo .fvr-sel-del-wrap {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 1 1 100% !important;
+      }
+    }
+    @media (max-width: 640px) {
+      .fvr-sel-del-wrap.fvr-sel-for-fmSelBloqueVista {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 1 1 100% !important;
+      }
+      .fvr-sel-del-wrap.fvr-sel-for-fmSelModoImpresion,
+      .fvr-sel-del-wrap.fvr-sel-for-feSelModoImpresion {
+        min-width: 122px !important;
+        max-width: 100% !important;
+      }
+      .fvr-sel-del-panel {
+        left: 50% !important;
+        right: auto !important;
+        top: 50% !important;
+        bottom: auto !important;
+        transform: translate(-50%, -50%) !important;
+        width: min(350px, calc(100vw - 26px)) !important;
+        max-width: calc(100vw - 26px) !important;
+        max-height: 70vh !important;
+        max-height: 70dvh !important;
+        border-radius: 14px !important;
+        box-shadow: 0 22px 52px rgba(7, 21, 43, 0.38) !important;
+      }
+      .fvr-sel-del-panel.con-teclado {
+        top: 16px !important;
+        transform: translateX(-50%) !important;
+        max-height: 58dvh !important;
+      }
+      .fvr-sel-del-btn-sub {
+        max-width: 96px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+    @media print {
+      .fvr-sel-del-panel,
+      .fvr-sel-del-backdrop,
+      .fvr-sel-obra-panel,
+      .fvr-sel-obra-backdrop {
+        display: none !important;
+      }
+    }
+
     button.fvr-popover-close-btn {
       display: none !important;
       background: #f1f5f9 !important;
@@ -2493,6 +2867,11 @@ function inyectarEstiloBarraConMunicipio() {
       }
       .fvr-sel-obra-btn-est {
         display: none !important;
+      }
+      .fvr-sel-obra-panel.con-teclado {
+        top: 16px !important;
+        transform: translateX(-50%) !important;
+        max-height: 58dvh !important;
       }
       .fvr-sel-obra-panel {
         position: fixed !important;
@@ -3579,6 +3958,7 @@ function adaptarInterfazAjustesIntegrales() {
       });
     }
     poblarFiltroMunicipioPrincipal(false);
+    programarEscaneoSelectoresDelicados();
   }
 
   // 2. Cascada Estado → Municipio → Parroquia (opcional) en + Nueva Obra
@@ -6096,6 +6476,7 @@ function inicializarSelectorObraCustom() {
       cerrarSelectorObraCustom();
       return;
     }
+    cerrarSelectorDelicado();
     fvrSelectorObraAbierto = true;
     fvrSelectorObraFiltro = "";
     const srch = document.getElementById("fvrSelectorObraSearch");
@@ -6119,9 +6500,16 @@ function inicializarSelectorObraCustom() {
 
   panel.addEventListener("click", (ev) => ev.stopPropagation());
   document.getElementById("btnCerrarSelectorObra")?.addEventListener("click", cerrarSelectorObraCustom);
-  document.getElementById("fvrSelectorObraSearch")?.addEventListener("input", (ev) => {
+  const srchObraEl = document.getElementById("fvrSelectorObraSearch");
+  srchObraEl?.addEventListener("input", (ev) => {
     fvrSelectorObraFiltro = ev.target.value || "";
     renderListaSelectorObraCustom();
+  });
+  srchObraEl?.addEventListener("focus", () => {
+    if (window.innerWidth <= 640) panel.classList.add("con-teclado");
+  });
+  srchObraEl?.addEventListener("blur", () => {
+    panel.classList.remove("con-teclado");
   });
 
   if (!window.__fvrSelObraDocListener) {
@@ -6158,6 +6546,516 @@ function sincronizarSelectorObraCustom() {
     renderListaSelectorObraCustom();
   }
 }
+
+
+const COLORES_DOT_ETQ_DEL = {
+  ROJO: { bg: "#dc2626", border: "#991b1b", label: "Roja" },
+  ROJA: { bg: "#dc2626", border: "#991b1b", label: "Roja" },
+  AMARILLO: { bg: "#eab308", border: "#a16207", label: "Amarilla" },
+  AMARILLA: { bg: "#eab308", border: "#a16207", label: "Amarilla" },
+  VERDE: { bg: "#16a34a", border: "#166534", label: "Verde" },
+  BLANCA: { bg: "#ffffff", border: "#0f2c59", label: "Blanca" },
+  BLANCO: { bg: "#ffffff", border: "#0f2c59", label: "Blanca" },
+  GRIS: { bg: "#94a3b8", border: "#475569", label: "Gris" },
+  NEGRO: { bg: "#0f172a", border: "#0f172a", label: "Negro" },
+  NEGRA: { bg: "#0f172a", border: "#0f172a", label: "Negro" }
+};
+
+const CONFIG_SELECTORES_DELICADOS = {
+  // Filtros principales de app.js
+  filtroEstado: { titulo: "Filtrar por estado", geo: true, searchMin: 8 },
+  filtroMunicipio: { titulo: "Filtrar por municipio", geo: true, searchMin: 8 },
+  filtroParroquia: { titulo: "Filtrar por parroquia", geo: true, searchMin: 8 },
+  filtroEtiqueta: { titulo: "Semáforo / etiqueta", etiqueta: true, searchMin: 99 },
+  asigFiltroEstado: { titulo: "Filtrar por estado", geo: true, inline: true, mobileFull: true, searchMin: 8 },
+
+  // Selectores de bloques / edificios / casas y formato de lámina
+  fmSelBloqueVista: { titulo: "Seleccionar bloque", inline: true, compact: true, bloque: true, searchMin: 8 },
+  fmSelModoImpresion: { titulo: "Formato de impresión", inline: true, compact: true, searchMin: 99 },
+  feSelModoImpresion: { titulo: "Formato de impresión", inline: true, compact: true, searchMin: 99 },
+  compBloqueSelector: { titulo: "Edificio / casa en edición", bloque: true, searchMin: 8 },
+  blqTipoUnidad: { titulo: "Tipo de estructura", searchMin: 99 },
+  blqEtiqueta: { titulo: "Etiqueta de habitabilidad", etiqueta: true, searchMin: 99 },
+  bfModSelBloque: { titulo: "Filtrar fotos por bloque", inline: true, compact: true, bloque: true, searchMin: 8 },
+  bfModSelEtapa: { titulo: "Filtrar por etapa", inline: true, compact: true, searchMin: 99 },
+  fotoBloqueInput: { titulo: "Edificio / casa", bloque: true, searchMin: 8 },
+  fotoFiltroBloque: { titulo: "Filtrar por bloque", inline: true, compact: true, bloque: true, searchMin: 8 },
+
+  // Filtros de módulos (CCO, Sin Etiqueta, Avances, Cronograma, Expedientes, Lista Negra, Contingencias, Entes, OAC, Partidas)
+  salaFiltroEstado: { titulo: "Filtrar por estado", geo: true, inline: true, mobileFull: true, searchMin: 8 },
+  salaFiltroTipo: { titulo: "Tipo de obra", inline: true, mobileFull: true, searchMin: 8 },
+  salaFiltroEtiqueta: { titulo: "Filtrar por etiqueta", etiqueta: true, inline: true, mobileFull: true, searchMin: 99 },
+  ccoFiltroEstatusListado: { titulo: "Estatus de obra", inline: true, compact: true, mobileFull: true, searchMin: 8 },
+  ccoFiltroUsoListado: { titulo: "Uso / destino", inline: true, compact: true, mobileFull: true, searchMin: 8 },
+  salaSelectObraDestacada: { titulo: "Obra destacada", inline: true, compact: true, mobileFull: true, geo: true, searchMin: 6 },
+  grisFiltroNivel: { titulo: "Nivel de registro", inline: true, mobileFull: true, searchMin: 99 },
+  grisFiltroEstado: { titulo: "Filtrar por estado", geo: true, inline: true, mobileFull: true, searchMin: 8 },
+  grisFiltroMunicipio: { titulo: "Filtrar por municipio", geo: true, inline: true, mobileFull: true, searchMin: 8 },
+  grisFiltroParroquia: { titulo: "Filtrar por parroquia", geo: true, inline: true, mobileFull: true, searchMin: 8 },
+  grisFiltroInstEstatus: { titulo: "Estatus instrucción", inline: true, mobileFull: true, searchMin: 99 },
+  valFiltroAlcance: { titulo: "Alcance de validación", inline: true, mobileFull: true, searchMin: 99 },
+  valFiltroEstado: { titulo: "Estatus de validación", inline: true, mobileFull: true, searchMin: 99 },
+  cronoFiltroPlazo: { titulo: "Control de plazo", inline: true, mobileFull: true, searchMin: 99 },
+  alertaFiltroAlcance: { titulo: "Alcance de alertas", inline: true, mobileFull: true, searchMin: 99 },
+  alertaFiltroDepto: { titulo: "Departamento", inline: true, mobileFull: true, searchMin: 8 },
+  alertaFiltroEstatus: { titulo: "Estatus de alerta", inline: true, mobileFull: true, searchMin: 99 },
+  expFiltroCategoria: { titulo: "Categoría", inline: true, mobileFull: true, searchMin: 8 },
+  expFiltroEstatus: { titulo: "Estatus expediente", inline: true, mobileFull: true, searchMin: 99 },
+  expFiltroAlertaGlobal: { titulo: "Alertas de vencimiento", inline: true, mobileFull: true, searchMin: 99 },
+  lnFiltroEstado: { titulo: "Filtrar por estado", geo: true, inline: true, mobileFull: true, searchMin: 8 },
+  lnFiltroEstatus: { titulo: "Estatus Lista Negra", inline: true, mobileFull: true, searchMin: 99 },
+  contFiltroEstado: { titulo: "Estatus reporte", inline: true, compact: true, mobileFull: true, searchMin: 99 },
+  contFiltroDominio: { titulo: "Dominio operativo", inline: true, compact: true, mobileFull: true, searchMin: 99 },
+  incFiltroNivel: { titulo: "Nivel de incidencia", inline: true, compact: true, mobileFull: true, searchMin: 99 },
+  entFiltroEnte: { titulo: "Ente adscrito", inline: true, compact: true, mobileFull: true, searchMin: 8 },
+  entFiltroEstado: { titulo: "Filtrar por estado", geo: true, inline: true, compact: true, mobileFull: true, searchMin: 8 },
+  entFiltroEstatus: { titulo: "Estatus obra", inline: true, compact: true, mobileFull: true, searchMin: 99 },
+  matFiltroEnte: { titulo: "Ente adscrito", inline: true, compact: true, mobileFull: true, searchMin: 8 },
+  matFiltroEstatus: { titulo: "Estatus procura", inline: true, compact: true, mobileFull: true, searchMin: 99 },
+  nomFiltroEnte: { titulo: "Ente adscrito", inline: true, compact: true, mobileFull: true, searchMin: 8 },
+  nomFiltroEstatus: { titulo: "Estatus nómina", inline: true, compact: true, mobileFull: true, searchMin: 99 },
+  oacFiltroAlcance: { titulo: "Alcance OAC", inline: true, compact: true, mobileFull: true, searchMin: 99 },
+  oacFiltroTipo: { titulo: "Tipo solicitud", inline: true, compact: true, mobileFull: true, searchMin: 8 },
+  oacFiltroEstatus: { titulo: "Estatus OAC", inline: true, compact: true, mobileFull: true, searchMin: 99 },
+  selPartFiltroEstatus: { titulo: "Estatus partida", inline: true, compact: true, mobileFull: true, searchMin: 99 }
+};
+
+let fvrSelDelActivo = null; // { sel, btn, cfg }
+let fvrSelDelFiltro = "";
+const fvrSelDelSyncMap = new WeakMap();
+
+function esTextoMayusPredominante(str) {
+  const letras = String(str || "").match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]/g) || [];
+  if (letras.length < 4) return false;
+  const mayus = letras.filter((c) => c === c.toUpperCase() && c !== c.toLowerCase()).length;
+  return mayus / letras.length > 0.72;
+}
+
+function parsearOpcionDelicada(opt, cfg = {}) {
+  const val = String(opt?.value ?? "");
+  let raw = String(opt?.textContent || "")
+    .replace(/\s*\(\s*CPH\s*\)/gi, "")
+    .replace(/Pendiente\s+CPH/gi, "Pendiente evaluación")
+    .replace(/\bCPH\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  const esPlaceholder = raw.startsWith("— ") || val === "";
+  raw = raw.replace(/^—\s*/, "").replace(/\s*—$/, "").trim();
+
+  let tit = raw;
+  let sub = "";
+  let dot = null;
+  let badge = "";
+
+  if (cfg.etiqueta) {
+    const kVal = val.toUpperCase();
+    if (COLORES_DOT_ETQ_DEL[kVal]) dot = COLORES_DOT_ETQ_DEL[kVal];
+  }
+
+  if (cfg.bloque) {
+    const mEtq = raw.match(/^(.*?)\s*\((ROJ[OA]|AMARILL[OA]|VERDE|BLANC[OA]|GRIS|NEGR[OA])\)\s*$/i);
+    if (mEtq) {
+      const k = mEtq[2].toUpperCase();
+      tit = esTextoMayusPredominante(mEtq[1]) ? formatearTextoDelicadoES(mEtq[1]) : mEtq[1].trim();
+      dot = COLORES_DOT_ETQ_DEL[k] || null;
+      badge = dot ? dot.label : mEtq[2];
+      return { tit, sub, dot, badge, esPlaceholder };
+    }
+    const mCount = raw.match(/^(.*?)\s*\(([^)]{1,28})\)\s*$/);
+    if (mCount && !raw.includes(" — ")) {
+      tit = esTextoMayusPredominante(mCount[1]) ? formatearTextoDelicadoES(mCount[1]) : mCount[1].trim();
+      sub = mCount[2].trim();
+      return { tit, sub, dot, badge, esPlaceholder };
+    }
+  }
+
+  const idxDash = raw.indexOf(" — ");
+  if (idxDash > 0) {
+    const izq = raw.slice(0, idxDash).trim();
+    const der = raw.slice(idxDash + 3).trim();
+    tit = esTextoMayusPredominante(izq) ? formatearTextoDelicadoES(izq) : izq;
+    sub = esTextoMayusPredominante(der) ? formatearTextoDelicadoES(der) : der;
+    return { tit, sub, dot, badge, esPlaceholder };
+  }
+
+  if ((cfg.geo || cfg.bloque) && esTextoMayusPredominante(raw)) {
+    tit = formatearTextoDelicadoES(raw);
+  }
+  return { tit, sub, dot, badge, esPlaceholder };
+}
+
+function asegurarPortalSelectorDelicado() {
+  let panel = document.getElementById("fvrSelDelPortal");
+  let bd = document.getElementById("fvrSelDelBackdrop");
+  if (!bd) {
+    bd = document.createElement("div");
+    bd.id = "fvrSelDelBackdrop";
+    bd.className = "fvr-sel-del-backdrop oculto no-print-ficha no-print-entrega";
+    document.body.appendChild(bd);
+    bd.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      cerrarSelectorDelicado();
+    });
+  }
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.id = "fvrSelDelPortal";
+    panel.className = "fvr-sel-del-panel oculto no-print-ficha no-print-entrega";
+    panel.setAttribute("role", "listbox");
+    panel.innerHTML = `
+      <div class="fvr-sel-del-hdr">
+        <div><strong id="fvrSelDelTit">Seleccionar</strong><small id="fvrSelDelCount"></small></div>
+        <button type="button" id="btnCerrarSelDelPortal" class="fvr-sel-obra-close" aria-label="Cerrar selector">✕</button>
+      </div>
+      <div id="fvrSelDelSearchWrap" class="fvr-sel-del-search-wrap oculto">
+        <input type="search" id="fvrSelDelSearch" class="fvr-sel-obra-search" placeholder="Filtrar opciones…" autocomplete="off" />
+      </div>
+      <div id="fvrSelDelList" class="fvr-sel-del-list"></div>
+    `;
+    document.body.appendChild(panel);
+    panel.addEventListener("click", (ev) => ev.stopPropagation());
+    document.getElementById("btnCerrarSelDelPortal")?.addEventListener("click", cerrarSelectorDelicado);
+    const srch = document.getElementById("fvrSelDelSearch");
+    srch?.addEventListener("input", (ev) => {
+      fvrSelDelFiltro = ev.target.value || "";
+      renderOpcionesPortalDelicado();
+    });
+    srch?.addEventListener("focus", () => {
+      if (window.innerWidth <= 640) panel.classList.add("con-teclado");
+    });
+    srch?.addEventListener("blur", () => {
+      panel.classList.remove("con-teclado");
+    });
+  }
+  if (!window.__fvrSelDelDocListeners) {
+    window.__fvrSelDelDocListeners = true;
+    document.addEventListener("click", () => {
+      if (fvrSelDelActivo) cerrarSelectorDelicado();
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && fvrSelDelActivo) cerrarSelectorDelicado();
+    });
+    window.addEventListener("resize", () => {
+      if (!fvrSelDelActivo) return;
+      if (window.innerWidth > 640) posicionarPortalSelectorDelicado();
+    });
+    window.addEventListener("scroll", (ev) => {
+      if (!fvrSelDelActivo) return;
+      const p = document.getElementById("fvrSelDelPortal");
+      if (p && ev.target && p.contains(ev.target)) return;
+      if (window.innerWidth > 640) cerrarSelectorDelicado();
+    }, true);
+  }
+  return { panel, bd };
+}
+
+function posicionarPortalSelectorDelicado() {
+  if (!fvrSelDelActivo) return;
+  const { btn } = fvrSelDelActivo;
+  const { panel, bd } = asegurarPortalSelectorDelicado();
+  if (!btn || !btn.isConnected) {
+    cerrarSelectorDelicado();
+    return;
+  }
+  if (window.innerWidth <= 640) {
+    panel.style.left = "";
+    panel.style.right = "";
+    panel.style.top = "";
+    panel.style.bottom = "";
+    panel.style.width = "";
+    bd.classList.remove("oculto");
+    return;
+  }
+  bd.classList.add("oculto");
+  const r = btn.getBoundingClientRect();
+  const minW = Math.max(220, Math.round(r.width));
+  const maxW = Math.min(350, window.innerWidth - 20);
+  const targetW = Math.min(maxW, minW);
+  panel.style.width = `${targetW}px`;
+
+  let left = r.left;
+  if (left + targetW > window.innerWidth - 10) {
+    left = Math.max(10, window.innerWidth - targetW - 10);
+  }
+  if (left < 10) left = 10;
+
+  const estH = Math.min(330, panel.scrollHeight || 260);
+  const spaceBelow = window.innerHeight - r.bottom - 12;
+  const spaceAbove = r.top - 12;
+  if (spaceBelow < Math.min(220, estH) && spaceAbove > spaceBelow) {
+    panel.style.top = "auto";
+    panel.style.bottom = `${Math.max(10, window.innerHeight - r.top + 5)}px`;
+    panel.style.maxHeight = `${Math.max(160, Math.min(330, spaceAbove))}px`;
+  } else {
+    panel.style.bottom = "auto";
+    panel.style.top = `${Math.round(r.bottom + 5)}px`;
+    panel.style.maxHeight = `${Math.max(160, Math.min(330, spaceBelow))}px`;
+  }
+  panel.style.left = `${Math.round(left)}px`;
+  panel.style.right = "auto";
+}
+
+function cerrarSelectorDelicado() {
+  const panel = document.getElementById("fvrSelDelPortal");
+  const bd = document.getElementById("fvrSelDelBackdrop");
+  panel?.classList.add("oculto");
+  panel?.classList.remove("con-teclado");
+  bd?.classList.add("oculto");
+  if (fvrSelDelActivo?.btn) {
+    fvrSelDelActivo.btn.classList.remove("abierto");
+    fvrSelDelActivo.btn.setAttribute("aria-expanded", "false");
+  }
+  fvrSelDelActivo = null;
+  fvrSelDelFiltro = "";
+}
+
+function renderOpcionesPortalDelicado() {
+  if (!fvrSelDelActivo) return;
+  const { sel, cfg } = fvrSelDelActivo;
+  const listEl = document.getElementById("fvrSelDelList");
+  const countEl = document.getElementById("fvrSelDelCount");
+  if (!listEl || !sel) return;
+
+  const opts = Array.from(sel.options || []);
+  const q = String(fvrSelDelFiltro || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  const filtrados = opts.filter((op) => {
+    if (!q) return true;
+    const hay = `${op.textContent || ""} ${op.value || ""}`
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    return hay.includes(q);
+  });
+
+  if (countEl) {
+    const validos = opts.filter((op) => String(op.value) !== "").length;
+    countEl.textContent = q ? `${filtrados.length} de ${opts.length}` : (validos > 0 ? `${validos}` : "");
+  }
+
+  if (!filtrados.length) {
+    listEl.innerHTML = `<div class="fvr-sel-del-vacio">Sin coincidencias para “${escaparHtml(fvrSelDelFiltro)}”.</div>`;
+    return;
+  }
+
+  const valActual = String(sel.value ?? "");
+  listEl.innerHTML = filtrados
+    .map((op) => {
+      const val = String(op.value ?? "");
+      const activa = val === valActual;
+      const p = parsearOpcionDelicada(op, cfg);
+      const dotHtml = p.dot
+        ? `<span class="fvr-sel-del-dot" style="background:${p.dot.bg}; border:1.5px solid ${p.dot.border};" aria-hidden="true"></span>`
+        : "";
+      const badgeHtml = p.badge
+        ? `<span class="fvr-sel-del-badge-etq">${escaparHtml(p.badge)}</span>`
+        : "";
+      return `
+        <button type="button" class="fvr-sel-del-opt ${activa ? "activa" : ""}" data-opt-val="${escaparHtml(val)}" ${op.disabled ? "disabled" : ""}>
+          <span class="fvr-sel-del-opt-left">
+            ${dotHtml}
+            <span class="fvr-sel-del-opt-body">
+              <span class="fvr-sel-del-opt-tit"${p.esPlaceholder && !activa ? ' style="color:#64748b;"' : ""}>${escaparHtml(p.tit)}</span>
+              ${p.sub ? `<span class="fvr-sel-del-opt-sub">${escaparHtml(p.sub)}</span>` : ""}
+            </span>
+          </span>
+          ${badgeHtml}
+          <span class="fvr-sel-del-opt-check" aria-hidden="true">${activa ? "✓" : ""}</span>
+        </button>
+      `;
+    })
+    .join("");
+
+  listEl.querySelectorAll("button.fvr-sel-del-opt").forEach((b) => {
+    b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const nuevoVal = b.getAttribute("data-opt-val") ?? "";
+      const cambio = String(sel.value ?? "") !== nuevoVal;
+      sel.value = nuevoVal;
+      if (cambio) {
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      fvrSelDelSyncMap.get(sel)?.();
+      cerrarSelectorDelicado();
+    });
+  });
+}
+
+function mejorarSelectorDelicado(sel, cfgExtra = null) {
+  if (!sel || sel.tagName !== "SELECT") return;
+  if (sel.id === "selectorObra" || sel.multiple || Number(sel.size) > 1) return;
+  if (sel.dataset.fvrDelicado === "1") {
+    fvrSelDelSyncMap.get(sel)?.();
+    return;
+  }
+  const cfg = cfgExtra || CONFIG_SELECTORES_DELICADOS[sel.id];
+  if (!cfg) return;
+
+  sel.dataset.fvrDelicado = "1";
+
+  const wrap = document.createElement("div");
+  wrap.className = "fvr-sel-del-wrap"
+    + (cfg.inline ? " inline" : "")
+    + (cfg.compact ? " compact" : "")
+    + (cfg.mobileFull ? " fvr-sel-mobile-full" : "")
+    + (sel.id ? ` fvr-sel-for-${sel.id}` : "");
+  if (sel.classList.contains("oculto")) wrap.classList.add("oculto");
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "fvr-sel-del-btn";
+  btn.setAttribute("aria-haspopup", "listbox");
+  btn.setAttribute("aria-expanded", "false");
+  btn.setAttribute("aria-label", sel.getAttribute("aria-label") || cfg.titulo || "Seleccionar");
+  btn.innerHTML = `
+    <span class="fvr-sel-del-btn-txt"></span>
+    <svg class="fvr-sel-del-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  `;
+
+  sel.parentNode.insertBefore(wrap, sel);
+  wrap.appendChild(sel);
+  sel.classList.add("fvr-sel-obra-nativo");
+  sel.setAttribute("tabindex", "-1");
+  sel.setAttribute("aria-hidden", "true");
+  wrap.appendChild(btn);
+
+  const syncBtn = () => {
+    if (!sel.isConnected || !btn.isConnected) return;
+    btn.disabled = Boolean(sel.disabled);
+    wrap.classList.toggle("oculto", sel.classList.contains("oculto"));
+    const txtWrap = btn.querySelector(".fvr-sel-del-btn-txt");
+    if (!txtWrap) return;
+    const optSel = sel.selectedOptions?.[0] || sel.options?.[0] || null;
+    if (!optSel) {
+      txtWrap.innerHTML = `<span class="fvr-sel-del-btn-lbl placeholder">${escaparHtml(cfg.titulo || "Seleccionar")}</span>`;
+      return;
+    }
+    const p = parsearOpcionDelicada(optSel, cfg);
+    const dotHtml = p.dot
+      ? `<span class="fvr-sel-del-dot" style="background:${p.dot.bg}; border:1.5px solid ${p.dot.border};" aria-hidden="true"></span>`
+      : "";
+    const subTxt = cfg.compact && p.badge ? p.badge : (cfg.bloque && p.sub ? p.sub : "");
+    const subHtml = subTxt ? `<span class="fvr-sel-del-btn-sub">${escaparHtml(subTxt)}</span>` : "";
+    txtWrap.innerHTML = `${dotHtml}<span class="fvr-sel-del-btn-lbl${p.esPlaceholder ? " placeholder" : ""}">${escaparHtml(p.tit)}</span>${subHtml}`;
+    if (fvrSelDelActivo?.sel === sel) {
+      renderOpcionesPortalDelicado();
+    }
+  };
+  fvrSelDelSyncMap.set(sel, syncBtn);
+
+  const protoDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+  if (protoDesc?.get && protoDesc?.set) {
+    try {
+      Object.defineProperty(sel, "value", {
+        configurable: true,
+        get() { return protoDesc.get.call(this); },
+        set(v) {
+          protoDesc.set.call(this, v);
+          syncBtn();
+        }
+      });
+    } catch {}
+  }
+
+  try {
+    sel.focus = () => {
+      btn.scrollIntoView({ behavior: "smooth", block: "center" });
+      btn.classList.add("fvr-selector-resaltado");
+      btn.focus();
+      setTimeout(() => btn.classList.remove("fvr-selector-resaltado"), 1800);
+    };
+  } catch {}
+  sel.addEventListener("invalid", () => {
+    btn.scrollIntoView({ behavior: "smooth", block: "center" });
+    btn.classList.add("fvr-selector-resaltado");
+    setTimeout(() => btn.classList.remove("fvr-selector-resaltado"), 2200);
+  });
+
+  sel.addEventListener("change", syncBtn);
+  sel.form?.addEventListener("reset", () => setTimeout(syncBtn, 0));
+
+  const obsSel = new MutationObserver(() => syncBtn());
+  obsSel.observe(sel, { childList: true, attributes: true, attributeFilter: ["disabled", "class"], subtree: true, characterData: true });
+
+  btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (btn.disabled) return;
+    if (fvrSelDelActivo?.sel === sel) {
+      cerrarSelectorDelicado();
+      return;
+    }
+    if (fvrSelectorObraAbierto) cerrarSelectorObraCustom();
+    document.getElementById("fmPopoverConfigVista")?.classList.add("oculto");
+    document.getElementById("fmPopoverBackdrop")?.classList.add("oculto");
+    cerrarSelectorDelicado();
+
+    fvrSelDelActivo = { sel, btn, cfg };
+    fvrSelDelFiltro = "";
+    const { panel } = asegurarPortalSelectorDelicado();
+    const titEl = document.getElementById("fvrSelDelTit");
+    const srchWrap = document.getElementById("fvrSelDelSearchWrap");
+    const srch = document.getElementById("fvrSelDelSearch");
+    if (titEl) titEl.textContent = cfg.titulo || sel.getAttribute("aria-label") || "Seleccionar";
+
+    const mostrarBuscador = (sel.options?.length || 0) >= (cfg.searchMin ?? 8);
+    if (srchWrap) srchWrap.classList.toggle("oculto", !mostrarBuscador);
+    if (srch) srch.value = "";
+
+    renderOpcionesPortalDelicado();
+    panel.classList.remove("oculto");
+    btn.classList.add("abierto");
+    btn.setAttribute("aria-expanded", "true");
+    posicionarPortalSelectorDelicado();
+
+    if (mostrarBuscador && window.innerWidth > 768 && srch) {
+      setTimeout(() => srch.focus(), 40);
+    }
+    const act = panel.querySelector(".fvr-sel-del-opt.activa");
+    if (act) {
+      setTimeout(() => act.scrollIntoView({ block: "nearest" }), 30);
+    }
+  });
+
+  syncBtn();
+}
+
+function escanearSelectoresDelicados() {
+  Object.keys(CONFIG_SELECTORES_DELICADOS).forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) mejorarSelectorDelicado(el, CONFIG_SELECTORES_DELICADOS[id]);
+  });
+}
+
+let timerScanDelicado = null;
+function programarEscaneoSelectoresDelicados() {
+  clearTimeout(timerScanDelicado);
+  timerScanDelicado = setTimeout(escanearSelectoresDelicados, 40);
+}
+
+function iniciarObservadorSelectoresDelicados() {
+  escanearSelectoresDelicados();
+  if (window.__fvrSelDelBodyObs) return;
+  const obs = new MutationObserver((muts) => {
+    for (const m of muts) {
+      if (m.addedNodes && m.addedNodes.length > 0) {
+        programarEscaneoSelectoresDelicados();
+        return;
+      }
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+  window.__fvrSelDelBodyObs = obs;
+}
+
+window.FVR_SELECT_DELICADO = {
+  aplicar: mejorarSelectorDelicado,
+  escanear: escanearSelectoresDelicados,
+  cerrar: cerrarSelectorDelicado
+};
 
 function aplicarFiltros(mantenerId = null) {
   const auth = window.FVR_AUTH || {};
@@ -7336,3 +8234,4 @@ window.addEventListener("pagehide", () => {
 });
 
 iniciarAplicacion();
+setTimeout(() => iniciarObservadorSelectoresDelicados(), 120);
