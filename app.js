@@ -2294,6 +2294,82 @@ function inyectarEstiloBarraConMunicipio() {
       border-radius: 999px;
       white-space: nowrap;
     }
+
+    .fvr-sel-del-wrap.table-cell {
+      min-width: 118px;
+      max-width: 100%;
+    }
+    .fvr-sel-del-wrap.table-cell button.fvr-sel-del-btn {
+      min-height: 30px !important;
+      padding: 4px 8px !important;
+      font-size: 0.74rem !important;
+      border-radius: 7px !important;
+    }
+    .fvr-sel-del-wrap.sim-bar {
+      display: inline-block;
+      width: auto;
+      min-width: 138px;
+      max-width: 245px;
+    }
+    .fvr-sel-del-wrap.sim-bar button.fvr-sel-del-btn {
+      min-height: 30px !important;
+      padding: 4px 9px !important;
+      font-size: 0.77rem !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border-color: rgba(255, 255, 255, 0.75) !important;
+      border-radius: 7px !important;
+    }
+    .fvr-sel-del-wrap.sim-bar .fvr-sel-del-btn-lbl {
+      font-weight: 600 !important;
+      color: #0f172a !important;
+    }
+    .fvr-sel-del-wrap.form-block {
+      width: 100% !important;
+    }
+    .fvr-sel-del-optgroup {
+      padding: 6px 12px 3px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.55px;
+      color: #64748b;
+      background: #f8fafc;
+      border-top: 1px solid #f1f5f9;
+      border-bottom: 1px solid #f1f5f9;
+      user-select: none;
+    }
+    .fvr-sel-del-optgroup:first-child {
+      border-top: none;
+    }
+    button.fvr-sel-del-btn.fvr-selector-invalid {
+      border-color: #dc2626 !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18) !important;
+      background: #fef2f2 !important;
+    }
+    .fvr-sel-del-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 9998;
+      padding: 9px 15px;
+      border-radius: 10px;
+      background: #b91c1c;
+      color: #ffffff;
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+      font-size: 0.79rem;
+      font-weight: 600;
+      box-shadow: 0 10px 26px rgba(9, 29, 60, 0.32);
+      max-width: min(92vw, 420px);
+      text-align: center;
+      transition: opacity 0.2s ease;
+    }
+    .fvr-sel-del-toast.oculto {
+      opacity: 0;
+      pointer-events: none;
+    }
+
     .fvr-sel-del-vacio {
       padding: 16px 12px;
       text-align: center;
@@ -2932,11 +3008,19 @@ function inyectarEstiloBarraConMunicipio() {
         font-size: 0.72rem !important;
         line-height: 1.2 !important;
       }
-      #barraSimuladorRoles.barra-simulador-fvr select {
+      #barraSimuladorRoles.barra-simulador-fvr select,
+      #barraSimuladorRoles.barra-simulador-fvr .fvr-sel-del-wrap {
         width: 100% !important;
         max-width: 100% !important;
         flex: 1 1 100% !important;
+      }
+      #barraSimuladorRoles.barra-simulador-fvr select {
         padding: 6px 9px !important;
+        font-size: 0.80rem !important;
+      }
+      #barraSimuladorRoles.barra-simulador-fvr .fvr-sel-del-wrap button.fvr-sel-del-btn {
+        min-height: 36px !important;
+        padding: 6px 10px !important;
         font-size: 0.80rem !important;
       }
 
@@ -6617,8 +6701,204 @@ const CONFIG_SELECTORES_DELICADOS = {
   oacFiltroAlcance: { titulo: "Alcance OAC", inline: true, compact: true, mobileFull: true, searchMin: 99 },
   oacFiltroTipo: { titulo: "Tipo solicitud", inline: true, compact: true, mobileFull: true, searchMin: 8 },
   oacFiltroEstatus: { titulo: "Estatus OAC", inline: true, compact: true, mobileFull: true, searchMin: 99 },
-  selPartFiltroEstatus: { titulo: "Estatus partida", inline: true, compact: true, mobileFull: true, searchMin: 99 }
+  selPartFiltroEstatus: { titulo: "Estatus partida", inline: true, compact: true, mobileFull: true, searchMin: 99 },
+
+  // Formularios principales: + Nueva Obra, Editar Obra y Avance Diario
+  newObraEstado: { titulo: "Entidad federal", geo: true, searchMin: 6 },
+  newObraMunicipioSel: { titulo: "Municipio", geo: true, searchMin: 6 },
+  newObraParroquiaSel: { titulo: "Parroquia", geo: true, searchMin: 6 },
+  newObraCategoria: { titulo: "Tipo de obra", searchMin: 8 },
+  newObraUso: { titulo: "Uso / destino de edificación", searchMin: 8 },
+  newObraEstadoObra: { titulo: "Estatus de ejecución", searchMin: 99 },
+  newObraSemaforo: { titulo: "Etiqueta de habitabilidad", etiqueta: true, searchMin: 99 },
+  newObraContratista: { titulo: "Empresa contratista", entidad: true, searchMin: 6 },
+  newObraInspectora: { titulo: "Gerencia / inspectora", entidad: true, searchMin: 6 },
+  newObraSupervisor: { titulo: "Ingeniero supervisor", entidad: true, searchMin: 6 },
+  editObraEstado: { titulo: "Entidad federal", geo: true, searchMin: 6 },
+  editObraMunicipioSel: { titulo: "Municipio", geo: true, searchMin: 6 },
+  editObraParroquiaSel: { titulo: "Parroquia", geo: true, searchMin: 6 },
+  editObraCategoria: { titulo: "Tipo de obra", searchMin: 8 },
+  editObraUso: { titulo: "Uso / destino de edificación", searchMin: 8 },
+  editObraEstadoObra: { titulo: "Estatus de ejecución", searchMin: 99 },
+  editObraSemaforo: { titulo: "Etiqueta principal", etiqueta: true, searchMin: 99 },
+  editObraContratista: { titulo: "Empresa contratista", entidad: true, searchMin: 6 },
+  editObraInspectora: { titulo: "Gerencia / inspectora", entidad: true, searchMin: 6 },
+  repComponente: { titulo: "Componente de la obra", searchMin: 8 },
+
+  // Simulador Super Admin
+  simRolSelect: { titulo: "Ver como (rol)", inline: true, compact: true, simBar: true, searchMin: 8 },
+  simEstadoSelect: { titulo: "Estado simulado", geo: true, inline: true, compact: true, simBar: true, searchMin: 6 },
+  simEmpresaSelect: { titulo: "Empresa simulada", entidad: true, inline: true, compact: true, simBar: true, searchMin: 6 },
+
+  // Permisos, Seguridad y Usuarios
+  permEditRol: { titulo: "Rol del usuario", searchMin: 8 },
+  permEditEstado: { titulo: "Estado asignado", geo: true, searchMin: 6 },
+  permEditMunicipio: { titulo: "Municipio asignado", geo: true, searchMin: 6 },
+  permEditParroquia: { titulo: "Parroquia asignada", geo: true, searchMin: 6 },
+  admNuevoRol: { titulo: "Rol del nuevo usuario", searchMin: 8 },
+  admNuevoEstado: { titulo: "Estado asignado", geo: true, searchMin: 6 },
+  admNuevaEmpresa: { titulo: "Empresa vinculada", entidad: true, searchMin: 6 },
+
+  // Directorio, Soporte, Pesos/Alcance y Fotos
+  dirSupPrefijo: { titulo: "Título / prefijo", searchMin: 99 },
+  sopTipoSel: { titulo: "Tipo de novedad", searchMin: 99 },
+  fmPlantillaSel: { titulo: "Plantilla de tipología", searchMin: 99 },
+  fmExtraCompSel: { titulo: "Componente", inline: true, compact: true, searchMin: 99 },
+  compQuickExtraComp: { titulo: "Componente", inline: true, compact: true, searchMin: 99 },
+  fotoEtapaInput: { titulo: "Etapa fotográfica", searchMin: 99 },
+  fotoCategoriaInput: { titulo: "Categoría", searchMin: 8 },
+  selCompAntes: { titulo: "Foto Antes", inline: true, compact: true, searchMin: 6 },
+  selCompDespues: { titulo: "Foto Después / Durante", inline: true, compact: true, searchMin: 6 },
+
+  // Formularios de Obras y Gestión en módulos (Avances, Contingencias, Cronograma, Expedientes, Lista Negra, Entes, OAC, Psicosocial, Partidas)
+  avTipoReporte: { titulo: "Tipo de reporte", searchMin: 99 },
+  avSolicitudSelect: { titulo: "Solicitud asociada", searchMin: 6 },
+  avComponenteSelect: { titulo: "Componente / frente", searchMin: 8 },
+  solEspPrioridad: { titulo: "Prioridad", searchMin: 99 },
+  contSelectOperativo: { titulo: "Operativo activo", inline: true, compact: true, mobileFull: true, searchMin: 6 },
+  repRapDominioSel: { titulo: "Dominio operativo", searchMin: 99 },
+  repRapObraSel: { titulo: "Obra / edificio", obra: true, searchMin: 6 },
+  opTipoSel: { titulo: "Tipo de operativo", searchMin: 99 },
+  opFrecuenciaSel: { titulo: "Frecuencia", searchMin: 99 },
+  alertaObraSelect: { titulo: "Obra", obra: true, searchMin: 6 },
+  alertaTipo: { titulo: "Tipo de alerta", searchMin: 8 },
+  alertaSeveridad: { titulo: "Severidad", searchMin: 99 },
+  alertaEstatus: { titulo: "Estatus alerta", searchMin: 99 },
+  alertaDepartamento: { titulo: "Departamento", searchMin: 8 },
+  edCronoObraSelect: { titulo: "Obra", obra: true, searchMin: 6 },
+  edCronoEstatus: { titulo: "Estatus de ejecución", searchMin: 99 },
+  expCategoriaInput: { titulo: "Categoría documental", searchMin: 8 },
+  expTipoInput: { titulo: "Tipo de documento", searchMin: 8 },
+  expEstatusInput: { titulo: "Estatus documento", searchMin: 99 },
+  lnEstadoSel: { titulo: "Estado", geo: true, searchMin: 6 },
+  lnEtiquetaSel: { titulo: "Etiqueta de habitabilidad", etiqueta: true, searchMin: 99 },
+  lnEstatusSel: { titulo: "Estatus Lista Negra", searchMin: 99 },
+  oeEnteSel: { titulo: "Ente adscrito", entidad: true, searchMin: 6 },
+  oeCategoriaSel: { titulo: "Categoría de obra", searchMin: 8 },
+  oeUsoSel: { titulo: "Uso / destino", searchMin: 8 },
+  oeEstadoSel: { titulo: "Estado", geo: true, searchMin: 6 },
+  oeMuniSel: { titulo: "Municipio", geo: true, searchMin: 6 },
+  oeParrSel: { titulo: "Parroquia", geo: true, searchMin: 6 },
+  oeEstatusSel: { titulo: "Estatus de obra", searchMin: 99 },
+  oeSemaforoSel: { titulo: "Etiqueta de habitabilidad", etiqueta: true, searchMin: 99 },
+  matObraEnteSel: { titulo: "Obra del ente", obra: true, searchMin: 6 },
+  matCatSel: { titulo: "Categoría de material", searchMin: 8 },
+  matMonedaSel: { titulo: "Moneda", searchMin: 99 },
+  nomObraEnteSel: { titulo: "Obra del ente", obra: true, searchMin: 6 },
+  nomPeriodoTipoSel: { titulo: "Período de nómina", searchMin: 99 },
+  nomMonedaSel: { titulo: "Moneda", searchMin: 99 },
+  oacSolObraSel: { titulo: "Obra asociada", obra: true, searchMin: 6 },
+  oacSolEstadoSel: { titulo: "Estado", geo: true, searchMin: 6 },
+  oacSolMuniSel: { titulo: "Municipio", geo: true, searchMin: 6 },
+  oacSolParrSel: { titulo: "Parroquia", geo: true, searchMin: 6 },
+  oacSolTipoSel: { titulo: "Tipo de solicitud", searchMin: 8 },
+  oacSolPrioridadSel: { titulo: "Prioridad", searchMin: 99 },
+  oacActTipoSel: { titulo: "Tipo de actividad", searchMin: 8 },
+  oacActObraSel: { titulo: "Obra asociada", obra: true, searchMin: 6 },
+  oacActEstadoSel: { titulo: "Estado", geo: true, searchMin: 6 },
+  psiObraSel: { titulo: "Obra asociada", obra: true, searchMin: 6 },
+  psiEstadoSel: { titulo: "Estado", geo: true, searchMin: 6 },
+  psiRiesgoSel: { titulo: "Nivel de riesgo", searchMin: 99 },
+  psiEstatusSel: { titulo: "Estatus caso", searchMin: 99 },
+  psiIndObra: { titulo: "Obra asociada", obra: true, searchMin: 6 },
+  psiIndEstado: { titulo: "Estado", geo: true, searchMin: 6 },
+  psiIndRiesgo: { titulo: "Nivel de riesgo", searchMin: 99 },
+  psiIndEstatus: { titulo: "Estatus caso", searchMin: 99 },
+  partObraSel: { titulo: "Obra", obra: true, searchMin: 6 },
+  partTipoSel: { titulo: "Tipo de partida / extra", searchMin: 99 },
+  partMonedaSel: { titulo: "Moneda", searchMin: 99 }
 };
+
+const TITULOS_CLASE_SELECT_DEL = [
+  ["sel-rol-usr", { titulo: "Rol del usuario", compact: true, tableCell: true, searchMin: 8 }],
+  ["sel-estado-usr", { titulo: "Estado asignado", geo: true, compact: true, tableCell: true, searchMin: 6 }],
+  ["sel-emp-usr", { titulo: "Empresa vinculada", entidad: true, compact: true, tableCell: true, searchMin: 6 }],
+  ["sel-activo-usr", { titulo: "Estado cuenta", compact: true, tableCell: true, searchMin: 99 }],
+  ["sel-aprob-rol", { titulo: "Rol a aprobar", compact: true, tableCell: true, searchMin: 8 }],
+  ["sel-aprob-est", { titulo: "Estado asignado", geo: true, compact: true, tableCell: true, searchMin: 6 }],
+  ["sel-est-ticket", { titulo: "Estatus ticket", compact: true, tableCell: true, searchMin: 99 }],
+  ["sel-etapa-foto", { titulo: "Etapa fotográfica", compact: true, searchMin: 99 }],
+  ["sel-bloque-foto", { titulo: "Edificio / casa", bloque: true, compact: true, searchMin: 8 }],
+  ["sel-cat-foto", { titulo: "Categoría foto", compact: true, searchMin: 8 }],
+  ["sel-mat-est", { titulo: "Estatus procura", compact: true, tableCell: true, searchMin: 99 }],
+  ["sel-nom-est", { titulo: "Estatus nómina", compact: true, tableCell: true, searchMin: 99 }],
+  ["sel-oac-est", { titulo: "Estatus solicitud", compact: true, tableCell: true, searchMin: 99 }],
+  ["sel-psi-est", { titulo: "Estatus caso", compact: true, tableCell: true, searchMin: 99 }],
+  ["sel-psi-ind-est", { titulo: "Estatus caso", compact: true, tableCell: true, searchMin: 99 }],
+  ["sel-sup-gris", { titulo: "Supervisor asignado", entidad: true, compact: true, tableCell: true, searchMin: 6 }]
+];
+
+function limpiarTituloLabelDel(txt) {
+  return String(txt || "")
+    .replace(/\s*\*\s*/g, " ")
+    .replace(/\s*\([^)]*\)\s*$/g, "")
+    .replace(/:\s*$/, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function inferirConfigSelectorDelicado(sel) {
+  if (!sel) return { titulo: "Seleccionar", searchMin: 8 };
+  if (sel.id && CONFIG_SELECTORES_DELICADOS[sel.id]) {
+    return CONFIG_SELECTORES_DELICADOS[sel.id];
+  }
+  for (const [cls, cfgCls] of TITULOS_CLASE_SELECT_DEL) {
+    if (sel.classList.contains(cls)) return { ...cfgCls };
+  }
+  let titulo = "";
+  if (sel.id) {
+    const lbl = document.querySelector(`label[for="${CSS.escape ? CSS.escape(sel.id) : sel.id}"]`);
+    if (lbl) titulo = limpiarTituloLabelDel(lbl.textContent);
+  }
+  if (!titulo) {
+    const prevLbl = sel.previousElementSibling?.tagName === "LABEL" ? sel.previousElementSibling : sel.closest("div")?.querySelector("label");
+    if (prevLbl) titulo = limpiarTituloLabelDel(prevLbl.textContent);
+  }
+  if (!titulo) titulo = limpiarTituloLabelDel(sel.getAttribute("aria-label") || sel.getAttribute("title") || "");
+  if (!titulo) titulo = "Seleccionar";
+
+  const idCls = `${sel.id || ""} ${sel.className || ""} ${sel.name || ""}`;
+  const geo = /(estado|muni|parr|est\b)/i.test(idCls) && !/(estatus|estadoobra|estado_obra|estat)/i.test(idCls);
+  const etiqueta = /(semaforo|etiqueta|etq)/i.test(idCls);
+  const bloque = /(bloque|blq(?!tipo|etq))/i.test(idCls);
+  const entidad = /(contratista|inspectora|supervisor|empresa|ente|sup)/i.test(idCls);
+  const obra = /(obrasel|obraselect|obradestacada|obra\b)/i.test(idCls) && !etiqueta && !geo;
+  const enTabla = Boolean(sel.closest("td"));
+  const enSim = Boolean(sel.closest("#barraSimuladorRoles"));
+  const wFull = sel.style.width === "100%";
+
+  return {
+    titulo,
+    geo,
+    etiqueta,
+    bloque,
+    entidad,
+    obra,
+    compact: enTabla || enSim,
+    tableCell: enTabla,
+    simBar: enSim,
+    inline: !wFull && !enTabla,
+    mobileFull: !enTabla && !enSim,
+    searchMin: (geo || entidad || obra || bloque) ? 6 : 8
+  };
+}
+
+function mostrarAvisoSelectorRequerido(msg) {
+  let el = document.getElementById("fvrSelDelToast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "fvrSelDelToast";
+    el.className = "fvr-sel-del-toast oculto";
+    el.setAttribute("role", "alert");
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.remove("oculto");
+  clearTimeout(window.__fvrSelDelToastTimer);
+  window.__fvrSelDelToastTimer = setTimeout(() => {
+    el.classList.add("oculto");
+  }, 3400);
+}
 
 let fvrSelDelActivo = null; // { sel, btn, cfg }
 let fvrSelDelFiltro = "";
@@ -6678,7 +6958,7 @@ function parsearOpcionDelicada(opt, cfg = {}) {
     return { tit, sub, dot, badge, esPlaceholder };
   }
 
-  if ((cfg.geo || cfg.bloque) && esTextoMayusPredominante(raw)) {
+  if ((cfg.geo || cfg.bloque || cfg.obra || cfg.entidad) && esTextoMayusPredominante(raw)) {
     tit = formatearTextoDelicadoES(raw);
   }
   return { tit, sub, dot, badge, esPlaceholder };
@@ -6843,32 +7123,49 @@ function renderOpcionesPortalDelicado() {
   }
 
   const valActual = String(sel.value ?? "");
-  listEl.innerHTML = filtrados
-    .map((op) => {
-      const val = String(op.value ?? "");
-      const activa = val === valActual;
-      const p = parsearOpcionDelicada(op, cfg);
-      const dotHtml = p.dot
-        ? `<span class="fvr-sel-del-dot" style="background:${p.dot.bg}; border:1.5px solid ${p.dot.border};" aria-hidden="true"></span>`
-        : "";
-      const badgeHtml = p.badge
-        ? `<span class="fvr-sel-del-badge-etq">${escaparHtml(p.badge)}</span>`
-        : "";
-      return `
-        <button type="button" class="fvr-sel-del-opt ${activa ? "activa" : ""}" data-opt-val="${escaparHtml(val)}" ${op.disabled ? "disabled" : ""}>
-          <span class="fvr-sel-del-opt-left">
-            ${dotHtml}
-            <span class="fvr-sel-del-opt-body">
-              <span class="fvr-sel-del-opt-tit"${p.esPlaceholder && !activa ? ' style="color:#64748b;"' : ""}>${escaparHtml(p.tit)}</span>
-              ${p.sub ? `<span class="fvr-sel-del-opt-sub">${escaparHtml(p.sub)}</span>` : ""}
-            </span>
+  const filtradosSet = new Set(filtrados);
+  const renderOptHtml = (op) => {
+    const val = String(op.value ?? "");
+    const activa = val === valActual;
+    const p = parsearOpcionDelicada(op, cfg);
+    const dotHtml = p.dot
+      ? `<span class="fvr-sel-del-dot" style="background:${p.dot.bg}; border:1.5px solid ${p.dot.border};" aria-hidden="true"></span>`
+      : "";
+    const badgeHtml = p.badge
+      ? `<span class="fvr-sel-del-badge-etq">${escaparHtml(p.badge)}</span>`
+      : "";
+    return `
+      <button type="button" class="fvr-sel-del-opt ${activa ? "activa" : ""}" data-opt-val="${escaparHtml(val)}" ${op.disabled ? "disabled" : ""}>
+        <span class="fvr-sel-del-opt-left">
+          ${dotHtml}
+          <span class="fvr-sel-del-opt-body">
+            <span class="fvr-sel-del-opt-tit"${p.esPlaceholder && !activa ? ' style="color:#64748b;"' : ""}>${escaparHtml(p.tit)}</span>
+            ${p.sub ? `<span class="fvr-sel-del-opt-sub">${escaparHtml(p.sub)}</span>` : ""}
           </span>
-          ${badgeHtml}
-          <span class="fvr-sel-del-opt-check" aria-hidden="true">${activa ? "✓" : ""}</span>
-        </button>
-      `;
-    })
-    .join("");
+        </span>
+        ${badgeHtml}
+        <span class="fvr-sel-del-opt-check" aria-hidden="true">${activa ? "✓" : ""}</span>
+      </button>
+    `;
+  };
+  const tieneGrupos = Boolean(sel.querySelector("optgroup"));
+  if (tieneGrupos) {
+    const partes = [];
+    Array.from(sel.children).forEach((child) => {
+      if (child.tagName === "OPTGROUP") {
+        const subOpts = Array.from(child.querySelectorAll("option")).filter((op) => filtradosSet.has(op));
+        if (subOpts.length) {
+          partes.push(`<div class="fvr-sel-del-optgroup">${escaparHtml(child.label || "")}</div>`);
+          subOpts.forEach((op) => partes.push(renderOptHtml(op)));
+        }
+      } else if (child.tagName === "OPTION" && filtradosSet.has(child)) {
+        partes.push(renderOptHtml(child));
+      }
+    });
+    listEl.innerHTML = partes.join("");
+  } else {
+    listEl.innerHTML = filtrados.map(renderOptHtml).join("");
+  }
 
   listEl.querySelectorAll("button.fvr-sel-del-opt").forEach((b) => {
     b.addEventListener("click", (ev) => {
@@ -6888,11 +7185,12 @@ function renderOpcionesPortalDelicado() {
 function mejorarSelectorDelicado(sel, cfgExtra = null) {
   if (!sel || sel.tagName !== "SELECT") return;
   if (sel.id === "selectorObra" || sel.multiple || Number(sel.size) > 1) return;
+  if (sel.getAttribute("data-fvr-nativo") === "1" || sel.closest("#panelPersonalizar")) return;
   if (sel.dataset.fvrDelicado === "1") {
     fvrSelDelSyncMap.get(sel)?.();
     return;
   }
-  const cfg = cfgExtra || CONFIG_SELECTORES_DELICADOS[sel.id];
+  const cfg = cfgExtra || inferirConfigSelectorDelicado(sel);
   if (!cfg) return;
 
   sel.dataset.fvrDelicado = "1";
@@ -6901,9 +7199,17 @@ function mejorarSelectorDelicado(sel, cfgExtra = null) {
   wrap.className = "fvr-sel-del-wrap"
     + (cfg.inline ? " inline" : "")
     + (cfg.compact ? " compact" : "")
+    + (cfg.tableCell ? " table-cell" : "")
+    + (cfg.simBar ? " sim-bar" : "")
     + (cfg.mobileFull ? " fvr-sel-mobile-full" : "")
     + (sel.id ? ` fvr-sel-for-${sel.id}` : "");
-  if (sel.classList.contains("oculto")) wrap.classList.add("oculto");
+  Array.from(sel.classList || []).forEach((cl) => {
+    if (cl.startsWith("no-print")) wrap.classList.add(cl);
+  });
+  if (sel.style.maxWidth && !cfg.simBar) wrap.style.maxWidth = sel.style.maxWidth;
+  if (sel.style.marginBottom) wrap.style.marginBottom = sel.style.marginBottom;
+  if (sel.style.display === "block" && cfg.tableCell) wrap.classList.add("form-block");
+  if (sel.classList.contains("oculto") || sel.style.display === "none") wrap.classList.add("oculto");
 
   const btn = document.createElement("button");
   btn.type = "button";
@@ -6926,7 +7232,7 @@ function mejorarSelectorDelicado(sel, cfgExtra = null) {
   const syncBtn = () => {
     if (!sel.isConnected || !btn.isConnected) return;
     btn.disabled = Boolean(sel.disabled);
-    wrap.classList.toggle("oculto", sel.classList.contains("oculto"));
+    wrap.classList.toggle("oculto", sel.classList.contains("oculto") || sel.style.display === "none");
     const txtWrap = btn.querySelector(".fvr-sel-del-btn-txt");
     if (!txtWrap) return;
     const optSel = sel.selectedOptions?.[0] || sel.options?.[0] || null;
@@ -6969,17 +7275,27 @@ function mejorarSelectorDelicado(sel, cfgExtra = null) {
       setTimeout(() => btn.classList.remove("fvr-selector-resaltado"), 1800);
     };
   } catch {}
-  sel.addEventListener("invalid", () => {
-    btn.scrollIntoView({ behavior: "smooth", block: "center" });
-    btn.classList.add("fvr-selector-resaltado");
-    setTimeout(() => btn.classList.remove("fvr-selector-resaltado"), 2200);
+  sel.addEventListener("invalid", (ev) => {
+    ev.preventDefault();
+    btn.classList.add("fvr-selector-invalid");
+    setTimeout(() => btn.classList.remove("fvr-selector-invalid"), 2600);
+    if (!window.__fvrInvalidFocusLock) {
+      window.__fvrInvalidFocusLock = true;
+      setTimeout(() => { window.__fvrInvalidFocusLock = false; }, 320);
+      btn.scrollIntoView({ behavior: "smooth", block: "center" });
+      btn.focus();
+      mostrarAvisoSelectorRequerido(`Selecciona una opción en: ${cfg.titulo || "este campo"}`);
+    }
   });
 
-  sel.addEventListener("change", syncBtn);
+  sel.addEventListener("change", () => {
+    btn.classList.remove("fvr-selector-invalid");
+    syncBtn();
+  });
   sel.form?.addEventListener("reset", () => setTimeout(syncBtn, 0));
 
   const obsSel = new MutationObserver(() => syncBtn());
-  obsSel.observe(sel, { childList: true, attributes: true, attributeFilter: ["disabled", "class"], subtree: true, characterData: true });
+  obsSel.observe(sel, { childList: true, attributes: true, attributeFilter: ["disabled", "class", "style"], subtree: true, characterData: true });
 
   btn.addEventListener("click", (ev) => {
     ev.stopPropagation();
@@ -7024,26 +7340,47 @@ function mejorarSelectorDelicado(sel, cfgExtra = null) {
 }
 
 function escanearSelectoresDelicados() {
-  Object.keys(CONFIG_SELECTORES_DELICADOS).forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) mejorarSelectorDelicado(el, CONFIG_SELECTORES_DELICADOS[id]);
+  document.querySelectorAll("select").forEach((el) => {
+    if (el.id === "selectorObra" || el.multiple || Number(el.size) > 1) return;
+    if (el.getAttribute("data-fvr-nativo") === "1" || el.closest("#panelPersonalizar")) return;
+    mejorarSelectorDelicado(el);
   });
 }
 
 let timerScanDelicado = null;
 function programarEscaneoSelectoresDelicados() {
   clearTimeout(timerScanDelicado);
-  timerScanDelicado = setTimeout(escanearSelectoresDelicados, 40);
+  timerScanDelicado = setTimeout(escanearSelectoresDelicados, 45);
 }
 
 function iniciarObservadorSelectoresDelicados() {
   escanearSelectoresDelicados();
+  if (!window.__fvrSelDelLabelListener) {
+    window.__fvrSelDelLabelListener = true;
+    document.addEventListener("click", (ev) => {
+      const lbl = ev.target?.closest?.("label[for]");
+      if (!lbl || ev.target.closest("input, button, select, textarea, a")) return;
+      const targetId = lbl.getAttribute("for");
+      if (!targetId) return;
+      const targetEl = document.getElementById(targetId);
+      if (targetEl?.tagName === "SELECT" && targetEl.dataset.fvrDelicado === "1") {
+        const visBtn = targetEl.closest(".fvr-sel-del-wrap")?.querySelector("button.fvr-sel-del-btn");
+        if (visBtn && !visBtn.disabled) {
+          ev.preventDefault();
+          visBtn.click();
+        }
+      }
+    });
+  }
   if (window.__fvrSelDelBodyObs) return;
   const obs = new MutationObserver((muts) => {
     for (const m of muts) {
-      if (m.addedNodes && m.addedNodes.length > 0) {
-        programarEscaneoSelectoresDelicados();
-        return;
+      if (!m.addedNodes || m.addedNodes.length === 0) continue;
+      for (const n of m.addedNodes) {
+        if (n.nodeType === 1 && (n.tagName === "SELECT" || n.querySelector?.("select"))) {
+          programarEscaneoSelectoresDelicados();
+          return;
+        }
       }
     }
   });
