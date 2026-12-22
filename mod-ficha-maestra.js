@@ -1880,7 +1880,12 @@ function inyectarEstilosFichaMaestra() {
         width: 100% !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
-        overflow: hidden !important;
+        overflow: visible !important;
+      }
+      #fichaEjecutiva.ficha-maestra-activa:not(.oculto) .fm-stage-viewport {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        border-radius: 0 0 12px 12px !important;
       }
       .fm-toolbar,
       .fm-toolbar > div,
@@ -1922,6 +1927,7 @@ function inyectarEstilosFichaMaestra() {
         min-width: 0 !important;
         max-width: 100% !important;
         font-size: 0.73rem !important;
+        font-weight: 500 !important;
         padding: 6px 9px !important;
         box-sizing: border-box !important;
       }
@@ -2484,6 +2490,9 @@ function imprimirFichaMaestra16x9() {
     : "@media print { @page { size: letter landscape; margin: 0 !important; } }";
   document.head.appendChild(st);
 
+  configVistaAbiertoFM = false;
+  document.getElementById("fmPopoverConfigVista")?.classList.add("oculto");
+  document.getElementById("fmPopoverBackdrop")?.classList.add("oculto");
   document.body.classList.add("imprimiendo-ficha-maestra");
   document.body.classList.toggle("fm-print-slide169", esSlide169);
   document.body.classList.toggle("fm-print-papel", !esSlide169);
@@ -3123,7 +3132,10 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
           <div class="fvr-popover-wrap">
             <button type="button" id="btnFmToggleConfigVista" class="fvr-tb-btn-neutro ${configVistaAbiertoFM ? "activo" : ""}" aria-expanded="${configVistaAbiertoFM ? "true" : "false"}">⚙ Configurar vista</button>
             <div id="fmPopoverConfigVista" class="fvr-popover-panel ${configVistaAbiertoFM ? "" : "oculto"}">
-              <strong style="font-size:0.72rem; color:#475569; text-transform:uppercase; letter-spacing:0.4px; padding-bottom:4px; border-bottom:1px solid #f1f5f9;">Mostrar / Imprimir en lámina</strong>
+              <div class="fvr-popover-hdr">
+                <strong>Mostrar / Imprimir en lámina</strong>
+                <button type="button" id="btnCerrarFmPopover" class="fvr-popover-close-btn" aria-label="Cerrar menú">✕</button>
+              </div>
               <label><input type="checkbox" data-fm-tog="contratista" ${togglesFicha.contratista ? "checked" : ""} />Contratista</label>
               <label><input type="checkbox" data-fm-tog="inspeccion" ${togglesFicha.inspeccion ? "checked" : ""} />Inspección</label>
               <label><input type="checkbox" data-fm-tog="supervisor" ${togglesFicha.supervisor ? "checked" : ""} />Supervisor</label>
@@ -3489,25 +3501,72 @@ export async function renderizarFichaMaestra(obra = null, { forzarRecarga = fals
 
   const btnCfgFm = document.getElementById("btnFmToggleConfigVista");
   const popCfgFm = document.getElementById("fmPopoverConfigVista");
+  let popBdFm = document.getElementById("fmPopoverBackdrop");
+  if (!popBdFm) {
+    popBdFm = document.createElement("div");
+    popBdFm.id = "fmPopoverBackdrop";
+    popBdFm.className = "fvr-popover-backdrop oculto no-print-ficha";
+    document.body.appendChild(popBdFm);
+  }
+  const cerrarPopoverFm = () => {
+    configVistaAbiertoFM = false;
+    document.getElementById("fmPopoverConfigVista")?.classList.add("oculto");
+    document.getElementById("fmPopoverBackdrop")?.classList.add("oculto");
+    const b = document.getElementById("btnFmToggleConfigVista");
+    if (b) {
+      b.classList.remove("activo");
+      b.setAttribute("aria-expanded", "false");
+    }
+  };
+  const alinearPopoverFm = () => {
+    const p = document.getElementById("fmPopoverConfigVista");
+    const b = document.getElementById("btnFmToggleConfigVista");
+    const bd = document.getElementById("fmPopoverBackdrop");
+    if (!p || !b) return;
+    if (window.innerWidth <= 640) {
+      p.style.left = "";
+      p.style.right = "";
+      if (bd) bd.classList.toggle("oculto", !configVistaAbiertoFM);
+      return;
+    }
+    if (bd) bd.classList.add("oculto");
+    const br = b.getBoundingClientRect();
+    const popW = 250;
+    if (br.right - popW < 10) {
+      p.style.left = "0";
+      p.style.right = "auto";
+    } else {
+      p.style.left = "auto";
+      p.style.right = "0";
+    }
+  };
+  alinearPopoverFm();
+
   btnCfgFm?.addEventListener("click", (ev) => {
     ev.stopPropagation();
     configVistaAbiertoFM = !configVistaAbiertoFM;
     popCfgFm?.classList.toggle("oculto", !configVistaAbiertoFM);
     btnCfgFm.classList.toggle("activo", configVistaAbiertoFM);
     btnCfgFm.setAttribute("aria-expanded", configVistaAbiertoFM ? "true" : "false");
+    alinearPopoverFm();
   });
+  document.getElementById("btnCerrarFmPopover")?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    cerrarPopoverFm();
+  });
+  popBdFm.onclick = (ev) => {
+    ev.stopPropagation();
+    cerrarPopoverFm();
+  };
   popCfgFm?.addEventListener("click", (ev) => ev.stopPropagation());
   if (!window.__fvrFmPopDocListener) {
     window.__fvrFmPopDocListener = true;
     document.addEventListener("click", () => {
       if (!configVistaAbiertoFM) return;
-      configVistaAbiertoFM = false;
-      document.getElementById("fmPopoverConfigVista")?.classList.add("oculto");
-      const b = document.getElementById("btnFmToggleConfigVista");
-      if (b) {
-        b.classList.remove("activo");
-        b.setAttribute("aria-expanded", "false");
-      }
+      cerrarPopoverFm();
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && configVistaAbiertoFM) cerrarPopoverFm();
     });
   }
 

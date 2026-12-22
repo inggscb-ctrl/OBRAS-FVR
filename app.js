@@ -404,6 +404,7 @@ window.FVR_APP = {
     if (idx < 0) return;
     const sel = document.getElementById("selectorObra");
     if (sel) sel.value = String(idx);
+    sincronizarSelectorObraCustom();
     renderizar(filtradas[idx], { enfocarEnMapa: true });
     if (abrirVista) mostrarVistaPrincipal(abrirVista);
   },
@@ -411,12 +412,13 @@ window.FVR_APP = {
   organizarMenu: () => organizarMenuPorCategorias(),
   abrirEditarObra: (tab = "general") => abrirPanelEditarObraEnTab(tab),
   enfocarSelectorObra: () => {
-    const sel = document.getElementById("selectorObra");
-    if (sel) {
-      sel.scrollIntoView({ behavior: "smooth", block: "center" });
-      sel.classList.add("fvr-selector-resaltado");
-      sel.focus();
-      setTimeout(() => sel.classList.remove("fvr-selector-resaltado"), 1800);
+    const btnCustom = document.getElementById("fvrSelectorObraBtn");
+    const target = btnCustom || document.getElementById("selectorObra");
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      target.classList.add("fvr-selector-resaltado");
+      target.focus();
+      setTimeout(() => target.classList.remove("fvr-selector-resaltado"), 1800);
     }
   },
   puedeAsignarSupervisor: () => {
@@ -1303,8 +1305,9 @@ function inyectarEstiloBarraConMunicipio() {
     .fvr-filtros-fila-principal #selectorObra {
       flex: 1.55;
       min-width: 240px;
-      font-weight: 600;
-      color: #0f172a;
+      font-weight: 500;
+      font-size: 0.80rem;
+      color: #1e293b;
       background-color: #f8fafc;
     }
     .fvr-filtros-fila-principal #filtroTexto {
@@ -1617,14 +1620,15 @@ function inyectarEstiloBarraConMunicipio() {
     .fvr-popover-panel label {
       display: flex !important;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       margin: 0 !important;
-      padding: 4px 6px;
-      border-radius: 6px;
-      font-size: 0.78rem !important;
-      font-weight: 600 !important;
+      padding: 6px 8px;
+      border-radius: 7px;
+      font-size: 0.80rem !important;
+      font-weight: 500 !important;
       color: #1e293b !important;
       cursor: pointer;
+      line-height: 1.25;
     }
     .fvr-popover-panel label:hover {
       background: #f8fafc;
@@ -1635,6 +1639,369 @@ function inyectarEstiloBarraConMunicipio() {
       margin: 0;
       accent-color: #0f2c59;
     }
+    /* =========================================================================
+       SELECTOR DE OBRA DELICADO (REEMPLAZA EL DIÁLOGO NATIVO GIGANTE DE ANDROID)
+       Sincronizado 1:1 con el <select id="selectorObra"> oculto.
+       ========================================================================= */
+    .fvr-sel-obra-nativo {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    .fvr-sel-obra-wrap {
+      position: relative;
+      flex: 1.55;
+      min-width: 240px;
+      max-width: 100%;
+    }
+    button.fvr-sel-obra-btn {
+      width: 100% !important;
+      min-height: 38px !important;
+      padding: 7px 11px !important;
+      border-radius: 9px !important;
+      border: 1px solid #cbd5e1 !important;
+      background: #f8fafc !important;
+      color: #1e293b !important;
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif !important;
+      font-size: 0.80rem !important;
+      font-weight: 400 !important;
+      line-height: 1.28 !important;
+      text-align: left !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      cursor: pointer !important;
+      box-shadow: none !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease !important;
+    }
+    button.fvr-sel-obra-btn:hover {
+      background: #ffffff !important;
+      border-color: #94a3b8 !important;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    button.fvr-sel-obra-btn.abierto,
+    button.fvr-sel-obra-btn:focus {
+      outline: none !important;
+      background: #ffffff !important;
+      border-color: #0f2c59 !important;
+      box-shadow: 0 0 0 2.5px rgba(15, 44, 89, 0.10) !important;
+    }
+    .fvr-sel-obra-btn-txt {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+    }
+    .fvr-sel-obra-placeholder {
+      color: #64748b;
+      font-weight: 400;
+      font-size: 0.79rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .fvr-sel-obra-code-pill {
+      flex-shrink: 0;
+      font-size: 0.67rem;
+      font-weight: 600;
+      letter-spacing: 0.25px;
+      color: #0f2c59;
+      background: #e8f0fe;
+      border: 1px solid #d0e1fd;
+      padding: 1.5px 6px;
+      border-radius: 5px;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+    }
+    .fvr-sel-obra-btn-nom {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.80rem;
+      font-weight: 500;
+      color: #0f172a;
+    }
+    .fvr-sel-obra-btn-est {
+      flex-shrink: 0;
+      font-size: 0.70rem;
+      font-weight: 400;
+      color: #64748b;
+      white-space: nowrap;
+    }
+    .fvr-sel-obra-chev {
+      flex-shrink: 0;
+      width: 15px;
+      height: 15px;
+      color: #64748b;
+      transition: transform 0.16s ease;
+    }
+    button.fvr-sel-obra-btn.abierto .fvr-sel-obra-chev {
+      transform: rotate(180deg);
+      color: #0f2c59;
+    }
+    .fvr-sel-obra-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 21, 43, 0.46);
+      backdrop-filter: blur(1.5px);
+      z-index: 2640;
+    }
+    .fvr-sel-obra-backdrop.oculto {
+      display: none !important;
+    }
+    .fvr-sel-obra-panel {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 5px);
+      z-index: 1250;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+      display: flex;
+      flex-direction: column;
+      max-height: 360px;
+      overflow: hidden;
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+    }
+    .fvr-sel-obra-panel.oculto {
+      display: none !important;
+    }
+    .fvr-sel-obra-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px 6px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+    .fvr-sel-obra-hdr strong {
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: #0f2c59;
+      letter-spacing: 0.1px;
+    }
+    .fvr-sel-obra-hdr small {
+      font-size: 0.70rem;
+      font-weight: 400;
+      color: #64748b;
+      margin-left: 5px;
+    }
+    button.fvr-sel-obra-close {
+      background: #f1f5f9 !important;
+      color: #475569 !important;
+      border: none !important;
+      border-radius: 999px !important;
+      width: 26px !important;
+      height: 26px !important;
+      min-width: 26px !important;
+      padding: 0 !important;
+      font-size: 0.80rem !important;
+      line-height: 1 !important;
+      cursor: pointer !important;
+      box-shadow: none !important;
+    }
+    button.fvr-sel-obra-close:hover {
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      transform: none !important;
+    }
+    .fvr-sel-obra-search-wrap {
+      padding: 7px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #f8fafc;
+      flex-shrink: 0;
+    }
+    .fvr-sel-obra-search {
+      width: 100% !important;
+      padding: 6px 10px !important;
+      font-size: 0.77rem !important;
+      font-weight: 400 !important;
+      border: 1px solid #dbe3ee !important;
+      border-radius: 8px !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      font-family: inherit !important;
+      box-sizing: border-box !important;
+    }
+    .fvr-sel-obra-search:focus {
+      outline: none !important;
+      border-color: #0f2c59 !important;
+      box-shadow: 0 0 0 2px rgba(15, 44, 89, 0.08) !important;
+    }
+    .fvr-sel-obra-list {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 4px 0;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    button.fvr-sel-obra-opt {
+      width: 100% !important;
+      background: transparent !important;
+      color: #1e293b !important;
+      border: none !important;
+      border-bottom: 1px solid #f1f5f9 !important;
+      border-radius: 0 !important;
+      padding: 8px 12px !important;
+      text-align: left !important;
+      display: flex !important;
+      align-items: flex-start !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      cursor: pointer !important;
+      box-shadow: none !important;
+      white-space: normal !important;
+      font-family: inherit !important;
+      transition: background 0.12s ease !important;
+    }
+    button.fvr-sel-obra-opt:last-child {
+      border-bottom: none !important;
+    }
+    button.fvr-sel-obra-opt:hover {
+      background: #f8fafc !important;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    button.fvr-sel-obra-opt.activa {
+      background: #f0f6ff !important;
+    }
+    .fvr-sel-obra-opt-body {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .fvr-sel-obra-opt-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .fvr-sel-obra-opt-code {
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: #0f2c59;
+      background: #e8f0fe;
+      padding: 1px 5.5px;
+      border-radius: 4px;
+      letter-spacing: 0.2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .fvr-sel-obra-opt-est {
+      font-size: 0.66rem;
+      font-weight: 400;
+      color: #64748b;
+    }
+    .fvr-sel-obra-opt-tit {
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: #1e293b;
+      line-height: 1.32;
+      word-break: break-word;
+    }
+    button.fvr-sel-obra-opt.activa .fvr-sel-obra-opt-tit {
+      font-weight: 600;
+      color: #0f2c59;
+    }
+    .fvr-sel-obra-opt-dir {
+      font-size: 0.69rem;
+      font-weight: 400;
+      color: #64748b;
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .fvr-sel-obra-opt-check {
+      flex-shrink: 0;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 1.5px solid #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 3px;
+      color: #ffffff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      background: #ffffff;
+    }
+    button.fvr-sel-obra-opt.activa .fvr-sel-obra-opt-check {
+      background: #0f2c59;
+      border-color: #0f2c59;
+    }
+    .fvr-sel-obra-vacio {
+      padding: 18px 12px;
+      text-align: center;
+      font-size: 0.76rem;
+      font-weight: 400;
+      color: #64748b;
+    }
+
+    /* Fondo translúcido compartido para el popover Configurar vista en móvil */
+    .fvr-popover-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 21, 43, 0.44);
+      backdrop-filter: blur(1.5px);
+      z-index: 2650;
+    }
+    .fvr-popover-backdrop.oculto {
+      display: none !important;
+    }
+    .fvr-popover-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .fvr-popover-hdr strong {
+      font-size: 0.70rem;
+      font-weight: 600;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    button.fvr-popover-close-btn {
+      display: none !important;
+      background: #f1f5f9 !important;
+      color: #475569 !important;
+      border: none !important;
+      border-radius: 999px !important;
+      width: 24px !important;
+      height: 24px !important;
+      min-width: 24px !important;
+      padding: 0 !important;
+      font-size: 0.76rem !important;
+      line-height: 1 !important;
+      cursor: pointer !important;
+      box-shadow: none !important;
+    }
+
     /* Botón rápido de cambio de tema (Modo Azul Oscuro <-> Modo Claro Blanco) en la barra superior */
     header.topbar #btnToggleTemaFVR {
       display: inline-flex !important;
@@ -1927,7 +2294,8 @@ function inyectarEstiloBarraConMunicipio() {
         flex-wrap: wrap !important;
         gap: 7px !important;
       }
-      .fvr-filtros-fila-principal #selectorObra {
+      .fvr-filtros-fila-principal #selectorObra,
+      .fvr-filtros-fila-principal .fvr-sel-obra-wrap {
         flex: 1 1 100% !important;
         min-width: 0 !important;
         width: 100% !important;
@@ -2092,9 +2460,54 @@ function inyectarEstiloBarraConMunicipio() {
         padding: 6px !important;
       }
       .fvr-popover-panel {
-        right: 0 !important;
-        left: auto !important;
+        position: fixed !important;
+        left: 50% !important;
+        right: auto !important;
+        top: 50% !important;
+        bottom: auto !important;
+        transform: translate(-50%, -50%) !important;
+        width: min(320px, calc(100vw - 28px)) !important;
+        max-width: calc(100vw - 28px) !important;
+        max-height: 78vh !important;
+        max-height: 78dvh !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        padding: 12px 14px !important;
+        border-radius: 14px !important;
+        z-index: 2660 !important;
+        box-shadow: 0 22px 52px rgba(7, 21, 43, 0.36) !important;
+      }
+      button.fvr-popover-close-btn {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      .fvr-sel-obra-wrap {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        min-width: 0 !important;
+      }
+      button.fvr-sel-obra-btn {
+        font-size: 0.78rem !important;
+        padding: 7px 10px !important;
+      }
+      .fvr-sel-obra-btn-est {
+        display: none !important;
+      }
+      .fvr-sel-obra-panel {
+        position: fixed !important;
+        left: 50% !important;
+        right: auto !important;
+        top: 50% !important;
+        bottom: auto !important;
+        transform: translate(-50%, -50%) !important;
+        width: min(370px, calc(100vw - 24px)) !important;
         max-width: calc(100vw - 24px) !important;
+        max-height: 74vh !important;
+        max-height: 74dvh !important;
+        border-radius: 14px !important;
+        z-index: 2655 !important;
+        box-shadow: 0 22px 52px rgba(7, 21, 43, 0.38) !important;
       }
       .fm-modal-card {
         padding: 12px !important;
@@ -2425,7 +2838,7 @@ function inyectarEstiloBarraConMunicipio() {
     const lnk = document.createElement("link");
     lnk.id = "fvrFuenteInterLink";
     lnk.rel = "stylesheet";
-    lnk.href = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap";
+    lnk.href = "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
     document.head.appendChild(lnk);
   }
 }
@@ -3134,6 +3547,7 @@ function adaptarInterfazAjustesIntegrales() {
       const selEtqEl = document.getElementById("filtroEtiqueta");
 
       if (selObraEl) filaPrin.appendChild(selObraEl);
+      inicializarSelectorObraCustom();
       if (inpTxtEl) filaPrin.appendChild(inpTxtEl);
       filaPrin.appendChild(btnToggleFiltros);
       filaPrin.appendChild(btnLimF);
@@ -5475,6 +5889,276 @@ function renderizar(o, { enfocarEnMapa = false } = {}) {
   emitirEvento("fvr:obra-seleccionada", { obraActual, filtradas, todas: autorizadas });
 }
 
+
+const PALABRAS_MENORES_ES = new Set([
+  "de", "del", "la", "las", "los", "el", "en", "al", "y", "e", "a", "por", "para", "con", "sin", "o", "u"
+]);
+const SIGLAS_PRESERVAR_ES = new Set([
+  "FVR", "SEG", "C.A.", "CA", "S.A.", "SA", "U.E.N.", "UEN", "E.B.N.", "I.U.T.",
+  "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII",
+  "OPPE", "OPPE44", "CDI", "SRI", "CICPC", "PNB", "GNB", "SENIAT", "PDVSA", "MPPE", "MPPS", "FONA"
+]);
+
+function formatearTextoDelicadoES(raw) {
+  const s = String(raw || "").trim().replace(/\s+/g, " ").replace(/,\s*/g, ", ").replace(/\.\s*$/, "");
+  if (!s) return "";
+  // Separar casos tipo "AV.EL MAR" -> "AV. EL MAR"
+  const norm = s.replace(/([A-Za-zÁÉÍÓÚÑáéíóúñ])\.([A-Za-zÁÉÍÓÚÑáéíóúñ]{2,})/g, "$1. $2");
+  return norm
+    .split(" ")
+    .map((tok, idx) => {
+      if (!tok) return tok;
+      const limpia = tok.replace(/^[,(]+|[,)]+$/g, "");
+      const pref = tok.slice(0, tok.indexOf(limpia));
+      const suf = tok.slice(tok.indexOf(limpia) + limpia.length);
+      const up = limpia.toUpperCase();
+      if (SIGLAS_PRESERVAR_ES.has(up) || /^[A-Z]\.[A-Z]\.[A-Z]?\.?$/.test(up) || /^[A-Z]+\d+$/.test(up)) {
+        return pref + up + suf;
+      }
+      if (/^KM$/i.test(limpia)) return pref + "Km" + suf;
+      if (/^(AV|URB|EDIF|PARR|MUN|MPIO|SEC|NRO|PPAL|RES|BLQ|MZ|CA)\.?$/i.test(limpia)) {
+        return pref + limpia.charAt(0).toUpperCase() + limpia.slice(1).toLowerCase() + suf;
+      }
+      const lower = limpia.toLowerCase();
+      const prevTerminaComa = idx > 0 && norm.split(" ")[idx - 1]?.endsWith(",");
+      if (idx > 0 && !prevTerminaComa && PALABRAS_MENORES_ES.has(lower)) {
+        return pref + lower + suf;
+      }
+      // Manejar palabras con guion (ej. PI-SUÑER -> Pi-Suñer)
+      const cap = lower.split("-").map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : p)).join("-");
+      return pref + cap + suf;
+    })
+    .join(" ");
+}
+
+function separarNombreYDireccionObra(nombreRaw) {
+  const raw = String(nombreRaw || "").trim();
+  if (!raw) return { titulo: "Sin nombre", detalle: "" };
+  const idx = raw.indexOf(",");
+  if (idx > 3 && idx < raw.length - 2) {
+    return {
+      titulo: formatearTextoDelicadoES(raw.slice(0, idx)),
+      detalle: formatearTextoDelicadoES(raw.slice(idx + 1))
+    };
+  }
+  return { titulo: formatearTextoDelicadoES(raw), detalle: "" };
+}
+
+let fvrSelectorObraAbierto = false;
+let fvrSelectorObraFiltro = "";
+
+function cerrarSelectorObraCustom() {
+  fvrSelectorObraAbierto = false;
+  const panel = document.getElementById("fvrSelectorObraPanel");
+  const btn = document.getElementById("fvrSelectorObraBtn");
+  const bd = document.getElementById("fvrSelectorObraBackdrop");
+  panel?.classList.add("oculto");
+  bd?.classList.add("oculto");
+  if (btn) {
+    btn.classList.remove("abierto");
+    btn.setAttribute("aria-expanded", "false");
+  }
+}
+
+function renderListaSelectorObraCustom() {
+  const listEl = document.getElementById("fvrSelectorObraList");
+  const countEl = document.getElementById("fvrSelectorObraCount");
+  const sel = document.getElementById("selectorObra");
+  if (!listEl || !sel) return;
+
+  const q = String(fvrSelectorObraFiltro || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  const valActual = String(sel.value ?? "");
+
+  const items = filtradas
+    .map((o, idx) => ({ o, idx }))
+    .filter(({ o }) => {
+      if (!q) return true;
+      const hay = `${o.codigo || ""} ${o.ubicacion?.estado || ""} ${o.ubicacion?.municipioParroquia || ""} ${o.nombre || ""}`
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      return hay.includes(q);
+    });
+
+  if (countEl) {
+    countEl.textContent = q ? `${items.length} de ${filtradas.length}` : `${filtradas.length} disponibles`;
+  }
+
+  const headOpt = !q
+    ? `<button type="button" class="fvr-sel-obra-opt ${valActual === "" ? "activa" : ""}" data-sel-idx="">
+         <div class="fvr-sel-obra-opt-body">
+           <span class="fvr-sel-obra-opt-tit" style="color:#64748b;">Todas las obras (vista general del mapa)</span>
+         </div>
+         <span class="fvr-sel-obra-opt-check" aria-hidden="true">${valActual === "" ? "✓" : ""}</span>
+       </button>`
+    : "";
+
+  if (!items.length) {
+    listEl.innerHTML = `<div class="fvr-sel-obra-vacio">No hay obras que coincidan con “${escaparHtml(fvrSelectorObraFiltro)}”.</div>`;
+    return;
+  }
+
+  listEl.innerHTML =
+    headOpt +
+    items
+      .map(({ o, idx }) => {
+        const activa = valActual === String(idx);
+        const { titulo, detalle } = separarNombreYDireccionObra(o.nombre);
+        const estDel = formatearTextoDelicadoES(o.ubicacion?.estado || "");
+        return `
+          <button type="button" class="fvr-sel-obra-opt ${activa ? "activa" : ""}" data-sel-idx="${idx}">
+            <div class="fvr-sel-obra-opt-body">
+              <div class="fvr-sel-obra-opt-meta">
+                <span class="fvr-sel-obra-opt-code">${escaparHtml(o.codigo || "S/C")}</span>
+                ${estDel ? `<span class="fvr-sel-obra-opt-est">${escaparHtml(estDel)}</span>` : ""}
+              </div>
+              <span class="fvr-sel-obra-opt-tit">${escaparHtml(titulo)}</span>
+              ${detalle ? `<span class="fvr-sel-obra-opt-dir">${escaparHtml(detalle)}</span>` : ""}
+            </div>
+            <span class="fvr-sel-obra-opt-check" aria-hidden="true">${activa ? "✓" : ""}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+  listEl.querySelectorAll("button.fvr-sel-obra-opt").forEach((b) => {
+    b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const idxStr = b.getAttribute("data-sel-idx") ?? "";
+      sel.value = idxStr;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      cerrarSelectorObraCustom();
+      sincronizarSelectorObraCustom();
+    });
+  });
+}
+
+function inicializarSelectorObraCustom() {
+  const sel = document.getElementById("selectorObra");
+  if (!sel || document.getElementById("fvrSelectorObraWrap")) return;
+
+  const wrap = document.createElement("div");
+  wrap.id = "fvrSelectorObraWrap";
+  wrap.className = "fvr-sel-obra-wrap";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "fvrSelectorObraBtn";
+  btn.className = "fvr-sel-obra-btn";
+  btn.setAttribute("aria-haspopup", "listbox");
+  btn.setAttribute("aria-expanded", "false");
+  btn.innerHTML = `
+    <span id="fvrSelectorObraBtnTxt" class="fvr-sel-obra-btn-txt">
+      <span class="fvr-sel-obra-placeholder">— Selecciona una obra —</span>
+    </span>
+    <svg class="fvr-sel-obra-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  `;
+
+  const panel = document.createElement("div");
+  panel.id = "fvrSelectorObraPanel";
+  panel.className = "fvr-sel-obra-panel oculto";
+  panel.setAttribute("role", "listbox");
+  panel.innerHTML = `
+    <div class="fvr-sel-obra-hdr">
+      <div><strong>Seleccionar obra</strong><small id="fvrSelectorObraCount"></small></div>
+      <button type="button" id="btnCerrarSelectorObra" class="fvr-sel-obra-close" aria-label="Cerrar selector">✕</button>
+    </div>
+    <div class="fvr-sel-obra-search-wrap">
+      <input type="search" id="fvrSelectorObraSearch" class="fvr-sel-obra-search" placeholder="Filtrar por código, nombre o estado…" autocomplete="off" />
+    </div>
+    <div id="fvrSelectorObraList" class="fvr-sel-obra-list"></div>
+  `;
+
+  sel.parentNode.insertBefore(wrap, sel);
+  wrap.appendChild(sel);
+  sel.classList.add("fvr-sel-obra-nativo");
+  sel.setAttribute("tabindex", "-1");
+  sel.setAttribute("aria-hidden", "true");
+  wrap.appendChild(btn);
+  wrap.appendChild(panel);
+
+  let bd = document.getElementById("fvrSelectorObraBackdrop");
+  if (!bd) {
+    bd = document.createElement("div");
+    bd.id = "fvrSelectorObraBackdrop";
+    bd.className = "fvr-sel-obra-backdrop oculto";
+    document.body.appendChild(bd);
+    bd.addEventListener("click", cerrarSelectorObraCustom);
+  }
+
+  btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (fvrSelectorObraAbierto) {
+      cerrarSelectorObraCustom();
+      return;
+    }
+    fvrSelectorObraAbierto = true;
+    fvrSelectorObraFiltro = "";
+    const srch = document.getElementById("fvrSelectorObraSearch");
+    if (srch) srch.value = "";
+    renderListaSelectorObraCustom();
+    panel.classList.remove("oculto");
+    if (window.innerWidth <= 640) {
+      bd.classList.remove("oculto");
+    }
+    btn.classList.add("abierto");
+    btn.setAttribute("aria-expanded", "true");
+    // Enfocar búsqueda solo en escritorio para evitar salto de teclado automático en móvil
+    if (window.innerWidth > 768 && srch) {
+      setTimeout(() => srch.focus(), 40);
+    }
+    const actBtn = panel.querySelector(".fvr-sel-obra-opt.activa");
+    if (actBtn) {
+      setTimeout(() => actBtn.scrollIntoView({ block: "nearest" }), 30);
+    }
+  });
+
+  panel.addEventListener("click", (ev) => ev.stopPropagation());
+  document.getElementById("btnCerrarSelectorObra")?.addEventListener("click", cerrarSelectorObraCustom);
+  document.getElementById("fvrSelectorObraSearch")?.addEventListener("input", (ev) => {
+    fvrSelectorObraFiltro = ev.target.value || "";
+    renderListaSelectorObraCustom();
+  });
+
+  if (!window.__fvrSelObraDocListener) {
+    window.__fvrSelObraDocListener = true;
+    document.addEventListener("click", () => {
+      if (fvrSelectorObraAbierto) cerrarSelectorObraCustom();
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && fvrSelectorObraAbierto) cerrarSelectorObraCustom();
+    });
+  }
+}
+
+function sincronizarSelectorObraCustom() {
+  inicializarSelectorObraCustom();
+  const sel = document.getElementById("selectorObra");
+  const txtEl = document.getElementById("fvrSelectorObraBtnTxt");
+  if (!sel || !txtEl) return;
+
+  const val = String(sel.value ?? "").trim();
+  const idx = val !== "" ? Number(val) : -1;
+  const obraSel = !Number.isNaN(idx) && idx >= 0 ? filtradas[idx] : null;
+
+  if (obraSel) {
+    const { titulo } = separarNombreYDireccionObra(obraSel.nombre);
+    const estDel = formatearTextoDelicadoES(obraSel.ubicacion?.estado || "");
+    txtEl.innerHTML = `<span class="fvr-sel-obra-code-pill">${escaparHtml(obraSel.codigo || "S/C")}</span><span class="fvr-sel-obra-btn-nom">${escaparHtml(titulo)}</span>${estDel ? `<span class="fvr-sel-obra-btn-est">· ${escaparHtml(estDel)}</span>` : ""}`;
+  } else if (filtradas.length > 0) {
+    txtEl.innerHTML = `<span class="fvr-sel-obra-placeholder">Selecciona una obra (${filtradas.length} disponibles)</span>`;
+  } else {
+    txtEl.innerHTML = `<span class="fvr-sel-obra-placeholder">Sin obras en tu cartera / filtro actual</span>`;
+  }
+  if (fvrSelectorObraAbierto) {
+    renderListaSelectorObraCustom();
+  }
+}
+
 function aplicarFiltros(mantenerId = null) {
   const auth = window.FVR_AUTH || {};
   const rolEf = String(auth.rolEfectivo || "").toUpperCase();
@@ -5564,8 +6248,11 @@ function aplicarFiltros(mantenerId = null) {
     ? `<option value="">— Selecciona una obra (${filtradas.length} disponibles) —</option>` +
       filtradas
         .map(
-          (o, i) =>
-            `<option value="${i}">${escaparHtml(o.codigo)} — ${escaparHtml(o.ubicacion.estado)} — ${escaparHtml(String(o.nombre || "").slice(0, 75))}</option>`
+          (o, i) => {
+            const { titulo } = separarNombreYDireccionObra(o.nombre);
+            const estDel = formatearTextoDelicadoES(o.ubicacion?.estado || "");
+            return `<option value="${i}">${escaparHtml(o.codigo)} · ${escaparHtml(estDel)} · ${escaparHtml(titulo.slice(0, 68))}</option>`;
+          }
         )
         .join("")
     : `<option value="">Sin obras en tu cartera / filtro actual</option>`;
@@ -5578,11 +6265,13 @@ function aplicarFiltros(mantenerId = null) {
 
     if (encontrado >= 0) {
       sel.value = String(encontrado);
+      sincronizarSelectorObraCustom();
       renderizar(filtradas[encontrado], { enfocarEnMapa: vistaActual !== "mapa" });
     } else {
       limpiarSeleccionObra({ reencuadrar: true, guardarEstado: true });
     }
   } else {
+    sincronizarSelectorObraCustom();
     obraActual = null;
     modoMapa = "todas";
     ["panelEditarObraGeneral"].forEach((id) => {
@@ -5612,6 +6301,7 @@ function limpiarSeleccionObra({ reencuadrar = true, guardarEstado = true } = {})
   modoMapa = "todas";
   const sel = document.getElementById("selectorObra");
   if (sel) sel.value = "";
+  sincronizarSelectorObraCustom();
 
   ["panelEditarObraGeneral"].forEach((id) => {
     document.getElementById(id)?.classList.add("oculto");
@@ -5941,6 +6631,7 @@ function inicializarEventos() {
     }
     const idx = Number(val);
     if (!Number.isNaN(idx) && filtradas[idx]) {
+      sincronizarSelectorObraCustom();
       renderizar(filtradas[idx], { enfocarEnMapa: true });
     }
   });
@@ -6357,6 +7048,8 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
 
   const sel = document.getElementById("selectorObra");
   if (sel) sel.innerHTML = "";
+  cerrarSelectorObraCustom();
+  sincronizarSelectorObraCustom();
   if (capaMarcadores) capaMarcadores.clearLayers();
 
   const estEl = document.getElementById("estadoConexion");
