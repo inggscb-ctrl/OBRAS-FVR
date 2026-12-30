@@ -3267,6 +3267,44 @@ function inyectarEstiloBarraConMunicipio() {
       }
     }
 
+
+    /* =========================================================================
+       PANTALLA DE INGRESO SIEMPRE AZUL Y LIMPIA (TELÉFONO Y PC)
+       El Modo Claro solo se aplica dentro del sistema tras iniciar sesión.
+       ========================================================================= */
+    body.sin-sesion,
+    body.sin-sesion:not(.tema-oscuro),
+    body.sin-sesion.tema-oscuro {
+      background: #071730 !important;
+      background-color: #071730 !important;
+      background-image: none !important;
+      color: #ffffff !important;
+      color-scheme: dark !important;
+      padding-bottom: 0 !important;
+    }
+    body.sin-sesion header.topbar,
+    body.sin-sesion:not(.tema-oscuro) header.topbar,
+    body.sin-sesion.tema-oscuro header.topbar,
+    body.sin-sesion header.topbar #barraBotonesHeader,
+    body.sin-sesion #barraBotonesHeader #barraControlMultivista,
+    body.sin-sesion #barraBotonesHeader .menu-cat-titulo-fvr,
+    body.sin-sesion header.topbar #btnToggleTemaFVR,
+    body.sin-sesion header.topbar #btnToggleMenuHeader,
+    body.sin-sesion header.topbar .topbar-logos-wrap,
+    body.sin-sesion header.topbar #topLogo,
+    body.sin-sesion header.topbar .fvr-topbar-sep,
+    body.sin-sesion header.topbar #fvrTopbarSeccionActiva,
+    body.sin-sesion header.topbar #estadoConexion {
+      display: none !important;
+    }
+    body.sin-sesion #pantallaBienvenidaPublica {
+      min-height: 100vh !important;
+      min-height: 100dvh !important;
+    }
+    body.sin-sesion #modalAuthFVR {
+      color-scheme: light !important;
+    }
+
     /* Garantía de impresión limpia siempre en fondo claro y sin sombras residuales */
     @media print {
       body.tema-oscuro {
@@ -3466,6 +3504,11 @@ const GRUPOS_MENU_FVR = [
 function organizarMenuPorCategorias() {
   const barra = document.getElementById("barraBotonesHeader");
   if (!barra || window.__fvrOrganizandoMenu) return;
+
+  if (document.body.classList.contains("sin-sesion")) {
+    barra.querySelectorAll(".menu-cat-titulo-fvr").forEach((el) => el.remove());
+    return;
+  }
 
   window.__fvrOrganizandoMenu = true;
   try {
@@ -8248,6 +8291,7 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
 
   document.body.classList.remove("ocultar-barra-filtros");
   document.body.classList.add("sin-sesion");
+  document.querySelectorAll("#barraBotonesHeader .menu-cat-titulo-fvr").forEach((el) => el.remove());
   window.FVR_CERRAR_MENU?.();
 
   [
@@ -8329,6 +8373,7 @@ async function cargarDatosPrivadosSistema() {
     datosCargadosParaSesion = true;
     huboSesionOperativaEnEstaCarga = true;
     document.body.classList.remove("sin-sesion");
+    organizarMenuPorCategorias();
 
     actualizarLabelsPorRol();
     const authIni = window.FVR_AUTH || {};

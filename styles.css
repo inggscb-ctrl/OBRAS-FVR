@@ -678,7 +678,27 @@ tbody tr:last-child td { border-bottom: none; }
   min-width: 0;
 }
 
-/* === BLINDAJE TOTAL MIENTRAS NO HAYA SESIÓN ACTIVA === */
+/* === BLINDAJE TOTAL MIENTRAS NO HAYA SESIÓN ACTIVA (TELÉFONO Y PC) === */
+body.sin-sesion,
+body.sin-sesion.tema-oscuro,
+body.sin-sesion:not(.tema-oscuro) {
+  background: #071730 !important;
+  background-color: #071730 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  color-scheme: dark !important;
+  padding-bottom: 0 !important;
+}
+
+body.sin-sesion header.topbar,
+body.sin-sesion #barraBotonesHeader,
+body.sin-sesion #barraControlMultivista,
+body.sin-sesion #barraBotonesHeader .menu-cat-titulo-fvr,
+body.sin-sesion #btnToggleTemaFVR,
+body.sin-sesion #btnToggleMenuHeader,
+body.sin-sesion .topbar-logos-wrap,
+body.sin-sesion #topLogo,
+body.sin-sesion #estadoConexion,
 body.sin-sesion .controles-barra,
 body.sin-sesion #contenedorModulosExtra,
 body.sin-sesion #panelReporteCampo,
@@ -688,9 +708,12 @@ body.sin-sesion main.contenedor,
 body.sin-sesion #panelLogPublicoObra,
 body.sin-sesion #avisoAlcanceRol,
 body.sin-sesion #bannerReporteEspecialObra,
-body.sin-sesion #barraSimuladorRoles,
-body.sin-sesion #barraBotonesHeader button:not(#btnAccesoSeguridad) {
+body.sin-sesion #barraSimuladorRoles {
   display: none !important;
+}
+
+body.sin-sesion #modalAuthFVR {
+  color-scheme: light !important;
 }
 
 body.sin-sesion #estadoConexion::before {
@@ -705,7 +728,8 @@ body:not(.sin-sesion) #pantallaBienvenidaPublica {
 /* === PORTADA INSTITUCIONAL LIGERA (CSS PURO ACELERADO POR GPU) === */
 .portada-privada-fvr {
   position: relative;
-  min-height: calc(100vh - 72px);
+  min-height: 100vh;
+  min-height: 100dvh;
   background: radial-gradient(circle at 50% 24%, #184282 0%, #0f2c59 48%, #071730 100%);
   color: #ffffff;
   overflow: hidden;
@@ -949,14 +973,7 @@ body.sin-sesion #btnToggleMenuHeader {
 }
 
 body.sin-sesion #barraBotonesHeader {
-  display: flex !important;
-  position: static !important;
-  width: auto !important;
-  padding: 0 !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  flex-shrink: 0;
+  display: none !important;
 }
 
 /* Con sesión activa: menú oculto por defecto y desplegable flotante al tocar "Menú" */
