@@ -3269,9 +3269,10 @@ function inyectarEstiloBarraConMunicipio() {
 
 
     /* =========================================================================
-       PANTALLA DE INGRESO SIEMPRE AZUL Y LIMPIA (TELÉFONO Y PC)
+       PANTALLA DE INGRESO SIEMPRE AZUL Y LIMPIA (TELÉFONO Y PC · v55)
        El Modo Claro solo se aplica dentro del sistema tras iniciar sesión.
        ========================================================================= */
+    html:has(body.sin-sesion),
     body.sin-sesion,
     body.sin-sesion:not(.tema-oscuro),
     body.sin-sesion.tema-oscuro {
@@ -3284,18 +3285,37 @@ function inyectarEstiloBarraConMunicipio() {
     }
     body.sin-sesion header.topbar,
     body.sin-sesion:not(.tema-oscuro) header.topbar,
-    body.sin-sesion.tema-oscuro header.topbar,
+    body.sin-sesion.tema-oscuro header.topbar {
+      display: none !important;
+      visibility: hidden !important;
+      height: 0 !important;
+      min-height: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: 0 !important;
+      overflow: hidden !important;
+    }
     body.sin-sesion header.topbar #barraBotonesHeader,
+    body.sin-sesion header.topbar #barraBotonesHeader #barraControlMultivista,
     body.sin-sesion #barraBotonesHeader #barraControlMultivista,
     body.sin-sesion #barraBotonesHeader .menu-cat-titulo-fvr,
+    body.sin-sesion #fvrSidebarBackdrop,
+    body.sin-sesion #btnSoporteFlotanteFVR,
+    body.sin-sesion #barraSimuladorRoles,
     body.sin-sesion header.topbar #btnToggleTemaFVR,
     body.sin-sesion header.topbar #btnToggleMenuHeader,
+    body.sin-sesion header.topbar .topbar-marca,
+    body.sin-sesion header.topbar .topbar-texto,
     body.sin-sesion header.topbar .topbar-logos-wrap,
+    body.sin-sesion header.topbar #topLogoPresidencia,
+    body.sin-sesion header.topbar .top-logo-sep,
     body.sin-sesion header.topbar #topLogo,
+    body.sin-sesion header.topbar #topTitulo,
     body.sin-sesion header.topbar .fvr-topbar-sep,
     body.sin-sesion header.topbar #fvrTopbarSeccionActiva,
     body.sin-sesion header.topbar #estadoConexion {
       display: none !important;
+      visibility: hidden !important;
     }
     body.sin-sesion #pantallaBienvenidaPublica {
       min-height: 100vh !important;
@@ -3386,6 +3406,51 @@ function inyectarIconosMenuSidebar() {
     span.innerHTML = ico;
     el.insertBefore(span, el.firstChild);
   });
+}
+
+function sincronizarVisibilidadTopbarPorSesion() {
+  const sinSesion = document.body.classList.contains("sin-sesion");
+  const idsBloquear = [
+    "barraBotonesHeader",
+    "barraControlMultivista",
+    "barraSimuladorRoles",
+    "fvrSidebarBackdrop",
+    "btnSoporteFlotanteFVR"
+  ];
+  const topbar = document.querySelector("header.topbar");
+  if (topbar) {
+    if (sinSesion) {
+      topbar.style.setProperty("display", "none", "important");
+      topbar.style.setProperty("visibility", "hidden", "important");
+    } else {
+      topbar.style.removeProperty("display");
+      topbar.style.removeProperty("visibility");
+    }
+  }
+  idsBloquear.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (sinSesion) {
+      el.style.setProperty("display", "none", "important");
+      el.style.setProperty("visibility", "hidden", "important");
+    } else {
+      el.style.removeProperty("display");
+      el.style.removeProperty("visibility");
+    }
+  });
+  if (sinSesion) {
+    document.querySelectorAll("#barraBotonesHeader .menu-cat-titulo-fvr").forEach((el) => el.remove());
+  }
+}
+
+function iniciarObservadorSesionTopbar() {
+  sincronizarVisibilidadTopbarPorSesion();
+  if (window.__fvrSesionTopbarObs || !document.body) return;
+  const obs = new MutationObserver(() => {
+    sincronizarVisibilidadTopbarPorSesion();
+  });
+  obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  window.__fvrSesionTopbarObs = obs;
 }
 
 function sincronizarAparienciaTemaTopbar() {
@@ -3480,6 +3545,7 @@ function adaptarTopbarLimpia() {
     topbar.appendChild(btnTema);
   }
   sincronizarAparienciaTemaTopbar();
+  sincronizarVisibilidadTopbarPorSesion();
 }
 
 const GRUPOS_MENU_FVR = [
@@ -3664,6 +3730,7 @@ function renderizarBandejaFlujoObras() {
 
 function adaptarInterfazAjustesIntegrales() {
   inyectarEstiloBarraConMunicipio();
+  iniciarObservadorSesionTopbar();
 
   // 0. Menú desplegable compacto en la barra superior + Vista única / Multivista + botón "Inicio / Mapa"
   const barra = document.getElementById("barraBotonesHeader");
@@ -5345,6 +5412,7 @@ function aplicarEstilos() {
   const esTemaOscuro = estilos.tema !== "claro";
   document.body.classList.toggle("tema-oscuro", esTemaOscuro);
   document.getElementById("panelPersonalizar")?.classList.add("oculto");
+  sincronizarVisibilidadTopbarPorSesion();
   sincronizarAparienciaTemaTopbar();
 
   document.getElementById("topTitulo").textContent = estilos.tituloInstitucional;
@@ -8291,7 +8359,7 @@ function limpiarDatosPrivadosYPaneles(authObj = window.FVR_AUTH) {
 
   document.body.classList.remove("ocultar-barra-filtros");
   document.body.classList.add("sin-sesion");
-  document.querySelectorAll("#barraBotonesHeader .menu-cat-titulo-fvr").forEach((el) => el.remove());
+  sincronizarVisibilidadTopbarPorSesion();
   window.FVR_CERRAR_MENU?.();
 
   [
@@ -8373,6 +8441,7 @@ async function cargarDatosPrivadosSistema() {
     datosCargadosParaSesion = true;
     huboSesionOperativaEnEstaCarga = true;
     document.body.classList.remove("sin-sesion");
+    sincronizarVisibilidadTopbarPorSesion();
     organizarMenuPorCategorias();
 
     actualizarLabelsPorRol();
@@ -8531,6 +8600,7 @@ async function cargarDatosPrivadosSistema() {
 }
 
 async function iniciarAplicacion() {
+  iniciarObservadorSesionTopbar();
   if ("serviceWorker" in navigator) {
     const teniaControlador = Boolean(navigator.serviceWorker.controller);
     let recargandoPorSW = false;

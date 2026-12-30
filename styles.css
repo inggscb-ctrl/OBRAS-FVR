@@ -678,7 +678,8 @@ tbody tr:last-child td { border-bottom: none; }
   min-width: 0;
 }
 
-/* === BLINDAJE TOTAL MIENTRAS NO HAYA SESIÓN ACTIVA (TELÉFONO Y PC) === */
+/* === BLINDAJE TOTAL MIENTRAS NO HAYA SESIÓN ACTIVA (TELÉFONO Y PC · v55) === */
+html:has(body.sin-sesion),
 body.sin-sesion,
 body.sin-sesion.tema-oscuro,
 body.sin-sesion:not(.tema-oscuro) {
@@ -691,13 +692,33 @@ body.sin-sesion:not(.tema-oscuro) {
 }
 
 body.sin-sesion header.topbar,
+body.sin-sesion:not(.tema-oscuro) header.topbar,
+body.sin-sesion.tema-oscuro header.topbar {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
 body.sin-sesion #barraBotonesHeader,
+body.sin-sesion header.topbar #barraBotonesHeader #barraControlMultivista,
 body.sin-sesion #barraControlMultivista,
 body.sin-sesion #barraBotonesHeader .menu-cat-titulo-fvr,
+body.sin-sesion #fvrSidebarBackdrop,
+body.sin-sesion #btnSoporteFlotanteFVR,
 body.sin-sesion #btnToggleTemaFVR,
 body.sin-sesion #btnToggleMenuHeader,
+body.sin-sesion .topbar-marca,
+body.sin-sesion .topbar-texto,
 body.sin-sesion .topbar-logos-wrap,
+body.sin-sesion #topLogoPresidencia,
+body.sin-sesion .top-logo-sep,
 body.sin-sesion #topLogo,
+body.sin-sesion #topTitulo,
 body.sin-sesion #estadoConexion,
 body.sin-sesion .controles-barra,
 body.sin-sesion #contenedorModulosExtra,
@@ -710,6 +731,7 @@ body.sin-sesion #avisoAlcanceRol,
 body.sin-sesion #bannerReporteEspecialObra,
 body.sin-sesion #barraSimuladorRoles {
   display: none !important;
+  visibility: hidden !important;
 }
 
 body.sin-sesion #modalAuthFVR {
